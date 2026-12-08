@@ -769,4 +769,33 @@ export class OrganizationRepository {
       data: { setupCompletedAt: new Date() },
     });
   }
+
+  getApprovalPolicy(orgId: string) {
+    return this._organization.model.organization.findUnique({
+      where: { id: orgId },
+      select: {
+        requirePostApproval: true,
+        allowSelfApproval: true,
+      },
+    });
+  }
+
+  updateApprovalPolicy(
+    orgId: string,
+    policy: { requirePostApproval: boolean; allowSelfApproval?: boolean },
+  ) {
+    return this._organization.model.organization.update({
+      where: { id: orgId },
+      data: {
+        requirePostApproval: policy.requirePostApproval,
+        ...(policy.allowSelfApproval !== undefined
+          ? { allowSelfApproval: policy.allowSelfApproval }
+          : {}),
+      },
+      select: {
+        requirePostApproval: true,
+        allowSelfApproval: true,
+      },
+    });
+  }
 }

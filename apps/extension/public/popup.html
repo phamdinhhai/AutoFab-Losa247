@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Postmill Competitor Clipper</title>
+    <style>
+      body {
+        width: 390px;
+        margin: 0;
+        padding: 14px;
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 12.5px;
+        background: #0f172a;
+        color: #f8fafc;
+      }
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0;
+      }
+      .badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #334155;
+        color: #e2e8f0;
+      }
+      .badge.ok {
+        background: #14532d;
+        color: #bbf7d0;
+      }
+      .badge.err {
+        background: #7f1d1d;
+        color: #fecaca;
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        color: #94a3b8;
+        margin-top: 8px;
+        margin-bottom: 3px;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px 8px;
+        border-radius: 6px;
+        border: 1px solid #334155;
+        background: #1e293b;
+        color: #f8fafc;
+        font-size: 12px;
+      }
+      textarea {
+        min-height: 86px;
+        resize: vertical;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-top: 8px;
+        align-items: center;
+      }
+      .check-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 8px;
+        font-size: 12px;
+        color: #cbd5e1;
+      }
+      .check-row input {
+        width: auto;
+      }
+      button {
+        flex: 1;
+        padding: 7px 9px;
+        border: none;
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        background: #2b5cd3;
+        color: #ffffff;
+      }
+      button.secondary {
+        background: #334155;
+      }
+      button.danger {
+        background: #7f1d1d;
+      }
+      button.small {
+        flex: 0 0 auto;
+        padding: 5px 8px;
+        font-size: 11px;
+      }
+      #status {
+        margin-top: 8px;
+        font-size: 12px;
+        min-height: 16px;
+      }
+      .section {
+        margin-top: 10px;
+        padding-top: 8px;
+        border-top: 1px solid #1e293b;
+      }
+      .history-list {
+        max-height: 110px;
+        overflow-y: auto;
+        font-size: 11px;
+        color: #cbd5e1;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .history-item {
+        background: #1e293b;
+        padding: 5px 7px;
+        border-radius: 5px;
+      }
+      .note {
+        margin-top: 8px;
+        font-size: 10.5px;
+        color: #94a3b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <h1 id="titleHeading">Postmill — Thu thập bài đối thủ</h1>
+      <div class="row" style="margin-top: 0">
+        <span id="connBadge" class="badge">Chưa kết nối</span>
+        <button id="langToggle" class="secondary small" type="button">EN</button>
+      </div>
+    </div>
+
+    <label id="lblBackend" for="backendUrl">URL Backend Postmill</label>
+    <input id="backendUrl" type="url" placeholder="http://localhost:3001" />
+
+    <label id="lblApiKey" for="apiKey">Clipper Key (khuyên dùng khóa giới hạn pm_clip_...)</label>
+    <input id="apiKey" type="password" placeholder="Dán Clipper Key hoặc Org API Key" />
+
+    <div class="row">
+      <button id="saveConfigBtn" class="secondary" type="button">Lưu & Kiểm tra</button>
+      <button id="clearConfigBtn" class="danger" type="button">Ngắt kết nối</button>
+    </div>
+
+    <div class="section">
+      <label id="lblSource" for="sourceSelect">Nguồn đối thủ đã đăng ký</label>
+      <div class="row" style="margin-top: 0">
+        <select id="sourceSelect">
+          <option value="">-- Tự động / Không gắn nguồn --</option>
+        </select>
+        <button id="addSourceBtn" class="secondary small" type="button">+ Thêm nguồn</button>
+      </div>
+
+      <label id="lblAuthor" for="clipAuthor">Trang / Tác giả</label>
+      <input id="clipAuthor" type="text" placeholder="Tên Fanpage đối thủ" />
+
+      <label id="lblTitle" for="clipTitle">Tiêu đề / Câu mở đầu</label>
+      <input id="clipTitle" type="text" placeholder="Tiêu đề bài viết" />
+
+      <label id="lblContent" for="clipContent">Nội dung trích xuất (có thể chỉnh sửa trước khi gửi)</label>
+      <textarea id="clipContent" placeholder="Bôi đen đoạn văn bản trên Facebook để lấy chính xác..."></textarea>
+
+      <label class="check-row">
+        <input id="autoAnalyze" type="checkbox" checked />
+        <span id="lblAutoAnalyze">Chạy AI phân tích & chấm điểm ngay sau khi lưu</span>
+      </label>
+
+      <div class="row">
+        <button id="extractBtn" class="secondary" type="button">Trích xuất lại</button>
+        <button id="sendBtn" type="button">Lưu vào Postmill</button>
+      </div>
+    </div>
+
+    <div id="status"></div>
+
+    <div class="section">
+      <div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px" id="lblHistory">
+        Lịch sử thu thập gần đây
+      </div>
+      <div id="historyList" class="history-list"></div>
+    </div>
+
+    <div class="note" id="lblPrivacy">
+      Chỉ chạy khi bạn bấm nút (activeTab). Không theo dõi lịch sử duyệt web, không đọc mật khẩu hay cookie Facebook.
+    </div>
+    <script type="module" src="./popup.js"></script>
+  </body>
+</html>

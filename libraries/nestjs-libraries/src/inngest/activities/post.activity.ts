@@ -99,7 +99,20 @@ export class PostActivity {
   // 0.7: atomic publish-state claim. Delegates to the repository's
   // `updateMany({ state: 'QUEUE' → 'PUBLISHING' })` which returns the row count
   // (1 = this run won the claim, 0 = a concurrent/stale run already claimed it).
+  // Defense-in-depth: if org mandatory approval is active, refuse to claim any
+  // unapproved post and demote it back to a pending draft.
   async claimForPublish(id: string, orgId: string) {
+    const policy = await this._postService.getApprovalPolicy(orgId);
+    if (policy.requirePostApproval) {
+      const fresh = await this._postService.getPostById(id, orgId);
+      if (!fresh || fresh.approvalStatus !== 'approved') {
+        this.logger.warn(
+          `Worker blocked unapproved post ${id} in org ${orgId} under mandatory approval policy`,
+        );
+        await this._postService.demoteUnapprovedPost(orgId, id);
+        return 0;
+      }
+    }
     return this._postsRepository.claimForPublish(id, orgId);
   }
 
@@ -464,6 +477,31 @@ export class PostActivity {
   async postSocial(integration: Integration, posts: Post[]) {
     if (await this._bailIfDeleted(posts)) {
       return [];
+    }
+
+    // Worker-side mandatory approval gate (covers posts scheduled before policy
+    // was enabled, repeat jobs, or any non-API queue path).
+    const firstPostId = posts?.[0]?.id;
+    if (firstPostId) {
+      const policy = await this._postService.getApprovalPolicy(
+        integration.organizationId,
+      );
+      if (policy.requirePostApproval) {
+        const fresh = await this._postService.getPostById(
+          firstPostId,
+          integration.organizationId,
+        );
+        if (!fresh || fresh.approvalStatus !== 'approved') {
+          this.logger.warn(
+            `Aborting external publish for unapproved post ${firstPostId} in org ${integration.organizationId}`,
+          );
+          await this._postService.demoteUnapprovedPost(
+            integration.organizationId,
+            firstPostId,
+          );
+          return [];
+        }
+      }
     }
 
     if (billingEnabled()) {

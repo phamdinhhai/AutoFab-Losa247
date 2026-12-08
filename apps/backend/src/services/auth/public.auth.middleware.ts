@@ -98,6 +98,21 @@ export class PublicAuthMiddleware implements NestMiddleware {
           return;
         }
 
+        // Minimal-privilege enforcement for browser extension clipper keys:
+        // a `competitors:clip` key can ONLY call `/public/v1/competitors/*`
+        // (clipping, source lookup/add) and is denied publishing/approval/admin routes.
+        const keyScope = (apiKey as { scope?: string }).scope ?? 'full';
+        if (keyScope === 'competitors:clip') {
+          const reqPath = (req.originalUrl || req.url || '').split('?')[0];
+          const allowed = /^\/(?:api\/)?public\/v1\/competitors(?:\/|$)/.test(reqPath);
+          if (!allowed) {
+            res.status(HttpStatus.FORBIDDEN).json({
+              msg: 'Insufficient API key scope: competitors:clip keys may only access competitor clipper endpoints',
+            });
+            return;
+          }
+        }
+
         if (billingEnabled() && !apiKey.organization.subscription) {
           res
             .status(HttpStatus.UNAUTHORIZED)

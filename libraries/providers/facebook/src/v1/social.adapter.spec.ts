@@ -57,7 +57,7 @@ describe('FacebookProvider.generateAuthUrl — FBfB config_id', () => {
     const { url, state } = await provider.generateAuthUrl(baseClientInfo);
 
     expect(url).toBe(
-      'https://www.facebook.com/v20.0/dialog/oauth' +
+      'https://www.facebook.com/v25.0/dialog/oauth' +
         `?client_id=app-123` +
         `&redirect_uri=${encodeURIComponent(
           `${FRONTEND}/integrations/social/facebook`
@@ -76,7 +76,7 @@ describe('FacebookProvider.generateAuthUrl — FBfB config_id', () => {
     });
 
     expect(url).toBe(
-      'https://www.facebook.com/v20.0/dialog/oauth' +
+      'https://www.facebook.com/v25.0/dialog/oauth' +
         `?client_id=app-123` +
         `&redirect_uri=${encodeURIComponent(
           `${FRONTEND}/integrations/social/facebook`
@@ -102,7 +102,7 @@ describe('FacebookProvider pagination caps and fetch routing', () => {
         return mockResponse({
           data: [{ id: `page-${pageNumber}`, name: `Page ${pageNumber}` }],
           paging: {
-            next: 'https://graph.facebook.com/v20.0/me/accounts?after=more',
+            next: 'https://graph.facebook.com/v25.0/me/accounts?after=more',
           },
         });
       }
@@ -126,7 +126,7 @@ describe('FacebookProvider pagination caps and fetch routing', () => {
         return mockResponse({
           data: [{ id: `biz-${pageNumber}`, name: `Business ${pageNumber}` }],
           paging: {
-            next: 'https://graph.facebook.com/v20.0/me/businesses?after=more',
+            next: 'https://graph.facebook.com/v25.0/me/businesses?after=more',
           },
         });
       }
@@ -149,7 +149,7 @@ describe('FacebookProvider pagination caps and fetch routing', () => {
         return mockResponse({
           data: [{ id: 'other-page', name: 'Other Page' }],
           paging: {
-            next: 'https://graph.facebook.com/v20.0/me/accounts?after=more',
+            next: 'https://graph.facebook.com/v25.0/me/accounts?after=more',
           },
         });
       }
@@ -174,7 +174,7 @@ describe('FacebookProvider pagination caps and fetch routing', () => {
         return mockResponse({
           data: [{ id: `biz-${pageNumber}`, name: `Business ${pageNumber}` }],
           paging: {
-            next: 'https://graph.facebook.com/v20.0/me/businesses?after=more',
+            next: 'https://graph.facebook.com/v25.0/me/businesses?after=more',
           },
         });
       }
@@ -211,7 +211,44 @@ describe('FacebookProvider pagination caps and fetch routing', () => {
     expect(insightCall).toBeDefined();
     expect(insightCall!.url).toContain('graph.facebook.com');
     expect(insightCall!.url).toContain('/page-id/insights');
+    expect(insightCall!.url).toContain('/v25.0/');
+    expect(insightCall!.url).toContain('page_total_media_view_unique');
+    expect(insightCall!.url).not.toContain('page_impressions_unique');
     expect(insightCall!.method).toBe('GET');
     expect(result.some((r) => r.label === 'Page Impressions')).toBe(true);
+  });
+
+  it('analytics() falls back to per-metric fetches when batch insights returns Meta #100', async () => {
+    const requests: string[] = [];
+    setupPorts((url) => {
+      requests.push(url);
+      if (url.includes('page_total_media_view_unique,page_media_view')) {
+        return mockResponse({ error: { code: 100, message: 'Invalid insights metric' } });
+      }
+      if (url.includes('metric=page_post_engagements')) {
+        return mockResponse({
+          data: [
+            {
+              name: 'page_post_engagements',
+              values: [{ value: 19, end_time: '2026-12-08T08:00:00+0000' }],
+            },
+          ],
+        });
+      }
+      return mockResponse({ data: [] });
+    });
+
+    const provider = new FacebookProvider();
+    const result = await provider.analytics('page-id', 'token', 7);
+    expect(result).toHaveLength(1);
+    expect(result[0].label).toBe('Posts Engagement');
+    expect(requests.length).toBeGreaterThan(1);
+  });
+
+  it('omits deprecated read_insights from OAuth scopes', () => {
+    const provider = new FacebookProvider();
+    expect(provider.scopes).not.toContain('read_insights');
+    expect(provider.scopes).toContain('pages_read_engagement');
+    expect(provider.scopes).toContain('pages_manage_posts');
   });
 });

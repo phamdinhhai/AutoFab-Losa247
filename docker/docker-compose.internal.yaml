@@ -1,0 +1,58 @@
+# Internal self-hosted deployment & verification compose overlay.
+# Keeps upstream docker-compose.yaml and docker/docker-compose.dev.yaml unmodified.
+#
+# Usage (from repo root):
+#   docker compose -f docker/docker-compose.dev.yaml -f docker/docker-compose.internal.yaml --profile jobs up -d
+#
+# Ports exposed on host:
+#   - 4200 -> Next.js frontend
+#   - 3001 -> NestJS backend API (mapped from internal :3000 to avoid host :3000 conflict)
+#   - 5432 -> PostgreSQL 17
+#   - 6379 -> Redis 7
+#   - 8288 -> Inngest dev server UI & event API
+
+name: postmill-app
+
+services:
+  postmill-app:
+    image: postmill-dev-live:local
+    container_name: postmill-app
+    restart: unless-stopped
+    working_dir: /app
+    env_file:
+      - ../.env
+    command: ["bash", "-lc", "mkdir -p /uploads && tail -f /dev/null"]
+    ports:
+      - "3001:3000"
+      - "4200:4200"
+    volumes:
+      - ..:/app
+      - app-node-modules-root:/app/node_modules
+      - app-node-modules-backend:/app/apps/backend/node_modules
+      - app-node-modules-commands:/app/apps/commands/node_modules
+      - app-node-modules-extension:/app/apps/extension/node_modules
+      - app-node-modules-frontend:/app/apps/frontend/node_modules
+      - app-node-modules-sdk:/app/apps/sdk/node_modules
+      - app-node-modules-helpers:/app/libraries/helpers/node_modules
+      - app-node-modules-nestjs:/app/libraries/nestjs-libraries/node_modules
+      - app-node-modules-react-shared:/app/libraries/react-shared-libraries/node_modules
+      - app-frontend-next:/app/apps/frontend/.next
+      - postmill-uploads:/uploads
+    networks:
+      - postmill-network
+    depends_on:
+      - postmill-postgres
+      - postmill-redis
+
+volumes:
+  app-node-modules-root:
+  app-node-modules-backend:
+  app-node-modules-commands:
+  app-node-modules-extension:
+  app-node-modules-frontend:
+  app-node-modules-sdk:
+  app-node-modules-helpers:
+  app-node-modules-nestjs:
+  app-node-modules-react-shared:
+  app-frontend-next:
+  postmill-uploads:

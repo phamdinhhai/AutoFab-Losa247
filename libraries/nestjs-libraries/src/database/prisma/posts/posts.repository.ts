@@ -776,6 +776,9 @@ export class PostsRepository {
     campaignId?: string,
     brandId?: string,
     createdById?: string,
+    requireApproval = false,
+    competitorItemId?: string,
+    invalidateApproval = false,
   ) {
     const posts: Prisma.PostGetPayload<{
       select: {
@@ -824,14 +827,24 @@ export class PostsRepository {
         ...(type === 'create' ? { creationMethod } : {}),
         ...(type === 'create' && createdById ? { createdById } : {}),
         ...(state === 'update'
-          ? {}
+          ? invalidateApproval
+            ? { state: 'DRAFT' as const }
+            : {}
           : {
               state:
                 state === 'draft' ? ('DRAFT' as const) : ('QUEUE' as const),
             }),
         image: JSON.stringify(value.image),
         settings: JSON.stringify(body.settings),
-        ...(state === 'draft' && campaignId ? { approvalStatus: 'pending' as const } : {}),
+        ...((state === 'draft' && (campaignId || requireApproval)) ||
+        invalidateApproval
+          ? {
+              approvalStatus: 'pending' as const,
+              approvedById: null,
+              approvedAt: null,
+              approvalRejectionReason: null,
+            }
+          : {}),
         organization: {
           connect: {
             id: orgId,
@@ -849,7 +862,12 @@ export class PostsRepository {
             id: value.id || uuidv4(),
             organizationId: orgId,
           },
-          create: { ...updateData('create'), ...(campaignId ? { campaign: { connect: { id: campaignId } } } : {}), ...(brandId ? { brand: { connect: { id: brandId } } } : {}) },
+          create: {
+            ...updateData('create'),
+            ...(campaignId ? { campaign: { connect: { id: campaignId } } } : {}),
+            ...(brandId ? { brand: { connect: { id: brandId } } } : {}),
+            ...(competitorItemId ? { competitorItem: { connect: { id: competitorItemId } } } : {}),
+          },
           update: {
             ...updateData('update'),
 
@@ -1427,7 +1445,8 @@ export class PostsRepository {
     id: string,
     orgId: string,
     status: 'pending' | 'approved' | 'rejected',
-    approvedById?: string
+    approvedById?: string,
+    rejectionReason?: string | null,
   ) {
     return this._post.model.post.updateMany({
       where: { id, organizationId: orgId, state: State.DRAFT },
@@ -1435,6 +1454,74 @@ export class PostsRepository {
         approvalStatus: status,
         approvedById: status === 'approved' ? approvedById : null,
         approvedAt: status === 'approved' ? new Date() : null,
+        approvalRejectionReason:
+          status === 'rejected' ? (rejectionReason ?? null) : null,
+      },
+    });
+  }
+
+  async demoteToPendingDraft(id: string, orgId: string) {
+    return this._post.model.post.updateMany({
+      where: {
+        id,
+        organizationId: orgId,
+        state: { in: [State.QUEUE, State.PUBLISHING, State.DRAFT] },
+      },
+      data: {
+        state: State.DRAFT,
+        approvalStatus: 'pending',
+        approvedById: null,
+        approvedAt: null,
+      },
+    });
+  }
+
+  getOrgApprovalQueue(
+    orgId: string,
+    status?: 'pending' | 'approved' | 'rejected' | 'all',
+  ) {
+    return this._post.model.post.findMany({
+      where: {
+        organizationId: orgId,
+        state: State.DRAFT,
+        deletedAt: null,
+        parentPostId: null,
+        integration: { deletedAt: null, organizationId: orgId },
+        ...(status && status !== 'all'
+          ? { approvalStatus: status }
+          : {}),
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+      include: {
+        integration: {
+          select: {
+            id: true,
+            name: true,
+            providerIdentifier: true,
+            picture: true,
+          },
+        },
+        brand: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        campaign: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        competitorItem: {
+          select: {
+            id: true,
+            title: true,
+            authorName: true,
+            canonicalUrl: true,
+            aiOverallScore: true,
+          },
+        },
       },
     });
   }

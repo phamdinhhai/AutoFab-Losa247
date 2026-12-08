@@ -10,8 +10,14 @@
   "permissions": [
     "cookies",
     "alarms",
-    "storage"
+    "storage",
+    "activeTab",
+    "scripting"
   ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Postmill Competitor Clipper"
+  },
   "host_permissions": [
     "*://*.skool.com/*"
   ],

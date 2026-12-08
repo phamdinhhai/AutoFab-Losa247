@@ -14,7 +14,7 @@ import {
 // separate implementation from the social adapter (same as Google/YouTube) —
 // only the env var names are shared. DB-config precedence is preserved by
 // reading the AuthProviderRepository the AuthProviderManager passes through
-// ctx.extras. Graph API version matches the social adapter (v20.0).
+// ctx.extras. Graph API version matches the social adapter (v25.0+).
 //
 // Two Meta login modes, same as social.adapter.ts:
 // - Classic Facebook Login (Consumer-type apps): `scope=public_profile,email`.
@@ -39,6 +39,9 @@ interface AuthProviderRepoLike {
     version?: string,
   ): Promise<AuthProviderConfigRow | null>;
 }
+
+const FACEBOOK_GRAPH_API_VERSION =
+  process.env.META_GRAPH_API_VERSION || 'v25.0';
 
 const defaultRedirect = () =>
   `${process.env.FRONTEND_URL}/integrations/social/facebook`;
@@ -82,7 +85,7 @@ class FacebookAuthCapability implements AuthCapability {
   async generateLink(): Promise<string> {
     const { clientId, configId } = await resolveConfig(this.ctx);
     return (
-      'https://www.facebook.com/v20.0/dialog/oauth' +
+      `https://www.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/dialog/oauth` +
       `?client_id=${clientId}` +
       `&redirect_uri=${encodeURIComponent(defaultRedirect())}` +
       `&state=login` +
@@ -96,7 +99,7 @@ class FacebookAuthCapability implements AuthCapability {
     const { clientId, clientSecret } = await resolveConfig(this.ctx);
     const { access_token } = await (
       await this.ctx.fetch(
-        'https://graph.facebook.com/v20.0/oauth/access_token' +
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/oauth/access_token` +
           `?client_id=${clientId}` +
           `&redirect_uri=${encodeURIComponent(defaultRedirect())}` +
           `&client_secret=${clientSecret}` +
@@ -110,7 +113,7 @@ class FacebookAuthCapability implements AuthCapability {
   async getUser(access_token: string): Promise<AuthUserInfo> {
     const userData = await (
       await this.ctx.fetch(
-        `https://graph.facebook.com/v20.0/me?fields=id,name,email,picture&access_token=${access_token}`
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me?fields=id,name,email,picture&access_token=${access_token}`
       )
     ).json();
 

@@ -10,6 +10,7 @@ import { DigestActivity } from '@postmill-ai/nestjs-libraries/inngest/activities
 import { CampaignActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/campaign.activity';
 import { RetentionActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/retention.activity';
 import { AgentDigestActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/agent-digest.activity';
+import { CompetitorAutomationActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/competitor-automation.activity';
 import { CommsInboundService } from '@postmill-ai/nestjs-libraries/comms/comms-inbound.service';
 import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments.service';
 import { InngestRunService } from '@postmill-ai/nestjs-libraries/inngest/inngest-run.service';
@@ -56,6 +57,12 @@ import {
   createCommsMatrixSync,
   createCommsMatrixSyncOne,
 } from './comms-matrix-sync';
+import {
+  createCompetitorAutomationSweep,
+  createCompetitorRunRule,
+  createCompetitorSourceSyncSweep,
+  createCompetitorSyncSource,
+} from './competitor-automation';
 
 export interface InngestActivities {
   postActivity: PostActivity;
@@ -77,6 +84,7 @@ export interface InngestActivities {
   orgPortabilityService: OrgPortabilityService;
   orgImportService: OrgImportService;
   templateStoreSubmissionService: TemplateStoreSubmissionService;
+  competitorAutomationActivity: CompetitorAutomationActivity;
 }
 
 export const createFunctions = (activities: InngestActivities): InngestFunction.Any[] => [
@@ -111,5 +119,15 @@ export const createFunctions = (activities: InngestActivities): InngestFunction.
   createCommsInbound(activities.commsInboundService),
   createCommsMatrixSync(activities.commsInboundService),
   createCommsMatrixSyncOne(activities.commsInboundService),
+  createCompetitorSourceSyncSweep(
+    activities.competitorAutomationActivity,
+    activities.inngestRunService,
+  ),
+  createCompetitorSyncSource(activities.competitorAutomationActivity),
+  createCompetitorAutomationSweep(
+    activities.competitorAutomationActivity,
+    activities.inngestRunService,
+  ),
+  createCompetitorRunRule(activities.competitorAutomationActivity),
   ...createPostPublishFunctions(activities.postActivity),
 ];

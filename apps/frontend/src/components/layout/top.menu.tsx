@@ -189,6 +189,54 @@ export const useMenuItem = () => {
       ),
       path: '/campaigns',
     },
+    {
+      name: t('competitors', 'Competitors'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+          <path d="M11 8v6" />
+          <path d="M8 11h6" />
+        </svg>
+      ),
+      path: '/competitors',
+      hide:
+        permissions.isResolved &&
+        !permissions.hasPermission('posts', 'read'),
+    },
+    {
+      name: t('approvals', 'Approvals'),
+      icon: (
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      ),
+      path: '/approvals',
+      hide:
+        permissions.isResolved &&
+        !permissions.hasPermission('posts', 'read'),
+    },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
   const secondMenu = [
@@ -255,6 +303,19 @@ export const useMenuItem = () => {
     },
   ] satisfies MenuItemInterface[] as MenuItemInterface[];
 
+  // Priority 2 optional navigation simplification: operators can hide
+  // non-essential routes via NEXT_PUBLIC_HIDDEN_MENU_PATHS="/agents,/replies"
+  const hiddenPaths = new Set(
+    (process.env.NEXT_PUBLIC_HIDDEN_MENU_PATHS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+  const applyHidden = (items: MenuItemInterface[]) =>
+    items.map((item) =>
+      hiddenPaths.has(item.path) ? { ...item, hide: true } : item,
+    );
+
   firstMenu.sort((a, b) => a.name.localeCompare(b.name));
   const homeIndex = firstMenu.findIndex((item) => item.path === '/dashboard');
   if (homeIndex > 0) {
@@ -262,10 +323,13 @@ export const useMenuItem = () => {
     firstMenu.unshift(home);
   }
 
+  const finalFirst = applyHidden(firstMenu);
+  const finalSecond = applyHidden(secondMenu);
+
   return {
-    all: [...firstMenu, ...secondMenu],
-    firstMenu,
-    secondMenu,
+    all: [...finalFirst, ...finalSecond],
+    firstMenu: finalFirst,
+    secondMenu: finalSecond,
   };
 };
 

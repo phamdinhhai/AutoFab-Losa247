@@ -270,4 +270,19 @@ export class OrganizationService {
     }
     return this._organizationRepository.markSetupCompleted(orgId);
   }
+
+  async getApprovalPolicy(orgId: string) {
+    const policy = await this._organizationRepository.getApprovalPolicy(orgId);
+    return {
+      requirePostApproval: Boolean(policy?.requirePostApproval),
+      allowSelfApproval: Boolean(policy?.allowSelfApproval),
+    };
+  }
+
+  updateApprovalPolicy(
+    orgId: string,
+    policy: { requirePostApproval: boolean; allowSelfApproval?: boolean },
+  ) {
+    return this._organizationRepository.updateApprovalPolicy(orgId, policy);
+  }
 }

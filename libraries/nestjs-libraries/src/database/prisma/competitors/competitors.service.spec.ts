@@ -1,0 +1,293 @@
+import { describe, expect, it, vi } from 'vitest';
+import { ConflictException } from '@nestjs/common';
+import { CompetitorsService } from './competitors.service';
+import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
+
+function createHarness() {
+  const repo = {
+    listSources: vi.fn().mockResolvedValue([]),
+    findSourceById: vi.fn(),
+    findActiveSyncableSources: vi.fn().mockResolvedValue([]),
+    createSource: vi.fn(),
+    updateSource: vi.fn().mockResolvedValue({ count: 1 }),
+    deleteSource: vi.fn(),
+    findDuplicateItem: vi.fn().mockResolvedValue(null),
+    createItem: vi.fn(),
+    findItemById: vi.fn(),
+    queryItems: vi.fn(),
+    updateItem: vi.fn().mockResolvedValue({ count: 1 }),
+    findUnscoredItems: vi.fn().mockResolvedValue([]),
+    findTopCandidatesForGeneration: vi.fn().mockResolvedValue([]),
+    claimItemForGeneration: vi.fn().mockResolvedValue(1),
+    releaseGenerationClaim: vi.fn().mockResolvedValue({ count: 1 }),
+    createExecutionLog: vi.fn().mockResolvedValue({ id: 'log_1' }),
+    listExecutionLogs: vi.fn().mockResolvedValue([]),
+    countRuleDraftsGeneratedToday: vi.fn().mockResolvedValue(0),
+    updateItemStatus: vi.fn(),
+    listRules: vi.fn(),
+    findRuleById: vi.fn(),
+    findAllActiveRules: vi.fn(),
+    createRule: vi.fn(),
+    updateRule: vi.fn().mockResolvedValue({ count: 1 }),
+    deleteRule: vi.fn(),
+  };
+
+  const encryption = {
+    encrypt: vi.fn((val: string) => `v2:enc:${val}`),
+    decrypt: vi.fn((val: string) => val.replace(/^v2:enc:/, '')),
+  };
+
+  const aiModelProvider = {
+    generateObject: vi.fn(),
+  };
+
+  const postsService = {
+    findFreeDateTime: vi.fn().mockResolvedValue('2026-12-09T10:00:00'),
+    createPost: vi.fn().mockResolvedValue([{ postId: 'post_123', integration: 'int_1' }]),
+    setDraftPending: vi.fn().mockResolvedValue({ id: 'post_123', approvalStatus: 'pending' }),
+  };
+
+  const integrationService = {
+    getIntegrationsByIds: vi.fn().mockResolvedValue([
+      { id: 'int_1', providerIdentifier: 'facebook', disabled: false },
+    ]),
+  };
+
+  const notificationService = {
+    notify: vi.fn().mockResolvedValue(undefined),
+  };
+
+  const auditService = {
+    create: vi.fn().mockResolvedValue(undefined),
+  };
+
+  const registry = new CompetitorAdapterRegistry();
+
+  const service = new CompetitorsService(
+    repo as any,
+    registry,
+    encryption as any,
+    aiModelProvider as any,
+    postsService as any,
+    integrationService as any,
+    notificationService as any,
+    auditService as any,
+  );
+
+  return {
+    service,
+    repo,
+    encryption,
+    aiModelProvider,
+    postsService,
+    integrationService,
+    notificationService,
+  };
+}
+
+describe('CompetitorsService', () => {
+  it('encrypts source access tokens at rest and strips encryptedCredentials from API output', async () => {
+    const { service, repo, encryption } = createHarness();
+    repo.createSource.mockImplementation(async (_orgId: string, data: any) => ({
+      id: 'src_1',
+      organizationId: 'org_1',
+      ...data,
+    }));
+
+    const result = await service.createSource('org_1', {
+      name: 'Competitor FB Page',
+      adapterType: 'FACEBOOK_GRAPH_API',
+      platform: 'facebook',
+      externalSourceId: 'competitor_page',
+      accessToken: 'EAAG_SECRET_TOKEN',
+    });
+
+    expect(encryption.encrypt).toHaveBeenCalledWith('EAAG_SECRET_TOKEN');
+    expect((result as any).encryptedCredentials).toBeUndefined();
+    expect(result.hasCredentials).toBe(true);
+    expect(result.authStatus).toBe('CONNECTED');
+  });
+
+  it('revokes stored source credentials cleanly', async () => {
+    const { service, repo } = createHarness();
+    repo.findSourceById
+      .mockResolvedValueOnce({
+        id: 'src_1',
+        name: 'Competitor FB Page',
+        encryptedCredentials: 'v2:enc:secret',
+        authStatus: 'CONNECTED',
+      })
+      .mockResolvedValueOnce({
+        id: 'src_1',
+        name: 'Competitor FB Page',
+        encryptedCredentials: null,
+        authStatus: 'REVOKED',
+      });
+
+    const revoked = await service.revokeSourceCredentials('org_1', 'src_1', 'user_1');
+    expect(repo.updateSource).toHaveBeenCalledWith('org_1', 'src_1', {
+      encryptedCredentials: null,
+      authStatus: 'REVOKED',
+      tokenExpiresAt: null,
+    });
+    expect(revoked.hasCredentials).toBe(false);
+    expect(revoked.authStatus).toBe('REVOKED');
+  });
+
+  it('deduplicates repeated browser clips using canonical URL and content hashes', async () => {
+    const { service, repo } = createHarness();
+    repo.findDuplicateItem
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'item_1', status: 'NEW', generatedPostId: null });
+    repo.createItem.mockResolvedValueOnce({ id: 'item_1' });
+
+    const first = await service.ingestBrowserClip('org_1', {
+      url: 'https://www.facebook.com/page/posts/100?fbclid=abc',
+      content: 'Chiến lược nội dung Facebook năm 2026',
+    });
+    const second = await service.ingestBrowserClip('org_1', {
+      url: 'https://www.facebook.com/page/posts/100?utm_source=test',
+      content: 'Chiến lược nội dung Facebook năm 2026',
+    });
+
+    expect(first.inserted).toBe(1);
+    expect(second.inserted).toBe(0);
+    expect(second.duplicates).toBe(1);
+  });
+
+  it('analyzes an item via canonical AIModelProvider and persists clamped scores', async () => {
+    const { service, repo, aiModelProvider } = createHarness();
+    repo.findItemById.mockResolvedValue({
+      id: 'item_1',
+      platform: 'facebook',
+      authorName: 'Competitor A',
+      title: 'Flash Sale',
+      content: 'Giảm giá 50% cuối tuần cho khách hàng mới.',
+      status: 'NEW',
+      metrics: { likes: 220 },
+    });
+
+    aiModelProvider.generateObject.mockResolvedValue({
+      overallScore: 86.4,
+      relevanceScore: 90,
+      brandFitScore: 82,
+      engagementPotentialScore: 88,
+      summary: 'Bài viết ưu đãi ngắn gọn, đánh trúng tâm lý mua nhanh.',
+      keyTakeaways: ['CTA rõ ràng', 'Tạo cảm giác khẩn cấp'],
+      topics: ['khuyến mãi', 'bán lẻ'],
+      contentAngle: 'Tập trung vào giá trị thực tế thay vì chỉ giảm giá',
+      hookIdea: 'Đừng chờ cuối tháng mới tiết kiệm...',
+      recommendedFormat: 'post',
+      reasoning: 'Tương tác cao trên Facebook.',
+    });
+
+    await service.analyzeItem('org_1', 'item_1', { brandId: 'brand_1', language: 'vi' });
+
+    expect(aiModelProvider.generateObject).toHaveBeenCalledWith(
+      'utility',
+      expect.stringContaining('Giảm giá 50%'),
+      expect.anything(),
+      expect.objectContaining({ orgId: 'org_1', brandId: 'brand_1' }),
+    );
+    expect(repo.updateItem).toHaveBeenCalledWith(
+      'org_1',
+      'item_1',
+      expect.objectContaining({
+        status: 'ANALYZED',
+        aiOverallScore: 86,
+        aiRelevanceScore: 90,
+      }),
+    );
+  });
+
+  it('generates a native Postmill draft and blocks duplicate generation unless forceRegenerate is set', async () => {
+    const { service, repo, aiModelProvider, postsService } = createHarness();
+    repo.findItemById.mockResolvedValueOnce({
+      id: 'item_1',
+      platform: 'facebook',
+      title: 'Competitor Insight',
+      content: 'Original competitor content',
+      aiSummary: 'Summary',
+      generatedPostId: null,
+    });
+    aiModelProvider.generateObject.mockResolvedValue({
+      hook: '3 sai lầm khi quản trị fanpage',
+      body: 'Nội dung hoàn toàn mới theo giọng điệu thương hiệu.',
+      callToAction: 'Bình luận để nhận checklist!',
+      hashtags: ['Marketing', '#Facebook'],
+    });
+
+    const gen = await service.generateDraftFromItem(
+      'org_1',
+      'item_1',
+      { integrationIds: ['int_1'], brandId: 'brand_1', language: 'vi' },
+      'user_1',
+    );
+
+    expect(postsService.createPost).toHaveBeenCalledWith(
+      'org_1',
+      expect.objectContaining({
+        type: 'draft',
+        competitorItemId: 'item_1',
+        brandId: 'brand_1',
+      }),
+      'AI',
+      'user_1',
+    );
+    expect(postsService.setDraftPending).toHaveBeenCalledWith('org_1', 'post_123');
+    expect(gen.generatedPostId).toBe('post_123');
+
+    // Second attempt without forceRegenerate must reject to prevent duplicates
+    repo.findItemById.mockResolvedValueOnce({
+      id: 'item_1',
+      generatedPostId: 'post_123',
+    });
+    await expect(
+      service.generateDraftFromItem('org_1', 'item_1', { integrationIds: ['int_1'] }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('prevents concurrent duplicate draft generation when atomic claim returns 0', async () => {
+    const { service, repo } = createHarness();
+    repo.findItemById.mockResolvedValueOnce({
+      id: 'item_race',
+      platform: 'facebook',
+      content: 'Race content',
+      generatedPostId: null,
+    });
+    repo.claimItemForGeneration.mockResolvedValueOnce(0);
+
+    await expect(
+      service.generateDraftFromItem('org_1', 'item_race', { integrationIds: ['int_1'] }),
+    ).rejects.toBeInstanceOf(ConflictException);
+  });
+
+  it('refreshes engagement metrics when a duplicate item is re-synced with updated counts', async () => {
+    const { service, repo } = createHarness();
+    repo.findDuplicateItem.mockResolvedValueOnce({
+      id: 'item_existing',
+      status: 'ANALYZED',
+      generatedPostId: null,
+    });
+
+    const res = await service.ingestNormalizedItems(
+      'org_1',
+      'FACEBOOK_GRAPH_API',
+      [
+        {
+          externalId: 'fb_999',
+          platform: 'facebook',
+          content: 'Existing post text',
+          metrics: { likes: 540, comments: 88, shares: 31 },
+        },
+      ],
+      'src_1',
+    );
+
+    expect(res.duplicates).toBe(1);
+    expect(res.updated).toBe(1);
+    expect(repo.updateItem).toHaveBeenCalledWith('org_1', 'item_existing', {
+      metrics: { likes: 540, comments: 88, shares: 31 },
+    });
+  });
+});

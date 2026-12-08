@@ -39,6 +39,7 @@ import { SetPostColorDto } from '@postmill-ai/nestjs-libraries/dtos/posts/set.po
 import { ShortlinkActiveDto } from '@postmill-ai/nestjs-libraries/dtos/posts/shortlink-active.dto';
 import { UpdateReleaseIdDto } from '@postmill-ai/nestjs-libraries/dtos/posts/update-release-id.dto';
 import { ChangePostDateDto } from '@postmill-ai/nestjs-libraries/dtos/posts/change-post-date.dto';
+import { RejectDraftDto } from '@postmill-ai/nestjs-libraries/dtos/posts/reject-draft.dto';
 import { Throttle } from '@nestjs/throttler';
 import {
   AuthorizationActions,
@@ -238,6 +239,56 @@ export class PostsController {
     const parsed = Number.parseInt(page, 10);
     if (Number.isNaN(parsed) || parsed < 1) return { page: 1 };
     return { page: Math.min(parsed, 1000) };
+  }
+
+  @Get('/approvals')
+  @RequirePermission('posts', 'read')
+  getApprovalQueue(
+    @GetOrgFromRequest() org: Organization,
+    @Query('status') status?: 'pending' | 'approved' | 'rejected' | 'all',
+  ) {
+    return this._postsService.getApprovalQueue(org.id, status);
+  }
+
+  @Post('/:id/submit-approval')
+  @RequirePermission('posts', 'update')
+  submitForApproval(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id', ParseCuidPipe) id: string,
+  ) {
+    return this._postsService.setDraftPending(org.id, id);
+  }
+
+  @Post('/:id/approve')
+  @RequirePermission('posts', 'manage')
+  approveDraft(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id', ParseCuidPipe) id: string,
+  ) {
+    return this._postsService.approveDraft(org.id, id, user.id);
+  }
+
+  @Post('/:id/reject')
+  @RequirePermission('posts', 'manage')
+  rejectDraft(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id', ParseCuidPipe) id: string,
+    @Body() body: RejectDraftDto,
+  ) {
+    return this._postsService.rejectDraft(org.id, id, user.id, body?.reason);
+  }
+
+  @Post('/:id/promote')
+  @RequirePermission('posts', 'update')
+  @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
+  promoteApprovedDraft(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id', ParseCuidPipe) id: string,
+  ) {
+    return this._postsService.promoteApprovedDraft(org.id, id, user.id);
   }
 
   @Get('/:id')

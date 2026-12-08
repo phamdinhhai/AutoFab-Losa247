@@ -5,14 +5,14 @@ export default defineConfig({
   build: {
     outDir: resolve(__dirname, 'dist'),
     emptyOutDir: true,
-    lib: {
-      entry: resolve(__dirname, 'src/background.ts'),
-      formats: ['es'],
-      fileName: () => 'background.js',
-    },
     rollupOptions: {
+      input: {
+        background: resolve(__dirname, 'src/background.ts'),
+        popup: resolve(__dirname, 'src/popup.ts'),
+      },
       output: {
-        entryFileNames: 'background.js',
+        entryFileNames: '[name].js',
+        format: 'es',
       },
     },
     target: 'esnext',

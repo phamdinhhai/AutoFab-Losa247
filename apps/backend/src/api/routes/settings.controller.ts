@@ -7,6 +7,7 @@ import { AuthorizationActions, Sections } from '@postmill-ai/backend/services/au
 import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
 import { AddTeamMemberDto } from '@postmill-ai/nestjs-libraries/dtos/settings/add.team.member.dto';
 import { ShortlinkPreferenceDto } from '@postmill-ai/nestjs-libraries/dtos/settings/shortlink-preference.dto';
+import { ApprovalPolicyDto } from '@postmill-ai/nestjs-libraries/dtos/settings/approval-policy.dto';
 import { CreateTeamUserDto } from '@postmill-ai/nestjs-libraries/dtos/settings/create-team-user.dto';
 import { ApiTags } from '@nestjs/swagger';
 import { RequirePermission } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
@@ -99,5 +100,20 @@ export class SettingsController {
       org.id,
       body.shortlink
     );
+  }
+
+  @Get('/approval-policy')
+  @RequirePermission('settings', 'read')
+  async getApprovalPolicy(@GetOrgFromRequest() org: Organization) {
+    return this._organizationService.getApprovalPolicy(org.id);
+  }
+
+  @Put('/approval-policy')
+  @RequirePermission('organization', 'update')
+  async updateApprovalPolicy(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: ApprovalPolicyDto
+  ) {
+    return this._organizationService.updateApprovalPolicy(org.id, body);
   }
 }

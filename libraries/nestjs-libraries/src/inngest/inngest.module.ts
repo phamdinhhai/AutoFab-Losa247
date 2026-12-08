@@ -13,6 +13,7 @@ import { CampaignActivity } from './activities/campaign.activity';
 import { RetentionActivity } from './activities/retention.activity';
 import { RetentionRepository } from '@postmill-ai/nestjs-libraries/database/prisma/retention/retention.repository';
 import { AgentDigestActivity } from './activities/agent-digest.activity';
+import { CompetitorAutomationActivity } from './activities/competitor-automation.activity';
 import { InngestService } from './inngest.service';
 import { InngestRunService } from './inngest-run.service';
 
@@ -32,6 +33,7 @@ import { InngestRunService } from './inngest-run.service';
     RetentionActivity,
     RetentionRepository,
     AgentDigestActivity,
+    CompetitorAutomationActivity,
     InngestRunService,
     InngestService,
   ],
@@ -49,6 +51,7 @@ import { InngestRunService } from './inngest-run.service';
     RetentionActivity,
     RetentionRepository,
     AgentDigestActivity,
+    CompetitorAutomationActivity,
     InngestRunService,
     InngestService,
   ],

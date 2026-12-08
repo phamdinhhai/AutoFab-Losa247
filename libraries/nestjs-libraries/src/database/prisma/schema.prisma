@@ -22,6 +22,8 @@ model Organization {
   allowTrial          Boolean              @default(false)
   isTrailing          Boolean              @default(false)
   shortlink           ShortLinkPreference  @default(ASK)
+  requirePostApproval Boolean              @default(false)
+  allowSelfApproval   Boolean              @default(false)
   autoPost            AutoPost[]
   Comments            Comments[]
   credits             Credits[]
@@ -88,6 +90,12 @@ model Organization {
   orgPortabilityJobs   OrgPortabilityJob[]
   templateStorePairing TemplateStorePairing?
   templateStoreSubmissions TemplateStoreSubmission[]
+  competitorSources        CompetitorSource[]
+  competitorItems          CompetitorContentItem[]
+  contentAutomationRules   ContentAutomationRule[]
+  competitorExecutionLogs  CompetitorExecutionLog[]
+  groupDistributionTargets GroupDistributionTarget[]
+  postGroupDistributions   PostGroupDistribution[]
 
   @@index([apiKey])
   @@index([streakSince])
@@ -522,9 +530,13 @@ model Post {
   commentCount               Int                       @default(0)
   campaignId                 String?
   campaign                   Campaign?                 @relation(fields: [campaignId], references: [id])
-  approvalStatus             String?                   // campaign draft approval: pending|approved|rejected
+  approvalStatus             String?                   // draft approval: pending|approved|rejected
   approvedById               String?
   approvedAt                 DateTime?
+  approvalRejectionReason    String?
+  competitorItemId           String?
+  competitorItem             CompetitorContentItem?    @relation("CompetitorItemPosts", fields: [competitorItemId], references: [id], onDelete: SetNull)
+  groupDistributions         PostGroupDistribution[]
   // User who created the post (composer/campaign paths). Null for system,
   // agent (MCP), API-key, and autopost creations — those surface creationMethod.
   createdById                String?
@@ -553,6 +565,8 @@ model Post {
   @@index([approvedById])
   @@index([createdById])
   @@index([brandId])
+  @@index([competitorItemId])
+  @@index([organizationId, approvalStatus])
 }
 
 model SocialComment {
@@ -1260,6 +1274,7 @@ model ApiKey {
   name           String
   hashedKey      String       @unique
   prefix         String
+  scope          String       @default("full") // full | competitors:clip
   lastUsedAt     DateTime?
   expiresAt      DateTime?
   revokedAt      DateTime?
@@ -2214,4 +2229,170 @@ model OrgPortabilityJob {
   @@index([organizationId, createdAt])
   @@index([ownerId, createdAt])
   @@index([status, expiresAt])
+}
+
+// --- Competitor Intelligence, Automated Content Creation & Group Distribution ---
+
+model CompetitorSource {
+  id                   String                  @id @default(uuid())
+  organizationId       String
+  name                 String
+  adapterType          String                  // MANUAL_IMPORT | BROWSER_CLIP | FACEBOOK_GRAPH_API | RSS_FEED | WEBSITE_URL
+  platform             String                  @default("facebook") // facebook | web | youtube | instagram | other
+  sourceUrl            String?
+  externalSourceId     String?
+  encryptedCredentials String?                 // AES-256-GCM encrypted via EncryptionService (v2: prefix); never plaintext
+  authStatus           String                  @default("NONE") // NONE | CONNECTED | EXPIRED | REVOKED | ERROR
+  tokenExpiresAt       DateTime?
+  active               Boolean                 @default(true)
+  autoSyncEnabled      Boolean                 @default(false)
+  syncIntervalMinutes  Int                     @default(360)
+  lastSyncedAt         DateTime?
+  lastSyncStatus       String?                 // success | error | partial
+  lastSyncError        String?
+  metadata             Json?
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  organization         Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  items                CompetitorContentItem[]
+
+  @@index([organizationId, active])
+  @@index([organizationId, adapterType])
+  @@index([organizationId, platform])
+}
+
+model CompetitorContentItem {
+  id                  String            @id @default(uuid())
+  organizationId      String
+  sourceId            String?
+  adapterType         String            // MANUAL_IMPORT | BROWSER_CLIP | FACEBOOK_GRAPH_API | RSS_FEED | WEBSITE_URL
+  platform            String            @default("facebook")
+  externalId          String?
+  canonicalUrl        String?
+  urlHash             String?           // SHA-256 of normalized canonical URL (UTM/tracking stripped)
+  contentHash         String            // SHA-256 of normalized text content
+  authorName          String?
+  authorUrl           String?
+  title               String?
+  content             String
+  mediaUrls           Json?             // string[]
+  publishedAt         DateTime?
+  metrics             Json?             // { likes?: number, comments?: number, shares?: number, views?: number }
+  language            String?
+  status              String            @default("NEW") // NEW | ANALYZED | SELECTED | GENERATED | DISMISSED
+  aiOverallScore      Int?
+  aiRelevanceScore    Int?
+  aiBrandFitScore     Int?
+  aiEngagementScore   Int?
+  aiSummary           String?
+  aiKeyTakeaways      Json?             // string[]
+  aiTopics            Json?             // string[]
+  aiContentAngle      String?
+  aiHookIdea          String?
+  aiRecommendedFormat String?           // post | carousel | video | story
+  aiReasoning         String?
+  aiAnalyzedAt        DateTime?
+  generatedPostId     String?
+  rawMetadata         Json?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  organization        Organization      @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  source              CompetitorSource? @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+  generatedPosts      Post[]            @relation("CompetitorItemPosts")
+
+  @@index([organizationId, status])
+  @@index([organizationId, aiOverallScore])
+  @@index([organizationId, urlHash])
+  @@index([organizationId, contentHash])
+  @@index([organizationId, sourceId, externalId])
+  @@index([organizationId, createdAt])
+}
+
+model ContentAutomationRule {
+  id                String       @id @default(uuid())
+  organizationId    String
+  name              String
+  active            Boolean      @default(true)
+  brandId           String?
+  sourceIds         Json?        // string[] — empty/null means all active sources
+  integrationIds    Json         // string[] — target Postmill channel integration ids
+  scheduleCron      String       @default("0 */6 * * *")
+  minScoreThreshold Int          @default(70)
+  maxDraftsPerRun   Int          @default(2)
+  dailyDraftCap     Int          @default(5)
+  maxItemAgeDays    Int          @default(14)
+  generateMedia     Boolean      @default(false)
+  language          String       @default("vi")
+  tone              String?
+  extraInstructions String?
+  lastRunAt         DateTime?
+  lastRunStatus     String?      // success | partial | error | skipped
+  lastRunSummary    String?
+  lastRunDraftCount Int          @default(0)
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, active])
+}
+
+model CompetitorExecutionLog {
+  id                String       @id @default(uuid())
+  organizationId    String
+  kind              String       // SOURCE_SYNC | AUTOMATION_RULE | BROWSER_CLIP | MANUAL_IMPORT | DRAFT_GENERATION
+  entityId          String?
+  entityName        String?
+  status            String       // running | success | partial | error | skipped
+  itemsReceived     Int          @default(0)
+  itemsInserted     Int          @default(0)
+  itemsUpdated      Int          @default(0)
+  duplicatesSkipped Int          @default(0)
+  draftsCreated     Int          @default(0)
+  summary           String?
+  error             String?
+  startedAt         DateTime     @default(now())
+  completedAt       DateTime?
+  organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, startedAt])
+  @@index([organizationId, kind, startedAt])
+}
+
+model GroupDistributionTarget {
+  id             String                  @id @default(uuid())
+  organizationId String
+  name           String
+  groupUrl       String
+  groupId        String?
+  category       String?
+  notes          String?
+  active         Boolean                 @default(true)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  organization   Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  distributions  PostGroupDistribution[]
+
+  @@index([organizationId, active])
+}
+
+model PostGroupDistribution {
+  id              String                  @id @default(uuid())
+  organizationId  String
+  postId          String
+  targetId        String
+  status          String                  @default("PENDING") // PENDING | SHARED | SKIPPED
+  customCaption   String?
+  externalPostUrl String?
+  notes           String?
+  sharedAt        DateTime?
+  sharedById      String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  organization    Organization            @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  post            Post                    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  target          GroupDistributionTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@unique([postId, targetId])
+  @@index([organizationId, status])
+  @@index([organizationId, postId])
 }

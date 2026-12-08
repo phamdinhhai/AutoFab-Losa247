@@ -15,6 +15,7 @@ import { ExtractContentService } from '@postmill-ai/nestjs-libraries/openai/extr
 import { CodesService } from '@postmill-ai/nestjs-libraries/services/codes.service';
 import { PublicIntegrationsController } from '@postmill-ai/backend/public-api/routes/v1/public.integrations.controller';
 import { PublicAnalyticsV1Controller } from '@postmill-ai/backend/public-api/routes/v1/public.analytics.v1.controller';
+import { PublicCompetitorsController } from '@postmill-ai/backend/public-api/routes/v1/public.competitors.controller';
 import { PublicCampaignController } from '@postmill-ai/backend/public-api/routes/public.campaign.controller';
 import { PublicAnalyticsController } from '@postmill-ai/backend/public-api/routes/public.analytics.controller';
 import { PublicDesignShareController } from '@postmill-ai/backend/public-api/routes/public.design-share.controller';
@@ -33,6 +34,7 @@ import { IdempotencyFactory } from '@postmill-ai/nestjs-libraries/ai/governance/
 const authenticatedController = [
   PublicIntegrationsController,
   PublicAnalyticsV1Controller,
+  PublicCompetitorsController,
 ];
 const publicController = [PublicCampaignController, PublicAnalyticsController, PublicDesignShareController];
 @Module({

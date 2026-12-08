@@ -148,6 +148,18 @@ export type InngestEvents = {
       organizationId: string;
     };
   };
+  'competitor/run-rule': {
+    data: {
+      organizationId: string;
+      ruleId: string;
+    };
+  };
+  'competitor/sync-source': {
+    data: {
+      organizationId: string;
+      sourceId: string;
+    };
+  };
 
 };
 
@@ -220,4 +232,10 @@ export const orgPortabilityImportEvent = eventType('org/portability.import', {
 });
 export const agentDigestOrgEvent = eventType('agent/digest-org', {
   schema: staticSchema<InngestEvents['agent/digest-org']['data']>(),
+});
+export const competitorRunRuleEvent = eventType('competitor/run-rule', {
+  schema: staticSchema<InngestEvents['competitor/run-rule']['data']>(),
+});
+export const competitorSyncSourceEvent = eventType('competitor/sync-source', {
+  schema: staticSchema<InngestEvents['competitor/sync-source']['data']>(),
 });

@@ -57,7 +57,7 @@ describe('facebookAuthModule', () => {
       const link = await facebookAuthModule.create(ctx).generateLink();
 
       expect(link).toBe(
-        'https://www.facebook.com/v20.0/dialog/oauth' +
+        'https://www.facebook.com/v25.0/dialog/oauth' +
           `?client_id=fb-app-id` +
           `&redirect_uri=${encodeURIComponent(
             'https://app.example.com/integrations/social/facebook'
@@ -177,7 +177,7 @@ describe('facebookAuthModule', () => {
       expect(token).toBe('fb-token');
       const [url] = fetchMock.mock.calls[0];
       expect(url).toContain(
-        'https://graph.facebook.com/v20.0/oauth/access_token'
+        'https://graph.facebook.com/v25.0/oauth/access_token'
       );
       expect(url).toContain('client_id=fb-app-id');
       expect(url).toContain('client_secret=fb-app-secret');
@@ -205,7 +205,7 @@ describe('facebookAuthModule', () => {
       const user = await facebookAuthModule.create(ctx).getUser('fb-token');
 
       const [url] = fetchMock.mock.calls[0];
-      expect(url).toContain('https://graph.facebook.com/v20.0/me');
+      expect(url).toContain('https://graph.facebook.com/v25.0/me');
       expect(url).toContain('access_token=fb-token');
       expect(user).toEqual({
         email: 'ann@example.com',

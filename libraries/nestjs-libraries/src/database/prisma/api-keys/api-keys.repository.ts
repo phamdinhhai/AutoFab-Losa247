@@ -5,7 +5,7 @@ import { PrismaService } from '@postmill-ai/nestjs-libraries/database/prisma/pri
 export class ApiKeysRepository {
   constructor(private prisma: PrismaService) {}
 
-  async create(data: { organizationId: string; userId: string; name: string; hashedKey: string; prefix: string; expiresAt?: Date | null }) {
+  async create(data: { organizationId: string; userId: string; name: string; hashedKey: string; prefix: string; scope?: string; expiresAt?: Date | null }) {
     return this.prisma.apiKey.create({ data });
   }
 

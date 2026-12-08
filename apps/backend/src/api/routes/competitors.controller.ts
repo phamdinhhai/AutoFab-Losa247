@@ -1,0 +1,273 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiTags } from '@nestjs/swagger';
+import { Organization, User } from '@prisma/client';
+import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
+import { GetUserFromRequest } from '@postmill-ai/nestjs-libraries/user/user.from.request';
+import { OrgRbacGuard } from '@postmill-ai/backend/services/auth/rbac/org-rbac.guard';
+import { RequirePermission } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
+import { CompetitorsService } from '@postmill-ai/nestjs-libraries/database/prisma/competitors/competitors.service';
+import {
+  AnalyzeBatchCompetitorItemsDto,
+  AnalyzeCompetitorItemDto,
+  BrowserClipDto,
+  BulkImportCompetitorItemsDto,
+  CreateAutomationRuleDto,
+  CreateClipperKeyDto,
+  CreateCompetitorSourceDto,
+  GenerateDraftFromCompetitorDto,
+  ManualImportItemDto,
+  QueryCompetitorItemsDto,
+  UpdateAutomationRuleDto,
+  UpdateCompetitorItemStatusDto,
+  UpdateCompetitorSourceDto,
+} from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
+
+@ApiTags('Competitors')
+@Controller('/competitors')
+@UseGuards(OrgRbacGuard)
+export class CompetitorsController {
+  constructor(private _competitorsService: CompetitorsService) {}
+
+  @Get('/adapters')
+  @RequirePermission('posts', 'read')
+  getAdapters() {
+    return { adapters: this._competitorsService.getAdapterCapabilities() };
+  }
+
+  @Get('/history')
+  @RequirePermission('posts', 'read')
+  listHistory(
+    @GetOrgFromRequest() org: Organization,
+    @Query('kind') kind?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this._competitorsService.listExecutionHistory(
+      org.id,
+      kind,
+      limit ? Number(limit) : 50,
+    );
+  }
+
+  @Post('/clipper-keys')
+  @RequirePermission('posts', 'create')
+  createClipperKey(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: CreateClipperKeyDto,
+  ) {
+    return this._competitorsService.createClipperKey(
+      user.id,
+      org.id,
+      body.name,
+      body.expiresAt,
+    );
+  }
+
+  // --- Sources ---
+
+  @Get('/sources')
+  @RequirePermission('posts', 'read')
+  listSources(@GetOrgFromRequest() org: Organization) {
+    return this._competitorsService.listSources(org.id);
+  }
+
+  @Post('/sources')
+  @RequirePermission('posts', 'create')
+  createSource(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: CreateCompetitorSourceDto,
+  ) {
+    return this._competitorsService.createSource(org.id, body, user.id);
+  }
+
+  @Put('/sources/:id')
+  @RequirePermission('posts', 'update')
+  updateSource(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: UpdateCompetitorSourceDto,
+  ) {
+    return this._competitorsService.updateSource(org.id, id, body, user.id);
+  }
+
+  @Post('/sources/:id/revoke-credentials')
+  @RequirePermission('posts', 'manage')
+  revokeCredentials(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.revokeSourceCredentials(
+      org.id,
+      id,
+      user.id,
+    );
+  }
+
+  @Post('/sources/:id/sync')
+  @RequirePermission('posts', 'create')
+  syncSource(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.syncSource(org.id, id);
+  }
+
+  @Delete('/sources/:id')
+  @RequirePermission('posts', 'delete')
+  deleteSource(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.deleteSource(org.id, id);
+  }
+
+  // --- Content Ingestion & Discovery ---
+
+  @Get('/items')
+  @RequirePermission('posts', 'read')
+  listItems(
+    @GetOrgFromRequest() org: Organization,
+    @Query() query: QueryCompetitorItemsDto,
+  ) {
+    return this._competitorsService.listItems(org.id, query);
+  }
+
+  @Post('/import')
+  @RequirePermission('posts', 'create')
+  importSingle(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: ManualImportItemDto,
+  ) {
+    return this._competitorsService.ingestManualItem(org.id, body);
+  }
+
+  @Post('/import/bulk')
+  @RequirePermission('posts', 'create')
+  importBulk(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: BulkImportCompetitorItemsDto,
+  ) {
+    return this._competitorsService.ingestBulkManual(org.id, body);
+  }
+
+  @Post('/clip')
+  @RequirePermission('posts', 'create')
+  clipFromBrowser(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: BrowserClipDto,
+  ) {
+    return this._competitorsService.ingestBrowserClip(org.id, body);
+  }
+
+  @Put('/items/:id/status')
+  @RequirePermission('posts', 'update')
+  updateItemStatus(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: UpdateCompetitorItemStatusDto,
+  ) {
+    return this._competitorsService.updateItemStatus(org.id, id, body.status);
+  }
+
+  // --- AI Analysis & Competitor-to-Draft ---
+
+  @Post('/items/:id/analyze')
+  @RequirePermission('posts', 'create')
+  analyzeItem(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: AnalyzeCompetitorItemDto,
+  ) {
+    return this._competitorsService.analyzeItem(org.id, id, body, user.id);
+  }
+
+  @Post('/items/analyze-batch')
+  @RequirePermission('posts', 'create')
+  analyzeBatch(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: AnalyzeBatchCompetitorItemsDto,
+  ) {
+    return this._competitorsService.analyzeBatch(
+      org.id,
+      body.itemIds,
+      { brandId: body.brandId, language: body.language },
+      user.id,
+    );
+  }
+
+  @Post('/items/:id/generate-draft')
+  @RequirePermission('posts', 'create')
+  generateDraft(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: GenerateDraftFromCompetitorDto,
+  ) {
+    return this._competitorsService.generateDraftFromItem(
+      org.id,
+      id,
+      body,
+      user.id,
+    );
+  }
+
+  // --- Recurring Automation Rules ---
+
+  @Get('/automation-rules')
+  @RequirePermission('autopost', 'read')
+  listRules(@GetOrgFromRequest() org: Organization) {
+    return this._competitorsService.listAutomationRules(org.id);
+  }
+
+  @Post('/automation-rules')
+  @RequirePermission('autopost', 'create')
+  createRule(
+    @GetOrgFromRequest() org: Organization,
+    @Body() body: CreateAutomationRuleDto,
+  ) {
+    return this._competitorsService.createAutomationRule(org.id, body);
+  }
+
+  @Put('/automation-rules/:id')
+  @RequirePermission('autopost', 'update')
+  updateRule(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Body() body: UpdateAutomationRuleDto,
+  ) {
+    return this._competitorsService.updateAutomationRule(org.id, id, body);
+  }
+
+  @Delete('/automation-rules/:id')
+  @RequirePermission('autopost', 'delete')
+  deleteRule(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.deleteAutomationRule(org.id, id);
+  }
+
+  @Post('/automation-rules/:id/run')
+  @RequirePermission('autopost', 'create')
+  runRuleNow(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.runAutomationRule(org.id, id);
+  }
+}

@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ForbiddenException,
   forwardRef,
   HttpException,
   HttpStatus,
@@ -7,6 +8,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   ValidationPipe,
 } from '@nestjs/common';
 import { PostValidationException } from '@postmill-ai/nestjs-libraries/errors/post-validation.exception';
@@ -22,6 +24,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { AnalyticsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/analytics/analytics.repository';
 import { CampaignsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaigns.repository';
 import { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
+import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
 import { SubscriptionService } from '@postmill-ai/nestjs-libraries/database/prisma/subscriptions/subscription.service';
 import { pricing } from '@postmill-ai/nestjs-libraries/database/prisma/subscriptions/pricing';
 import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/integration.manager';
@@ -97,7 +100,19 @@ export class PostsService {
     private _auditService: AuditService,
     @Inject(forwardRef(() => SubscriptionService))
     private _subscriptionService: SubscriptionService,
+    @Optional()
+    private _organizationService?: OrganizationService,
   ) {}
+
+  async getApprovalPolicy(orgId: string): Promise<{
+    requirePostApproval: boolean;
+    allowSelfApproval: boolean;
+  }> {
+    if (!this._organizationService) {
+      return { requirePostApproval: false, allowSelfApproval: false };
+    }
+    return this._organizationService.getApprovalPolicy(orgId);
+  }
 
   searchForMissingThreeHoursPosts() {
     return this._postRepository.searchForMissingThreeHoursPosts();
@@ -1189,6 +1204,23 @@ export class PostsService {
         content: removeLinks ? stripLinks(updateContent[i]) : updateContent[i],
       }));
 
+      const policy = await this.getApprovalPolicy(orgId);
+      let invalidateApproval = false;
+      if (policy.requirePostApproval && body.type === 'update') {
+        for (const v of post.value || []) {
+          if (!v.id) continue;
+          const existing = await this._postRepository.getPostById(v.id, orgId);
+          if (!existing) continue;
+          const contentChanged = (existing.content || '') !== (v.content || '');
+          const mediaChanged =
+            (existing.image || '[]') !== JSON.stringify(v.image || []);
+          if (contentChanged || mediaChanged) {
+            invalidateApproval = true;
+            break;
+          }
+        }
+      }
+
       const { posts } = await this._postRepository.createOrUpdatePost(
         body.type,
         orgId,
@@ -1200,7 +1232,16 @@ export class PostsService {
         body.campaignId,
         body.brandId,
         createdById,
+        policy.requirePostApproval,
+        body.competitorItemId,
+        invalidateApproval,
       );
+
+      if (invalidateApproval && posts?.[0]?.id && isInngestEnabled()) {
+        await inngest
+          .send({ name: 'post/cancel', data: { postId: posts[0].id } })
+          .catch(() => {});
+      }
 
       if (!posts?.length) {
         return [] as any[];
@@ -1246,6 +1287,35 @@ export class PostsService {
 
     if (replaceDraft) {
       (body as any).type = rawBody.type;
+    }
+
+    // Mandatory org-level approval enforcement: when enabled, direct scheduling or
+    // immediate publishing is blocked unless every referenced post is already an
+    // approved draft.
+    if (body.type === 'now' || body.type === 'schedule') {
+      const policy = await this.getApprovalPolicy(orgId);
+      if (policy.requirePostApproval) {
+        const candidateIds = (body.posts || [])
+          .map((p: any) => p?.value?.[0]?.id)
+          .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+
+        let allApproved = candidateIds.length > 0 && candidateIds.length === (body.posts || []).length;
+        if (allApproved) {
+          for (const candidateId of candidateIds) {
+            const existing = await this._postRepository.getPostById(candidateId, orgId);
+            if (!existing || existing.approvalStatus !== 'approved') {
+              allApproved = false;
+              break;
+            }
+          }
+        }
+
+        if (!allApproved) {
+          throw new ForbiddenException(
+            'Organization requires approval before scheduling or publishing. Save as a draft and obtain approval first.'
+          );
+        }
+      }
     }
 
     // Reject scheduling in the past — a past publishDate publishes immediately
@@ -1428,14 +1498,25 @@ export class PostsService {
       throw new BadRequestException('Post not found');
     }
 
-    // A campaign draft may only be promoted to the schedule once it has been
-    // approved — mirrors the `promoteDrafts` gate so this route can't bypass it.
+    if (action === 'schedule' && getPostById.state === 'DRAFT') {
+      const policy = await this.getApprovalPolicy(orgId);
+      if (
+        (getPostById.campaignId || policy.requirePostApproval) &&
+        getPostById.approvalStatus !== 'approved'
+      ) {
+        throw new ForbiddenException('Draft must be approved before scheduling');
+      }
+    }
+
+    // A campaign draft (or any post when org mandatory approval is active) may only
+    // be promoted to the schedule once approved.
+    const policy = await this.getApprovalPolicy(orgId);
     if (
       status === 'schedule' &&
-      getPostById.campaignId &&
+      (getPostById.campaignId || policy.requirePostApproval) &&
       getPostById.approvalStatus !== 'approved'
     ) {
-      throw new BadRequestException('Draft not approved');
+      throw new ForbiddenException('Draft must be approved before scheduling');
     }
 
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
@@ -1477,11 +1558,35 @@ export class PostsService {
     return this.setPostCampaign(orgId, postId, campaignId);
   }
 
+  async getApprovalQueue(
+    orgId: string,
+    status?: 'pending' | 'approved' | 'rejected' | 'all',
+  ) {
+    const [policy, items] = await Promise.all([
+      this.getApprovalPolicy(orgId),
+      this._postRepository.getOrgApprovalQueue(orgId, status),
+    ]);
+    return { policy, items };
+  }
+
   async approveDraft(orgId: string, postId: string, approvedById: string) {
     const post = await this._postRepository.getPostById(postId, orgId);
     if (!post || post.state !== 'DRAFT') {
       throw new BadRequestException('Draft not found');
     }
+
+    const policy = await this.getApprovalPolicy(orgId);
+    if (
+      policy.requirePostApproval &&
+      !policy.allowSelfApproval &&
+      post.createdById &&
+      post.createdById === approvedById
+    ) {
+      throw new ForbiddenException(
+        'Self-approval is disabled by organization approval policy'
+      );
+    }
+
     await this._postRepository.updateApprovalStatus(postId, orgId, 'approved', approvedById);
 
     if (post.campaignId) {
@@ -1495,17 +1600,37 @@ export class PostsService {
         entityName: campaign?.name || undefined,
         details: JSON.stringify({ postId, postContent: post.content?.slice(0, 100) }),
       });
+    } else {
+      await this._auditService.create({
+        organizationId: orgId,
+        userId: approvedById,
+        action: 'post.draft.approve',
+        entity: 'post',
+        entityId: postId,
+        details: JSON.stringify({ postId, postContent: post.content?.slice(0, 100) }),
+      });
     }
 
-    return { id: postId, approvalStatus: 'approved' };
+    return { id: postId, approvalStatus: 'approved', approvedById };
   }
 
-  async rejectDraft(orgId: string, postId: string, rejectedById?: string) {
+  async rejectDraft(
+    orgId: string,
+    postId: string,
+    rejectedById?: string,
+    reason?: string,
+  ) {
     const post = await this._postRepository.getPostById(postId, orgId);
     if (!post || post.state !== 'DRAFT') {
       throw new BadRequestException('Draft not found');
     }
-    await this._postRepository.updateApprovalStatus(postId, orgId, 'rejected');
+    await this._postRepository.updateApprovalStatus(
+      postId,
+      orgId,
+      'rejected',
+      undefined,
+      reason ?? null,
+    );
 
     if (post.campaignId) {
       const campaign = await this._campaignsRepository.findById(post.campaignId, orgId);
@@ -1516,11 +1641,41 @@ export class PostsService {
         entity: 'campaign',
         entityId: post.campaignId,
         entityName: campaign?.name || undefined,
-        details: JSON.stringify({ postId, postContent: post.content?.slice(0, 100) }),
+        details: JSON.stringify({ postId, reason, postContent: post.content?.slice(0, 100) }),
+      });
+    } else {
+      await this._auditService.create({
+        organizationId: orgId,
+        userId: rejectedById,
+        action: 'post.draft.reject',
+        entity: 'post',
+        entityId: postId,
+        details: JSON.stringify({ postId, reason, postContent: post.content?.slice(0, 100) }),
       });
     }
 
-    return { id: postId, approvalStatus: 'rejected' };
+    return { id: postId, approvalStatus: 'rejected', reason: reason ?? null };
+  }
+
+  async promoteApprovedDraft(orgId: string, postId: string, promotedById?: string) {
+    const post = await this._postRepository.getPostById(postId, orgId);
+    if (!post || post.state !== 'DRAFT') {
+      throw new BadRequestException('Draft not found');
+    }
+    const policy = await this.getApprovalPolicy(orgId);
+    if ((policy.requirePostApproval || post.campaignId) && post.approvalStatus !== 'approved') {
+      throw new ForbiddenException('Draft must be approved before scheduling');
+    }
+    const result = await this.changePostStatus(orgId, postId, 'schedule');
+    await this._auditService.create({
+      organizationId: orgId,
+      userId: promotedById,
+      action: 'post.draft.promote',
+      entity: 'post',
+      entityId: postId,
+      details: JSON.stringify({ postId }),
+    });
+    return result;
   }
 
   async setDraftPending(orgId: string, postId: string) {
@@ -1616,6 +1771,16 @@ export class PostsService {
     const getPostById = await this._postRepository.getPostById(id, orgId);
     if (!getPostById) {
       throw new BadRequestException('Post not found');
+    }
+
+    if (action === 'schedule' && getPostById.state === 'DRAFT') {
+      const policy = await this.getApprovalPolicy(orgId);
+      if (
+        (getPostById.campaignId || policy.requirePostApproval) &&
+        getPostById.approvalStatus !== 'approved'
+      ) {
+        throw new ForbiddenException('Draft must be approved before scheduling');
+      }
     }
 
     // schedule: Set status to QUEUE and change date (reschedule the post)
@@ -2146,6 +2311,13 @@ export class PostsService {
       throw new BadRequestException('Post is not in an error state');
     }
 
+    const policy = await this.getApprovalPolicy(orgId);
+    if (policy.requirePostApproval && post.approvalStatus !== 'approved') {
+      throw new ForbiddenException(
+        'Post must be approved before retrying publication',
+      );
+    }
+
     let publishDate = post.publishDate;
     if (dayjs(publishDate).isBefore(dayjs())) {
       publishDate = dayjs().add(1, 'minute').toDate();
@@ -2171,5 +2343,18 @@ export class PostsService {
     }
 
     return { success: true };
+  }
+
+  async demoteUnapprovedPost(orgId: string, postId: string, reason = 'Mandatory approval policy active') {
+    await this._postRepository.demoteToPendingDraft(postId, orgId);
+    await this._auditService
+      .create({
+        organizationId: orgId,
+        action: 'post.publish.blocked_unapproved',
+        entity: 'post',
+        entityId: postId,
+        details: JSON.stringify({ postId, reason }),
+      })
+      .catch(() => {});
   }
 }

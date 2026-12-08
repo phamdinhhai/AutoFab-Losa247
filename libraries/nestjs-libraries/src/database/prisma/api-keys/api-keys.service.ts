@@ -6,19 +6,26 @@ import * as crypto from 'crypto';
 export class ApiKeysService {
   constructor(private repo: ApiKeysRepository) {}
 
-  private generateKey(): { plaintext: string; hashedKey: string; prefix: string } {
+  private generateKey(scope: 'full' | 'competitors:clip' = 'full'): { plaintext: string; hashedKey: string; prefix: string } {
     const random = crypto.randomBytes(32).toString('base64').replace(/[+/=]/g, '').slice(0, 43);
-    const plaintext = `pm_live_${random}`;
+    const kindPrefix = scope === 'competitors:clip' ? 'pm_clip_' : 'pm_live_';
+    const plaintext = `${kindPrefix}${random}`;
     const hashedKey = crypto.createHash('sha256').update(plaintext).digest('hex');
-    const prefix = `pm_live_${plaintext.slice(8, 12)}`;
+    const prefix = `${kindPrefix}${plaintext.slice(8, 12)}`;
     return { plaintext, hashedKey, prefix };
   }
 
-  async createKey(userId: string, orgId: string, name: string, expiresAt?: string) {
-    const { plaintext, hashedKey, prefix } = this.generateKey();
+  async createKey(
+    userId: string,
+    orgId: string,
+    name: string,
+    expiresAt?: string,
+    scope: 'full' | 'competitors:clip' = 'full',
+  ) {
+    const { plaintext, hashedKey, prefix } = this.generateKey(scope);
     const expiresAtDate = expiresAt ? new Date(expiresAt) : null;
-    await this.repo.create({ organizationId: orgId, userId, name, hashedKey, prefix, expiresAt: expiresAtDate });
-    return { plaintext, prefix, name };
+    await this.repo.create({ organizationId: orgId, userId, name, hashedKey, prefix, scope, expiresAt: expiresAtDate });
+    return { plaintext, prefix, name, scope };
   }
 
   async listKeys(userId: string, orgId: string) {

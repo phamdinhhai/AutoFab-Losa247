@@ -23,6 +23,12 @@ import { Rules } from '@postmill-ai/provider-kernel';
 import { Logger } from '@nestjs/common';
 
 import { metadata as providerMetadata } from './metadata';
+
+// Meta Graph API v20.0 expired on September 24, 2026. Default to v25.0
+// (supported through July 29, 2028), overridable via META_GRAPH_API_VERSION.
+export const FACEBOOK_GRAPH_API_VERSION =
+  process.env.META_GRAPH_API_VERSION || 'v25.0';
+
 @Rules(
   "Facebook posts can be text only, or include photos or a video. If it's a story, it must have at least one attachment (photo or video), and each media is published as a separate story."
 )
@@ -36,7 +42,6 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     'pages_manage_posts',
     'pages_manage_engagement',
     'pages_read_engagement',
-    'read_insights',
   ];
   override maxConcurrentJob = 500; // Facebook has reasonable rate limits
   private readonly logger = new Logger(FacebookProvider.name);
@@ -109,7 +114,11 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       }
     | undefined {
     // Access token validation errors - require re-authentication
-    if (body.indexOf('Error validating access token') > -1) {
+    if (
+      body.indexOf('Error validating access token') > -1 ||
+      body.indexOf('"code":190') > -1 ||
+      body.indexOf('"code": 190') > -1
+    ) {
       return {
         type: 'refresh-token' as const,
         value: 'Please re-authenticate your Facebook account',
@@ -286,7 +295,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     const configId = clientInformation?.configId;
     return {
       url:
-        'https://www.facebook.com/v20.0/dialog/oauth' +
+        `https://www.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/dialog/oauth` +
         `?client_id=${clientInformation?.client_id || ''}` +
         `&redirect_uri=${encodeURIComponent(
           `${process.env.FRONTEND_URL}/integrations/social/facebook`
@@ -328,7 +337,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   ) {
     const getAccessToken = await (
       await this.fetch(
-        'https://graph.facebook.com/v20.0/oauth/access_token' +
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/oauth/access_token` +
           `?client_id=${clientInformation?.client_id || ''}` +
           `&redirect_uri=${encodeURIComponent(
             `${process.env.FRONTEND_URL}/integrations/social/facebook${
@@ -340,9 +349,16 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       )
     ).json();
 
-    const { access_token } = await (
+    if (!getAccessToken?.access_token) {
+      throw new Error(
+        getAccessToken?.error?.message ||
+          'Facebook OAuth token exchange failed'
+      );
+    }
+
+    const exchanged = await (
       await this.fetch(
-        'https://graph.facebook.com/v20.0/oauth/access_token' +
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/oauth/access_token` +
           '?grant_type=fb_exchange_token' +
           `&client_id=${clientInformation?.client_id || ''}` +
           `&client_secret=${clientInformation?.client_secret || ''}` +
@@ -350,20 +366,28 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
       )
     ).json();
 
+    const access_token = exchanged?.access_token;
+    if (!access_token) {
+      throw new Error(
+        exchanged?.error?.message ||
+          'Facebook long-lived token exchange failed'
+      );
+    }
+
     const { data } = await (
       await this.fetch(
-        `https://graph.facebook.com/v20.0/me/permissions?access_token=${access_token}`
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me/permissions?access_token=${access_token}`
       )
     ).json();
 
-    const permissions = data
+    const permissions = (data || [])
       .filter((d: any) => d.status === 'granted')
       .map((p: any) => p.permission);
     this.checkScopes(this.scopes, permissions);
 
     const { id, name, picture } = await (
       await this.fetch(
-        `https://graph.facebook.com/v20.0/me?fields=id,name,picture&access_token=${access_token}`
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me?fields=id,name,picture&access_token=${access_token}`
       )
     ).json();
 
@@ -404,7 +428,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
     // Fetch pages the user explicitly shared during the OAuth dialog
     await fetchPaginated(
-      `https://graph.facebook.com/v20.0/me/accounts?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
+      `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me/accounts?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
     );
 
     // Also fetch pages via Business Manager API to discover pages
@@ -412,7 +436,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     try {
       let bizUrl:
         | string
-        | undefined = `https://graph.facebook.com/v20.0/me/businesses?access_token=${accessToken}`;
+        | undefined = `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me/businesses?access_token=${accessToken}`;
 
       let bizPageCount = 0;
       while (bizUrl && bizPageCount < this.MAX_PAGE_DEPTH) {
@@ -424,7 +448,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           for (const business of bizResponse.data) {
             try {
               await fetchPaginated(
-                `https://graph.facebook.com/v20.0/${business.id}/owned_pages?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
+                `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${business.id}/owned_pages?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
               );
             } catch {
               // Continue with other businesses
@@ -432,7 +456,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
             try {
               await fetchPaginated(
-                `https://graph.facebook.com/v20.0/${business.id}/client_pages?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
+                `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${business.id}/client_pages?fields=id,username,name,access_token,picture.type(large)&limit=100&access_token=${accessToken}`
               );
             } catch {
               // Continue with other businesses
@@ -481,7 +505,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
     // 1. Check /me/accounts
     const fromAccounts = await searchPaginated(
-      `https://graph.facebook.com/v20.0/me/accounts?fields=${fields}&limit=100&access_token=${accessToken}`
+      `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me/accounts?fields=${fields}&limit=100&access_token=${accessToken}`
     );
     if (fromAccounts) return fromAccounts;
 
@@ -489,7 +513,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     try {
       let bizUrl:
         | string
-        | undefined = `https://graph.facebook.com/v20.0/me/businesses?access_token=${accessToken}`;
+        | undefined = `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/me/businesses?access_token=${accessToken}`;
 
       let bizPageCount = 0;
       while (bizUrl && bizPageCount < this.MAX_PAGE_DEPTH) {
@@ -501,7 +525,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           for (const business of bizResponse.data) {
             try {
               const fromOwned = await searchPaginated(
-                `https://graph.facebook.com/v20.0/${business.id}/owned_pages?fields=${fields}&limit=100&access_token=${accessToken}`
+                `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${business.id}/owned_pages?fields=${fields}&limit=100&access_token=${accessToken}`
               );
               if (fromOwned) return fromOwned;
             } catch {
@@ -510,7 +534,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
             try {
               const fromClient = await searchPaginated(
-                `https://graph.facebook.com/v20.0/${business.id}/client_pages?fields=${fields}&limit=100&access_token=${accessToken}`
+                `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${business.id}/client_pages?fields=${fields}&limit=100&access_token=${accessToken}`
               );
               if (fromClient) return fromClient;
             } catch {
@@ -544,7 +568,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         if (isVideoStory) {
           const { video_id, upload_url } = await (
             await this.fetch(
-              `https://graph.facebook.com/v20.0/${id}/video_stories?upload_phase=start&access_token=${accessToken}`,
+              `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/video_stories?upload_phase=start&access_token=${accessToken}`,
               {
                 method: 'POST',
               },
@@ -568,7 +592,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
           while (videoStatus !== 'ready') {
             const { status } = await (
               await this.fetch(
-                `https://graph.facebook.com/v20.0/${video_id}?fields=status&access_token=${accessToken}`,
+                `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${video_id}?fields=status&access_token=${accessToken}`,
                 undefined,
                 '',
                 0,
@@ -586,7 +610,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
           const { post_id: storyPostId } = await (
             await this.fetch(
-              `https://graph.facebook.com/v20.0/${id}/video_stories?upload_phase=finish&video_id=${video_id}&access_token=${accessToken}`,
+              `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/video_stories?upload_phase=finish&video_id=${video_id}&access_token=${accessToken}`,
               {
                 method: 'POST',
               },
@@ -598,7 +622,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         } else {
           const { id: photoId } = await (
             await this.fetch(
-              `https://graph.facebook.com/v20.0/${id}/photos?access_token=${accessToken}`,
+              `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/photos?access_token=${accessToken}`,
               {
                 method: 'POST',
                 headers: {
@@ -615,7 +639,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
           const { post_id: storyPostId } = await (
             await this.fetch(
-              `https://graph.facebook.com/v20.0/${id}/photo_stories?photo_id=${photoId}&access_token=${accessToken}`,
+              `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/photo_stories?photo_id=${photoId}&access_token=${accessToken}`,
               {
                 method: 'POST',
               },
@@ -636,7 +660,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         ...all
       } = await (
         await this.fetch(
-          `https://graph.facebook.com/v20.0/${id}/videos?access_token=${accessToken}&fields=id,permalink_url`,
+          `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/videos?access_token=${accessToken}&fields=id,permalink_url`,
           {
             method: 'POST',
             headers: {
@@ -661,7 +685,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             firstPost.media.map(async (media) => {
               const { id: photoId } = await (
                 await this.fetch(
-                  `https://graph.facebook.com/v20.0/${id}/photos?access_token=${accessToken}`,
+                  `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/photos?access_token=${accessToken}`,
                   {
                     method: 'POST',
                     headers: {
@@ -686,7 +710,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         ...all
       } = await (
         await this.fetch(
-          `https://graph.facebook.com/v20.0/${id}/feed?access_token=${accessToken}&fields=id,permalink_url`,
+          `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/feed?access_token=${accessToken}&fields=id,permalink_url`,
           {
             method: 'POST',
             headers: {
@@ -732,7 +756,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
 
     const data = await (
       await this.fetch(
-        `https://graph.facebook.com/v20.0/${replyToId}/comments?access_token=${accessToken}&fields=id,permalink_url`,
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${replyToId}/comments?access_token=${accessToken}&fields=id,permalink_url`,
         {
           method: 'POST',
           headers: {
@@ -767,32 +791,70 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     const until = dayjs().endOf('day').unix();
     const since = dayjs().subtract(date, 'day').unix();
 
-    const { data } = await (
-      await this.fetch(
-        `https://graph.facebook.com/v20.0/${id}/insights?metric=page_impressions_unique,page_posts_impressions_unique,page_post_engagements,page_daily_follows,page_video_views&access_token=${accessToken}&period=day&since=${since}&until=${until}`,
+    // Graph API v25.0+ retired page_impressions_unique / page_posts_impressions_unique
+    // in favor of page_total_media_view_unique / page_media_view.
+    const metrics = [
+      'page_total_media_view_unique',
+      'page_media_view',
+      'page_post_engagements',
+      'page_daily_follows',
+      'page_video_views',
+    ];
+
+    const fetchMetricBatch = async (metricList: string[]) => {
+      const response = await this.fetch(
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${id}/insights?metric=${metricList.join(',')}&access_token=${accessToken}&period=day&since=${since}&until=${until}`,
         {},
         'fetch facebook analytics'
-      )
-    ).json();
+      );
+      return (await response.json()) as { data?: any[]; error?: { code?: number } };
+    };
 
-    return (
-      data?.map((d: any) => ({
-        label:
-          d.name === 'page_impressions_unique'
-            ? 'Page Impressions'
-            : d.name === 'page_post_engagements'
-            ? 'Posts Engagement'
-            : d.name === 'page_daily_follows'
-            ? 'Page followers'
-            : d.name === 'page_video_views'
-            ? 'Videos views'
-            : 'Posts Impressions',
-        data: d?.values?.map((v: any) => ({
-          total: v.value,
-          date: dayjs(v.end_time).format('YYYY-MM-DD'),
-        })),
-      })) || []
-    );
+    let rows: any[] = [];
+    try {
+      const batch = await fetchMetricBatch(metrics);
+      if (batch?.data?.length) {
+        rows = batch.data;
+      } else if (batch?.error?.code === 100) {
+        // Meta fails the entire comma-separated query if any single metric is
+        // unsupported for a Page type; fall back to individual metric queries.
+        for (const metric of metrics) {
+          try {
+            const single = await fetchMetricBatch([metric]);
+            if (single?.data?.length) rows.push(...single.data);
+          } catch {
+            // Skip unsupported metric for this Page
+          }
+        }
+      }
+    } catch {
+      for (const metric of metrics) {
+        try {
+          const single = await fetchMetricBatch([metric]);
+          if (single?.data?.length) rows.push(...single.data);
+        } catch {
+          // Skip unsupported metric for this Page
+        }
+      }
+    }
+
+    return rows.map((d: any) => ({
+      label:
+        d.name === 'page_total_media_view_unique' ||
+        d.name === 'page_impressions_unique'
+          ? 'Page Impressions'
+          : d.name === 'page_post_engagements'
+          ? 'Posts Engagement'
+          : d.name === 'page_daily_follows'
+          ? 'Page followers'
+          : d.name === 'page_video_views'
+          ? 'Videos views'
+          : 'Posts Impressions',
+      data: d?.values?.map((v: any) => ({
+        total: v.value,
+        date: dayjs(v.end_time).format('YYYY-MM-DD'),
+      })),
+    }));
   }
 
   async postAnalytics(
@@ -802,14 +864,35 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     date: number
   ): Promise<AnalyticsData[]> {
     const today = dayjs().format('YYYY-MM-DD');
+    const metrics = [
+      'post_media_view',
+      'post_reactions_by_type_total',
+      'post_clicks',
+      'post_clicks_by_type',
+    ];
+
+    const fetchPostMetrics = async (metricList: string[]) => {
+      const response = await this.fetch(
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${postId}/insights?metric=${metricList.join(',')}&access_token=${accessToken}`
+      );
+      return (await response.json()) as { data?: any[]; error?: { code?: number } };
+    };
 
     try {
-      // Fetch post insights from Facebook Graph API
-      const { data } = await (
-        await this.fetch(
-          `https://graph.facebook.com/v20.0/${postId}/insights?metric=post_impressions_unique,post_reactions_by_type_total,post_clicks,post_clicks_by_type&access_token=${accessToken}`
-        )
-      ).json();
+      let data: any[] = [];
+      const batch = await fetchPostMetrics(metrics);
+      if (batch?.data?.length) {
+        data = batch.data;
+      } else if (batch?.error?.code === 100) {
+        for (const metric of metrics) {
+          try {
+            const single = await fetchPostMetrics([metric]);
+            if (single?.data?.length) data.push(...single.data);
+          } catch {
+            // Skip unsupported metric for this post type
+          }
+        }
+      }
 
       if (!data || data.length === 0) {
         return [];
@@ -825,6 +908,8 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
         let total = '';
 
         switch (metric.name) {
+          case 'post_media_view':
+          case 'post_total_media_view_unique':
           case 'post_impressions_unique':
             label = 'Impressions';
             total = String(value);
@@ -834,7 +919,6 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             total = String(value);
             break;
           case 'post_clicks_by_type':
-            // This returns an object with click types
             if (typeof value === 'object') {
               const totalClicks = Object.values(
                 value as Record<string, number>
@@ -844,7 +928,6 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
             }
             break;
           case 'post_reactions_by_type_total':
-            // This returns an object with reaction types
             if (typeof value === 'object') {
               const totalReactions = Object.values(
                 value as Record<string, number>
@@ -882,7 +965,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     integration: Integration
   ): Promise<{ comments: SocialCommentDTO[]; nextCursor?: string }> {
     try {
-      let url = `https://graph.facebook.com/v20.0/${postId}/comments?access_token=${accessToken}&fields=id,message,from{{id,name,picture}},created_time,like_count,comment_count,user_likes&limit=50`;
+      let url = `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${postId}/comments?access_token=${accessToken}&fields=id,message,from{id,name,picture},created_time,like_count,comment_count,user_likes&limit=50`;
 
       if (cursor) {
         url += `&after=${cursor}`;
@@ -925,7 +1008,7 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
   ) {
     try {
       const response = await this.fetch(
-        `https://graph.facebook.com/v20.0/${parentCommentId}/replies?access_token=${accessToken}`,
+        `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${parentCommentId}/replies?access_token=${accessToken}`,
         {
           method: 'POST',
           headers: {
@@ -978,13 +1061,13 @@ export class FacebookProvider extends SocialAbstract implements SocialProvider {
     try {
       if (like) {
         await this.fetch(
-          `https://graph.facebook.com/v20.0/${commentId}/likes?access_token=${accessToken}`,
+          `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${commentId}/likes?access_token=${accessToken}`,
           { method: 'POST' }
         );
         return { liked: true };
       } else {
         await this.fetch(
-          `https://graph.facebook.com/v20.0/${commentId}/likes?access_token=${accessToken}`,
+          `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}/${commentId}/likes?access_token=${accessToken}`,
           { method: 'DELETE' }
         );
         return { liked: false };

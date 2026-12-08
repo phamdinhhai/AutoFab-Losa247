@@ -144,6 +144,11 @@ export class CreatePostDto {
   @IsString()
   brandId?: string;
 
+  @ApiPropertyOptional({ description: 'Source competitor content item id if generated from Competitor Intelligence.' })
+  @IsOptional()
+  @IsString()
+  competitorItemId?: string;
+
   @ApiProperty({ description: 'Whether to shorten links in the content.' })
   @IsDefined()
   @IsBoolean()

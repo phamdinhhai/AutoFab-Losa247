@@ -155,7 +155,7 @@ describe('InstagramProvider', () => {
               },
             ],
             paging: {
-              next: 'https://graph.facebook.com/v20.0/me/accounts?next=1',
+              next: 'https://graph.facebook.com/v25.0/me/accounts?next=1',
             },
           });
         }
@@ -255,7 +255,7 @@ describe('InstagramProvider', () => {
       const { url, state } = await provider.generateAuthUrl(baseClientInfo);
 
       expect(url).toBe(
-        'https://www.facebook.com/v20.0/dialog/oauth' +
+        'https://www.facebook.com/v25.0/dialog/oauth' +
           `?client_id=app-123` +
           `&redirect_uri=${encodeURIComponent(
             `${FRONTEND}/integrations/social/instagram`
@@ -273,7 +273,7 @@ describe('InstagramProvider', () => {
       });
 
       expect(url).toBe(
-        'https://www.facebook.com/v20.0/dialog/oauth' +
+        'https://www.facebook.com/v25.0/dialog/oauth' +
           `?client_id=app-123` +
           `&redirect_uri=${encodeURIComponent(
             `${FRONTEND}/integrations/social/instagram`

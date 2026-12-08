@@ -270,7 +270,7 @@ export class CampaignsController {
   }
 
   @Post('/:id/drafts/:postId/approve')
-  @RequirePermission('posts', 'update')
+  @RequirePermission('posts', 'manage')
   @CheckPolicies([AuthorizationActions.Update, Sections.POSTS_PER_MONTH])
   async approveDraft(
     @GetOrgFromRequest() org: Organization,
@@ -286,7 +286,7 @@ export class CampaignsController {
   }
 
   @Post('/:id/drafts/:postId/reject')
-  @RequirePermission('posts', 'update')
+  @RequirePermission('posts', 'manage')
   @CheckPolicies([AuthorizationActions.Update, Sections.POSTS_PER_MONTH])
   async rejectDraft(
     @GetOrgFromRequest() org: Organization,

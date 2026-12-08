@@ -149,6 +149,11 @@ import { OrgPortabilityService } from '@postmill-ai/nestjs-libraries/database/pr
 import { OrgPortabilityRepository } from '@postmill-ai/nestjs-libraries/database/prisma/org-portability/org-portability.repository';
 import { OrgImportService } from '@postmill-ai/nestjs-libraries/database/prisma/org-portability/org-import.service';
 import { OrgImportRepository } from '@postmill-ai/nestjs-libraries/database/prisma/org-portability/org-import.repository';
+import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
+import { CompetitorsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/competitors/competitors.repository';
+import { CompetitorsService } from '@postmill-ai/nestjs-libraries/database/prisma/competitors/competitors.service';
+import { GroupDistributionRepository } from '@postmill-ai/nestjs-libraries/database/prisma/group-distribution/group-distribution.repository';
+import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database/prisma/group-distribution/group-distribution.service';
 
 @Global()
 @Module({
@@ -281,6 +286,11 @@ import { OrgImportRepository } from '@postmill-ai/nestjs-libraries/database/pris
     OrgPortabilityRepository,
     OrgImportService,
     OrgImportRepository,
+    CompetitorAdapterRegistry,
+    CompetitorsRepository,
+    CompetitorsService,
+    GroupDistributionRepository,
+    GroupDistributionService,
     DesignBulkService,
     DesignBulkCreateService,
     FontLoaderService,

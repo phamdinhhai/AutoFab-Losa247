@@ -114,6 +114,8 @@ import {
 } from './routes/org-portability.controller';
 import { OrgImportController } from './routes/org-import.controller';
 import { TemplateStoreController } from './routes/template-store.controller';
+import { CompetitorsController } from './routes/competitors.controller';
+import { GroupDistributionController } from './routes/group-distribution.controller';
 
 // Exported so tests can prove a controller is registered for
 // AuthMiddleware/CsrfMiddleware (an unregistered controller serves unauthenticated).
@@ -179,6 +181,8 @@ export const authenticatedController = [
   OrgPortabilityController,
   OrgImportController,
   TemplateStoreController,
+  CompetitorsController,
+  GroupDistributionController,
 ];
 @Module({
   imports: [UploadModule, InngestModule, ReplicateStudioModule, HeyGenModule, MediaStudioModule, DesignerAssistantModule, DeepgramModule, AiDesignerModule],

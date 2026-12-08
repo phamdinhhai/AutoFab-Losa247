@@ -122,7 +122,7 @@ describe('Facebook - comment capabilities', () => {
       globalThis.fetch = fetchMock;
       await provider.replyToComment('page-1', 'tok', 'post-1', 'parent-1', 'Nice!', mockIntegration);
       expect(fetchMock).toHaveBeenCalledWith(
-        'https://graph.facebook.com/v20.0/parent-1/replies?access_token=tok',
+        'https://graph.facebook.com/v25.0/parent-1/replies?access_token=tok',
         expect.objectContaining({
           method: 'POST',
           body: expect.stringContaining('Nice!'),
