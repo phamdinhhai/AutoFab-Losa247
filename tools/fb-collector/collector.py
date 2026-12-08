@@ -1,32 +1,42 @@
 #!/usr/bin/env python3
 """
-Postmill Facebook Competitor Collector (CLI + Lightweight HTTP Sidecar).
+Postmill Facebook Competitor Collector (CLI + Hardened Internal HTTP Sidecar).
 
-Wraps `facebook-gql-scraper` (MIT License — https://github.com/XD-MHLOO/facebook-gql-scraper)
+Wraps `facebook-gql-scraper==0.13.0` (MIT License — https://github.com/XD-MHLOO/facebook-gql-scraper)
 to collect normalized competitor intelligence directly into Postmill:
   - mode="page"       : Public or authorized Facebook Page/Profile posts + engagement counts
   - mode="group"      : Public or authorized Facebook Group posts + engagement counts
   - mode="ad_library" : Facebook Ad Library active competitor ads (by page_id and/or query)
-  - mode="verify"     : Verify connectivity & resolve target Page/Group metadata
+  - mode="verify"     : Verify connectivity & resolve target Page/Group/Ad Library metadata
 
-Security:
-  - Optional user-controlled session cookies JSON is passed via stdin (CLI) or
-    request JSON body (HTTP sidecar), written ONLY to a mode-0600 temp file for
-    the duration of the call, and immediately deleted in a `finally` block.
-  - Never logs cookies, tokens, or personal credentials.
+Security controls:
+  - Mandatory shared secret (`FB_COLLECTOR_SECRET`, >= 16 chars) verified via constant-time
+    `hmac.compare_digest` for all deployed HTTP sidecar mutations (`/collect`, `/verify`, `/purge-state`).
+  - Per-organization + auth-mode state-cache isolation (`state_<anon|auth>_<orgHash>.json`, mode 0600)
+    so `fb_dtsg` session tokens never leak across organizations or into anonymous caches.
+  - Optional session cookies JSON is passed via stdin (CLI) or authenticated request body (sidecar),
+    written ONLY to a mode-0600 temp file tracked for `finally` + `atexit` + `SIGTERM/SIGINT` cleanup.
+  - Strict input validation (Facebook host allowlist, ISO country regex, mode allowlist, 256 KB body cap).
+  - Secret redaction on all errors/logs and bounded concurrency semaphore (default 2).
 """
 
 from __future__ import annotations
 
 import argparse
+import atexit
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
+import signal
 import sys
 import tempfile
+import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Set
 from urllib.parse import parse_qs, urlparse
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -37,16 +47,152 @@ if hasattr(sys.stderr, "reconfigure"):
 import facebook_gql_scraper as fgs
 
 
-DEFAULT_STATE_FILE = os.environ.get(
-    "FB_COLLECTOR_STATE_FILE",
-    os.path.join(tempfile.gettempdir(), "postmill_fb_gql_state.json"),
+DEFAULT_STATE_DIR = os.environ.get(
+    "FB_COLLECTOR_STATE_DIR",
+    os.path.join(tempfile.gettempdir(), "postmill_fb_gql_states"),
 )
+MAX_BODY_BYTES = 262_144  # 256 KiB
+MAX_CONCURRENCY = max(1, min(int(os.environ.get("FB_COLLECTOR_MAX_CONCURRENCY", "2")), 8))
+VALID_MODES = frozenset({"page", "group", "ad_library", "verify"})
+VALID_TARGET_MODES = frozenset({"page", "group", "ad_library"})
+VALID_ACTIVE_STATUSES = frozenset({"ACTIVE", "INACTIVE", "ALL"})
+ALLOWED_FB_HOST_SUFFIXES = (
+    "facebook.com",
+    "fb.com",
+    "fb.watch",
+)
+
+_ACTIVE_TMP_FILES: Set[str] = set()
+_TMP_LOCK = threading.Lock()
+_JOB_SEMAPHORE = threading.BoundedSemaphore(MAX_CONCURRENCY)
+
+
+def _cleanup_active_tmp_files() -> None:
+    with _TMP_LOCK:
+        paths = list(_ACTIVE_TMP_FILES)
+        _ACTIVE_TMP_FILES.clear()
+    for p in paths:
+        try:
+            if os.path.exists(p):
+                os.remove(p)
+        except OSError:
+            pass
+
+
+def _sweep_stale_cookie_tmp_files(max_age_seconds: int = 600) -> None:
+    """Remove any orphaned `pm_fb_ck_*.json` files left by an earlier hard-killed process."""
+    tmp_dir = tempfile.gettempdir()
+    cutoff = time.time() - max_age_seconds
+    try:
+        for name in os.listdir(tmp_dir):
+            if name.startswith("pm_fb_ck_") and name.endswith(".json"):
+                full = os.path.join(tmp_dir, name)
+                try:
+                    if os.path.isfile(full) and os.path.getmtime(full) < cutoff:
+                        os.remove(full)
+                except OSError:
+                    pass
+    except OSError:
+        pass
+
+
+def _handle_shutdown_signal(signum: int, _frame: Any) -> None:
+    _cleanup_active_tmp_files()
+    raise SystemExit(128 + signum)
+
+
+atexit.register(_cleanup_active_tmp_files)
+for _sig in (signal.SIGINT, signal.SIGTERM):
+    try:
+        signal.signal(_sig, _handle_shutdown_signal)
+    except (ValueError, OSError):
+        pass
+
+
+def redact_secrets(text: str) -> str:
+    """Scrub potential Facebook session cookies, tokens, or Authorization headers from error text."""
+    if not text:
+        return ""
+    scrubbed = str(text)
+    # Strip Bearer tokens
+    scrubbed = re.sub(r"(?i)(Bearer\s+)[A-Za-z0-9._\-+/=]+", r"\1[REDACTED]", scrubbed)
+    # Strip Cookie key=value pairs for sensitive Facebook cookies
+    scrubbed = re.sub(
+        r"(?i)\b(c_user|xs|fr|datr|sb|wd|spin|fb_dtsg|lsd|access_token)\s*[:=]\s*['\"]?[^'\",;\s\}]+['\"]?",
+        r"\1=[REDACTED]",
+        scrubbed,
+    )
+    # Strip JSON value fields that may contain cookie tokens
+    scrubbed = re.sub(
+        r'(?i)("value"\s*:\s*)"[^"]+"',
+        r'\1"[REDACTED]"',
+        scrubbed,
+    )
+    return scrubbed[:1000]
+
+
+def resolve_isolated_state_file(org_id: str, is_authenticated: bool) -> str:
+    """
+    Compute an isolated state cache path per organization & auth mode.
+    Prevents authenticated `fb_dtsg` tokens from leaking across tenants or into anonymous caches.
+    """
+    state_dir = DEFAULT_STATE_DIR
+    os.makedirs(state_dir, mode=0o700, exist_ok=True)
+    try:
+        os.chmod(state_dir, 0o700)
+    except OSError:
+        pass
+
+    norm_org = (org_id or "default").strip()
+    bucket = "auth" if is_authenticated else "anon"
+    digest = hashlib.sha256(f"{bucket}:{norm_org}".encode("utf-8")).hexdigest()[:24]
+    return os.path.join(state_dir, f"state_{bucket}_{digest}.json")
+
+
+def purge_org_auth_state(org_id: str) -> bool:
+    path = resolve_isolated_state_file(org_id, is_authenticated=True)
+    if os.path.exists(path):
+        try:
+            os.remove(path)
+            return True
+        except OSError:
+            return False
+    return False
+
+
+def _enforce_state_file_permissions(path: str) -> None:
+    if path and os.path.exists(path):
+        try:
+            os.chmod(path, 0o600)
+        except OSError:
+            pass
+
+
+def validate_target_input(target: str) -> None:
+    if not target:
+        return
+    if len(target) > 512:
+        raise ValueError("Target exceeds maximum length (512 chars)")
+    if target.startswith("http://") or target.startswith("https://"):
+        parsed = urlparse(target)
+        host = (parsed.hostname or "").lower().rstrip(".")
+        if not any(
+            host == suffix or host.endswith(f".{suffix}")
+            for suffix in ALLOWED_FB_HOST_SUFFIXES
+        ):
+            raise ValueError(
+                "Target URL must point to a facebook.com, fb.com, or fb.watch host"
+            )
+    elif "://" in target:
+        raise ValueError("Unsupported URL scheme in target")
 
 
 def parse_target_identifier(target: str) -> Dict[str, Optional[str]]:
     raw = (target or "").strip()
     if not raw:
         return {"id": None, "username": None, "group_id": None}
+
+    validate_target_input(raw)
 
     if raw.isdigit():
         return {"id": raw, "username": None, "group_id": raw}
@@ -179,12 +325,13 @@ def extract_media_urls(obj: Any) -> List[str]:
     return deduped[:10]
 
 
-def normalize_post(post: Any, default_author: Optional[str], default_author_url: Optional[str]) -> Optional[Dict[str, Any]]:
+def normalize_post(
+    post: Any, default_author: Optional[str], default_author_url: Optional[str]
+) -> Optional[Dict[str, Any]]:
     text = (getattr(post, "text", None) or "").strip()
     title = (getattr(post, "title", None) or "").strip()
     media_urls = extract_media_urls(post)
 
-    # Keep photo-only posts with a concise fallback caption if engagement exists
     if not text and not title:
         if not media_urls:
             return None
@@ -203,6 +350,16 @@ def normalize_post(post: Any, default_author: Optional[str], default_author_url:
         f"https://www.facebook.com/{post_id}" if post_id else None
     )
 
+    # Preserve unavailable metrics honestly as null (never fabricate confirmed 0s)
+    likes = safe_int(getattr(post, "reaction_count", None))
+    comments = safe_int(getattr(post, "comments_count", None))
+    shares = safe_int(getattr(post, "share_count", None))
+    metrics = (
+        {"likes": likes, "comments": comments, "shares": shares}
+        if any(v is not None for v in (likes, comments, shares))
+        else None
+    )
+
     return {
         "externalId": str(post_id) if post_id else None,
         "platform": "facebook",
@@ -213,11 +370,7 @@ def normalize_post(post: Any, default_author: Optional[str], default_author_url:
         "content": text or title,
         "mediaUrls": media_urls,
         "publishedAt": epoch_to_iso(getattr(post, "creation_time", None)),
-        "metrics": {
-            "likes": safe_int(getattr(post, "reaction_count", None)),
-            "comments": safe_int(getattr(post, "comments_count", None)),
-            "shares": safe_int(getattr(post, "share_count", None)),
-        },
+        "metrics": metrics,
         "rawMetadata": {
             "collector": "facebook-gql-scraper",
             "collectorVersion": getattr(fgs, "__version__", "0.13.0"),
@@ -235,7 +388,14 @@ def normalize_ad(ad: Any) -> Optional[Dict[str, Any]]:
         parts.append(ad_text)
 
     if snap is not None:
-        for attr in ("headline", "primary_text", "title", "body", "caption", "link_description"):
+        for attr in (
+            "headline",
+            "primary_text",
+            "title",
+            "body",
+            "caption",
+            "link_description",
+        ):
             val = getattr(snap, attr, None)
             if isinstance(val, str) and val.strip() and val.strip() not in parts:
                 parts.append(val.strip())
@@ -287,29 +447,57 @@ def normalize_ad(ad: Any) -> Optional[Dict[str, Any]]:
 
 
 def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
-    mode = (payload.get("mode") or "page").lower()
-    target = (payload.get("target") or "").strip()
-    query = (payload.get("query") or "").strip()
-    country = (payload.get("country") or "VN").upper()
-    active_status = (payload.get("activeStatus") or "ACTIVE").upper()
-    limit = max(1, min(int(payload.get("limit") or 10), 30))
+    if not isinstance(payload, dict):
+        raise ValueError("Payload must be a JSON object")
+
+    mode = str(payload.get("mode") or "page").strip().lower()
+    if mode not in VALID_MODES:
+        raise ValueError(f"Unsupported collector mode: {mode}")
+
+    org_id = str(payload.get("organizationId") or "default").strip()[:128]
+    target = str(payload.get("target") or "").strip()
+    query = str(payload.get("query") or "").strip()[:200]
+    country = str(payload.get("country") or "VN").strip().upper()
+    if not re.match(r"^[A-Z]{2}$", country):
+        raise ValueError("country must be a 2-letter ISO code (e.g. VN, US)")
+
+    active_status = str(payload.get("activeStatus") or "ACTIVE").strip().upper()
+    if active_status not in VALID_ACTIVE_STATUSES:
+        raise ValueError("activeStatus must be ACTIVE, INACTIVE, or ALL")
+
+    try:
+        limit = max(1, min(int(payload.get("limit") or 10), 30))
+    except (TypeError, ValueError):
+        raise ValueError("limit must be an integer between 1 and 30")
+
     cookies_raw = payload.get("cookies")
-    proxy = payload.get("proxy") or os.environ.get("FB_COLLECTOR_PROXY")
-    state_file = payload.get("stateFile") or DEFAULT_STATE_FILE
+    # Proxy comes exclusively from operator env config (never arbitrary caller payload)
+    proxy = os.environ.get("FB_COLLECTOR_PROXY") or None
 
     cookie_tmp_path: Optional[str] = None
+    state_file: Optional[str] = None
     try:
         if cookies_raw:
-            cookie_obj = (
-                json.loads(cookies_raw) if isinstance(cookies_raw, str) else cookies_raw
-            )
+            try:
+                cookie_obj = (
+                    json.loads(cookies_raw) if isinstance(cookies_raw, str) else cookies_raw
+                )
+            except json.JSONDecodeError:
+                raise ValueError("Invalid session cookies JSON format")
+            if not isinstance(cookie_obj, (list, dict)):
+                raise ValueError("Session cookies JSON must be an array or object")
             fd, cookie_tmp_path = tempfile.mkstemp(prefix="pm_fb_ck_", suffix=".json")
+            with _TMP_LOCK:
+                _ACTIVE_TMP_FILES.add(cookie_tmp_path)
             try:
                 os.chmod(cookie_tmp_path, 0o600)
             except OSError:
                 pass
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 json.dump(cookie_obj, fh)
+
+        is_authenticated = bool(cookie_tmp_path)
+        state_file = resolve_isolated_state_file(org_id, is_authenticated=is_authenticated)
 
         ctx = fgs.FacebookContext(
             cookies_file=cookie_tmp_path,
@@ -318,10 +506,12 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             quiet=True,
         )
 
-        auth_mode = "authenticated_session" if cookie_tmp_path else "anonymous_public"
+        auth_mode = "authenticated_session" if is_authenticated else "anonymous_public"
 
         if mode == "verify":
-            target_mode = (payload.get("verifyTargetMode") or "page").lower()
+            target_mode = str(payload.get("verifyTargetMode") or "page").strip().lower()
+            if target_mode not in VALID_TARGET_MODES:
+                raise ValueError(f"Unsupported verifyTargetMode: {target_mode}")
             if target_mode == "ad_library":
                 search_query = query or target
                 parsed = parse_target_identifier(target) if target else {"id": None}
@@ -356,7 +546,9 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             if target_mode == "group":
                 parsed = parse_target_identifier(target)
                 if not parsed.get("group_id"):
-                    raise ValueError("group verify requires a Facebook Group URL, ID, or slug")
+                    raise ValueError(
+                        "group verify requires a Facebook Group URL, ID, or slug"
+                    )
                 gid = parsed["group_id"]
                 group = (
                     fgs.Group.from_group_id(ctx, group_id=gid)
@@ -381,7 +573,9 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             parsed = parse_target_identifier(target) if target else {"id": None}
             filter_page_id = parsed.get("id") or "0"
             if not search_query and filter_page_id == "0":
-                raise ValueError("ad_library mode requires 'query' or numeric page_id 'target'")
+                raise ValueError(
+                    "ad_library mode requires 'query' or numeric page_id 'target'"
+                )
             engine = fgs.SearchEngine(ctx)
             items: List[Dict[str, Any]] = []
             for idx, ad in enumerate(
@@ -407,7 +601,9 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
         if mode == "group":
             parsed = parse_target_identifier(target)
             if not parsed.get("group_id"):
-                raise ValueError("group mode requires a Facebook Group URL, ID, or slug")
+                raise ValueError(
+                    "group mode requires a Facebook Group URL, ID, or slug"
+                )
             gid = parsed["group_id"]
             group = (
                 fgs.Group.from_group_id(ctx, group_id=gid)
@@ -418,7 +614,11 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             for idx, post in enumerate(group.get_posts()):
                 if idx >= limit:
                     break
-                norm = normalize_post(post, getattr(group, "display_name", None), getattr(group, "url", None))
+                norm = normalize_post(
+                    post,
+                    getattr(group, "display_name", None),
+                    getattr(group, "url", None),
+                )
                 if norm:
                     items.append(norm)
             return {
@@ -433,10 +633,12 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "items": items,
             }
 
-        # Default: page / verify
+        # Default: page / verify(page)
         parsed = parse_target_identifier(target)
         if not parsed.get("id") and not parsed.get("username"):
-            raise ValueError("page/verify mode requires a Facebook Page URL, username, or numeric Page ID")
+            raise ValueError(
+                "page/verify mode requires a Facebook Page URL, username, or numeric Page ID"
+            )
 
         if parsed.get("id"):
             try:
@@ -467,7 +669,7 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
         for idx, post in enumerate(profile.get_posts()):
             if idx >= limit:
                 break
-            norm = normalize_post(profile_meta and post, profile_meta["name"], profile_meta["url"])
+            norm = normalize_post(post, profile_meta["name"], profile_meta["url"])
             if norm:
                 items.append(norm)
 
@@ -479,31 +681,59 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             "items": items,
         }
     finally:
-        if cookie_tmp_path and os.path.exists(cookie_tmp_path):
-            try:
-                os.remove(cookie_tmp_path)
-            except OSError:
-                pass
+        if state_file:
+            _enforce_state_file_permissions(state_file)
+        if cookie_tmp_path:
+            with _TMP_LOCK:
+                _ACTIVE_TMP_FILES.discard(cookie_tmp_path)
+            if os.path.exists(cookie_tmp_path):
+                try:
+                    os.remove(cookie_tmp_path)
+                except OSError:
+                    pass
 
 
-def serve_http(host: str, port: int) -> None:
+def serve_http(host: str, port: int, allow_insecure_local: bool = False) -> None:
+    _sweep_stale_cookie_tmp_files()
     expected_token = os.environ.get("FB_COLLECTOR_SECRET", "").strip()
+    if len(expected_token) < 16 and not allow_insecure_local:
+        sys.stderr.write(
+            "[fb-collector] FATAL: FB_COLLECTOR_SECRET (>= 16 chars) is required in --serve mode.\n"
+        )
+        raise SystemExit(2)
 
     class Handler(BaseHTTPRequestHandler):
-        def _send(self, code: int, body: Dict[str, Any]) -> None:
+        def _send(self, code: int, body: Dict[str, Any], close: bool = False) -> None:
             raw = json.dumps(body, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Cache-Control", "no-store")
+            if close:
+                self.send_header("Connection", "close")
+                self.close_connection = True
             self.end_headers()
             self.wfile.write(raw)
+            self.wfile.flush()
+
+        def _is_authorized(self) -> bool:
+            if not expected_token:
+                return allow_insecure_local
+            auth = self.headers.get("Authorization", "")
+            if not auth.startswith("Bearer "):
+                return False
+            supplied = auth[7:].strip()
+            return hmac.compare_digest(supplied, expected_token)
 
         def log_message(self, fmt: str, *args: Any) -> None:
-            # Never log request bodies or credentials
+            # Never log request bodies, cookies, or headers
             sys.stderr.write(f"[fb-collector] {self.address_string()} {fmt % args}\n")
 
         def do_GET(self) -> None:
             if self.path == "/health":
+                if expected_token and not self._is_authorized():
+                    self._send(401, {"ok": False, "error": "Unauthorized"})
+                    return
                 self._send(
                     200,
                     {
@@ -511,63 +741,134 @@ def serve_http(host: str, port: int) -> None:
                         "service": "postmill-fb-collector",
                         "engine": "facebook-gql-scraper",
                         "version": getattr(fgs, "__version__", "0.13.0"),
+                        "authEnforced": bool(expected_token),
+                        "maxConcurrency": MAX_CONCURRENCY,
                     },
                 )
                 return
             self._send(404, {"ok": False, "error": "Not found"})
 
         def do_POST(self) -> None:
-            if self.path not in ("/collect", "/verify"):
+            if self.path not in ("/collect", "/verify", "/purge-state"):
                 self._send(404, {"ok": False, "error": "Not found"})
                 return
-            if expected_token:
-                auth = self.headers.get("Authorization", "")
-                if auth != f"Bearer {expected_token}":
-                    self._send(401, {"ok": False, "error": "Unauthorized"})
-                    return
+            if not self._is_authorized():
+                self._send(401, {"ok": False, "error": "Unauthorized"})
+                return
+
             try:
                 length = int(self.headers.get("Content-Length") or "0")
-                raw = self.rfile.read(min(length, 2_000_000))
+            except ValueError:
+                self._send(400, {"ok": False, "error": "Invalid Content-Length"})
+                return
+
+            if length < 0 or length > MAX_BODY_BYTES:
+                self._send(
+                    413,
+                    {"ok": False, "error": f"Payload too large (max {MAX_BODY_BYTES} bytes)"},
+                    close=True,
+                )
+                return
+
+            try:
+                raw = self.rfile.read(length) if length > 0 else b"{}"
                 payload = json.loads(raw.decode("utf-8") or "{}")
+            except Exception:
+                self._send(400, {"ok": False, "error": "Invalid JSON body", "items": []})
+                return
+
+            if self.path == "/purge-state":
+                org_id = str((payload or {}).get("organizationId") or "").strip()
+                if not org_id:
+                    self._send(400, {"ok": False, "error": "organizationId required"})
+                    return
+                purged = purge_org_auth_state(org_id)
+                self._send(200, {"ok": True, "purged": purged})
+                return
+
+            acquired = _JOB_SEMAPHORE.acquire(blocking=False)
+            if not acquired:
+                self._send(
+                    429,
+                    {
+                        "ok": False,
+                        "error": "Collector busy (max concurrency reached); retry shortly",
+                        "items": [],
+                    },
+                )
+                return
+
+            try:
                 if self.path == "/verify":
                     payload["mode"] = "verify"
                 result = run_collection(payload)
                 self._send(200, result)
+            except ValueError as err:
+                self._send(
+                    400,
+                    {
+                        "ok": False,
+                        "error": redact_secrets(f"ValueError: {err}"),
+                        "items": [],
+                    },
+                )
             except Exception as err:
                 self._send(
                     400,
                     {
                         "ok": False,
-                        "error": f"{type(err).__name__}: {err}",
+                        "error": redact_secrets(f"{type(err).__name__}: {err}"),
                         "items": [],
                     },
                 )
+            finally:
+                _JOB_SEMAPHORE.release()
 
     server = ThreadingHTTPServer((host, port), Handler)
-    sys.stderr.write(f"[fb-collector] Listening on {host}:{port}\n")
+    server.daemon_threads = True
+    sys.stderr.write(
+        f"[fb-collector] Listening on {host}:{port} (auth={'required' if expected_token else 'insecure-local'}, max_concurrency={MAX_CONCURRENCY})\n"
+    )
     server.serve_forever()
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Postmill Facebook Competitor Collector")
+    _sweep_stale_cookie_tmp_files()
+    parser = argparse.ArgumentParser(
+        description="Postmill Facebook Competitor Collector"
+    )
     parser.add_argument("--serve", action="store_true", help="Run as HTTP sidecar")
+    parser.add_argument(
+        "--allow-insecure-local",
+        action="store_true",
+        help="Allow --serve without FB_COLLECTOR_SECRET for local debugging only",
+    )
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8091)
-    parser.add_argument("--mode", choices=["page", "group", "ad_library", "verify"], default="page")
+    parser.add_argument(
+        "--mode", choices=["page", "group", "ad_library", "verify"], default="page"
+    )
     parser.add_argument("--target", default="", help="Facebook Page/Group URL, username, or ID")
     parser.add_argument("--query", default="", help="Search query (ad_library mode)")
     parser.add_argument("--country", default="VN", help="ISO country code (ad_library mode)")
     parser.add_argument("--limit", type=int, default=10)
-    parser.add_argument("--stdin-json", action="store_true", help="Read full JSON payload from stdin (recommended for secrets)")
+    parser.add_argument(
+        "--stdin-json",
+        action="store_true",
+        help="Read full JSON payload from stdin (recommended for secrets)",
+    )
     args = parser.parse_args()
 
     if args.serve:
-        serve_http(args.host, args.port)
+        serve_http(args.host, args.port, allow_insecure_local=args.allow_insecure_local)
         return 0
 
     try:
         if args.stdin_json:
-            payload = json.loads(sys.stdin.read() or "{}")
+            raw_in = sys.stdin.read(MAX_BODY_BYTES + 1)
+            if len(raw_in) > MAX_BODY_BYTES:
+                raise ValueError("stdin payload exceeds max size")
+            payload = json.loads(raw_in or "{}")
         else:
             payload = {
                 "mode": args.mode,
@@ -582,7 +883,11 @@ def main() -> int:
     except Exception as err:
         print(
             json.dumps(
-                {"ok": False, "error": f"{type(err).__name__}: {err}", "items": []},
+                {
+                    "ok": False,
+                    "error": redact_secrets(f"{type(err).__name__}: {err}"),
+                    "items": [],
+                },
                 ensure_ascii=False,
             )
         )

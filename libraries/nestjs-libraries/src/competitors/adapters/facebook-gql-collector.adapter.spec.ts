@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FacebookGqlCollectorAdapter } from './facebook-gql-collector.adapter';
 
+const TEST_SECRET = '0123456789abcdef0123456789abcdef';
+
 describe('FacebookGqlCollectorAdapter', () => {
   const originalEnv = { ...process.env };
   const originalFetch = global.fetch;
@@ -17,9 +19,27 @@ describe('FacebookGqlCollectorAdapter', () => {
     vi.restoreAllMocks();
   });
 
-  it('routes to HTTP sidecar when FB_COLLECTOR_URL is set and normalizes live items', async () => {
+  it('fails closed when FB_COLLECTOR_URL is set without a strong FB_COLLECTOR_SECRET', async () => {
     process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
-    process.env.FB_COLLECTOR_SECRET = 'internal-secret';
+    delete process.env.FB_COLLECTOR_SECRET;
+
+    const adapter = new FacebookGqlCollectorAdapter();
+    await expect(
+      adapter.fetchItems({
+        sourceId: 'src-unauth',
+        organizationId: 'org-1',
+        sourceUrl: 'https://www.facebook.com/NASA',
+        externalSourceId: null,
+        platform: 'facebook',
+        decryptedAccessToken: null,
+        metadata: { collectorMode: 'page' },
+      }),
+    ).rejects.toThrow(/FB_COLLECTOR_SECRET/);
+  });
+
+  it('routes to authenticated HTTP sidecar, passes organizationId, and normalizes items truthfully', async () => {
+    process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
 
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -43,7 +63,13 @@ describe('FacebookGqlCollectorAdapter', () => {
             content: 'Artemis II mission milestone achieved.',
             mediaUrls: ['https://scontent.xx.fbcdn.net/v/artemis.jpg'],
             publishedAt: '2026-12-07T22:25:14+00:00',
-            metrics: { likes: 2394, comments: 84, shares: 120 },
+            metrics: { likes: 2394, comments: 84, shares: null },
+          },
+          {
+            externalId: 'p124',
+            platform: 'facebook',
+            content: 'Item with unavailable engagement counts.',
+            metrics: { likes: null, comments: null, shares: null },
           },
         ],
       }),
@@ -53,7 +79,7 @@ describe('FacebookGqlCollectorAdapter', () => {
     const adapter = new FacebookGqlCollectorAdapter();
     const res = await adapter.fetchItems({
       sourceId: 'src-1',
-      organizationId: 'org-1',
+      organizationId: 'org-tenant-a',
       sourceUrl: 'https://www.facebook.com/NASA',
       externalSourceId: null,
       platform: 'facebook',
@@ -64,35 +90,32 @@ describe('FacebookGqlCollectorAdapter', () => {
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe('http://postmill-fb-collector:8091/collect');
-    expect(init.headers.Authorization).toBe('Bearer internal-secret');
+    expect(init.headers.Authorization).toBe(`Bearer ${TEST_SECRET}`);
     expect(JSON.parse(init.body)).toMatchObject({
+      organizationId: 'org-tenant-a',
       mode: 'page',
       target: 'https://www.facebook.com/NASA',
       limit: 5,
     });
 
     expect(res.authStatus).toBe('NONE');
-    expect(res.items).toHaveLength(1);
-    expect(res.items[0]).toMatchObject({
-      externalId: 'p123',
-      platform: 'facebook',
-      authorName: 'NASA',
-      content: 'Artemis II mission milestone achieved.',
-      mediaUrls: ['https://scontent.xx.fbcdn.net/v/artemis.jpg'],
-      metrics: { likes: 2394, comments: 84, shares: 120 },
-    });
+    expect(res.items).toHaveLength(2);
+    expect(res.items[0].metrics).toEqual({ likes: 2394, comments: 84 });
+    expect(res.items[0].metrics?.shares).toBeUndefined();
+    expect(res.items[1].metrics).toBeNull();
     expect(res.items[0].publishedAt).toBeInstanceOf(Date);
   });
 
-  it('marks authStatus EXPIRED instead of crashing when supplied session cookies fail auth', async () => {
+  it('marks authStatus EXPIRED and redacts leaked cookies when supplied session fails auth', async () => {
     process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
 
     global.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 400,
       json: async () => ({
         ok: false,
-        error: 'Checkpoint or login required for cookies session',
+        error: 'Checkpoint or login required for cookies session c_user=99999 xs=secret_val',
         items: [],
       }),
     }) as any;
@@ -104,17 +127,20 @@ describe('FacebookGqlCollectorAdapter', () => {
       sourceUrl: 'https://www.facebook.com/groups/internal-group',
       externalSourceId: null,
       platform: 'facebook',
-      decryptedAccessToken: '[{"name":"c_user","value":"123"}]',
+      decryptedAccessToken: '[{"name":"c_user","value":"99999"}]',
       metadata: { collectorMode: 'group' },
     });
 
     expect(res.authStatus).toBe('EXPIRED');
     expect(res.items).toEqual([]);
     expect(res.warning).toContain('Session cookies expired');
+    expect(res.warning).not.toContain('99999');
+    expect(res.warning).not.toContain('secret_val');
   });
 
   it('forwards verifyTargetMode during verifyConnection for ad_library sources', async () => {
     process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
 
     const mockFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -149,6 +175,7 @@ describe('FacebookGqlCollectorAdapter', () => {
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toBe('http://postmill-fb-collector:8091/verify');
     expect(JSON.parse(init.body)).toMatchObject({
+      organizationId: 'org-1',
       mode: 'verify',
       verifyTargetMode: 'ad_library',
       query: 'shopee',

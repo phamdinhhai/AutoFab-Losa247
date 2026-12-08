@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   Logger,
   NotFoundException,
@@ -39,6 +40,7 @@ import type {
   ManualImportItemDto,
   QueryCompetitorItemsDto,
   UpdateAutomationRuleDto,
+  UpdateCompetitorSourceAuthorizationDto,
   UpdateCompetitorSourceDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
 
@@ -145,6 +147,11 @@ export class CompetitorsService {
         ? 'REVOKED'
         : 'NONE';
 
+    // Pull-based sources start PENDING until explicitly authorized by a manager (posts:manage)
+    const authorizationStatus = adapter.capability.supportsAutomatedSync
+      ? 'PENDING'
+      : 'AUTHORIZED';
+
     const created = await this._repo.createSource(orgId, {
       name: dto.name.trim(),
       adapterType: dto.adapterType,
@@ -159,9 +166,12 @@ export class CompetitorsService {
       externalSourceId: dto.externalSourceId?.trim() || null,
       encryptedCredentials,
       authStatus,
+      authorizationStatus,
       tokenExpiresAt: dto.tokenExpiresAt ? new Date(dto.tokenExpiresAt) : null,
       active: dto.active ?? true,
-      autoSyncEnabled: dto.autoSyncEnabled ?? false,
+      autoSyncEnabled: adapter.capability.supportsAutomatedSync
+        ? Boolean(dto.autoSyncEnabled)
+        : false,
       syncIntervalMinutes: dto.syncIntervalMinutes ?? 360,
       metadata: (dto.metadata as any) ?? undefined,
     });
@@ -194,6 +204,9 @@ export class CompetitorsService {
       throw new NotFoundException('Competitor source not found');
     }
 
+    const adapter = this._adapterRegistry.getAdapter(
+      existing.adapterType as CompetitorAdapterType,
+    );
     const updateData: Record<string, any> = {};
     if (dto.name !== undefined) updateData.name = dto.name.trim();
     if (dto.platform !== undefined) updateData.platform = dto.platform;
@@ -203,7 +216,9 @@ export class CompetitorsService {
     }
     if (dto.active !== undefined) updateData.active = dto.active;
     if (dto.autoSyncEnabled !== undefined) {
-      updateData.autoSyncEnabled = dto.autoSyncEnabled;
+      updateData.autoSyncEnabled = adapter.capability.supportsAutomatedSync
+        ? dto.autoSyncEnabled
+        : false;
     }
     if (dto.syncIntervalMinutes !== undefined) {
       updateData.syncIntervalMinutes = dto.syncIntervalMinutes;
@@ -243,7 +258,15 @@ export class CompetitorsService {
       encryptedCredentials: null,
       authStatus: 'REVOKED',
       tokenExpiresAt: null,
+      autoSyncEnabled: false,
     });
+
+    const adapter = this._adapterRegistry.getAdapter(
+      existing.adapterType as CompetitorAdapterType,
+    ) as any;
+    if (typeof adapter?.purgeOrgAuthState === 'function') {
+      await adapter.purgeOrgAuthState(orgId).catch(() => {});
+    }
 
     await this._auditService.create({
       organizationId: orgId,
@@ -252,6 +275,43 @@ export class CompetitorsService {
       entity: 'competitor_source',
       entityId: id,
       entityName: existing.name,
+    });
+
+    const refreshed = await this._repo.findSourceById(orgId, id);
+    return sanitizeSourceResponse(refreshed!);
+  }
+
+  async setSourceAuthorization(
+    orgId: string,
+    id: string,
+    dto: UpdateCompetitorSourceAuthorizationDto,
+    userId?: string,
+  ) {
+    const existing = await this._repo.findSourceById(orgId, id);
+    if (!existing) {
+      throw new NotFoundException('Competitor source not found');
+    }
+
+    const isAuthorized = dto.authorizationStatus === 'AUTHORIZED';
+    await this._repo.updateSource(orgId, id, {
+      authorizationStatus: dto.authorizationStatus,
+      authorizationNote: dto.authorizationNote?.trim() || null,
+      authorizedById: isAuthorized ? (userId ?? null) : null,
+      authorizedAt: isAuthorized ? new Date() : null,
+      ...(isAuthorized ? {} : { autoSyncEnabled: false }),
+    });
+
+    await this._auditService.create({
+      organizationId: orgId,
+      userId,
+      action: 'competitor.source.authorization',
+      entity: 'competitor_source',
+      entityId: id,
+      entityName: existing.name,
+      details: JSON.stringify({
+        authorizationStatus: dto.authorizationStatus,
+        hasNote: Boolean(dto.authorizationNote?.trim()),
+      }),
     });
 
     const refreshed = await this._repo.findSourceById(orgId, id);
@@ -398,6 +458,21 @@ export class CompetitorsService {
     const adapter = this._adapterRegistry.getAdapter(
       source.adapterType as CompetitorAdapterType,
     );
+
+    if (!adapter.capability.supportsAutomatedSync) {
+      throw new BadRequestException(
+        `Source adapter ${source.adapterType} does not support automated pull sync; use Manual Import or the Chrome Clipper instead.`,
+      );
+    }
+
+    if (
+      source.authorizationStatus &&
+      source.authorizationStatus !== 'AUTHORIZED'
+    ) {
+      throw new ForbiddenException(
+        `Source "${source.name}" is currently ${source.authorizationStatus}. Explicit organization authorization (posts:manage) is required before collection.`,
+      );
+    }
 
     if (
       source.tokenExpiresAt &&
@@ -981,8 +1056,14 @@ export class CompetitorsService {
       );
 
       const primaryPostId = createdPosts?.[0]?.postId ?? null;
+      if (Array.isArray(createdPosts) && createdPosts.length > 0) {
+        for (const created of createdPosts) {
+          if (created?.postId) {
+            await this._postsService.setDraftPending(orgId, created.postId).catch(() => {});
+          }
+        }
+      }
       if (primaryPostId) {
-        await this._postsService.setDraftPending(orgId, primaryPostId).catch(() => {});
         await this._repo.updateItem(orgId, item.id, {
           status: 'GENERATED',
           generatedPostId: primaryPostId,

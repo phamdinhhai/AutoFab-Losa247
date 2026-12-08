@@ -2243,6 +2243,10 @@ model CompetitorSource {
   externalSourceId     String?
   encryptedCredentials String?                 // AES-256-GCM encrypted via EncryptionService (v2: prefix); never plaintext
   authStatus           String                  @default("NONE") // NONE | CONNECTED | EXPIRED | REVOKED | ERROR
+  authorizationStatus  String                  @default("PENDING") // PENDING | AUTHORIZED | SUSPENDED
+  authorizationNote    String?
+  authorizedById       String?
+  authorizedAt         DateTime?
   tokenExpiresAt       DateTime?
   active               Boolean                 @default(true)
   autoSyncEnabled      Boolean                 @default(false)
@@ -2259,6 +2263,7 @@ model CompetitorSource {
   @@index([organizationId, active])
   @@index([organizationId, adapterType])
   @@index([organizationId, platform])
+  @@index([organizationId, authorizationStatus])
 }
 
 model CompetitorContentItem {

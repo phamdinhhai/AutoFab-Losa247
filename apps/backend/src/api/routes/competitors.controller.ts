@@ -29,6 +29,7 @@ import {
   QueryCompetitorItemsDto,
   UpdateAutomationRuleDto,
   UpdateCompetitorItemStatusDto,
+  UpdateCompetitorSourceAuthorizationDto,
   UpdateCompetitorSourceDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
 
@@ -112,6 +113,22 @@ export class CompetitorsController {
     return this._competitorsService.revokeSourceCredentials(
       org.id,
       id,
+      user.id,
+    );
+  }
+
+  @Put('/sources/:id/authorization')
+  @RequirePermission('posts', 'manage')
+  setSourceAuthorization(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: UpdateCompetitorSourceAuthorizationDto,
+  ) {
+    return this._competitorsService.setSourceAuthorization(
+      org.id,
+      id,
+      body,
       user.id,
     );
   }

@@ -5527,5 +5527,9 @@
   "competitors_collector_mode_ad_library": "Chế độ: Thư viện quảng cáo Facebook (Ad Library)",
   "competitors_ad_search_query": "Từ khóa / thương hiệu Ad Library (VD: shopee)",
   "competitors_ad_country": "Mã quốc gia ISO (VD: VN)",
-  "competitors_verify_source": "Kiểm tra kết nối"
+  "competitors_verify_source": "Kiểm tra kết nối",
+  "competitors_authorize_source": "Ủy quyền thu thập",
+  "competitors_suspend_source": "Tạm ngưng",
+  "competitors_source_authorized_ok": "Đã ủy quyền thu thập tự động cho nguồn này.",
+  "competitors_source_suspended_ok": "Đã tạm ngưng thu thập cho nguồn này."
 }

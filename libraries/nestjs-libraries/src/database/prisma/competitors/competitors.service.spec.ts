@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { CompetitorsService } from './competitors.service';
 import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
 
@@ -106,22 +106,43 @@ describe('CompetitorsService', () => {
     expect((result as any).encryptedCredentials).toBeUndefined();
     expect(result.hasCredentials).toBe(true);
     expect(result.authStatus).toBe('CONNECTED');
+    expect(result.authorizationStatus).toBe('PENDING');
   });
 
-  it('revokes stored source credentials cleanly', async () => {
+  it('blocks syncSource with 403 Forbidden until source is explicitly AUTHORIZED', async () => {
+    const { service, repo } = createHarness();
+    repo.findSourceById.mockResolvedValueOnce({
+      id: 'src_pending',
+      name: 'Unapproved FB Page',
+      adapterType: 'FACEBOOK_GQL_COLLECTOR',
+      platform: 'facebook',
+      sourceUrl: 'https://www.facebook.com/example',
+      authStatus: 'NONE',
+      authorizationStatus: 'PENDING',
+    });
+
+    await expect(service.syncSource('org_1', 'src_pending')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('revokes stored source credentials cleanly and disables auto-sync', async () => {
     const { service, repo } = createHarness();
     repo.findSourceById
       .mockResolvedValueOnce({
         id: 'src_1',
         name: 'Competitor FB Page',
+        adapterType: 'FACEBOOK_GRAPH_API',
         encryptedCredentials: 'v2:enc:secret',
         authStatus: 'CONNECTED',
       })
       .mockResolvedValueOnce({
         id: 'src_1',
         name: 'Competitor FB Page',
+        adapterType: 'FACEBOOK_GRAPH_API',
         encryptedCredentials: null,
         authStatus: 'REVOKED',
+        autoSyncEnabled: false,
       });
 
     const revoked = await service.revokeSourceCredentials('org_1', 'src_1', 'user_1');
@@ -129,6 +150,7 @@ describe('CompetitorsService', () => {
       encryptedCredentials: null,
       authStatus: 'REVOKED',
       tokenExpiresAt: null,
+      autoSyncEnabled: false,
     });
     expect(revoked.hasCredentials).toBe(false);
     expect(revoked.authStatus).toBe('REVOKED');

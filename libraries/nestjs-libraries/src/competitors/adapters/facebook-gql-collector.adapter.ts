@@ -12,6 +12,7 @@ interface CollectorResponse {
   ok: boolean;
   mode?: string;
   authMode?: string;
+  purged?: boolean;
   sourceProfile?: {
     id?: string | null;
     name?: string | null;
@@ -41,6 +42,16 @@ interface CollectorResponse {
   error?: string;
 }
 
+function sanitizeErrorText(text: string): string {
+  return String(text || '')
+    .replace(/(Bearer\s+)[A-Za-z0-9._\-+/=]+/gi, '$1[REDACTED]')
+    .replace(
+      /\b(c_user|xs|fr|datr|sb|fb_dtsg|access_token)\s*[:=]\s*['"]?[^'",;\s}]+['"]?/gi,
+      '$1=[REDACTED]',
+    )
+    .slice(0, 1000);
+}
+
 function findCollectorScriptPath(): string {
   const candidates = [
     process.env.FB_COLLECTOR_SCRIPT,
@@ -62,18 +73,22 @@ function resolvePythonBin(): string {
 
 async function invokeCollectorSidecar(
   baseUrl: string,
-  path: '/collect' | '/verify',
+  path: '/collect' | '/verify' | '/purge-state',
   payload: Record<string, unknown>,
 ): Promise<CollectorResponse> {
+  const secret = process.env.FB_COLLECTOR_SECRET?.trim();
+  if (!secret || secret.length < 16) {
+    throw new Error(
+      'FB_COLLECTOR_SECRET (>= 16 chars) is required when FB_COLLECTOR_URL sidecar is configured.',
+    );
+  }
+
   const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',
+    Authorization: `Bearer ${secret}`,
   };
-  const secret = process.env.FB_COLLECTOR_SECRET;
-  if (secret) {
-    headers.Authorization = `Bearer ${secret}`;
-  }
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 180_000);
@@ -87,6 +102,9 @@ async function invokeCollectorSidecar(
     const data = (await res.json().catch(() => ({}))) as CollectorResponse;
     if (!res.ok && !data.error) {
       return { ok: false, error: `Sidecar HTTP ${res.status}`, items: [] };
+    }
+    if (data.error) {
+      data.error = sanitizeErrorText(data.error);
     }
     return data;
   } finally {
@@ -126,7 +144,7 @@ function invokeCollectorCli(
     child.on('error', (err) => {
       rejectPromise(
         new Error(
-          `Failed to spawn Python collector (${pythonBin}): ${err.message}. Configure FB_COLLECTOR_URL sidecar or FB_COLLECTOR_PYTHON.`,
+          `Failed to spawn Python collector (${pythonBin}): ${sanitizeErrorText(err.message)}. Configure FB_COLLECTOR_URL sidecar or FB_COLLECTOR_PYTHON.`,
         ),
       );
     });
@@ -136,7 +154,7 @@ function invokeCollectorCli(
       if (!trimmed) {
         rejectPromise(
           new Error(
-            stderr.trim() ||
+            sanitizeErrorText(stderr.trim()) ||
               'Facebook collector exited with empty output (ensure facebook-gql-scraper is installed)',
           ),
         );
@@ -144,11 +162,14 @@ function invokeCollectorCli(
       }
       try {
         const parsed = JSON.parse(trimmed) as CollectorResponse;
+        if (parsed.error) {
+          parsed.error = sanitizeErrorText(parsed.error);
+        }
         resolvePromise(parsed);
       } catch {
         rejectPromise(
           new Error(
-            `Invalid JSON from Facebook collector: ${trimmed.slice(0, 300)}`,
+            `Invalid JSON from Facebook collector: ${sanitizeErrorText(trimmed.slice(0, 300))}`,
           ),
         );
       }
@@ -160,17 +181,31 @@ function invokeCollectorCli(
   });
 }
 
+function normalizeMetrics(
+  raw?: {
+    likes?: number | null;
+    comments?: number | null;
+    shares?: number | null;
+    views?: number | null;
+  } | null,
+): NormalizedCompetitorItem['metrics'] {
+  if (!raw) return null;
+  const out: NonNullable<NormalizedCompetitorItem['metrics']> = {};
+  if (typeof raw.likes === 'number' && Number.isFinite(raw.likes)) out.likes = raw.likes;
+  if (typeof raw.comments === 'number' && Number.isFinite(raw.comments)) out.comments = raw.comments;
+  if (typeof raw.shares === 'number' && Number.isFinite(raw.shares)) out.shares = raw.shares;
+  if (typeof raw.views === 'number' && Number.isFinite(raw.views)) out.views = raw.views;
+  return Object.keys(out).length > 0 ? out : null;
+}
+
 /**
  * Integrated Facebook GraphQL Competitor Collector backed by `tools/fb-collector`
- * (`XD-MHLOO/facebook-gql-scraper`, MIT License).
+ * (`XD-MHLOO/facebook-gql-scraper==0.13.0`, MIT License).
  *
- * Supports:
- *  - Facebook Pages (`mode: "page"`) — anonymous public or user-supplied encrypted session cookies
- *  - Facebook Public Groups (`mode: "group"`)
- *  - Facebook Ad Library (`mode: "ad_library"`) — no Meta App Review required
- *
- * Automatically routes to the `postmill-fb-collector` HTTP sidecar when `FB_COLLECTOR_URL`
- * is set, or invokes `tools/fb-collector/collector.py` directly via stdin JSON otherwise.
+ * Security invariants:
+ *  - Requires `FB_COLLECTOR_SECRET` (>= 16 chars) when calling `FB_COLLECTOR_URL` sidecar.
+ *  - Passes `organizationId` so authenticated state caches (`fb_dtsg`) stay isolated per org.
+ *  - Optional session cookies are AES-256-GCM encrypted at rest and never logged.
  */
 export class FacebookGqlCollectorAdapter
   implements CompetitorAcquisitionAdapter
@@ -185,7 +220,7 @@ export class FacebookGqlCollectorAdapter
     supportsAutomatedSync: true,
     requiresCredentials: false,
     complianceNote:
-      'Built-in MIT facebook-gql-scraper collector (anonymous public mode or user-controlled encrypted session cookies). Optional cookies are AES-256-GCM encrypted at rest and never logged.',
+      'Built-in MIT facebook-gql-scraper collector (anonymous public mode or user-controlled encrypted session cookies). Requires explicit organization authorization before automated collection.',
   };
 
   private buildPayload(
@@ -204,6 +239,7 @@ export class FacebookGqlCollectorAdapter
     const target = (context.sourceUrl || context.externalSourceId || '').trim();
 
     return {
+      organizationId: context.organizationId,
       mode,
       ...(overrideMode === 'verify'
         ? { verifyTargetMode: meta.collectorMode || 'page' }
@@ -221,13 +257,21 @@ export class FacebookGqlCollectorAdapter
 
   private async execute(
     payload: Record<string, unknown>,
-    path: '/collect' | '/verify' = '/collect',
+    path: '/collect' | '/verify' | '/purge-state' = '/collect',
   ): Promise<CollectorResponse> {
     const sidecarUrl = process.env.FB_COLLECTOR_URL?.trim();
     if (sidecarUrl) {
       return invokeCollectorSidecar(sidecarUrl, path, payload);
     }
     return invokeCollectorCli(payload);
+  }
+
+  async purgeOrgAuthState(organizationId: string): Promise<void> {
+    const sidecarUrl = process.env.FB_COLLECTOR_URL?.trim();
+    if (!sidecarUrl) return;
+    await invokeCollectorSidecar(sidecarUrl, '/purge-state', {
+      organizationId,
+    }).catch(() => {});
   }
 
   async verifyConnection(context: AdapterFetchContext): Promise<{
@@ -240,7 +284,7 @@ export class FacebookGqlCollectorAdapter
     const res = await this.execute(payload, '/verify');
 
     if (!res.ok) {
-      const errMsg = res.error || 'Verification failed';
+      const errMsg = sanitizeErrorText(res.error || 'Verification failed');
       const isAuthErr = /cookie|login|auth|checkpoint|access/i.test(errMsg);
       return {
         ok: false,
@@ -264,7 +308,7 @@ export class FacebookGqlCollectorAdapter
     const res = await this.execute(payload, '/collect');
 
     if (!res.ok) {
-      const errMsg = res.error || 'Facebook collector failed';
+      const errMsg = sanitizeErrorText(res.error || 'Facebook collector failed');
       const isAuthErr = /cookie|login|auth|checkpoint|expired/i.test(errMsg);
       if (isAuthErr && context.decryptedAccessToken) {
         return {
@@ -293,14 +337,7 @@ export class FacebookGqlCollectorAdapter
             parsedDate && !Number.isNaN(parsedDate.getTime())
               ? parsedDate
               : null,
-          metrics: item.metrics
-            ? {
-                likes: item.metrics.likes ?? undefined,
-                comments: item.metrics.comments ?? undefined,
-                shares: item.metrics.shares ?? undefined,
-                views: item.metrics.views ?? undefined,
-              }
-            : null,
+          metrics: normalizeMetrics(item.metrics),
           rawMetadata: {
             ...(item.rawMetadata || {}),
             authMode: res.authMode,

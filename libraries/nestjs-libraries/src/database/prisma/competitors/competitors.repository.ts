@@ -49,6 +49,7 @@ export class CompetitorsRepository {
           ],
         },
         authStatus: { notIn: ['EXPIRED', 'REVOKED'] },
+        authorizationStatus: 'AUTHORIZED',
         ...(sourceIds && sourceIds.length > 0 ? { id: { in: sourceIds } } : {}),
       },
     });
@@ -70,6 +71,7 @@ export class CompetitorsRepository {
           ],
         },
         authStatus: { notIn: ['EXPIRED', 'REVOKED'] },
+        authorizationStatus: 'AUTHORIZED',
       },
       select: {
         id: true,

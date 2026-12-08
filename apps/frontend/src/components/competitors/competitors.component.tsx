@@ -304,6 +304,32 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
+  const handleSetSourceAuthorization = async (
+    id: string,
+    authorizationStatus: 'AUTHORIZED' | 'SUSPENDED',
+  ) => {
+    setBusyId(`authz-${id}`);
+    try {
+      const res = await fetch(`/competitors/sources/${id}/authorization`, {
+        method: 'PUT',
+        body: JSON.stringify({ authorizationStatus }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.message || 'Authorization update failed');
+      notify(
+        'ok',
+        authorizationStatus === 'AUTHORIZED'
+          ? t('competitors_source_authorized_ok', 'Source authorized for automated collection.')
+          : t('competitors_source_suspended_ok', 'Source collection suspended.'),
+      );
+      await mutateSources();
+    } catch (err: any) {
+      notify('err', err?.message || 'Authorization update failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleSyncSource = async (id: string) => {
     setBusyId(`sync-${id}`);
     try {
@@ -916,16 +942,28 @@ export const CompetitorsComponent: FC = () => {
                       {src.adapterType} · {src.platform} · {src._count?.items ?? 0} items
                     </div>
                   </div>
-                  <StatusPill
-                    status={
-                      src.authStatus === 'CONNECTED' || src.authStatus === 'NONE'
-                        ? 'green'
-                        : src.authStatus === 'EXPIRED'
-                          ? 'amber'
-                          : 'red'
-                    }
-                    label={src.authStatus}
-                  />
+                  <div className="flex items-center gap-[6px]">
+                    <StatusPill
+                      status={
+                        src.authorizationStatus === 'AUTHORIZED'
+                          ? 'green'
+                          : src.authorizationStatus === 'SUSPENDED'
+                            ? 'red'
+                            : 'amber'
+                      }
+                      label={src.authorizationStatus || 'PENDING'}
+                    />
+                    <StatusPill
+                      status={
+                        src.authStatus === 'CONNECTED' || src.authStatus === 'NONE'
+                          ? 'green'
+                          : src.authStatus === 'EXPIRED'
+                            ? 'amber'
+                            : 'red'
+                      }
+                      label={src.authStatus}
+                    />
+                  </div>
                 </div>
                 {src.lastSyncError && (
                   <p className="text-xs text-dangerText">{src.lastSyncError}</p>
@@ -938,13 +976,31 @@ export const CompetitorsComponent: FC = () => {
                   >
                     {t('competitors_verify_source', 'Verify Connection')}
                   </Button>
-                  <Button
-                    secondary
-                    loading={busyId === `sync-${src.id}`}
-                    onClick={() => handleSyncSource(src.id)}
-                  >
-                    {t('competitors_sync_now', 'Sync Now')}
-                  </Button>
+                  {src.authorizationStatus !== 'AUTHORIZED' ? (
+                    <Button
+                      loading={busyId === `authz-${src.id}`}
+                      onClick={() => handleSetSourceAuthorization(src.id, 'AUTHORIZED')}
+                    >
+                      {t('competitors_authorize_source', 'Authorize Collection')}
+                    </Button>
+                  ) : (
+                    <>
+                      <Button
+                        secondary
+                        loading={busyId === `sync-${src.id}`}
+                        onClick={() => handleSyncSource(src.id)}
+                      >
+                        {t('competitors_sync_now', 'Sync Now')}
+                      </Button>
+                      <Button
+                        danger
+                        loading={busyId === `authz-${src.id}`}
+                        onClick={() => handleSetSourceAuthorization(src.id, 'SUSPENDED')}
+                      >
+                        {t('competitors_suspend_source', 'Suspend')}
+                      </Button>
+                    </>
+                  )}
                   {src.hasCredentials && (
                     <Button
                       danger

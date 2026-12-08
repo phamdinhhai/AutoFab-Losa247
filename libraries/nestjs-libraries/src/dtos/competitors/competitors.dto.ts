@@ -50,6 +50,15 @@ export const COMPETITOR_ITEM_STATUSES = [
 
 export type CompetitorItemStatus = (typeof COMPETITOR_ITEM_STATUSES)[number];
 
+export const COMPETITOR_SOURCE_AUTHZ_STATUSES = [
+  'PENDING',
+  'AUTHORIZED',
+  'SUSPENDED',
+] as const;
+
+export type CompetitorSourceAuthorizationStatus =
+  (typeof COMPETITOR_SOURCE_AUTHZ_STATUSES)[number];
+
 export class CreateCompetitorSourceDto {
   @IsString()
   @MaxLength(200)
@@ -78,7 +87,7 @@ export class CreateCompetitorSourceDto {
    */
   @IsOptional()
   @IsString()
-  @MaxLength(4000)
+  @MaxLength(32000)
   accessToken?: string;
 
   @IsOptional()
@@ -127,7 +136,7 @@ export class UpdateCompetitorSourceDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(4000)
+  @MaxLength(32000)
   accessToken?: string;
 
   @IsOptional()
@@ -152,6 +161,16 @@ export class UpdateCompetitorSourceDto {
   @IsOptional()
   @IsObject()
   metadata?: Record<string, unknown>;
+}
+
+export class UpdateCompetitorSourceAuthorizationDto {
+  @IsIn(COMPETITOR_SOURCE_AUTHZ_STATUSES)
+  authorizationStatus: CompetitorSourceAuthorizationStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  authorizationNote?: string;
 }
 
 export class CompetitorMetricsDto {

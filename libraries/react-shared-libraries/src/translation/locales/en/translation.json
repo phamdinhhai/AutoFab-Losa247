@@ -5526,5 +5526,9 @@
   "competitors_collector_mode_ad_library": "Mode: Facebook Ad Library",
   "competitors_ad_search_query": "Ad Library keyword / brand query (e.g. shopee)",
   "competitors_ad_country": "Country ISO (e.g. VN)",
-  "competitors_verify_source": "Verify Connection"
+  "competitors_verify_source": "Verify Connection",
+  "competitors_authorize_source": "Authorize Collection",
+  "competitors_suspend_source": "Suspend",
+  "competitors_source_authorized_ok": "Source authorized for automated collection.",
+  "competitors_source_suspended_ok": "Source collection suspended."
 }

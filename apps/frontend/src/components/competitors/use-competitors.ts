@@ -23,6 +23,9 @@ export interface CompetitorSourceItem {
   externalSourceId?: string | null;
   hasCredentials: boolean;
   authStatus: string;
+  authorizationStatus?: 'PENDING' | 'AUTHORIZED' | 'SUSPENDED' | string;
+  authorizationNote?: string | null;
+  authorizedAt?: string | null;
   tokenExpiresAt?: string | null;
   active: boolean;
   autoSyncEnabled?: boolean;
