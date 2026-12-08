@@ -1,0 +1,1 @@
+facebook-gql-scraper>=0.13.0,<1.0.0

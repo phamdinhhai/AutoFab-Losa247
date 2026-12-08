@@ -5519,5 +5519,12 @@
   "competitors_clipper_key_created": "Created minimal-privilege Clipper Key (competitors:clip only). Copy it now — it will not be shown again.",
   "competitors_adapter_capabilities": "Connector Capabilities & Authorization Modes",
   "competitors_history_empty": "No acquisition or automation runs logged yet",
-  "competitors_history_empty_desc": "Source syncs, Chrome Extension clips, and recurring automation rule runs are recorded here."
+  "competitors_history_empty_desc": "Source syncs, Chrome Extension clips, and recurring automation rule runs are recorded here.",
+  "competitors_session_cookies": "Optional Facebook Session Cookies JSON (leave blank for public mode)",
+  "competitors_collector_mode_page": "Mode: Facebook Page / Profile",
+  "competitors_collector_mode_group": "Mode: Facebook Public Group",
+  "competitors_collector_mode_ad_library": "Mode: Facebook Ad Library",
+  "competitors_ad_search_query": "Ad Library keyword / brand query (e.g. shopee)",
+  "competitors_ad_country": "Country ISO (e.g. VN)",
+  "competitors_verify_source": "Verify Connection"
 }

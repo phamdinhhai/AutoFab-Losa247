@@ -81,11 +81,14 @@ export const CompetitorsComponent: FC = () => {
 
   // New source form state
   const [sourceName, setSourceName] = useState('');
-  const [sourceAdapter, setSourceAdapter] = useState('FACEBOOK_GRAPH_API');
+  const [sourceAdapter, setSourceAdapter] = useState('FACEBOOK_GQL_COLLECTOR');
   const [sourcePlatform, setSourcePlatform] = useState('facebook');
   const [sourceUrl, setSourceUrl] = useState('');
   const [sourceExternalId, setSourceExternalId] = useState('');
   const [sourceToken, setSourceToken] = useState('');
+  const [collectorMode, setCollectorMode] = useState<'page' | 'group' | 'ad_library'>('page');
+  const [collectorCountry, setCollectorCountry] = useState('VN');
+  const [collectorSearchQuery, setCollectorSearchQuery] = useState('');
   const [sourceAutoSync, setSourceAutoSync] = useState(false);
   const [sourceIntervalMins, setSourceIntervalMins] = useState('360');
   const [mintedClipperKey, setMintedClipperKey] = useState<string | null>(null);
@@ -210,6 +213,22 @@ export const CompetitorsComponent: FC = () => {
     }
     setBusyId('create-source');
     try {
+      const metadata: Record<string, unknown> = {};
+      if (sourceAdapter === 'FACEBOOK_GQL_COLLECTOR') {
+        metadata.collectorMode = collectorMode;
+        if (collectorMode === 'ad_library') {
+          metadata.country = collectorCountry.trim().toUpperCase() || 'VN';
+          if (collectorSearchQuery.trim()) {
+            metadata.searchQuery = collectorSearchQuery.trim();
+          }
+        }
+      } else if (sourceAdapter === 'META_AD_LIBRARY') {
+        metadata.country = collectorCountry.trim().toUpperCase() || 'VN';
+        if (collectorSearchQuery.trim()) {
+          metadata.searchQuery = collectorSearchQuery.trim();
+        }
+      }
+
       const res = await fetch('/competitors/sources', {
         method: 'POST',
         body: JSON.stringify({
@@ -221,6 +240,7 @@ export const CompetitorsComponent: FC = () => {
           accessToken: sourceToken || undefined,
           autoSyncEnabled: sourceAutoSync,
           syncIntervalMinutes: Number(sourceIntervalMins) || 360,
+          metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
         }),
       });
       const data = await res.json();
@@ -229,6 +249,7 @@ export const CompetitorsComponent: FC = () => {
       setSourceUrl('');
       setSourceExternalId('');
       setSourceToken('');
+      setCollectorSearchQuery('');
       setSourceAutoSync(false);
       notify('ok', `Added competitor source "${data.name}"`);
       await mutateSources();
@@ -260,6 +281,24 @@ export const CompetitorsComponent: FC = () => {
       );
     } catch (err: any) {
       notify('err', err?.message || 'Failed to mint clipper key');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleVerifySource = async (id: string) => {
+    setBusyId(`verify-${id}`);
+    try {
+      const res = await fetch(`/competitors/sources/${id}/verify`, { method: 'POST' });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data?.message || 'Verification failed');
+      }
+      notify('ok', data.message || 'Source connection verified.');
+      await mutateSources();
+    } catch (err: any) {
+      notify('err', err?.message || 'Verification failed');
+      await mutateSources();
     } finally {
       setBusyId(null);
     }
@@ -760,9 +799,55 @@ export const CompetitorsComponent: FC = () => {
                 type="password"
                 value={sourceToken}
                 onChange={(e) => setSourceToken(e.target.value)}
-                placeholder={t('competitors_access_token', 'Meta Graph Token (encrypted at rest, optional)')}
+                placeholder={
+                  sourceAdapter === 'FACEBOOK_GQL_COLLECTOR'
+                    ? t(
+                        'competitors_session_cookies',
+                        'Optional Facebook Session Cookies JSON (leave blank for public mode)',
+                      )
+                    : t('competitors_access_token', 'Meta Graph Token (encrypted at rest, optional)')
+                }
                 className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
               />
+              {sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && (
+                <select
+                  value={collectorMode}
+                  onChange={(e) =>
+                    setCollectorMode(e.target.value as 'page' | 'group' | 'ad_library')
+                  }
+                  className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                >
+                  <option value="page">
+                    {t('competitors_collector_mode_page', 'Mode: Facebook Page / Profile')}
+                  </option>
+                  <option value="group">
+                    {t('competitors_collector_mode_group', 'Mode: Facebook Public Group')}
+                  </option>
+                  <option value="ad_library">
+                    {t('competitors_collector_mode_ad_library', 'Mode: Facebook Ad Library')}
+                  </option>
+                </select>
+              )}
+              {((sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && collectorMode === 'ad_library') ||
+                sourceAdapter === 'META_AD_LIBRARY') && (
+                <>
+                  <input
+                    value={collectorSearchQuery}
+                    onChange={(e) => setCollectorSearchQuery(e.target.value)}
+                    placeholder={t(
+                      'competitors_ad_search_query',
+                      'Ad Library keyword / brand query (e.g. shopee)',
+                    )}
+                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                  />
+                  <input
+                    value={collectorCountry}
+                    onChange={(e) => setCollectorCountry(e.target.value)}
+                    placeholder={t('competitors_ad_country', 'Country ISO (e.g. VN)')}
+                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                  />
+                </>
+              )}
               <label className="flex items-center gap-[8px] text-sm text-newTableText">
                 <input
                   type="checkbox"
@@ -846,6 +931,13 @@ export const CompetitorsComponent: FC = () => {
                   <p className="text-xs text-dangerText">{src.lastSyncError}</p>
                 )}
                 <div className="flex flex-wrap gap-[8px] pt-[4px]">
+                  <Button
+                    secondary
+                    loading={busyId === `verify-${src.id}`}
+                    onClick={() => handleVerifySource(src.id)}
+                  >
+                    {t('competitors_verify_source', 'Verify Connection')}
+                  </Button>
                   <Button
                     secondary
                     loading={busyId === `sync-${src.id}`}

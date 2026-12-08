@@ -1,0 +1,317 @@
+import { spawn } from 'child_process';
+import { existsSync } from 'fs';
+import { resolve } from 'path';
+import type {
+  AdapterFetchContext,
+  AdapterFetchResult,
+  CompetitorAcquisitionAdapter,
+  NormalizedCompetitorItem,
+} from '../acquisition-adapter.interface';
+
+interface CollectorResponse {
+  ok: boolean;
+  mode?: string;
+  authMode?: string;
+  sourceProfile?: {
+    id?: string | null;
+    name?: string | null;
+    username?: string | null;
+    followers?: string | number | null;
+    members?: string | number | null;
+    url?: string | null;
+  };
+  items?: Array<{
+    externalId?: string | null;
+    platform?: string;
+    canonicalUrl?: string | null;
+    authorName?: string | null;
+    authorUrl?: string | null;
+    title?: string | null;
+    content: string;
+    mediaUrls?: string[];
+    publishedAt?: string | null;
+    metrics?: {
+      likes?: number | null;
+      comments?: number | null;
+      shares?: number | null;
+      views?: number | null;
+    } | null;
+    rawMetadata?: Record<string, unknown> | null;
+  }>;
+  error?: string;
+}
+
+function findCollectorScriptPath(): string {
+  const candidates = [
+    process.env.FB_COLLECTOR_SCRIPT,
+    resolve(process.cwd(), 'tools/fb-collector/collector.py'),
+    resolve(process.cwd(), '../../tools/fb-collector/collector.py'),
+    '/app/tools/fb-collector/collector.py',
+  ].filter((p): p is string => Boolean(p));
+
+  for (const p of candidates) {
+    if (existsSync(p)) return p;
+  }
+  return resolve(process.cwd(), 'tools/fb-collector/collector.py');
+}
+
+function resolvePythonBin(): string {
+  if (process.env.FB_COLLECTOR_PYTHON) return process.env.FB_COLLECTOR_PYTHON;
+  return process.platform === 'win32' ? 'py' : 'python3';
+}
+
+async function invokeCollectorSidecar(
+  baseUrl: string,
+  path: '/collect' | '/verify',
+  payload: Record<string, unknown>,
+): Promise<CollectorResponse> {
+  const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+  };
+  const secret = process.env.FB_COLLECTOR_SECRET;
+  if (secret) {
+    headers.Authorization = `Bearer ${secret}`;
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 180_000);
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const data = (await res.json().catch(() => ({}))) as CollectorResponse;
+    if (!res.ok && !data.error) {
+      return { ok: false, error: `Sidecar HTTP ${res.status}`, items: [] };
+    }
+    return data;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function invokeCollectorCli(
+  payload: Record<string, unknown>,
+): Promise<CollectorResponse> {
+  return new Promise((resolvePromise, rejectPromise) => {
+    const scriptPath = findCollectorScriptPath();
+    if (!existsSync(scriptPath)) {
+      rejectPromise(
+        new Error(
+          `Facebook collector script not found at ${scriptPath}. Start the postmill-fb-collector sidecar (FB_COLLECTOR_URL) or ensure tools/fb-collector/collector.py is present.`,
+        ),
+      );
+      return;
+    }
+
+    const pythonBin = resolvePythonBin();
+    const child = spawn(pythonBin, ['-u', scriptPath, '--stdin-json'], {
+      stdio: ['pipe', 'pipe', 'pipe'],
+      timeout: 180_000,
+    });
+
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => {
+      stdout += chunk.toString('utf8');
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk.toString('utf8');
+    });
+
+    child.on('error', (err) => {
+      rejectPromise(
+        new Error(
+          `Failed to spawn Python collector (${pythonBin}): ${err.message}. Configure FB_COLLECTOR_URL sidecar or FB_COLLECTOR_PYTHON.`,
+        ),
+      );
+    });
+
+    child.on('close', () => {
+      const trimmed = stdout.trim();
+      if (!trimmed) {
+        rejectPromise(
+          new Error(
+            stderr.trim() ||
+              'Facebook collector exited with empty output (ensure facebook-gql-scraper is installed)',
+          ),
+        );
+        return;
+      }
+      try {
+        const parsed = JSON.parse(trimmed) as CollectorResponse;
+        resolvePromise(parsed);
+      } catch {
+        rejectPromise(
+          new Error(
+            `Invalid JSON from Facebook collector: ${trimmed.slice(0, 300)}`,
+          ),
+        );
+      }
+    });
+
+    // Pass full payload (including optional decrypted session cookies) over stdin only
+    child.stdin.write(JSON.stringify(payload));
+    child.stdin.end();
+  });
+}
+
+/**
+ * Integrated Facebook GraphQL Competitor Collector backed by `tools/fb-collector`
+ * (`XD-MHLOO/facebook-gql-scraper`, MIT License).
+ *
+ * Supports:
+ *  - Facebook Pages (`mode: "page"`) — anonymous public or user-supplied encrypted session cookies
+ *  - Facebook Public Groups (`mode: "group"`)
+ *  - Facebook Ad Library (`mode: "ad_library"`) — no Meta App Review required
+ *
+ * Automatically routes to the `postmill-fb-collector` HTTP sidecar when `FB_COLLECTOR_URL`
+ * is set, or invokes `tools/fb-collector/collector.py` directly via stdin JSON otherwise.
+ */
+export class FacebookGqlCollectorAdapter
+  implements CompetitorAcquisitionAdapter
+{
+  readonly capability = {
+    adapterType: 'FACEBOOK_GQL_COLLECTOR' as const,
+    label: 'Facebook Direct Collector (Pages, Groups & Ad Library — Built-In)',
+    description:
+      'Collects Facebook Page posts, public Group posts, engagement counts, media, and active Ad Library creatives directly via Postmill’s embedded facebook-gql-scraper engine (MIT) — works in anonymous public mode or with optional encrypted session cookies.',
+    supportedPlatforms: ['facebook'] as const as any,
+    authMode: 'user_browser_session' as const,
+    supportsAutomatedSync: true,
+    requiresCredentials: false,
+    complianceNote:
+      'Built-in MIT facebook-gql-scraper collector (anonymous public mode or user-controlled encrypted session cookies). Optional cookies are AES-256-GCM encrypted at rest and never logged.',
+  };
+
+  private buildPayload(
+    context: AdapterFetchContext,
+    overrideMode?: 'verify',
+  ): Record<string, unknown> {
+    const meta = (context.metadata || {}) as {
+      collectorMode?: 'page' | 'group' | 'ad_library';
+      searchQuery?: string;
+      country?: string;
+      activeStatus?: string;
+      limit?: number;
+    };
+
+    const mode = overrideMode || meta.collectorMode || 'page';
+    const target = (context.sourceUrl || context.externalSourceId || '').trim();
+
+    return {
+      mode,
+      ...(overrideMode === 'verify'
+        ? { verifyTargetMode: meta.collectorMode || 'page' }
+        : {}),
+      target,
+      query: meta.searchQuery || '',
+      country: meta.country || 'VN',
+      activeStatus: meta.activeStatus || 'ACTIVE',
+      limit: meta.limit || 10,
+      ...(context.decryptedAccessToken
+        ? { cookies: context.decryptedAccessToken }
+        : {}),
+    };
+  }
+
+  private async execute(
+    payload: Record<string, unknown>,
+    path: '/collect' | '/verify' = '/collect',
+  ): Promise<CollectorResponse> {
+    const sidecarUrl = process.env.FB_COLLECTOR_URL?.trim();
+    if (sidecarUrl) {
+      return invokeCollectorSidecar(sidecarUrl, path, payload);
+    }
+    return invokeCollectorCli(payload);
+  }
+
+  async verifyConnection(context: AdapterFetchContext): Promise<{
+    ok: boolean;
+    authStatus: 'NONE' | 'CONNECTED' | 'EXPIRED' | 'ERROR';
+    profile?: CollectorResponse['sourceProfile'];
+    message: string;
+  }> {
+    const payload = this.buildPayload(context, 'verify');
+    const res = await this.execute(payload, '/verify');
+
+    if (!res.ok) {
+      const errMsg = res.error || 'Verification failed';
+      const isAuthErr = /cookie|login|auth|checkpoint|access/i.test(errMsg);
+      return {
+        ok: false,
+        authStatus: isAuthErr && context.decryptedAccessToken ? 'EXPIRED' : 'ERROR',
+        message: errMsg,
+      };
+    }
+
+    return {
+      ok: true,
+      authStatus: context.decryptedAccessToken ? 'CONNECTED' : 'NONE',
+      profile: res.sourceProfile,
+      message: res.sourceProfile?.name
+        ? `Verified "${res.sourceProfile.name}" (${res.authMode || 'anonymous_public'})`
+        : 'Collector connection verified',
+    };
+  }
+
+  async fetchItems(context: AdapterFetchContext): Promise<AdapterFetchResult> {
+    const payload = this.buildPayload(context);
+    const res = await this.execute(payload, '/collect');
+
+    if (!res.ok) {
+      const errMsg = res.error || 'Facebook collector failed';
+      const isAuthErr = /cookie|login|auth|checkpoint|expired/i.test(errMsg);
+      if (isAuthErr && context.decryptedAccessToken) {
+        return {
+          items: [],
+          authStatus: 'EXPIRED',
+          warning: `Session cookies expired or challenged: ${errMsg}`,
+        };
+      }
+      throw new Error(errMsg);
+    }
+
+    const items: NormalizedCompetitorItem[] = (res.items || [])
+      .filter((item) => Boolean(item?.content?.trim()))
+      .map((item) => {
+        const parsedDate = item.publishedAt ? new Date(item.publishedAt) : null;
+        return {
+          externalId: item.externalId ?? null,
+          platform: 'facebook',
+          canonicalUrl: item.canonicalUrl ?? null,
+          authorName: item.authorName ?? res.sourceProfile?.name ?? null,
+          authorUrl: item.authorUrl ?? res.sourceProfile?.url ?? null,
+          title: item.title ?? item.content.slice(0, 120),
+          content: item.content,
+          mediaUrls: Array.isArray(item.mediaUrls) ? item.mediaUrls : [],
+          publishedAt:
+            parsedDate && !Number.isNaN(parsedDate.getTime())
+              ? parsedDate
+              : null,
+          metrics: item.metrics
+            ? {
+                likes: item.metrics.likes ?? undefined,
+                comments: item.metrics.comments ?? undefined,
+                shares: item.metrics.shares ?? undefined,
+                views: item.metrics.views ?? undefined,
+              }
+            : null,
+          rawMetadata: {
+            ...(item.rawMetadata || {}),
+            authMode: res.authMode,
+            sourceProfile: res.sourceProfile,
+          },
+        };
+      });
+
+    return {
+      items,
+      authStatus: context.decryptedAccessToken ? 'CONNECTED' : 'NONE',
+    };
+  }
+}

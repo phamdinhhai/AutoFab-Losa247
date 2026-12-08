@@ -17,6 +17,7 @@ import {
 import { Type } from 'class-transformer';
 
 export const COMPETITOR_ADAPTER_TYPES = [
+  'FACEBOOK_GQL_COLLECTOR',
   'MANUAL_IMPORT',
   'BROWSER_CLIP',
   'FACEBOOK_GRAPH_API',

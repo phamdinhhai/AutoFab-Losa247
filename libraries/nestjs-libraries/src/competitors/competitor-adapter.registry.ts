@@ -13,6 +13,7 @@ import {
 } from './adapters/manual-and-clip.adapters';
 import { MetaAdLibraryAdapter } from './adapters/meta-ad-library.adapter';
 import { FacebookGqlBridgeAdapter } from './adapters/facebook-gql-bridge.adapter';
+import { FacebookGqlCollectorAdapter } from './adapters/facebook-gql-collector.adapter';
 
 @Injectable()
 export class CompetitorAdapterRegistry {
@@ -22,6 +23,7 @@ export class CompetitorAdapterRegistry {
   >();
 
   constructor() {
+    this.register(new FacebookGqlCollectorAdapter());
     this.register(new ManualImportAdapter());
     this.register(new BrowserClipAdapter());
     this.register(new FacebookGraphApiAdapter());

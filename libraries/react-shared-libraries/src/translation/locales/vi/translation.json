@@ -5520,5 +5520,12 @@
   "competitors_clipper_key_created": "Đã tạo khóa Clipper giới hạn quyền (chỉ được gửi clip đối thủ). Hãy copy ngay vì khóa không hiển thị lại.",
   "competitors_adapter_capabilities": "Năng lực từng nguồn thu thập & Cơ chế ủy quyền",
   "competitors_history_empty": "Chưa có lượt thu thập hay tự động hóa nào",
-  "competitors_history_empty_desc": "Lịch sử đồng bộ nguồn, clip từ Chrome Extension và chạy quy tắc tự động sẽ được ghi nhận tại đây."
+  "competitors_history_empty_desc": "Lịch sử đồng bộ nguồn, clip từ Chrome Extension và chạy quy tắc tự động sẽ được ghi nhận tại đây.",
+  "competitors_session_cookies": "Cookies phiên Facebook JSON (tùy chọn — để trống để chạy chế độ công khai)",
+  "competitors_collector_mode_page": "Chế độ: Fanpage / Trang cá nhân Facebook",
+  "competitors_collector_mode_group": "Chế độ: Nhóm Facebook công khai",
+  "competitors_collector_mode_ad_library": "Chế độ: Thư viện quảng cáo Facebook (Ad Library)",
+  "competitors_ad_search_query": "Từ khóa / thương hiệu Ad Library (VD: shopee)",
+  "competitors_ad_country": "Mã quốc gia ISO (VD: VN)",
+  "competitors_verify_source": "Kiểm tra kết nối"
 }

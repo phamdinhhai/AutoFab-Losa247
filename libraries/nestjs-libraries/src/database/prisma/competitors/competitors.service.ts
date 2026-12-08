@@ -139,16 +139,22 @@ export class CompetitorsService {
       ? this._encryption.encrypt(dto.accessToken!.trim())
       : null;
 
-    const authStatus = adapter.capability.requiresCredentials
-      ? hasToken
-        ? 'CONNECTED'
-        : 'REVOKED'
-      : 'NONE';
+    const authStatus = hasToken
+      ? 'CONNECTED'
+      : adapter.capability.requiresCredentials
+        ? 'REVOKED'
+        : 'NONE';
 
     const created = await this._repo.createSource(orgId, {
       name: dto.name.trim(),
       adapterType: dto.adapterType,
-      platform: dto.platform ?? (dto.adapterType === 'FACEBOOK_GRAPH_API' ? 'facebook' : 'web'),
+      platform:
+        dto.platform ??
+        (dto.adapterType === 'FACEBOOK_GRAPH_API' ||
+        dto.adapterType === 'FACEBOOK_GQL_COLLECTOR' ||
+        dto.adapterType === 'META_AD_LIBRARY'
+          ? 'facebook'
+          : 'web'),
       sourceUrl: dto.sourceUrl?.trim() || null,
       externalSourceId: dto.externalSourceId?.trim() || null,
       encryptedCredentials,
@@ -259,6 +265,47 @@ export class CompetitorsService {
     }
     await this._repo.deleteSource(orgId, id);
     return { deleted: true, id };
+  }
+
+  async verifySource(orgId: string, sourceId: string) {
+    const source = await this._repo.findSourceById(orgId, sourceId);
+    if (!source) {
+      throw new NotFoundException('Competitor source not found');
+    }
+
+    const adapter = this._adapterRegistry.getAdapter(
+      source.adapterType as CompetitorAdapterType,
+    ) as any;
+
+    let decryptedAccessToken: string | null = null;
+    if (source.encryptedCredentials) {
+      decryptedAccessToken = this._encryption.decrypt(source.encryptedCredentials);
+    }
+
+    if (typeof adapter.verifyConnection === 'function') {
+      const check = await adapter.verifyConnection({
+        sourceId: source.id,
+        organizationId: orgId,
+        sourceUrl: source.sourceUrl,
+        externalSourceId: source.externalSourceId,
+        platform: source.platform as CompetitorPlatform,
+        decryptedAccessToken,
+        metadata: (source.metadata as Record<string, unknown> | null) ?? null,
+      });
+
+      await this._repo.updateSource(orgId, source.id, {
+        authStatus: check.authStatus,
+        lastSyncError: check.ok ? null : check.message.slice(0, 1000),
+      });
+
+      return check;
+    }
+
+    return {
+      ok: true,
+      authStatus: source.authStatus,
+      message: `Adapter ${source.adapterType} ready (${adapter.capability.supportsAutomatedSync ? 'pull' : 'push'})`,
+    };
   }
 
   // --- Ingestion + Deduplication ---

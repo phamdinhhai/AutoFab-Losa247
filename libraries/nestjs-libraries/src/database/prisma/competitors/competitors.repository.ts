@@ -40,6 +40,7 @@ export class CompetitorsRepository {
         active: true,
         adapterType: {
           in: [
+            'FACEBOOK_GQL_COLLECTOR',
             'FACEBOOK_GRAPH_API',
             'META_AD_LIBRARY',
             'RSS_FEED',
@@ -60,6 +61,7 @@ export class CompetitorsRepository {
         autoSyncEnabled: true,
         adapterType: {
           in: [
+            'FACEBOOK_GQL_COLLECTOR',
             'FACEBOOK_GRAPH_API',
             'META_AD_LIBRARY',
             'RSS_FEED',

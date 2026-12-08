@@ -21,6 +21,8 @@ services:
     working_dir: /app
     env_file:
       - ../.env
+    environment:
+      FB_COLLECTOR_URL: "http://postmill-fb-collector:8091"
     command: ["bash", "-lc", "mkdir -p /uploads && tail -f /dev/null"]
     ports:
       - "3001:3000"
@@ -43,8 +45,23 @@ services:
     depends_on:
       - postmill-postgres
       - postmill-redis
+      - postmill-fb-collector
+
+  postmill-fb-collector:
+    build:
+      context: ../tools/fb-collector
+      dockerfile: Dockerfile
+    container_name: postmill-fb-collector
+    restart: unless-stopped
+    environment:
+      FB_COLLECTOR_STATE_FILE: "/state/facebook_state.json"
+    volumes:
+      - fb-collector-state:/state
+    networks:
+      - postmill-network
 
 volumes:
+  fb-collector-state:
   app-node-modules-root:
   app-node-modules-backend:
   app-node-modules-commands:

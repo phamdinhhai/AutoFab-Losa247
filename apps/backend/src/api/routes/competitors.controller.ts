@@ -125,6 +125,15 @@ export class CompetitorsController {
     return this._competitorsService.syncSource(org.id, id);
   }
 
+  @Post('/sources/:id/verify')
+  @RequirePermission('posts', 'read')
+  verifySource(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.verifySource(org.id, id);
+  }
+
   @Delete('/sources/:id')
   @RequirePermission('posts', 'delete')
   deleteSource(
