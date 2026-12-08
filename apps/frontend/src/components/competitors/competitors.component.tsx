@@ -1,6 +1,8 @@
 'use client';
 
-import { FC, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -8,9 +10,9 @@ import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
+import { DetailDrawer } from '@postmill-ai/frontend/components/ui/drawer';
 import {
   CompetitorContentItemRecord,
-  useAutomationRules,
   useBrandsForCompetitors,
   useCompetitorAdapters,
   useCompetitorHistory,
@@ -21,38 +23,75 @@ import {
   useIntegrationsForCompetitors,
 } from './use-competitors';
 
-type ActiveTab = 'inbox' | 'sources' | 'automation' | 'history' | 'groups';
+type ActiveTab = 'inbox' | 'ads' | 'saved' | 'sources' | 'history' | 'groups';
+
+const FRIENDLY_SOURCE_LABELS: Record<string, string> = {
+  FACEBOOK_GQL_COLLECTOR: 'Facebook Direct Collector (Page / Nhóm / Ad Library)',
+  BROWSER_CLIP: 'Chrome Extension Clipper',
+  MANUAL_IMPORT: 'Nhập thủ công / CSV',
+  FACEBOOK_GRAPH_API: 'Meta Graph API chính thức',
+  META_AD_LIBRARY: 'Meta Ad Library chính thức',
+  RSS_FEED: 'RSS / Blog / Bản tin',
+  WEBSITE_URL: 'Trang web công khai',
+  FACEBOOK_GQL_BRIDGE: 'Cầu nối thu thập mở rộng',
+};
+
+function formatMetric(value?: number | null): string {
+  return typeof value === 'number' && Number.isFinite(value)
+    ? value.toLocaleString()
+    : '—';
+}
 
 export const CompetitorsComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
+  const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<ActiveTab>('inbox');
+  const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
+  const [selectedItem, setSelectedItem] = useState<CompetitorContentItemRecord | null>(null);
+  const [showTechDetails, setShowTechDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  // Inbox filters
+  useEffect(() => {
+    const qTab = searchParams.get('tab') as ActiveTab | null;
+    if (qTab && ['inbox', 'ads', 'saved', 'sources', 'history', 'groups'].includes(qTab)) {
+      setTab(qTab);
+    }
+  }, [searchParams]);
+
+  // Discovery filters
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [platformFilter, setPlatformFilter] = useState('');
+  const [sourceFilter, setSourceFilter] = useState('');
   const [minScore, setMinScore] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'score' | 'published'>('score');
 
   const queryString = useMemo(() => {
     const p = new URLSearchParams();
     if (search.trim()) p.set('search', search.trim());
-    if (statusFilter) p.set('status', statusFilter);
+    if (tab === 'saved') {
+      p.set('status', 'SELECTED');
+    } else if (statusFilter) {
+      p.set('status', statusFilter);
+    }
     if (platformFilter) p.set('platform', platformFilter);
+    if (sourceFilter) p.set('sourceId', sourceFilter);
     if (minScore) p.set('minScore', minScore);
+    if (dateFrom) p.set('from', dateFrom);
+    if (dateTo) p.set('to', dateTo);
     if (sortBy) p.set('sortBy', sortBy);
     return p.toString();
-  }, [search, statusFilter, platformFilter, minScore, sortBy]);
+  }, [tab, search, statusFilter, platformFilter, sourceFilter, minScore, dateFrom, dateTo, sortBy]);
 
   const { data: adaptersData } = useCompetitorAdapters();
   const { data: sources, mutate: mutateSources } = useCompetitorSources();
   const { data: itemsData, mutate: mutateItems } = useCompetitorItems(queryString);
-  const { data: rules, mutate: mutateRules } = useAutomationRules();
-  const { data: historyLogs, mutate: mutateHistory } = useCompetitorHistory();
+  const { data: historyLogs } = useCompetitorHistory();
   const { data: groupTargets, mutate: mutateTargets } = useGroupTargets();
   const { data: groupQueue, mutate: mutateQueue } = useGroupDistributionQueue();
   const { data: integrationsData } = useIntegrationsForCompetitors();
@@ -62,6 +101,20 @@ export const CompetitorsComponent: FC = () => {
     () => (integrationsData?.integrations || []).filter((i) => !i.disabled),
     [integrationsData],
   );
+
+  const visibleItems = useMemo(() => {
+    const raw = itemsData?.items || [];
+    if (tab === 'ads') {
+      return raw.filter(
+        (item) =>
+          item.adapterType === 'META_AD_LIBRARY' ||
+          (item.canonicalUrl || '').includes('/ads/library') ||
+          (item.source?.adapterType === 'FACEBOOK_GQL_COLLECTOR' &&
+            (item.canonicalUrl || '').includes('ads/library')),
+      );
+    }
+    return raw;
+  }, [itemsData, tab]);
 
   // Quick manual import state
   const [showImport, setShowImport] = useState(false);
@@ -73,7 +126,7 @@ export const CompetitorsComponent: FC = () => {
   const [importPlatform, setImportPlatform] = useState('facebook');
   const [csvText, setCsvText] = useState('');
 
-  // Generate draft target selections
+  // Generate draft defaults
   const [selectedBrandId, setSelectedBrandId] = useState('');
   const [selectedIntegrationId, setSelectedIntegrationId] = useState('');
   const [draftLanguage, setDraftLanguage] = useState('vi');
@@ -92,15 +145,6 @@ export const CompetitorsComponent: FC = () => {
   const [sourceAutoSync, setSourceAutoSync] = useState(false);
   const [sourceIntervalMins, setSourceIntervalMins] = useState('360');
   const [mintedClipperKey, setMintedClipperKey] = useState<string | null>(null);
-
-  // New automation rule form state
-  const [ruleName, setRuleName] = useState('');
-  const [ruleMinScore, setRuleMinScore] = useState('70');
-  const [ruleMaxDrafts, setRuleMaxDrafts] = useState('2');
-  const [ruleDailyCap, setRuleDailyCap] = useState('5');
-  const [ruleFreshDays, setRuleFreshDays] = useState('14');
-  const [ruleLang, setRuleLang] = useState('vi');
-  const [ruleGenMedia, setRuleGenMedia] = useState(false);
 
   // New Facebook group target state
   const [groupName, setGroupName] = useState('');
@@ -154,6 +198,32 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
+  const handleToggleSaveItem = async (item: CompetitorContentItemRecord) => {
+    const nextStatus = item.status === 'SELECTED' ? 'ANALYZED' : 'SELECTED';
+    setBusyId(`save-${item.id}`);
+    try {
+      const res = await fetch(`/competitors/items/${item.id}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) throw new Error('Could not update status');
+      if (selectedItem?.id === item.id) {
+        setSelectedItem({ ...selectedItem, status: nextStatus });
+      }
+      notify(
+        'ok',
+        nextStatus === 'SELECTED'
+          ? t('intel_saved_item_ok', 'Saved to Saved Content.')
+          : t('intel_unsaved_item_ok', 'Removed from Saved Content.'),
+      );
+      await mutateItems();
+    } catch (err: any) {
+      notify('err', err?.message || 'Update failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleAnalyzeItem = async (item: CompetitorContentItemRecord) => {
     setBusyId(`analyze-${item.id}`);
     try {
@@ -167,6 +237,9 @@ export const CompetitorsComponent: FC = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.message || 'AI analysis failed');
       notify('ok', `AI scored "${item.title || item.id}": ${data.aiOverallScore}/100`);
+      if (selectedItem?.id === item.id) {
+        setSelectedItem(data);
+      }
       await mutateItems();
     } catch (err: any) {
       notify('err', err?.message || 'AI analysis failed');
@@ -196,7 +269,7 @@ export const CompetitorsComponent: FC = () => {
       if (!res.ok) throw new Error(data?.message || 'Draft generation failed');
       notify(
         'ok',
-        t('competitor_draft_created', `Created native Postmill draft (${data.generatedPostId}). Ready in Approvals & Posts.`),
+        t('competitor_draft_created', `Created native draft (${data.generatedPostId}). Ready in Approval Center.`),
       );
       await mutateItems();
     } catch (err: any) {
@@ -364,55 +437,6 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
-  const handleCreateRule = async () => {
-    const targetId = selectedIntegrationId || integrations[0]?.id;
-    if (!ruleName.trim() || !targetId) {
-      notify('err', 'Rule name and a connected target channel are required.');
-      return;
-    }
-    setBusyId('create-rule');
-    try {
-      const res = await fetch('/competitors/automation-rules', {
-        method: 'POST',
-        body: JSON.stringify({
-          name: ruleName,
-          brandId: selectedBrandId || undefined,
-          integrationIds: [targetId],
-          minScoreThreshold: Number(ruleMinScore) || 70,
-          maxDraftsPerRun: Number(ruleMaxDrafts) || 2,
-          dailyDraftCap: Number(ruleDailyCap) || 5,
-          maxItemAgeDays: Number(ruleFreshDays) || 14,
-          language: ruleLang,
-          generateMedia: ruleGenMedia,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || 'Rule creation failed');
-      setRuleName('');
-      notify('ok', `Created automation rule "${data.name}"`);
-      await mutateRules();
-    } catch (err: any) {
-      notify('err', err?.message || 'Rule creation failed');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const handleRunRuleNow = async (id: string) => {
-    setBusyId(`run-${id}`);
-    try {
-      const res = await fetch(`/competitors/automation-rules/${id}/run`, { method: 'POST' });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.message || 'Rule run failed');
-      notify('ok', data.summary || 'Automation rule executed.');
-      await Promise.all([mutateRules(), mutateItems(), mutateHistory()]);
-    } catch (err: any) {
-      notify('err', err?.message || 'Rule run failed');
-    } finally {
-      setBusyId(null);
-    }
-  };
-
   const handleCreateGroupTarget = async () => {
     if (!groupName.trim() || !groupUrl.trim()) {
       notify('err', 'Group name and Facebook Group URL are required.');
@@ -463,32 +487,43 @@ export const CompetitorsComponent: FC = () => {
 
   const tabs = [
     { key: 'inbox', label: t('competitors_tab_discovery', 'Content Discovery') },
+    { key: 'ads', label: t('intel_tab_ads', 'Ad Research') },
+    { key: 'saved', label: t('intel_tab_saved', 'Saved Content') },
     { key: 'sources', label: t('competitors_tab_sources', 'Competitor Sources') },
-    { key: 'automation', label: t('competitors_tab_automation', 'Automation Rules') },
-    { key: 'history', label: t('competitors_tab_history', 'Execution History') },
-    { key: 'groups', label: t('competitors_tab_groups', 'Group Distribution') },
+    { key: 'history', label: t('competitors_tab_history', 'Acquisition History') },
+    { key: 'groups', label: t('competitors_tab_groups', 'Community Distribution') },
   ];
 
+  const isResearchListTab = tab === 'inbox' || tab === 'ads' || tab === 'saved';
+
   return (
-    <div className="flex flex-col gap-[20px] p-[20px] text-textColor">
+    <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
       <PageHeader
-        title={t('competitors_title', 'Competitor Intelligence')}
+        title={t('competitors_title', 'Market Intelligence')}
         description={t(
           'competitors_description',
-          'Collect authorized competitor posts, score them with AI against your Brand Voice, generate native Postmill drafts, and coordinate Facebook Group distribution.',
+          'Research competitor posts and active ads, score ideas with AI against your Brand Voice, and turn winning angles into native drafts.',
         )}
         action={
-          <Button onClick={() => setShowImport((v) => !v)}>
-            {showImport
-              ? t('close', 'Close')
-              : t('competitors_import_action', 'Import Competitor Post')}
-          </Button>
+          <div className="flex flex-wrap items-center gap-[8px]">
+            <Link
+              href="/automation"
+              className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
+            >
+              {t('nav_automation', 'Automation Center')}
+            </Link>
+            <Button onClick={() => setShowImport((v) => !v)}>
+              {showImport
+                ? t('close', 'Close')
+                : t('competitors_import_action', 'Import Competitor Post')}
+            </Button>
+          </div>
         }
       />
 
       {feedback && (
         <div
-          className={`rounded-[12px] border px-[16px] py-[12px] text-sm ${
+          className={`rounded-[12px] border px-[16px] py-[12px] text-[13px] ${
             feedback.type === 'err'
               ? 'border-dangerText/40 bg-dangerText/10 text-dangerText'
               : 'border-positive/40 bg-positive/10 text-positive'
@@ -501,20 +536,14 @@ export const CompetitorsComponent: FC = () => {
       {showImport && (
         <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
           <div className="flex items-center justify-between gap-[12px]">
-            <h3 className="text-base font-semibold">
+            <h3 className="text-[15px] font-[600]">
               {t('competitors_manual_import_title', 'Manual & Structured Import')}
             </h3>
             <div className="flex gap-[8px]">
-              <Button
-                secondary={importMode !== 'single'}
-                onClick={() => setImportMode('single')}
-              >
+              <Button secondary={importMode !== 'single'} onClick={() => setImportMode('single')}>
                 {t('competitors_single_post', 'Single Post')}
               </Button>
-              <Button
-                secondary={importMode !== 'csv'}
-                onClick={() => setImportMode('csv')}
-              >
+              <Button secondary={importMode !== 'csv'} onClick={() => setImportMode('csv')}>
                 {t('competitors_bulk_csv', 'Bulk CSV')}
               </Button>
             </div>
@@ -525,7 +554,7 @@ export const CompetitorsComponent: FC = () => {
               <select
                 value={importPlatform}
                 onChange={(e) => setImportPlatform(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
               >
                 <option value="facebook">Facebook</option>
                 <option value="web">Web / Blog</option>
@@ -537,26 +566,26 @@ export const CompetitorsComponent: FC = () => {
                 value={importAuthor}
                 onChange={(e) => setImportAuthor(e.target.value)}
                 placeholder={t('competitors_author_placeholder', 'Competitor Page / Author')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={importUrl}
                 onChange={(e) => setImportUrl(e.target.value)}
                 placeholder={t('competitors_url_placeholder', 'Post URL (optional, deduplicated)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={importTitle}
                 onChange={(e) => setImportTitle(e.target.value)}
                 placeholder={t('competitors_post_title_placeholder', 'Title or Hook (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm text-textColor md:col-span-3"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor md:col-span-3"
               />
               <textarea
                 value={importContent}
                 onChange={(e) => setImportContent(e.target.value)}
                 rows={4}
                 placeholder={t('competitors_content_placeholder', 'Paste competitor post text here...')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm text-textColor md:col-span-3"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor md:col-span-3"
               />
             </div>
           ) : (
@@ -565,7 +594,7 @@ export const CompetitorsComponent: FC = () => {
               onChange={(e) => setCsvText(e.target.value)}
               rows={6}
               placeholder="authorName,url,title,content,likes,comments,shares"
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-sm font-mono text-textColor"
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] font-mono text-textColor"
             />
           )}
 
@@ -586,31 +615,31 @@ export const CompetitorsComponent: FC = () => {
         ariaLabel={t('more_tabs', 'More tabs')}
       />
 
-      {tab === 'inbox' && (
-        <div className="flex flex-col gap-[16px]">
-          <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] md:grid-cols-5">
+      {isResearchListTab && (
+        <div className="flex flex-col gap-[14px]">
+          <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] md:grid-cols-4 lg:grid-cols-7">
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('search', 'Search...')}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor lg:col-span-2"
             />
             <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
             >
-              <option value="">{t('all_statuses', 'All statuses')}</option>
-              <option value="NEW">NEW</option>
-              <option value="ANALYZED">ANALYZED</option>
-              <option value="SELECTED">SELECTED</option>
-              <option value="GENERATED">GENERATED</option>
-              <option value="DISMISSED">DISMISSED</option>
+              <option value="">{t('intel_all_sources', 'All sources')}</option>
+              {(sources || []).map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
             </select>
             <select
               value={platformFilter}
               onChange={(e) => setPlatformFilter(e.target.value)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
             >
               <option value="">{t('all_platforms', 'All platforms')}</option>
               <option value="facebook">Facebook</option>
@@ -618,19 +647,32 @@ export const CompetitorsComponent: FC = () => {
               <option value="instagram">Instagram</option>
               <option value="youtube">YouTube</option>
             </select>
+            {tab !== 'saved' && (
+              <select
+                value={statusFilter}
+                onChange={(e) => setStatusFilter(e.target.value)}
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
+              >
+                <option value="">{t('all_statuses', 'All statuses')}</option>
+                <option value="NEW">NEW</option>
+                <option value="ANALYZED">ANALYZED</option>
+                <option value="SELECTED">SAVED</option>
+                <option value="GENERATED">GENERATED</option>
+              </select>
+            )}
             <input
               type="number"
               min={0}
               max={100}
               value={minScore}
               onChange={(e) => setMinScore(e.target.value)}
-              placeholder={t('competitors_min_score', 'Min AI Score (0-100)')}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+              placeholder={t('competitors_min_score', 'Min AI Score')}
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
             />
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
             >
               <option value="score">{t('competitors_sort_score', 'Highest AI Score')}</option>
               <option value="recent">{t('competitors_sort_recent', 'Most Recent')}</option>
@@ -638,138 +680,227 @@ export const CompetitorsComponent: FC = () => {
             </select>
           </div>
 
-          <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] md:grid-cols-4">
-            <select
-              value={selectedBrandId}
-              onChange={(e) => setSelectedBrandId(e.target.value)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-            >
-              <option value="">{t('competitors_default_brand', 'Default Brand Voice')}</option>
-              {(brands || []).map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={selectedIntegrationId}
-              onChange={(e) => setSelectedIntegrationId(e.target.value)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-            >
-              <option value="">
-                {integrations[0]
-                  ? `Default: ${integrations[0].name}`
-                  : t('competitors_no_channels', 'No connected channel')}
-              </option>
-              {integrations.map((i) => (
-                <option key={i.id} value={i.id}>
-                  {i.name} ({i.providerIdentifier})
-                </option>
-              ))}
-            </select>
-            <select
-              value={draftLanguage}
-              onChange={(e) => setDraftLanguage(e.target.value)}
-              className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-            >
-              <option value="vi">Tiếng Việt (vi)</option>
-              <option value="en">English (en)</option>
-            </select>
-            <label className="flex items-center gap-[8px] text-sm text-newTableText">
+          <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner px-[14px] py-[10px]">
+            <div className="flex flex-wrap items-center gap-[8px]">
               <input
-                type="checkbox"
-                checked={generateMedia}
-                onChange={(e) => setGenerateMedia(e.target.checked)}
+                type="date"
+                value={dateFrom}
+                onChange={(e) => setDateFrom(e.target.value)}
+                aria-label={t('intel_date_from', 'From date')}
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[5px] text-[12px] text-textColor"
               />
-              {t('competitors_generate_ai_image', 'Auto-generate AI image')}
-            </label>
+              <span className="text-[12px] text-newTableText">→</span>
+              <input
+                type="date"
+                value={dateTo}
+                onChange={(e) => setDateTo(e.target.value)}
+                aria-label={t('intel_date_to', 'To date')}
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[5px] text-[12px] text-textColor"
+              />
+              <select
+                value={selectedBrandId}
+                onChange={(e) => setSelectedBrandId(e.target.value)}
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[5px] text-[12px] text-textColor"
+              >
+                <option value="">{t('competitors_default_brand', 'Default Brand Voice')}</option>
+                {(brands || []).map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedIntegrationId}
+                onChange={(e) => setSelectedIntegrationId(e.target.value)}
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[5px] text-[12px] text-textColor"
+              >
+                <option value="">
+                  {integrations[0]
+                    ? `Channel: ${integrations[0].name}`
+                    : t('competitors_no_channels', 'No connected channel')}
+                </option>
+                {integrations.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name} ({i.providerIdentifier})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex items-center gap-[6px]">
+              <Button secondary={viewMode !== 'cards'} onClick={() => setViewMode('cards')}>
+                {t('intel_view_cards', 'Cards')}
+              </Button>
+              <Button secondary={viewMode !== 'table'} onClick={() => setViewMode('table')}>
+                {t('intel_view_table', 'Table')}
+              </Button>
+            </div>
           </div>
 
-          {(itemsData?.items || []).length === 0 ? (
+          {visibleItems.length === 0 ? (
             <EmptyState
-              title={t('competitors_empty_title', 'No competitor content collected yet')}
+              title={
+                tab === 'ads'
+                  ? t('intel_ads_empty_title', 'No competitor ads collected yet')
+                  : tab === 'saved'
+                    ? t('intel_saved_empty_title', 'No saved competitor items yet')
+                    : t('competitors_empty_title', 'No competitor content collected yet')
+              }
               description={t(
                 'competitors_empty_desc',
-                'Import a Facebook post manually, clip with the Postmill Chrome extension, or sync an authorized source to begin AI scoring and draft creation.',
+                'Import a Facebook post manually, clip with the Chrome Extension, or authorize and sync a competitor source to begin AI scoring.',
               )}
             />
+          ) : viewMode === 'table' ? (
+            <div className="overflow-x-auto rounded-[12px] border border-newTableBorder bg-newBgColorInner">
+              <table className="w-full text-start text-[13px]">
+                <thead className="border-b border-newTableBorder bg-newTableHeader text-[11px] uppercase text-newTableText">
+                  <tr>
+                    <th className="px-[14px] py-[10px] text-start">{t('intel_col_content', 'Content')}</th>
+                    <th className="px-[12px] py-[10px] text-start">{t('intel_col_source', 'Source')}</th>
+                    <th className="px-[12px] py-[10px] text-start">{t('intel_col_score', 'AI Score')}</th>
+                    <th className="px-[12px] py-[10px] text-start">{t('intel_col_engagement', 'Engagement')}</th>
+                    <th className="px-[12px] py-[10px] text-end">{t('intel_col_actions', 'Actions')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-newTableBorder">
+                  {visibleItems.map((item) => (
+                    <tr
+                      key={item.id}
+                      onClick={() => setSelectedItem(item)}
+                      className="cursor-pointer hover:bg-boxHover/60 transition-colors"
+                    >
+                      <td className="px-[14px] py-[12px] max-w-[420px]">
+                        <div className="font-[600] truncate">{item.title || item.content.slice(0, 70)}</div>
+                        <div className="text-[12px] text-newTableText truncate">{item.content}</div>
+                      </td>
+                      <td className="px-[12px] py-[12px] whitespace-nowrap">
+                        <div className="font-[500]">{item.authorName || item.source?.name || '—'}</div>
+                        <div className="text-[11px] uppercase text-newTableText">{item.platform}</div>
+                      </td>
+                      <td className="px-[12px] py-[12px] whitespace-nowrap">
+                        {item.aiOverallScore !== null && item.aiOverallScore !== undefined ? (
+                          <span className="rounded-[6px] bg-ai/15 px-[8px] py-[3px] text-[12px] font-[600] text-aiAccent">
+                            {item.aiOverallScore}/100
+                          </span>
+                        ) : (
+                          <span className="text-newTableText">—</span>
+                        )}
+                      </td>
+                      <td className="px-[12px] py-[12px] whitespace-nowrap text-[12px] text-newTableText">
+                        👍 {formatMetric(item.metrics?.likes)} · 💬 {formatMetric(item.metrics?.comments)}
+                      </td>
+                      <td
+                        className="px-[12px] py-[12px] text-end whitespace-nowrap"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-[6px]">
+                          <Button secondary onClick={() => setSelectedItem(item)}>
+                            {t('intel_inspect', 'Details')}
+                          </Button>
+                          <Link
+                            href={`/studio?itemId=${item.id}`}
+                            className="inline-flex h-[32px] items-center rounded-[8px] bg-btnPrimary px-[10px] text-[12px] font-[600] text-white hover:bg-btnPrimaryHover"
+                          >
+                            {t('intel_open_studio', 'AI Studio')}
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           ) : (
-            <div className="flex flex-col gap-[12px]">
-              {(itemsData?.items || []).map((item) => (
-                <div
-                  key={item.id}
-                  className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-[8px]">
-                    <div className="flex flex-wrap items-center gap-[8px]">
-                      <StatusPill
-                        status={
-                          item.status === 'GENERATED'
-                            ? 'green'
-                            : item.status === 'ANALYZED' || item.status === 'SELECTED'
-                              ? 'blue'
-                              : item.status === 'DISMISSED'
-                                ? 'red'
-                                : 'amber'
-                        }
-                        label={item.status}
-                      />
-                      <span className="text-xs uppercase text-newTableText">
-                        {item.platform} · {item.adapterType}
-                      </span>
-                      {item.authorName && (
-                        <span className="text-sm font-medium">{item.authorName}</span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-[8px]">
-                      {item.aiOverallScore !== null && item.aiOverallScore !== undefined && (
-                        <span className="rounded-[8px] bg-btnPrimary/15 px-[10px] py-[4px] text-xs font-semibold text-btnPrimaryAccent">
-                          AI Score: {item.aiOverallScore}/100
-                        </span>
-                      )}
-                      <Button
-                        secondary
-                        loading={busyId === `analyze-${item.id}`}
-                        onClick={() => handleAnalyzeItem(item)}
-                      >
-                        {t('competitors_analyze_ai', 'AI Analyze')}
-                      </Button>
-                      <Button
-                        loading={busyId === `gen-${item.id}`}
-                        onClick={() => handleGenerateDraft(item)}
-                      >
-                        {item.generatedPostId
-                          ? t('competitors_draft_generated', 'Draft Created')
-                          : t('competitors_generate_draft', 'Generate Draft')}
-                      </Button>
-                    </div>
-                  </div>
-
-                  {item.title && <h4 className="text-sm font-semibold">{item.title}</h4>}
-                  <p className="text-sm text-newTableText whitespace-pre-line line-clamp-4">
-                    {item.content}
-                  </p>
-
-                  {item.aiSummary && (
-                    <div className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[12px] text-xs flex flex-col gap-[4px]">
-                      <div>
-                        <strong>{t('competitors_ai_summary', 'AI Summary')}:</strong> {item.aiSummary}
+            <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
+              {visibleItems.map((item) => {
+                const thumb = Array.isArray(item.mediaUrls) ? item.mediaUrls[0] : null;
+                return (
+                  <article
+                    key={item.id}
+                    className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col justify-between gap-[12px] hover:border-btnPrimary/40 transition-colors"
+                  >
+                    <div className="flex flex-col gap-[10px]">
+                      <div className="flex items-start justify-between gap-[8px]">
+                        <div className="flex flex-wrap items-center gap-[6px] min-w-0">
+                          <StatusPill
+                            status={
+                              item.status === 'GENERATED'
+                                ? 'green'
+                                : item.status === 'ANALYZED' || item.status === 'SELECTED'
+                                  ? 'blue'
+                                  : item.status === 'DISMISSED'
+                                    ? 'red'
+                                    : 'amber'
+                            }
+                            label={item.status === 'SELECTED' ? 'SAVED' : item.status}
+                          />
+                          <span className="text-[12px] font-[600] truncate">
+                            {item.authorName || item.source?.name || item.platform}
+                          </span>
+                        </div>
+                        {item.aiOverallScore !== null && item.aiOverallScore !== undefined && (
+                          <span className="shrink-0 rounded-[7px] bg-ai/15 px-[8px] py-[3px] text-[12px] font-[600] text-aiAccent">
+                            AI {item.aiOverallScore}/100
+                          </span>
+                        )}
                       </div>
-                      {item.aiContentAngle && (
-                        <div>
-                          <strong>{t('competitors_content_angle', 'Recommended Angle')}:</strong>{' '}
-                          {item.aiContentAngle}
+
+                      <div className="flex gap-[12px]">
+                        <div className="min-w-0 flex-1">
+                          {item.title && (
+                            <h4 className="text-[14px] font-[600] line-clamp-2 mb-[4px]">
+                              {item.title}
+                            </h4>
+                          )}
+                          <p className="text-[13px] text-newTableText whitespace-pre-line line-clamp-3">
+                            {item.content}
+                          </p>
                         </div>
-                      )}
-                      {item.aiHookIdea && (
-                        <div>
-                          <strong>{t('competitors_hook_idea', 'Hook Idea')}:</strong> {item.aiHookIdea}
+                        {thumb && (
+                          <img
+                            src={thumb}
+                            alt={item.title || 'Media preview'}
+                            className="h-[80px] w-[80px] shrink-0 rounded-[8px] border border-newTableBorder object-cover"
+                          />
+                        )}
+                      </div>
+
+                      {item.aiSummary && (
+                        <div className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-[12px]">
+                          <strong className="text-aiAccent">{t('competitors_ai_summary', 'AI Summary')}:</strong>{' '}
+                          <span className="text-textColor">{item.aiSummary}</span>
                         </div>
                       )}
                     </div>
-                  )}
-                </div>
-              ))}
+
+                    <div className="flex flex-wrap items-center justify-between gap-[8px] border-t border-newTableBorder pt-[10px]">
+                      <div className="flex items-center gap-[10px] text-[12px] text-newTableText">
+                        <span>👍 {formatMetric(item.metrics?.likes)}</span>
+                        <span>💬 {formatMetric(item.metrics?.comments)}</span>
+                        <span>↗ {formatMetric(item.metrics?.shares)}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-[6px]">
+                        <Button secondary onClick={() => setSelectedItem(item)}>
+                          {t('intel_inspect', 'Details')}
+                        </Button>
+                        <Button
+                          secondary
+                          loading={busyId === `analyze-${item.id}`}
+                          onClick={() => handleAnalyzeItem(item)}
+                        >
+                          {t('competitors_analyze_ai', 'AI Analyze')}
+                        </Button>
+                        <Link
+                          href={`/studio?itemId=${item.id}`}
+                          className="inline-flex h-[34px] items-center rounded-[8px] bg-btnPrimary px-[12px] text-[12px] font-[600] text-white hover:bg-btnPrimaryHover"
+                        >
+                          {t('intel_open_studio', 'AI Studio')}
+                        </Link>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
@@ -778,7 +909,7 @@ export const CompetitorsComponent: FC = () => {
       {tab === 'sources' && (
         <div className="flex flex-col gap-[16px]">
           <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-base font-semibold">
+            <h3 className="text-[15px] font-[600]">
               {t('competitors_add_source', 'Add Competitor Source')}
             </h3>
             <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
@@ -786,23 +917,23 @@ export const CompetitorsComponent: FC = () => {
                 value={sourceName}
                 onChange={(e) => setSourceName(e.target.value)}
                 placeholder={t('competitors_source_name', 'Source Name (e.g. Competitor A Page)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <select
                 value={sourceAdapter}
                 onChange={(e) => setSourceAdapter(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               >
                 {(adaptersData?.adapters || []).map((a) => (
                   <option key={a.adapterType} value={a.adapterType}>
-                    {a.label}
+                    {FRIENDLY_SOURCE_LABELS[a.adapterType] || a.label}
                   </option>
                 ))}
               </select>
               <select
                 value={sourcePlatform}
                 onChange={(e) => setSourcePlatform(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               >
                 <option value="facebook">Facebook</option>
                 <option value="web">Web / Blog / RSS</option>
@@ -813,13 +944,13 @@ export const CompetitorsComponent: FC = () => {
                 value={sourceUrl}
                 onChange={(e) => setSourceUrl(e.target.value)}
                 placeholder={t('competitors_source_url', 'Feed / Page / Website URL')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={sourceExternalId}
                 onChange={(e) => setSourceExternalId(e.target.value)}
                 placeholder={t('competitors_external_id', 'Facebook Page ID / Username (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 type="password"
@@ -833,7 +964,7 @@ export const CompetitorsComponent: FC = () => {
                       )
                     : t('competitors_access_token', 'Meta Graph Token (encrypted at rest, optional)')
                 }
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               {sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && (
                 <select
@@ -841,7 +972,7 @@ export const CompetitorsComponent: FC = () => {
                   onChange={(e) =>
                     setCollectorMode(e.target.value as 'page' | 'group' | 'ad_library')
                   }
-                  className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                  className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
                 >
                   <option value="page">
                     {t('competitors_collector_mode_page', 'Mode: Facebook Page / Profile')}
@@ -864,17 +995,17 @@ export const CompetitorsComponent: FC = () => {
                       'competitors_ad_search_query',
                       'Ad Library keyword / brand query (e.g. shopee)',
                     )}
-                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
                   />
                   <input
                     value={collectorCountry}
                     onChange={(e) => setCollectorCountry(e.target.value)}
                     placeholder={t('competitors_ad_country', 'Country ISO (e.g. VN)')}
-                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
                   />
                 </>
               )}
-              <label className="flex items-center gap-[8px] text-sm text-newTableText">
+              <label className="flex items-center gap-[8px] text-[13px] text-newTableText">
                 <input
                   type="checkbox"
                   checked={sourceAutoSync}
@@ -888,61 +1019,71 @@ export const CompetitorsComponent: FC = () => {
                 value={sourceIntervalMins}
                 onChange={(e) => setSourceIntervalMins(e.target.value)}
                 placeholder="Sync interval (mins, e.g. 360)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
             </div>
             <div className="flex flex-wrap items-center justify-between gap-[8px]">
-              <Button
-                secondary
-                loading={busyId === 'clipper-key'}
-                onClick={handleMintClipperKey}
-              >
-                {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
-              </Button>
+              <div className="flex flex-wrap items-center gap-[8px]">
+                <Button secondary loading={busyId === 'clipper-key'} onClick={handleMintClipperKey}>
+                  {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => setShowTechDetails((v) => !v)}
+                  className="text-[12px] text-newTableText underline hover:text-textColor"
+                >
+                  {showTechDetails
+                    ? t('intel_hide_tech', 'Hide connector details')
+                    : t('intel_show_tech', 'Show connector details')}
+                </button>
+              </div>
               <Button loading={busyId === 'create-source'} onClick={handleCreateSource}>
                 {t('competitors_create_source', 'Create Source')}
               </Button>
             </div>
             {mintedClipperKey && (
-              <div className="rounded-[8px] border border-positive/40 bg-positive/10 p-[10px] text-xs font-mono break-all">
+              <div className="rounded-[8px] border border-positive/40 bg-positive/10 p-[10px] text-[12px] font-mono break-all">
                 {mintedClipperKey}
               </div>
             )}
           </div>
 
-          <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[8px]">
-            <h4 className="text-sm font-semibold">
-              {t('competitors_adapter_capabilities', 'Connector Capabilities & Authorization Modes')}
-            </h4>
-            <div className="grid grid-cols-1 gap-[8px] md:grid-cols-2">
-              {(adaptersData?.adapters || []).map((a) => (
-                <div
-                  key={a.adapterType}
-                  className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-xs flex flex-col gap-[4px]"
-                >
-                  <div className="font-semibold text-textColor">
-                    {a.label} · {a.supportsAutomatedSync ? 'Scheduled Pull' : 'Human / Push'}
+          {showTechDetails && (
+            <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[8px]">
+              <h4 className="text-[13px] font-[600]">
+                {t('competitors_adapter_capabilities', 'Connector Capabilities & Authorization Modes')}
+              </h4>
+              <div className="grid grid-cols-1 gap-[8px] md:grid-cols-2">
+                {(adaptersData?.adapters || []).map((a) => (
+                  <div
+                    key={a.adapterType}
+                    className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-[12px] flex flex-col gap-[4px]"
+                  >
+                    <div className="font-[600] text-textColor">
+                      {FRIENDLY_SOURCE_LABELS[a.adapterType] || a.label}
+                    </div>
+                    <div className="text-[11px] font-mono text-newTableText">{a.adapterType}</div>
+                    <div className="text-newTableText">{a.complianceNote}</div>
                   </div>
-                  <div className="text-newTableText">{a.complianceNote}</div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
             {(sources || []).map((src) => (
               <div
                 key={src.id}
-                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[8px]"
+                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]"
               >
-                <div className="flex items-center justify-between gap-[8px]">
-                  <div>
-                    <div className="font-semibold">{src.name}</div>
-                    <div className="text-xs text-newTableText">
-                      {src.adapterType} · {src.platform} · {src._count?.items ?? 0} items
+                <div className="flex items-start justify-between gap-[8px]">
+                  <div className="min-w-0">
+                    <div className="font-[600] truncate">{src.name}</div>
+                    <div className="text-[12px] text-newTableText truncate">
+                      {FRIENDLY_SOURCE_LABELS[src.adapterType] || src.adapterType} · {src._count?.items ?? 0} items
                     </div>
                   </div>
-                  <div className="flex items-center gap-[6px]">
+                  <div className="flex shrink-0 items-center gap-[6px]">
                     <StatusPill
                       status={
                         src.authorizationStatus === 'AUTHORIZED'
@@ -966,9 +1107,9 @@ export const CompetitorsComponent: FC = () => {
                   </div>
                 </div>
                 {src.lastSyncError && (
-                  <p className="text-xs text-dangerText">{src.lastSyncError}</p>
+                  <p className="text-[12px] text-dangerText">{src.lastSyncError}</p>
                 )}
-                <div className="flex flex-wrap gap-[8px] pt-[4px]">
+                <div className="flex flex-wrap gap-[8px]">
                   <Button
                     secondary
                     loading={busyId === `verify-${src.id}`}
@@ -1017,102 +1158,8 @@ export const CompetitorsComponent: FC = () => {
         </div>
       )}
 
-      {tab === 'automation' && (
-        <div className="flex flex-col gap-[16px]">
-          <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-base font-semibold">
-              {t('competitors_create_automation', 'Create Recurring Content Automation Rule')}
-            </h3>
-            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-4">
-              <input
-                value={ruleName}
-                onChange={(e) => setRuleName(e.target.value)}
-                placeholder={t('competitors_rule_name', 'Rule Name (e.g. Daily FB Competitor Digest)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor md:col-span-2"
-              />
-              <input
-                type="number"
-                value={ruleMinScore}
-                onChange={(e) => setRuleMinScore(e.target.value)}
-                placeholder="Min Score (70)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleMaxDrafts}
-                onChange={(e) => setRuleMaxDrafts(e.target.value)}
-                placeholder="Max Drafts/Run (2)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleDailyCap}
-                onChange={(e) => setRuleDailyCap(e.target.value)}
-                placeholder="Daily Draft Cap (5)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleFreshDays}
-                onChange={(e) => setRuleFreshDays(e.target.value)}
-                placeholder="Max Age Days (14)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-              />
-              <select
-                value={ruleLang}
-                onChange={(e) => setRuleLang(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
-              >
-                <option value="vi">Tiếng Việt (vi)</option>
-                <option value="en">English (en)</option>
-              </select>
-              <label className="flex items-center gap-[8px] text-sm text-newTableText">
-                <input
-                  type="checkbox"
-                  checked={ruleGenMedia}
-                  onChange={(e) => setRuleGenMedia(e.target.checked)}
-                />
-                {t('competitors_generate_ai_image', 'Auto-generate AI image')}
-              </label>
-            </div>
-            <div className="flex justify-end">
-              <Button loading={busyId === 'create-rule'} onClick={handleCreateRule}>
-                {t('competitors_save_rule', 'Save Automation Rule')}
-              </Button>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[10px]">
-            {(rules || []).map((rule) => (
-              <div
-                key={rule.id}
-                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-wrap items-center justify-between gap-[12px]"
-              >
-                <div className="flex flex-col gap-[4px]">
-                  <div className="font-semibold">{rule.name}</div>
-                  <div className="text-xs text-newTableText">
-                    Min Score ≥ {rule.minScoreThreshold} · Max {rule.maxDraftsPerRun} draft(s)/run · Lang: {rule.language}
-                  </div>
-                  {rule.lastRunSummary && (
-                    <div className="text-xs text-newTableText">
-                      Last run: {rule.lastRunSummary}
-                    </div>
-                  )}
-                </div>
-                <Button
-                  loading={busyId === `run-${rule.id}`}
-                  onClick={() => handleRunRuleNow(rule.id)}
-                >
-                  {t('competitors_run_now', 'Run Now')}
-                </Button>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {tab === 'history' && (
-        <div className="flex flex-col gap-[12px]">
+        <div className="flex flex-col gap-[10px]">
           {(historyLogs || []).length === 0 ? (
             <EmptyState
               title={t('competitors_history_empty', 'No acquisition or automation runs logged yet')}
@@ -1141,20 +1188,18 @@ export const CompetitorsComponent: FC = () => {
                       }
                       label={log.status}
                     />
-                    <span className="text-xs font-semibold uppercase">{log.kind}</span>
-                    {log.entityName && (
-                      <span className="text-sm font-medium">{log.entityName}</span>
-                    )}
+                    <span className="text-[11px] font-[600] uppercase text-newTableText">{log.kind}</span>
+                    {log.entityName && <span className="text-[13px] font-[600]">{log.entityName}</span>}
                   </div>
-                  <span className="text-xs text-newTableText">
+                  <span className="text-[12px] text-newTableText">
                     {new Date(log.startedAt).toLocaleString()}
                   </span>
                 </div>
-                <div className="text-xs text-newTableText">
+                <div className="text-[12px] text-newTableText">
                   +{log.itemsInserted} new · {log.itemsUpdated} refreshed · {log.duplicatesSkipped} duplicates · {log.draftsCreated} draft(s)
                 </div>
-                {log.summary && <div className="text-xs text-textColor">{log.summary}</div>}
-                {log.error && <div className="text-xs text-dangerText">{log.error}</div>}
+                {log.summary && <div className="text-[12px] text-textColor">{log.summary}</div>}
+                {log.error && <div className="text-[12px] text-dangerText">{log.error}</div>}
               </div>
             ))
           )}
@@ -1164,10 +1209,10 @@ export const CompetitorsComponent: FC = () => {
       {tab === 'groups' && (
         <div className="flex flex-col gap-[16px]">
           <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-base font-semibold">
+            <h3 className="text-[15px] font-[600]">
               {t('group_dist_add_target', 'Add Authorized Facebook Group Target')}
             </h3>
-            <p className="text-xs text-newTableText">
+            <p className="text-[12px] text-newTableText">
               {t(
                 'group_dist_compliance_note',
                 'Meta deprecated the Facebook Groups API in Graph v19.0. Manage authorized internal/partner Groups here for 1-click compliant caption copy, launch, and sharing audit.',
@@ -1178,25 +1223,25 @@ export const CompetitorsComponent: FC = () => {
                 value={groupName}
                 onChange={(e) => setGroupName(e.target.value)}
                 placeholder={t('group_dist_name', 'Group Name')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={groupUrl}
                 onChange={(e) => setGroupUrl(e.target.value)}
                 placeholder="https://www.facebook.com/groups/..."
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={groupCategory}
                 onChange={(e) => setGroupCategory(e.target.value)}
                 placeholder={t('group_dist_category', 'Category (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               />
               <input
                 value={groupNotes}
                 onChange={(e) => setGroupNotes(e.target.value)}
                 placeholder={t('group_dist_notes', 'Group posting rules / tone notes (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-sm text-textColor md:col-span-3"
+                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor md:col-span-3"
               />
             </div>
             <div className="flex justify-end">
@@ -1212,15 +1257,15 @@ export const CompetitorsComponent: FC = () => {
                 key={g.id}
                 className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex items-center justify-between gap-[10px]"
               >
-                <div>
-                  <div className="font-semibold">{g.name}</div>
-                  <div className="text-xs text-newTableText">{g.groupUrl}</div>
+                <div className="min-w-0">
+                  <div className="font-[600] truncate">{g.name}</div>
+                  <div className="text-[12px] text-newTableText truncate">{g.groupUrl}</div>
                 </div>
                 <a
                   href={g.groupUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-xs font-medium text-btnPrimaryAccent underline"
+                  className="text-[12px] font-[600] text-btnPrimaryAccent underline shrink-0"
                 >
                   {t('open', 'Open')}
                 </a>
@@ -1229,7 +1274,7 @@ export const CompetitorsComponent: FC = () => {
           </div>
 
           <div className="flex flex-col gap-[10px]">
-            <h3 className="text-base font-semibold">
+            <h3 className="text-[15px] font-[600]">
               {t('group_dist_queue_title', 'Group Sharing Queue')}
             </h3>
             {(groupQueue || []).length === 0 ? (
@@ -1247,7 +1292,7 @@ export const CompetitorsComponent: FC = () => {
                   className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex flex-col gap-[8px]"
                 >
                   <div className="flex items-center justify-between gap-[8px]">
-                    <div className="font-semibold">{entry.target.name}</div>
+                    <div className="font-[600]">{entry.target.name}</div>
                     <StatusPill
                       status={
                         entry.status === 'SHARED'
@@ -1259,7 +1304,7 @@ export const CompetitorsComponent: FC = () => {
                       label={entry.status}
                     />
                   </div>
-                  <p className="text-sm text-newTableText whitespace-pre-line">
+                  <p className="text-[13px] text-newTableText whitespace-pre-line">
                     {entry.customCaption || entry.post.content}
                   </p>
                   <div className="flex flex-wrap gap-[8px]">
@@ -1278,7 +1323,7 @@ export const CompetitorsComponent: FC = () => {
                       href={entry.target.groupUrl}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center rounded-[8px] border border-newTableBorder px-[12px] py-[6px] text-xs font-medium text-textColor"
+                      className="inline-flex items-center rounded-[8px] border border-newTableBorder px-[12px] py-[6px] text-[12px] font-[500] text-textColor hover:bg-boxHover"
                     >
                       {t('group_dist_open_group', 'Open Group')}
                     </a>
@@ -1306,6 +1351,149 @@ export const CompetitorsComponent: FC = () => {
           </div>
         </div>
       )}
+
+      {/* Content Detail Slide-Over Drawer (§11) */}
+      <DetailDrawer
+        open={Boolean(selectedItem)}
+        onClose={() => setSelectedItem(null)}
+        title={selectedItem?.title || selectedItem?.authorName || t('intel_detail_title', 'Content Details')}
+        subtitle={
+          selectedItem
+            ? `${selectedItem.authorName || selectedItem.source?.name || selectedItem.platform} · ${selectedItem.publishedAt ? new Date(selectedItem.publishedAt).toLocaleString() : new Date(selectedItem.createdAt).toLocaleString()}`
+            : undefined
+        }
+        headerBadge={
+          selectedItem?.aiOverallScore !== null && selectedItem?.aiOverallScore !== undefined ? (
+            <span className="rounded-[6px] bg-ai/15 px-[8px] py-[2px] text-[12px] font-[600] text-aiAccent">
+              AI {selectedItem.aiOverallScore}/100
+            </span>
+          ) : null
+        }
+        footer={
+          selectedItem && (
+            <div className="flex flex-wrap items-center justify-between gap-[8px]">
+              <div className="flex flex-wrap gap-[8px]">
+                <Button
+                  secondary
+                  loading={busyId === `save-${selectedItem.id}`}
+                  onClick={() => handleToggleSaveItem(selectedItem)}
+                >
+                  {selectedItem.status === 'SELECTED'
+                    ? t('intel_unsave_btn', 'Saved ✓')
+                    : t('intel_save_btn', 'Save Content')}
+                </Button>
+                <Button
+                  secondary
+                  loading={busyId === `analyze-${selectedItem.id}`}
+                  onClick={() => handleAnalyzeItem(selectedItem)}
+                >
+                  {t('competitors_analyze_ai', 'AI Analyze')}
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-[8px]">
+                <Button
+                  secondary
+                  loading={busyId === `gen-${selectedItem.id}`}
+                  onClick={() => handleGenerateDraft(selectedItem)}
+                >
+                  {t('competitors_generate_draft', 'Quick Draft')}
+                </Button>
+                <Link
+                  href={`/studio?itemId=${selectedItem.id}`}
+                  className="inline-flex h-[36px] items-center rounded-[8px] bg-btnPrimary px-[14px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+                >
+                  {t('intel_open_studio', 'Open in AI Studio')}
+                </Link>
+              </div>
+            </div>
+          )
+        }
+      >
+        {selectedItem && (
+          <div className="flex flex-col gap-[16px]">
+            <div className="grid grid-cols-3 gap-[8px]">
+              <div className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-center">
+                <div className="text-[11px] text-newTableText">{t('intel_metric_likes', 'Reactions')}</div>
+                <div className="text-[16px] font-[700]">{formatMetric(selectedItem.metrics?.likes)}</div>
+              </div>
+              <div className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-center">
+                <div className="text-[11px] text-newTableText">{t('intel_metric_comments', 'Comments')}</div>
+                <div className="text-[16px] font-[700]">{formatMetric(selectedItem.metrics?.comments)}</div>
+              </div>
+              <div className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px] text-center">
+                <div className="text-[11px] text-newTableText">{t('intel_metric_shares', 'Shares')}</div>
+                <div className="text-[16px] font-[700]">{formatMetric(selectedItem.metrics?.shares)}</div>
+              </div>
+            </div>
+
+            {selectedItem.canonicalUrl && (
+              <div className="flex items-center justify-between gap-[8px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[12px]">
+                <span className="truncate text-newTableText">{selectedItem.canonicalUrl}</span>
+                <a
+                  href={selectedItem.canonicalUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 font-[600] text-btnPrimaryAccent underline"
+                >
+                  {t('open', 'Open')} ↗
+                </a>
+              </div>
+            )}
+
+            <div className="rounded-[10px] border border-newTableBorder bg-newBgColor p-[14px] text-[13px] leading-relaxed whitespace-pre-line">
+              {selectedItem.content}
+            </div>
+
+            {Array.isArray(selectedItem.mediaUrls) && selectedItem.mediaUrls.length > 0 && (
+              <div className="grid grid-cols-2 gap-[8px]">
+                {selectedItem.mediaUrls.slice(0, 4).map((url, idx) => (
+                  <img
+                    key={`${url}-${idx}`}
+                    src={url}
+                    alt={`Attachment ${idx + 1}`}
+                    className="h-[160px] w-full rounded-[8px] border border-newTableBorder object-cover"
+                  />
+                ))}
+              </div>
+            )}
+
+            {selectedItem.aiSummary && (
+              <div className="flex flex-col gap-[8px] rounded-[10px] border border-ai/30 bg-ai/5 p-[14px] text-[13px]">
+                <div className="font-[600] text-aiAccent">
+                  {t('intel_ai_breakdown', 'AI Strategic Analysis')}
+                </div>
+                <div className="grid grid-cols-3 gap-[8px] text-[12px]">
+                  <div>Relevance: <strong>{selectedItem.aiRelevanceScore ?? '—'}</strong></div>
+                  <div>Brand Fit: <strong>{selectedItem.aiBrandFitScore ?? '—'}</strong></div>
+                  <div>Engagement: <strong>{selectedItem.aiEngagementScore ?? '—'}</strong></div>
+                </div>
+                <div>
+                  <strong>{t('competitors_ai_summary', 'AI Summary')}:</strong> {selectedItem.aiSummary}
+                </div>
+                {selectedItem.aiContentAngle && (
+                  <div>
+                    <strong>{t('competitors_content_angle', 'Recommended Angle')}:</strong>{' '}
+                    {selectedItem.aiContentAngle}
+                  </div>
+                )}
+                {selectedItem.aiHookIdea && (
+                  <div>
+                    <strong>{t('competitors_hook_idea', 'Hook Idea')}:</strong>{' '}
+                    {selectedItem.aiHookIdea}
+                  </div>
+                )}
+                {Array.isArray(selectedItem.aiKeyTakeaways) && selectedItem.aiKeyTakeaways.length > 0 && (
+                  <ul className="list-disc ps-[18px] text-[12px] text-newTableText">
+                    {selectedItem.aiKeyTakeaways.map((tk, i) => (
+                      <li key={i}>{tk}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </DetailDrawer>
     </div>
   );
 };

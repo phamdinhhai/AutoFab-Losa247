@@ -20,6 +20,7 @@ import { MediaQueueWidget } from './widgets/media.queue';
 import { UsageWidget } from './widgets/usage.widget';
 import { RecommendationsStrip } from './widgets/recommendations.strip';
 import { AttentionFeed } from './widgets/attention.feed';
+import { WorkspacePulse } from './widgets/workspace.pulse';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { DailyBrief } from './widgets/daily.brief';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -130,6 +131,13 @@ export const DashboardComponent = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-[12px]">
+        <div className="lg:col-span-12 order-first">
+          <WorkspacePulse
+            upcomingCount={summary?.upcomingPosts?.length ?? 0}
+            summaryLoading={summaryLoading}
+          />
+        </div>
+
         <div className="lg:col-span-12 order-first lg:order-1">
           <DailyBrief open={briefOpen} onOpenChange={setBriefOpen} />
         </div>

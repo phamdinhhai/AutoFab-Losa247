@@ -42,14 +42,15 @@ import { ChunkErrorRecovery } from '@postmill-ai/frontend/components/layout/chun
 // that already carry the brand don't become "… · Postmill".
 export const metadata = {
   title: {
-    default: 'Postmill',
+    default: `${process.env.NEXT_PUBLIC_PRODUCT_NAME || 'Losa247 Studio'} — AI Marketing Workspace`,
   },
 };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   const cookieStore = await cookies();
-  const language = cookieStore.get(cookieName)?.value || fallbackLng;
-  const mode = cookieStore.get('mode')?.value || 'dark';
+  const defaultLang = process.env.NEXT_PUBLIC_DEFAULT_LANGUAGE || 'vi';
+  const language = cookieStore.get(cookieName)?.value || defaultLang || fallbackLng;
+  const mode = cookieStore.get('mode')?.value || 'light';
   // Plausible tracking has its own switch now (NEXT_PUBLIC_PLAUSIBLE_DOMAIN) —
   // it was gated on the billing switch, so analytics went dark on any
   // deployment with billing off. Legacy fallback keeps the old behavior.
@@ -59,7 +60,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     (paymentsVars.billingEnabled ? 'postmill.ai' : '');
   const Plausible = plausibleDomain ? PlausibleProvider : Fragment;
   return (
-    <html lang="en">
+    <html lang={language}>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         {!!process.env.DATAFAST_WEBSITE_ID && (

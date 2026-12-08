@@ -1,7 +1,9 @@
 'use client';
 
-import { FC, useState } from 'react';
+import { FC, useMemo, useState } from 'react';
+import Link from 'next/link';
 import useSWR from 'swr';
+import clsx from 'clsx';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -23,10 +25,26 @@ interface ApprovalDraft {
   approvalStatus?: string | null;
   approvalRejectionReason?: string | null;
   approvedAt?: string | null;
+  image?: string | null;
   integration?: { id: string; name: string; providerIdentifier: string };
   brand?: { id: string; name: string } | null;
   campaign?: { id: string; name: string } | null;
   competitorItem?: { id: string; title?: string | null; aiOverallScore?: number | null } | null;
+}
+
+function parseMediaPreview(rawImage?: string | null): string[] {
+  if (!rawImage) return [];
+  try {
+    const parsed = JSON.parse(rawImage);
+    if (Array.isArray(parsed)) {
+      return parsed
+        .map((m) => (typeof m === 'string' ? m : m?.path || m?.url))
+        .filter((u): u is string => typeof u === 'string' && /^https?:\/\/|^\//.test(u));
+    }
+  } catch {
+    /* ignore malformed JSON */
+  }
+  return [];
 }
 
 export const ApprovalsComponent: FC = () => {
@@ -35,17 +53,35 @@ export const ApprovalsComponent: FC = () => {
   const permissions = usePermissions();
 
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
+  const [search, setSearch] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const { data, mutate } = useSWR<{ policy: ApprovalPolicy; items: ApprovalDraft[] }>(
+  const { data, isLoading, mutate } = useSWR<{ policy: ApprovalPolicy; items: ApprovalDraft[] }>(
     `/posts/approvals?status=${statusFilter}`,
     (url) => fetch(url).then((r) => r.json()),
   );
 
   const canApprove = !permissions.isResolved || permissions.hasPermission('posts', 'manage');
   const canEditPolicy = !permissions.isResolved || permissions.hasPermission('organization', 'update');
+
+  const filteredItems = useMemo(() => {
+    const raw = data?.items || [];
+    const q = search.trim().toLowerCase();
+    if (!q) return raw;
+    return raw.filter((item) =>
+      `${item.content} ${item.integration?.name || ''} ${item.brand?.name || ''}`
+        .toLowerCase()
+        .includes(q),
+    );
+  }, [data, search]);
+
+  const activeDraft = useMemo(() => {
+    if (filteredItems.length === 0) return null;
+    return filteredItems.find((i) => i.id === selectedId) || filteredItems[0];
+  }, [filteredItems, selectedId]);
 
   const updatePolicy = async (next: ApprovalPolicy) => {
     setBusyId('policy');
@@ -109,19 +145,29 @@ export const ApprovalsComponent: FC = () => {
     allowSelfApproval: false,
   };
 
+  const activeMedia = activeDraft ? parseMediaPreview(activeDraft.image) : [];
+
   return (
-    <div className="flex flex-col gap-[20px] p-[20px] text-textColor">
+    <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
       <PageHeader
-        title={t('approvals_title', 'Approval Queue')}
+        title={t('approvals_title', 'Approval Center')}
         description={t(
           'approvals_description',
           'Enforce mandatory human review before scheduling or publishing any social media post.',
         )}
+        action={
+          <Link
+            href="/studio"
+            className="inline-flex h-[36px] items-center rounded-[8px] bg-btnPrimary px-[14px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+          >
+            + {t('nav_ai_studio', 'AI Content Studio')}
+          </Link>
+        }
       />
 
       {feedback && (
         <div
-          className={`rounded-[12px] border px-[16px] py-[12px] text-sm ${
+          className={`rounded-[12px] border px-[16px] py-[12px] text-[13px] ${
             feedback.type === 'err'
               ? 'border-dangerText/40 bg-dangerText/10 text-dangerText'
               : 'border-positive/40 bg-positive/10 text-positive'
@@ -133,10 +179,16 @@ export const ApprovalsComponent: FC = () => {
 
       <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-wrap items-center justify-between gap-[12px]">
         <div className="flex flex-col gap-[4px]">
-          <div className="font-semibold">
-            {t('approvals_policy_title', 'Mandatory Approval Governance')}
+          <div className="flex items-center gap-[8px]">
+            <span className="text-[14px] font-[600]">
+              {t('approvals_policy_title', 'Mandatory Approval Governance')}
+            </span>
+            <StatusPill
+              status={policy.requirePostApproval ? 'green' : 'amber'}
+              label={policy.requirePostApproval ? 'ENFORCED' : 'OPTIONAL'}
+            />
           </div>
-          <div className="text-xs text-newTableText">
+          <div className="text-[12px] text-newTableText">
             {policy.requirePostApproval
               ? t(
                   'approvals_policy_active',
@@ -149,8 +201,8 @@ export const ApprovalsComponent: FC = () => {
           </div>
         </div>
         {canEditPolicy && (
-          <div className="flex flex-wrap items-center gap-[12px]">
-            <label className="flex items-center gap-[8px] text-sm">
+          <div className="flex flex-wrap items-center gap-[14px]">
+            <label className="flex items-center gap-[8px] text-[13px] font-[500]">
               <input
                 type="checkbox"
                 checked={policy.requirePostApproval}
@@ -164,7 +216,7 @@ export const ApprovalsComponent: FC = () => {
               />
               {t('approvals_require_toggle', 'Require Approval Before Publish')}
             </label>
-            <label className="flex items-center gap-[8px] text-sm">
+            <label className="flex items-center gap-[8px] text-[13px] text-newTableText">
               <input
                 type="checkbox"
                 checked={policy.allowSelfApproval}
@@ -182,112 +234,225 @@ export const ApprovalsComponent: FC = () => {
         )}
       </div>
 
-      <OverflowTabs
-        items={tabs}
-        activeKey={statusFilter}
-        onSelect={(key) => setStatusFilter(key as any)}
-        variant="underline"
-        semantics="tabs"
-        ariaLabel={t('more_tabs', 'More tabs')}
-      />
+      <div className="flex flex-wrap items-center justify-between gap-[12px]">
+        <OverflowTabs
+          items={tabs}
+          activeKey={statusFilter}
+          onSelect={(key) => {
+            setStatusFilter(key as any);
+            setSelectedId(null);
+          }}
+          variant="underline"
+          semantics="tabs"
+          ariaLabel={t('more_tabs', 'More tabs')}
+        />
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('approvals_search_placeholder', 'Filter drafts by text, channel, brand...')}
+          className="w-full sm:w-[260px] rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] py-[7px] text-[13px] text-textColor"
+        />
+      </div>
 
-      {(data?.items || []).length === 0 ? (
+      {isLoading ? (
+        <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-12">
+          <div className="lg:col-span-5 h-[280px] animate-pulse rounded-[12px] bg-newBgColorInner border border-newTableBorder" />
+          <div className="lg:col-span-7 h-[280px] animate-pulse rounded-[12px] bg-newBgColorInner border border-newTableBorder" />
+        </div>
+      ) : filteredItems.length === 0 ? (
         <EmptyState
           title={t('approvals_empty_title', 'No drafts in this queue')}
           description={t(
             'approvals_empty_desc',
-            'Drafts created manually or generated from Competitor Intelligence will appear here for review.',
+            'Drafts created manually or generated from Market Intelligence will appear here for review.',
           )}
         />
       ) : (
-        <div className="flex flex-col gap-[12px]">
-          {(data?.items || []).map((post) => (
-            <div
-              key={post.id}
-              className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-[8px]">
+        <div className="grid grid-cols-1 gap-[16px] lg:grid-cols-12">
+          {/* Left Inbox Queue */}
+          <div className="lg:col-span-5 flex flex-col gap-[8px]">
+            {filteredItems.map((post) => {
+              const selected = activeDraft?.id === post.id;
+              return (
+                <button
+                  key={post.id}
+                  type="button"
+                  onClick={() => setSelectedId(post.id)}
+                  className={clsx(
+                    'w-full text-start rounded-[12px] border p-[14px] flex flex-col gap-[8px] transition-colors',
+                    selected
+                      ? 'border-btnPrimary bg-boxFocused/60'
+                      : 'border-newTableBorder bg-newBgColorInner hover:bg-boxHover/60',
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-[8px]">
+                    <div className="flex items-center gap-[6px] min-w-0">
+                      <StatusPill
+                        status={
+                          post.approvalStatus === 'approved'
+                            ? 'green'
+                            : post.approvalStatus === 'rejected'
+                              ? 'red'
+                              : 'amber'
+                        }
+                        label={post.approvalStatus || 'draft'}
+                      />
+                      <span className="text-[12px] font-[600] truncate">
+                        {post.integration?.name || 'Channel'}
+                      </span>
+                    </div>
+                    <span className="text-[11px] text-newTableText shrink-0">
+                      {new Date(post.publishDate).toLocaleDateString()}
+                    </span>
+                  </div>
+                  <p className="text-[13px] text-textColor line-clamp-2 whitespace-pre-line">
+                    {post.content}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-[6px] text-[11px] text-newTableText">
+                    {post.brand && <span>{post.brand.name}</span>}
+                    {post.competitorItem && (
+                      <span className="rounded-[5px] bg-ai/15 px-[6px] py-[1px] font-[600] text-aiAccent">
+                        AI · {post.competitorItem.aiOverallScore ?? '—'}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right Review & Preview Pane */}
+          {activeDraft && (
+            <div className="lg:col-span-7 flex flex-col gap-[14px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[20px]">
+              <div className="flex flex-wrap items-center justify-between gap-[8px] border-b border-newTableBorder pb-[12px]">
                 <div className="flex flex-wrap items-center gap-[8px]">
                   <StatusPill
                     status={
-                      post.approvalStatus === 'approved'
+                      activeDraft.approvalStatus === 'approved'
                         ? 'green'
-                        : post.approvalStatus === 'rejected'
+                        : activeDraft.approvalStatus === 'rejected'
                           ? 'red'
                           : 'amber'
                     }
-                    label={post.approvalStatus || 'draft'}
+                    label={activeDraft.approvalStatus || 'pending'}
                   />
-                  {post.integration && (
-                    <span className="text-sm font-medium">
-                      {post.integration.name} ({post.integration.providerIdentifier})
-                    </span>
-                  )}
-                  {post.brand && (
-                    <span className="text-xs text-newTableText">
-                      Brand: {post.brand.name}
-                    </span>
-                  )}
-                  {post.competitorItem && (
-                    <span className="rounded-[6px] bg-btnPrimary/15 px-[8px] py-[2px] text-xs text-btnPrimaryAccent">
-                      From Competitor (AI {post.competitorItem.aiOverallScore ?? '—'})
+                  {activeDraft.integration && (
+                    <span className="text-[14px] font-[600]">
+                      {activeDraft.integration.name} ({activeDraft.integration.providerIdentifier})
                     </span>
                   )}
                 </div>
-                <span className="text-xs text-newTableText">
-                  {new Date(post.publishDate).toLocaleString()}
+                <span className="text-[12px] text-newTableText">
+                  {t('approvals_planned_time', 'Target time')}:{' '}
+                  {new Date(activeDraft.publishDate).toLocaleString()}
                 </span>
               </div>
 
-              <p className="text-sm whitespace-pre-line">{post.content}</p>
+              <div className="flex flex-wrap gap-[8px] text-[12px]">
+                {activeDraft.brand && (
+                  <span className="rounded-[6px] border border-newTableBorder bg-newBgColor px-[8px] py-[3px]">
+                    Brand: <strong>{activeDraft.brand.name}</strong>
+                  </span>
+                )}
+                {activeDraft.campaign && (
+                  <span className="rounded-[6px] border border-newTableBorder bg-newBgColor px-[8px] py-[3px]">
+                    Campaign: <strong>{activeDraft.campaign.name}</strong>
+                  </span>
+                )}
+                {activeDraft.competitorItem && (
+                  <span className="rounded-[6px] bg-ai/15 px-[8px] py-[3px] font-[600] text-aiAccent">
+                    {t('approvals_from_research', 'From Market Intelligence')} (AI{' '}
+                    {activeDraft.competitorItem.aiOverallScore ?? '—'})
+                  </span>
+                )}
+              </div>
 
-              {post.approvalRejectionReason && (
-                <div className="text-xs text-dangerText">
-                  {t('approvals_rejection_reason', 'Rejection reason')}:{' '}
-                  {post.approvalRejectionReason}
+              <div className="rounded-[12px] border border-newTableBorder bg-newBgColor p-[16px] flex flex-col gap-[12px]">
+                <p className="text-[14px] leading-relaxed whitespace-pre-line text-textColor">
+                  {activeDraft.content}
+                </p>
+                {activeMedia.length > 0 && (
+                  <div className="grid grid-cols-2 gap-[8px]">
+                    {activeMedia.map((url, idx) => (
+                      <img
+                        key={`${url}-${idx}`}
+                        src={url}
+                        alt={`Media ${idx + 1}`}
+                        className="h-[180px] w-full rounded-[8px] border border-newTableBorder object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {activeDraft.approvalRejectionReason && (
+                <div className="rounded-[8px] border border-dangerText/30 bg-dangerText/10 px-[12px] py-[8px] text-[12px] text-dangerText">
+                  <strong>{t('approvals_rejection_reason', 'Rejection reason')}:</strong>{' '}
+                  {activeDraft.approvalRejectionReason}
                 </div>
               )}
 
-              <div className="flex flex-wrap items-center gap-[8px] pt-[4px]">
-                {canApprove && post.approvalStatus !== 'approved' && (
-                  <>
-                    <Button
-                      loading={busyId === `approve-${post.id}`}
-                      onClick={() => handleAction(post.id, 'approve')}
-                    >
-                      {t('approve', 'Approve')}
-                    </Button>
-                    <input
-                      value={rejectReasons[post.id] || ''}
+              <div className="flex flex-col gap-[10px] border-t border-newTableBorder pt-[14px]">
+                {canApprove && activeDraft.approvalStatus !== 'approved' && (
+                  <div className="flex flex-col gap-[8px]">
+                    <textarea
+                      rows={2}
+                      value={rejectReasons[activeDraft.id] || ''}
                       onChange={(e) =>
                         setRejectReasons((prev) => ({
                           ...prev,
-                          [post.id]: e.target.value,
+                          [activeDraft.id]: e.target.value,
                         }))
                       }
-                      placeholder={t('approvals_reject_reason_placeholder', 'Rejection note (optional)')}
-                      className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[6px] text-xs text-textColor"
+                      placeholder={t(
+                        'approvals_reject_reason_placeholder',
+                        'Review note or revision request (optional when rejecting)',
+                      )}
+                      className="w-full rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
                     />
-                    <Button
-                      danger
-                      loading={busyId === `reject-${post.id}`}
-                      onClick={() => handleAction(post.id, 'reject')}
-                    >
-                      {t('reject', 'Reject')}
-                    </Button>
-                  </>
+                    <div className="flex flex-wrap items-center gap-[8px]">
+                      <Button
+                        loading={busyId === `approve-${activeDraft.id}`}
+                        onClick={() => handleAction(activeDraft.id, 'approve')}
+                      >
+                        {t('approve', 'Approve')}
+                      </Button>
+                      <Button
+                        danger
+                        loading={busyId === `reject-${activeDraft.id}`}
+                        onClick={() => handleAction(activeDraft.id, 'reject')}
+                      >
+                        {t('reject', 'Request Revision / Reject')}
+                      </Button>
+                      <Link
+                        href="/posts"
+                        className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[12px] font-[500] text-textColor hover:bg-boxHover"
+                      >
+                        {t('approvals_open_in_posts', 'Open in Calendar')}
+                      </Link>
+                    </div>
+                  </div>
                 )}
-                {post.approvalStatus === 'approved' && (
-                  <Button
-                    loading={busyId === `promote-${post.id}`}
-                    onClick={() => handleAction(post.id, 'promote')}
-                  >
-                    {t('approvals_promote_schedule', 'Schedule Approved Post')}
-                  </Button>
+
+                {activeDraft.approvalStatus === 'approved' && (
+                  <div className="flex flex-wrap items-center gap-[8px]">
+                    <Button
+                      loading={busyId === `promote-${activeDraft.id}`}
+                      onClick={() => handleAction(activeDraft.id, 'promote')}
+                    >
+                      {t('approvals_promote_schedule', 'Schedule Approved Post')}
+                    </Button>
+                    <Link
+                      href="/posts"
+                      className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[12px] font-[500] text-textColor hover:bg-boxHover"
+                    >
+                      {t('approvals_open_in_posts', 'Open in Calendar')}
+                    </Link>
+                  </div>
                 )}
               </div>
             </div>
-          ))}
+          )}
         </div>
       )}
     </div>

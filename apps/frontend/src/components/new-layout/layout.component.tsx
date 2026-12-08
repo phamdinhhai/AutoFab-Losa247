@@ -34,7 +34,10 @@ import { CopilotProvider } from '@postmill-ai/frontend/components/layout/copilot
 import { MantineWrapper } from '@postmill-ai/react/helpers/mantine.wrapper';
 import { AnnouncementBanner } from '@postmill-ai/frontend/components/layout/announcement.banner';
 import { Title } from '@postmill-ai/frontend/components/layout/title';
-import { TopMenu } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
+import { WorkspaceSidebar } from '@postmill-ai/frontend/components/new-layout/workspace-sidebar';
+import { useSidebarCollapse } from '@postmill-ai/frontend/components/layout/use-sidebar-collapse';
+import { CommandPalette } from '@postmill-ai/frontend/components/ui/command-palette';
 import { ChromeExtensionComponent } from '@postmill-ai/frontend/components/layout/chrome.extension.component';
 import NotificationComponent from '@postmill-ai/frontend/components/notifications/notification.component';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
@@ -123,6 +126,51 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   // proceeds into the app, which runs in the existing no-AI state until an admin configures a
   // provider. Wait for permissions to resolve before deciding, so a member is never trapped.
   const permissions = usePermissions();
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapse(
+    'workspace-sidebar-collapsed',
+  );
+  const { groups: navGroups = [] } = useMenuItem();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const paletteItems = React.useMemo(
+    () => [
+      ...navGroups.flatMap((g) =>
+        g.items.map((item) => ({
+          id: `nav-${item.path}`,
+          label: item.name,
+          section: g.label,
+          href: item.path,
+          keywords: item.keywords,
+        })),
+      ),
+      {
+        id: 'quick-new-post',
+        label: t('new_post', 'New Post'),
+        section: t('quick_actions', 'Quick Actions'),
+        href: '/posts/post',
+        keywords: 'create compose draft bai viet moi',
+      },
+      {
+        id: 'quick-studio',
+        label: t('open_ai_studio', 'Open AI Content Studio'),
+        section: t('quick_actions', 'Quick Actions'),
+        href: '/studio',
+        keywords: 'ai writer generate content',
+      },
+    ],
+    [navGroups, t],
+  );
   const canCompleteSetup =
     permissions.isSuperAdmin || permissions.isOwner || permissions.isAdmin;
   const setupIncomplete = !!user && !user.setupCompleted;
@@ -191,7 +239,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
             <ContinueProvider />
             <div
               className={clsx(
-                'flex flex-col min-h-screen min-w-full text-newTextColor p-[12px] mobile:pb-[72px]',
+                'flex flex-col min-h-screen min-w-full bg-newBgColor text-newTextColor mobile:pb-[72px]',
                 jakartaSans.className
               )}
             >
@@ -200,84 +248,84 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
               ) : (
                 <>
                   <AnnouncementBanner />
-                  <div className="flex-1 flex gap-[8px]">
+                  <CommandPalette
+                    open={paletteOpen}
+                    onClose={() => setPaletteOpen(false)}
+                    items={paletteItems}
+                  />
+                  <div className="flex-1 flex min-w-0">
                     <Support />
-                    <div className="mobile:hidden flex flex-col bg-newBgColorInner w-[80px] rounded-[12px]">
-                      <div
-                        id="left-menu"
-                        className={clsx(
-                          'fixed h-full w-[64px] inset-s-[17px] flex flex-1 top-0'
-                        )}
-                      >
-                        <div className="flex flex-col h-full gap-[32px] flex-1 py-[12px]">
-                          <Link href="/" aria-label={t('home', 'Home')}>
-                            <Logo />
-                          </Link>
-                          <TopMenu />
-                        </div>
-                      </div>
-                    </div>
-                    <div className="flex-1 min-w-0 bg-newBgLineColor rounded-[12px] overflow-hidden flex flex-col gap-px blurMe">
-                      <div className="flex bg-newBgColorInner h-[56px] lg:h-[80px] px-[20px] items-center">
-                        <div className="text-[24px] font-[600] flex flex-1 items-center gap-[10px] min-w-0">
-                          {/* Mobile: the left rail is hidden, so always show the
-                              icon; add the wordmark only on the dashboard. */}
+                    <WorkspaceSidebar
+                      collapsed={sidebarCollapsed}
+                      onToggleCollapse={toggleSidebar}
+                    />
+                    <div className="flex-1 min-w-0 flex flex-col blurMe">
+                      <header className="sticky top-0 z-40 flex h-[60px] items-center justify-between gap-[12px] border-b border-newTableBorder bg-newBgColorInner/95 px-[16px] lg:px-[24px] backdrop-blur-xs">
+                        <div className="flex flex-1 items-center gap-[10px] min-w-0">
                           <Link
                             href="/"
                             aria-label={t('home', 'Home')}
                             className="mobile:flex hidden items-center gap-[8px] shrink-0"
                           >
-                            <Logo size={34} className="" />
+                            <Logo size={30} />
                             {isDashboard && (
-                              <Wordmark height={26} className="text-textColor" />
+                              <Wordmark height={22} className="text-textColor" />
                             )}
                           </Link>
-                          {/* Desktop: the icon lives in the left rail; show the
-                              wordmark only on the dashboard (other pages show the
-                              <Title/> instead). */}
                           {isDashboard && (
                             <Link
                               href="/"
                               aria-label={t('home', 'Home')}
                               className="mobile:hidden flex shrink-0"
                             >
-                              <Wordmark height={34} className="text-textColor" />
+                              <Wordmark height={24} className="text-textColor" />
                             </Link>
                           )}
-                          {/* The dashboard header already shows the wordmark; the
-                              page Title (which resolves to "Home" for /dashboard)
-                              would be redundant, so it's shown only off-dashboard. */}
                           {!isDashboard && <Title />}
                         </div>
-                        <div className="flex gap-[20px] text-textItemBlur items-center">
-                          {/* Secondary utilities collapse into the avatar menu on mobile. */}
+
+                        <div className="flex items-center gap-[10px] text-textItemBlur">
+                          <button
+                            type="button"
+                            onClick={() => setPaletteOpen(true)}
+                            aria-label={t('cmd_palette_trigger', 'Search workspace (Ctrl+K)')}
+                            className="hidden md:flex h-[34px] w-[220px] lg:w-[260px] items-center justify-between gap-[8px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] text-[12px] text-newTableText hover:border-btnPrimary/40 hover:text-textColor transition-colors"
+                          >
+                            <span className="inline-flex items-center gap-[6px] truncate">
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <circle cx="11" cy="11" r="8" />
+                                <path d="m21 21-4.3-4.3" />
+                              </svg>
+                              <span className="truncate">{t('search_workspace_short', 'Search workspace...')}</span>
+                            </span>
+                            <kbd className="rounded-[5px] border border-newTableBorder bg-newBgColorInner px-[5px] py-[1px] text-[10px] font-mono">
+                              Ctrl K
+                            </kbd>
+                          </button>
+
                           <div className="contents mobile:hidden">
-                            <div className="flex items-center justify-center w-[36px] h-[36px]">
-                              <StreakComponent />
-                            </div>
-                            <div className="w-px h-[20px] bg-blockSeparator" />
                             <OrganizationSelector />
-                            <div className="hover:text-newTextColor flex items-center justify-center w-[36px] h-[36px]">
+                            <div className="w-px h-[20px] bg-blockSeparator" />
+                            <div className="hover:text-newTextColor flex items-center justify-center w-[34px] h-[34px] rounded-[8px] hover:bg-boxHover">
                               <ModeComponent />
                             </div>
-                            <div className="flex items-center justify-center w-[36px] h-[36px] empty:hidden">
+                            <div className="flex items-center justify-center w-[34px] h-[34px] empty:hidden">
                               <ChromeExtensionComponent />
                             </div>
-                            <div className="w-px h-[20px] bg-blockSeparator" />
-                            <div className="flex items-center justify-center w-[36px] h-[36px] empty:hidden">
+                            <div className="flex items-center justify-center w-[34px] h-[34px] empty:hidden">
                               <AttachToFeedbackIcon />
                             </div>
                           </div>
                           <CreateMenu />
-                          <div className="flex items-center justify-center w-[36px] h-[36px]">
+                          <div className="flex items-center justify-center w-[34px] h-[34px]">
                             <NotificationComponent />
                           </div>
-                          <div className="flex items-center justify-center w-[36px] h-[36px]">
+                          <div className="flex items-center justify-center w-[34px] h-[34px]">
                             <UserAvatarMenu />
                           </div>
                         </div>
-                      </div>
-                      <div className="flex flex-1 gap-px">{children}</div>
+                      </header>
+                      <main className="flex-1 min-w-0">{children}</main>
                     </div>
                   </div>
                   <BottomTabBar />
@@ -341,6 +389,17 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
   const { openCampaign, openChannel, openBulkImport } = useCreateActions();
   return (
     <>
+      <a
+        href="/studio"
+        role="menuitem"
+        onClick={onSelect}
+        className={createMenuRow}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="text-aiAccent">
+          <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
+        </svg>
+        {t('nav_ai_studio', 'AI Content Studio')}
+      </a>
       <a
         href="/posts/post"
         role="menuitem"
@@ -473,6 +532,51 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
 const CreateMenu = () => {
   const t = useT();
   const permissions = usePermissions();
+  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapse(
+    'workspace-sidebar-collapsed',
+  );
+  const { groups: navGroups = [] } = useMenuItem();
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setPaletteOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, []);
+
+  const paletteItems = React.useMemo(
+    () => [
+      ...navGroups.flatMap((g) =>
+        g.items.map((item) => ({
+          id: `nav-${item.path}`,
+          label: item.name,
+          section: g.label,
+          href: item.path,
+          keywords: item.keywords,
+        })),
+      ),
+      {
+        id: 'quick-new-post',
+        label: t('new_post', 'New Post'),
+        section: t('quick_actions', 'Quick Actions'),
+        href: '/posts/post',
+        keywords: 'create compose draft bai viet moi',
+      },
+      {
+        id: 'quick-studio',
+        label: t('open_ai_studio', 'Open AI Content Studio'),
+        section: t('quick_actions', 'Quick Actions'),
+        href: '/studio',
+        keywords: 'ai writer generate content',
+      },
+    ],
+    [navGroups, t],
+  );
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -507,7 +611,7 @@ const CreateMenu = () => {
         aria-haspopup={true}
         aria-label={t('create_new', 'Create new')}
         title={t('create_new', 'Create new')}
-        className="flex items-center gap-[4px] h-[32px] px-[8px] rounded-[8px] border border-newTableBorder hover:text-newTextColor hover:bg-boxHover"
+        className="flex items-center gap-[5px] h-[34px] px-[10px] rounded-[8px] bg-btnPrimary text-white hover:bg-btnPrimaryHover transition-colors text-[12px] font-[600]"
       >
         <svg
           width="18"
