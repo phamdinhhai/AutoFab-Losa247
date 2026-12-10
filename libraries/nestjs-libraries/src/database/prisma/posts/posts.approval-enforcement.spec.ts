@@ -206,4 +206,103 @@ describe('PostsService mandatory approval enforcement', () => {
       ForbiddenException,
     );
   });
+
+  it('preserves approval on a pure scheduling date change when material hash matches (§8)', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({
+      requirePostApproval: true,
+      allowSelfApproval: false,
+    });
+    const approved = {
+      ...reviewedPost(),
+      integration: { providerIdentifier: 'facebook', providerVersion: 'v1' },
+    };
+    approved.approvalMaterialHash = approvalMaterialHash(approved);
+    postRepository.getPostById.mockResolvedValue(approved);
+
+    await service.changeDate('org_1', 'post_1', '2099-02-01T10:00:00Z', 'schedule');
+
+    expect(postRepository.changeDate).toHaveBeenCalledWith(
+      'org_1',
+      'post_1',
+      '2099-02-01T10:00:00Z',
+      true,
+      'schedule',
+      approved.approvalMaterialHash,
+    );
+  });
+
+  it('blocks legacy approved rows with null approvalMaterialHash across promote, reschedule, retry, and createPost (§8)', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({
+      requirePostApproval: true,
+      allowSelfApproval: false,
+    });
+    const legacyApproved = {
+      ...reviewedPost(),
+      approvalStatus: 'approved',
+      approvalMaterialHash: null,
+      integration: { providerIdentifier: 'facebook' },
+      publishDate: new Date('2099-01-01T00:00:00Z'),
+    };
+
+    postRepository.getPostById.mockResolvedValue(legacyApproved);
+    await expect(
+      service.promoteApprovedDraft('org_1', 'post_1', 'user_manager'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.changeDate('org_1', 'post_1', '2099-02-01T10:00:00Z', 'schedule'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    await expect(
+      service.createPost(
+        'org_1',
+        {
+          type: 'schedule',
+          date: '2099-02-01T10:00:00Z',
+          tags: [],
+          shortLink: false,
+          posts: [
+            {
+              integration: { id: 'int_1' },
+              settings: {},
+              value: [{ id: 'post_1', content: 'Reviewed text', image: [] }],
+            },
+          ],
+        } as any,
+        'WEB',
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    postRepository.getPostById.mockResolvedValue({ ...legacyApproved, state: 'ERROR' });
+    await expect(service.retryPost('org_1', 'post_1')).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
+  });
+
+  it('invalidates approval when recurring interval changes on an approved post (§8)', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({
+      requirePostApproval: true,
+      allowSelfApproval: false,
+    });
+    postRepository.getPostById.mockResolvedValue(reviewedPost());
+
+    await service.createPost(
+      'org_1',
+      {
+        type: 'update',
+        date: '2099-01-01T00:00:00Z',
+        inter: 7,
+        tags: [],
+        shortLink: false,
+        posts: [
+          {
+            integration: { id: 'int_1' },
+            settings: {},
+            value: [{ id: 'post_1', content: 'Reviewed text', image: [] }],
+          },
+        ],
+      } as any,
+      'WEB',
+    );
+
+    expect(postRepository.createOrUpdatePost.mock.calls[0][12]).toBe(true);
+  });
 });

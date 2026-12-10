@@ -19,14 +19,12 @@ const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const DESCRIPTOR_GLOB = path.join(
-  __dirname,
-  '../../apps/frontend/src/components/media-tools/*/descriptor.ts',
-);
-const PROVIDER_METADATA_GLOB = path.join(
-  __dirname,
-  '../../libraries/providers/*/src/v1/metadata.ts',
-);
+const DESCRIPTOR_GLOB = path
+  .join(__dirname, '../../apps/frontend/src/components/media-tools/*/descriptor.ts')
+  .replace(/\\/g, '/');
+const PROVIDER_METADATA_GLOB = path
+  .join(__dirname, '../../libraries/providers/*/src/v1/metadata.ts')
+  .replace(/\\/g, '/');
 
 const AI_MEDIA_CATEGORIES = [
   'text-to-speech',
@@ -525,8 +523,8 @@ function main() {
     const reconciled = reconcileMetadata(providerId, existing, providerCatalog);
 
     if (CHECK) {
-      const currentText = fs.readFileSync(file, 'utf8');
-      const expectedText = replaceMetadataObject(currentText, reconciled);
+      const currentText = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+      const expectedText = replaceMetadataObject(currentText, reconciled).replace(/\r\n/g, '\n');
       if (currentText.trim() !== expectedText.trim()) {
         console.error(`DRIFT: ${file} metadata does not match generated catalog.`);
         drift = true;
@@ -554,8 +552,8 @@ function main() {
   );
   const expectedFields = descriptorFieldRegistryText(buildDescriptorFieldRegistry(descriptors));
   if (CHECK) {
-    const currentFields = fs.readFileSync(fieldsFile, 'utf8');
-    if (currentFields.trim() !== expectedFields.trim()) {
+    const currentFields = fs.readFileSync(fieldsFile, 'utf8').replace(/\r\n/g, '\n');
+    if (currentFields.trim() !== expectedFields.replace(/\r\n/g, '\n').trim()) {
       console.error(`DRIFT: ${fieldsFile} does not match the studio descriptors.`);
       drift = true;
     }
