@@ -4,7 +4,7 @@ name: Designer Browser
 # Path-filtered checks must remain optional in branch protection.
 on:
   push:
-    branches: [main]
+    branches: [main, recovery/wave-1]
     paths:
       - 'apps/frontend/src/components/media-tools/designer/**'
       - 'apps/frontend/src/components/settings/brand/**'

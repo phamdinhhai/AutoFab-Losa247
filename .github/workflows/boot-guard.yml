@@ -181,15 +181,19 @@ jobs:
         run: pnpm run prisma-migrate-deploy-safe
 
       - name: Build backend
+        id: backend-build
         run: pnpm run build:backend
 
       # Lives here rather than in test.yml because generating the document constructs
       # AppModule, which instantiates every provider and therefore needs the same
       # Postgres/Redis/JWT env this job already provisions. test.yml has no Redis.
       - name: OpenAPI drift gate
+        id: openapi
         run: node tools/codegen/generate-openapi.mjs --check
 
       - name: Boot backend and assert it answers (not a 502/crash-loop)
+        id: boot
+        if: ${{ !cancelled() && steps.backend-build.outcome == 'success' }}
         run: |
           node apps/backend/dist/apps/backend/src/main.js > backend-boot.log 2>&1 &
           BACKEND_PID=$!
@@ -253,8 +257,22 @@ jobs:
           fi
           echo "Inngest OK: /api/inngest served HTTP 200."
 
+      - name: Generate OpenAPI for recovery
+        id: openapi-recovery
+        if: ${{ failure() && github.ref == 'refs/heads/recovery/wave-1' && steps.openapi.outcome == 'failure' }}
+        run: pnpm run openapi:generate
+
+      - name: Upload generated OpenAPI for recovery
+        if: ${{ failure() && steps.openapi-recovery.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: recovery-openapi-${{ github.sha }}
+          path: openapi.yml
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload boot log on failure
-        if: failure()
+        if: ${{ failure() && steps.boot.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           name: backend-boot-log
