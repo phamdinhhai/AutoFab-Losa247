@@ -3,6 +3,7 @@
 import { FC, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import useSWR from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -94,6 +95,16 @@ export const CompetitorsComponent: FC = () => {
   const { data: historyLogs } = useCompetitorHistory();
   const { data: groupTargets, mutate: mutateTargets } = useGroupTargets();
   const { data: groupQueue, mutate: mutateQueue } = useGroupDistributionQueue();
+  const { data: approvedPostsData } = useSWR<{
+    items?: Array<{ id: string; content: string; integration?: { name: string } }>;
+  }>(tab === 'groups' ? '/posts/approvals?status=approved' : null, async (url: string) => {
+    const r = await fetch(url);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(body?.message || `HTTP ${r.status}`);
+    return body;
+  });
+  const [assignPostId, setAssignPostId] = useState('');
+  const [assignTargetId, setAssignTargetId] = useState('');
   const { data: integrationsData } = useIntegrationsForCompetitors();
   const { data: brands } = useBrandsForCompetitors();
 
@@ -463,6 +474,41 @@ export const CompetitorsComponent: FC = () => {
       await mutateTargets();
     } catch (err: any) {
       notify('err', err?.message || 'Failed to add group');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleAssignPostToGroup = async () => {
+    const postId = assignPostId || approvedPostsData?.items?.[0]?.id;
+    const targetId = assignTargetId || groupTargets?.[0]?.id;
+    if (!postId || !targetId) {
+      notify(
+        'err',
+        t(
+          'group_dist_assign_required',
+          'Select an approved post and at least one target Facebook Group first.',
+        ),
+      );
+      return;
+    }
+    setBusyId('assign-group');
+    try {
+      const res = await fetch('/group-distribution/assign', {
+        method: 'POST',
+        body: JSON.stringify({
+          postId,
+          targetIds: [targetId],
+          generateGroupCaption: false,
+          language: 'vi',
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.message || 'Failed to assign post to group');
+      notify('ok', t('group_dist_assigned_ok', 'Assigned approved post to Facebook Group queue.'));
+      await mutateQueue();
+    } catch (err: any) {
+      notify('err', err?.message || 'Assignment failed');
     } finally {
       setBusyId(null);
     }
@@ -1271,6 +1317,62 @@ export const CompetitorsComponent: FC = () => {
                 </a>
               </div>
             ))}
+          </div>
+
+          <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
+            <h3 className="text-[15px] font-[600]">
+              {t('group_dist_assign_title', 'Assign Approved Post to Facebook Group')}
+            </h3>
+            <p className="text-[12px] text-newTableText">
+              {t(
+                'group_dist_assign_desc',
+                'Only approved posts can enter the community distribution queue. Human-assisted sharing preserves mandatory approval governance.',
+              )}
+            </p>
+            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
+              <select
+                value={assignPostId}
+                onChange={(e) => setAssignPostId(e.target.value)}
+                className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+              >
+                <option value="">
+                  {approvedPostsData?.items?.[0]
+                    ? `${approvedPostsData.items[0].content.slice(0, 60)}...`
+                    : t('group_dist_no_approved_posts', 'No approved posts available yet')}
+                </option>
+                {(approvedPostsData?.items || []).map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.integration?.name ? `[${p.integration.name}] ` : ''}
+                    {p.content.slice(0, 70)}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={assignTargetId}
+                onChange={(e) => setAssignTargetId(e.target.value)}
+                className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+              >
+                <option value="">
+                  {groupTargets?.[0]
+                    ? groupTargets[0].name
+                    : t('group_dist_no_targets', 'Add a target group above first')}
+                </option>
+                {(groupTargets || []).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </select>
+              <div className="flex justify-end">
+                <Button
+                  loading={busyId === 'assign-group'}
+                  disabled={!(approvedPostsData?.items?.length) || !(groupTargets?.length)}
+                  onClick={handleAssignPostToGroup}
+                >
+                  {t('group_dist_assign_btn', 'Add to Sharing Queue')}
+                </Button>
+              </div>
+            </div>
           </div>
 
           <div className="flex flex-col gap-[10px]">

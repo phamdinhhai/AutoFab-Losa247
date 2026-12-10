@@ -35,32 +35,32 @@ export const WorkspaceKpiCard: FC<WorkspaceKpiCardProps> = ({
   const body = (
     <div
       className={clsx(
-        'flex flex-col justify-between gap-[8px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] transition-colors',
-        href && 'hover:border-btnPrimary/40 hover:bg-boxHover/40',
+        'flex flex-col justify-between gap-[10px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px] transition-all',
+        href && 'hover:border-btnPrimary/45 hover:shadow-xs',
       )}
     >
       <div className="flex items-center justify-between gap-[8px]">
-        <span className="text-[12px] font-[500] text-newTableText">{label}</span>
+        <span className="text-[13px] font-[500] text-newTableText">{label}</span>
         {icon && (
-          <span className="flex h-[28px] w-[28px] items-center justify-center rounded-[8px] bg-newTableHeader text-newTableText">
+          <span className="flex h-[30px] w-[30px] items-center justify-center rounded-full bg-boxFocused/70 text-btnPrimaryAccent">
             {icon}
           </span>
         )}
       </div>
       {loading ? (
-        <div className="h-[28px] w-[64px] animate-pulse rounded-[6px] bg-newTableHeader" />
+        <div className="h-[32px] w-[72px] animate-pulse rounded-[8px] bg-newTableHeader" />
       ) : (
-        <div className={clsx('text-[24px] font-[700] leading-tight tracking-tight', toneClasses[tone])}>
+        <div className={clsx('text-[28px] font-[700] leading-tight tracking-tight', toneClasses[tone])}>
           {value}
         </div>
       )}
-      {hint && <div className="text-[11px] text-newTableText truncate">{hint}</div>}
+      {hint && <div className="text-[12px] text-newTableText truncate">{hint}</div>}
     </div>
   );
 
   if (href) {
     return (
-      <Link href={href} className="block focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-btnPrimary/40 rounded-[12px]">
+      <Link href={href} className="block focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-btnPrimary/40 rounded-[16px]">
         {body}
       </Link>
     );

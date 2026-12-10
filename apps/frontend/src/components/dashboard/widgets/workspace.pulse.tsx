@@ -152,35 +152,115 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner px-[16px] py-[10px]">
-        <span className="text-[12px] text-newTableText">{roleFocusHint}</span>
-        <div className="flex flex-wrap items-center gap-[8px]">
-          <Link
-            href="/studio"
-            className="inline-flex items-center gap-[6px] rounded-[8px] bg-ai/12 px-[10px] py-[6px] text-[12px] font-[600] text-aiAccent hover:bg-ai/20 transition-colors"
-          >
-            {t('nav_ai_studio', 'AI Content Studio')}
-          </Link>
-          <Link
-            href="/competitors"
-            className="inline-flex items-center gap-[6px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[6px] text-[12px] font-[500] text-textColor hover:bg-boxHover transition-colors"
-          >
-            {t('competitors', 'Market Intelligence')}
-          </Link>
-          <Link
-            href="/approvals"
-            className="inline-flex items-center gap-[6px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[6px] text-[12px] font-[500] text-textColor hover:bg-boxHover transition-colors"
-          >
-            {t('approvals', 'Approval Center')}
-          </Link>
-          {isAdmin && (
+      <div className="grid grid-cols-1 gap-[14px] lg:grid-cols-12">
+        {/* Actionable Attention List (Google Workspace pattern) */}
+        <div className="lg:col-span-7 flex flex-col gap-[10px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <h3 className="text-[15px] font-[600] text-textColor">
+              {t('pulse_needs_attention', 'Needs your attention')}
+            </h3>
             <Link
-              href="/integrations-hub"
-              className="inline-flex items-center gap-[6px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[6px] text-[12px] font-[500] text-textColor hover:bg-boxHover transition-colors"
+              href="/approvals"
+              className="text-[12px] font-[600] text-btnPrimaryAccent hover:underline"
             >
-              {t('nav_integrations', 'Integration Center')}
+              {t('view_all', 'View all')}
             </Link>
-          )}
+          </div>
+          <div className="flex flex-col divide-y divide-newTableBorder">
+            <Link
+              href="/approvals"
+              className="flex items-center justify-between gap-[12px] py-[10px] hover:bg-boxHover/50 rounded-[8px] px-[8px] -mx-[8px] transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-[600] text-textColor">
+                  {approvalsError
+                    ? t('pulse_load_failed', 'Failed to load data — open to retry')
+                    : pendingApprovals > 0
+                      ? t('pulse_action_approvals_pending', `${pendingApprovals} draft(s) awaiting approval`)
+                      : t('pulse_action_approvals_clear', 'Approval queue is up to date')}
+                </div>
+                <div className="text-[12px] text-newTableText">
+                  {t('approvals', 'Approval Center')}
+                </div>
+              </div>
+              <span className="text-newTableText text-[14px]">›</span>
+            </Link>
+            <Link
+              href="/competitors"
+              className="flex items-center justify-between gap-[12px] py-[10px] hover:bg-boxHover/50 rounded-[8px] px-[8px] -mx-[8px] transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-[600] text-textColor">
+                  {itemsError
+                    ? t('pulse_load_failed', 'Failed to load data — open to retry')
+                    : highScoreCount > 0
+                      ? t('pulse_action_research_ready', `${highScoreCount} high-scoring content opportunity(ies)`)
+                      : t('pulse_open_intelligence', 'Explore research & ads')}
+                </div>
+                <div className="text-[12px] text-newTableText">
+                  {t('competitors', 'Market Intelligence')}
+                </div>
+              </div>
+              <span className="text-newTableText text-[14px]">›</span>
+            </Link>
+            <Link
+              href={sourceIssues > 0 ? '/integrations-hub' : '/automation'}
+              className="flex items-center justify-between gap-[12px] py-[10px] hover:bg-boxHover/50 rounded-[8px] px-[8px] -mx-[8px] transition-colors"
+            >
+              <div className="min-w-0">
+                <div className="text-[13px] font-[600] text-textColor">
+                  {opsFetchError
+                    ? t('pulse_load_failed', 'Failed to load data — open to retry')
+                    : totalOpsAlerts > 0
+                      ? t('pulse_action_check_connections', `${totalOpsAlerts} connection or sync alert(s) need review`)
+                      : t('pulse_systems_healthy', 'All configured sources healthy')}
+                </div>
+                <div className="text-[12px] text-newTableText">
+                  {t('nav_integrations', 'Integration Center')}
+                </div>
+              </div>
+              <span className="text-newTableText text-[14px]">›</span>
+            </Link>
+          </div>
+        </div>
+
+        {/* AI Marketing Assistant Launcher */}
+        <div className="lg:col-span-5 flex flex-col justify-between gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px]">
+          <div className="flex flex-col gap-[6px]">
+            <div className="flex items-center justify-between gap-[8px]">
+              <h3 className="text-[15px] font-[600] text-textColor">
+                {t('pulse_ai_assistant_title', 'AI Marketing Assistant')}
+              </h3>
+              <span className="rounded-full bg-boxFocused px-[10px] py-[2px] text-[11px] font-[600] text-textItemFocused">
+                Losa247 AI
+              </span>
+            </div>
+            <p className="text-[13px] text-newTableText leading-relaxed">
+              {roleFocusHint}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-[8px]">
+            <Link
+              href="/studio"
+              className="inline-flex h-[38px] items-center gap-[6px] rounded-full bg-btnPrimary px-[16px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover transition-colors"
+            >
+              + {t('nav_ai_studio', 'AI Content Studio')}
+            </Link>
+            <Link
+              href="/competitors"
+              className="inline-flex h-[38px] items-center gap-[6px] rounded-full border border-newTableBorder bg-newBgColor px-[14px] text-[13px] font-[500] text-textColor hover:bg-boxHover transition-colors"
+            >
+              {t('competitors', 'Market Intelligence')}
+            </Link>
+            {isAdmin && (
+              <Link
+                href="/integrations-hub"
+                className="inline-flex h-[38px] items-center gap-[6px] rounded-full border border-newTableBorder bg-newBgColor px-[14px] text-[13px] font-[500] text-textColor hover:bg-boxHover transition-colors"
+              >
+                {t('nav_integrations', 'Integration Center')}
+              </Link>
+            )}
+          </div>
         </div>
       </div>
     </div>

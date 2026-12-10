@@ -1,0 +1,17 @@
+# Production HTTPS reverse proxy template for Losa247 Studio (Caddy v2)
+# Replace studio.example.com with the authorized production domain.
+# Caddy provisions and renews Let's Encrypt TLS certificates automatically.
+
+studio.example.com {
+  encode zstd gzip
+
+  header {
+    Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options "nosniff"
+    Referrer-Policy "strict-origin-when-cross-origin"
+  }
+
+  reverse_proxy 127.0.0.1:4007 {
+    flush_interval -1
+  }
+}

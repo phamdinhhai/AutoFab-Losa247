@@ -1,0 +1,95 @@
+# Losa247 Studio — Production Deployment Compose
+# Requires an exact locally loaded or private-registry candidate image tag (no upstream :latest fallback).
+# Place behind TLS reverse proxy (see docker/Caddyfile.production.example).
+# Never commit real production secrets; supply via restricted .env.production (chmod 600).
+name: losa247-production
+
+services:
+  app:
+    image: ${LOSA247_PRODUCTION_IMAGE:?Set exact verified candidate image tag e.g. losa247-studio:<SHA>}
+    pull_policy: never
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${LOSA247_PORT:-4007}:5000"
+    environment:
+      NODE_ENV: production
+      MAIN_URL: ${MAIN_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
+      FRONTEND_URL: ${FRONTEND_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
+      NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?Set public API URL e.g. https://studio.losa247.vn/api}
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      NEXT_PUBLIC_PRODUCT_NAME: ${NEXT_PUBLIC_PRODUCT_NAME:-Losa247 Studio}
+      JWT_SECRET: ${JWT_SECRET:?Set 64-char CSPRNG JWT secret}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-losa247}:${POSTGRES_PASSWORD:?Set URL-safe DB password}@postgres:5432/${POSTGRES_DB:-losa247_prod}
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY: uploads
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-true}
+      # Enable AI & Inngest in production (AI remains OFF per org until org configures BYOK key)
+      DEV_DISABLE_AI: "false"
+      DEV_DISABLE_AGENT: "false"
+      DEV_DISABLE_MCP: "false"
+      DEV_DISABLE_EMAIL: ${DEV_DISABLE_EMAIL:-false}
+      DEV_DISABLE_COMMS: ${DEV_DISABLE_COMMS:-true}
+      DEV_DISABLE_VIDEO: ${DEV_DISABLE_VIDEO:-true}
+      DEV_DISABLE_CRON: "false"
+      USE_INNGEST: ${USE_INNGEST:-true}
+      INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:-local-inngest-event-key}
+      INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:-}
+      INNGEST_BASE_URL: http://inngest:8288
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
+      FB_COLLECTOR_SECRET: ${FB_COLLECTOR_SECRET:-}
+    volumes:
+      - prod-uploads:/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:5000/api/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 45s
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-losa247}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set URL-safe DB password}
+      POSTGRES_DB: ${POSTGRES_DB:-losa247_prod}
+    volumes:
+      - prod-database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-losa247} -d ${POSTGRES_DB:-losa247_prod}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - prod-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  inngest:
+    image: inngest/inngest:latest
+    restart: unless-stopped
+    command: ["inngest", "dev", "-u", "http://app:5000/api/inngest", "--no-discovery"]
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  prod-uploads:
+  prod-database:
+  prod-redis:

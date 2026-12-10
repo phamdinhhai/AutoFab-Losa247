@@ -40,6 +40,9 @@ export const IntegrationCenterComponent: FC = () => {
   const [mintedKey, setMintedKey] = useState<string | null>(null);
   const [clipperError, setClipperError] = useState<string | null>(null);
   const [busyClipper, setBusyClipper] = useState(false);
+  const [platformSearch, setPlatformSearch] = useState('');
+  const [selectedPlatform, setSelectedPlatform] = useState<'facebook' | 'instagram' | 'ai' | 'clipper'>('facebook');
+  const [selectedIntent, setSelectedIntent] = useState<'publish' | 'research' | 'analytics'>('publish');
 
   const channels = useMemo(
     () => integrationsData?.integrations || [],
@@ -97,6 +100,188 @@ export const IntegrationCenterComponent: FC = () => {
           ) : undefined
         }
       />
+
+      {/* Intent-First Platform Setup Guide (M3 / Image 7) */}
+      <section className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] flex flex-col gap-[16px]">
+        <div className="flex flex-col gap-[10px]">
+          <div className="flex flex-wrap items-center justify-between gap-[8px]">
+            <div>
+              <h2 className="text-[16px] font-[600] text-textColor">
+                {t('integ_platform_guide_title', 'Connect Platforms by Workflow')}
+              </h2>
+              <p className="text-[13px] text-newTableText">
+                {t(
+                  'integ_platform_guide_desc',
+                  'Choose a platform and intended business capability to launch the right authorized setup.',
+                )}
+              </p>
+            </div>
+          </div>
+          <input
+            value={platformSearch}
+            onChange={(e) => setPlatformSearch(e.target.value)}
+            placeholder={t('integ_search_platforms', 'Search platforms or services...')}
+            className="w-full rounded-full border border-newTableBorder bg-newBgColor px-[16px] py-[10px] text-[13px] text-textColor outline-hidden focus:border-btnPrimary"
+          />
+        </div>
+
+        <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              key: 'facebook' as const,
+              name: 'Facebook',
+              category: t('integ_cat_social', 'Social Platform'),
+              connected: channels.some((c) => c.providerIdentifier === 'facebook' && !c.disabled),
+            },
+            {
+              key: 'instagram' as const,
+              name: 'Instagram',
+              category: t('integ_cat_social', 'Social Platform'),
+              connected: channels.some((c) => c.providerIdentifier.includes('instagram') && !c.disabled),
+            },
+            {
+              key: 'ai' as const,
+              name: 'OpenAI / Gemini / Anthropic',
+              category: t('integ_cat_ai', 'Artificial Intelligence'),
+              connected: Boolean(aiActive),
+            },
+            {
+              key: 'clipper' as const,
+              name: 'Chrome Clipper',
+              category: t('integ_cat_browser', 'Browser Extension'),
+              connected: Boolean(mintedKey),
+            },
+          ]
+            .filter((p) =>
+              !platformSearch.trim() ||
+              `${p.name} ${p.category}`.toLowerCase().includes(platformSearch.trim().toLowerCase()),
+            )
+            .map((p) => {
+              const active = selectedPlatform === p.key;
+              return (
+                <button
+                  key={p.key}
+                  type="button"
+                  onClick={() => setSelectedPlatform(p.key)}
+                  className={`flex flex-col items-start gap-[6px] rounded-[14px] border p-[14px] text-start transition-all cursor-pointer ${
+                    active
+                      ? 'border-btnPrimary bg-boxFocused/50 shadow-xs'
+                      : 'border-newTableBorder bg-newBgColor hover:bg-boxHover/60'
+                  }`}
+                >
+                  <div className="flex w-full items-center justify-between gap-[8px]">
+                    <span className="text-[14px] font-[600] text-textColor">{p.name}</span>
+                    <StatusPill
+                      status={p.connected ? 'green' : 'amber'}
+                      label={p.connected ? 'CONNECTED' : 'SETUP'}
+                    />
+                  </div>
+                  <span className="text-[12px] text-newTableText">{p.category}</span>
+                  <span className="text-[12px] font-[600] text-btnPrimaryAccent mt-[2px]">
+                    {t('integ_select_to_configure', 'Configure →')}
+                  </span>
+                </button>
+              );
+            })}
+        </div>
+
+        <div className="rounded-[14px] border border-newTableBorder bg-newBgColor p-[16px] flex flex-col gap-[12px]">
+          <div className="text-[14px] font-[600] text-textColor">
+            {selectedPlatform === 'facebook' && t('integ_setup_facebook', 'Facebook Connection Setup')}
+            {selectedPlatform === 'instagram' && t('integ_setup_instagram', 'Instagram Connection Setup')}
+            {selectedPlatform === 'ai' && t('integ_setup_ai', 'AI Provider Configuration (BYOK)')}
+            {selectedPlatform === 'clipper' && t('integ_setup_clipper', 'Chrome Clipper Extension Setup')}
+          </div>
+
+          {(selectedPlatform === 'facebook' || selectedPlatform === 'instagram') ? (
+            <>
+              <div className="grid grid-cols-1 gap-[8px] md:grid-cols-3">
+                {[
+                  {
+                    id: 'publish' as const,
+                    title: t('integ_intent_publish', 'Page & Content Management'),
+                    desc: t('integ_intent_publish_desc', 'Schedule, approve, publish posts and manage replies.'),
+                  },
+                  {
+                    id: 'research' as const,
+                    title: t('integ_intent_research', 'Market Intelligence'),
+                    desc: t('integ_intent_research_desc', 'Track authorized competitor sources and active ads.'),
+                  },
+                  {
+                    id: 'analytics' as const,
+                    title: t('integ_intent_analytics', 'Performance Analytics'),
+                    desc: t('integ_intent_analytics_desc', 'Sync supported post and channel performance metrics.'),
+                  },
+                ].map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSelectedIntent(opt.id)}
+                    className={`rounded-[12px] border p-[12px] text-start transition-colors cursor-pointer ${
+                      selectedIntent === opt.id
+                        ? 'border-btnPrimary bg-boxFocused/60'
+                        : 'border-newTableBorder bg-newBgColorInner hover:bg-boxHover/50'
+                    }`}
+                  >
+                    <div className="text-[13px] font-[600] text-textColor">{opt.title}</div>
+                    <div className="text-[12px] text-newTableText mt-[2px]">{opt.desc}</div>
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-[10px]">
+                {selectedIntent === 'publish' && isAdmin && (
+                  <Button onClick={addChannel}>
+                    {t('integ_continue_oauth', 'Continue OAuth Connection')}
+                  </Button>
+                )}
+                {selectedIntent === 'research' && (
+                  <Link
+                    href="/competitors?tab=sources"
+                    className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+                  >
+                    {t('integ_open_sources_setup', 'Open Competitor Sources →')}
+                  </Link>
+                )}
+                {selectedIntent === 'analytics' && (
+                  <Link
+                    href="/analytics"
+                    className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+                  >
+                    {t('integ_open_analytics', 'Open Performance Analytics →')}
+                  </Link>
+                )}
+              </div>
+            </>
+          ) : selectedPlatform === 'ai' ? (
+            <div className="flex flex-wrap items-center justify-between gap-[10px]">
+              <p className="text-[13px] text-newTableText">
+                {t(
+                  'integ_group_ai_desc',
+                  'Bring-your-own API key (encrypted at rest) powers competitor scoring, AI Content Studio, Daily Brief, and image generation. No hidden fallback keys.',
+                )}
+              </p>
+              <Link
+                href="/settings/ai/llm-providers"
+                className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+              >
+                {t('integ_manage_ai', 'Configure AI Providers →')}
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-[10px]">
+              <p className="text-[13px] text-newTableText">
+                {t(
+                  'integ_group_browser_desc',
+                  'Clip any Facebook post or web article in 1 click using the native Chrome Extension with a minimal-privilege scoped key.',
+                )}
+              </p>
+              <Button loading={busyClipper} onClick={handleMintClipperKey}>
+                {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
+              </Button>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* 1. Social Platforms */}
       <section className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">

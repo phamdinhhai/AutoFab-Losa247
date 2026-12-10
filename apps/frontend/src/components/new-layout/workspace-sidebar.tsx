@@ -35,11 +35,11 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
         : permissions.role || t('role_member', 'Member');
 
   return (
-    <aside
+      <aside
       id="left-menu"
       aria-label={t('workspace_navigation', 'Workspace navigation')}
       className={clsx(
-        'mobile:hidden shrink-0 flex flex-col border-e border-newTableBorder bg-newBgColorInner transition-[width] duration-200 select-none',
+        'mobile:hidden shrink-0 flex flex-col border-e border-newTableBorder bg-newBgColor transition-[width] duration-200 select-none',
         collapsed ? 'w-[72px]' : 'w-[248px]',
       )}
     >
@@ -94,12 +94,28 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
         </div>
       )}
 
-      <nav className="flex-1 overflow-y-auto px-[10px] py-[12px] flex flex-col gap-[16px]">
+      {(user as any)?.orgId && (
+        <div className={clsx('px-[12px] pt-[12px] pb-[4px]', collapsed && 'flex justify-center')}>
+          <Link
+            href="/studio"
+            title={t('workspace_quick_create', 'Create new')}
+            className={clsx(
+              'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-boxFocused text-textItemFocused font-[600] text-[13px] shadow-xs hover:bg-btnPrimary hover:text-white transition-colors',
+              collapsed ? 'h-[42px] w-[42px]' : 'h-[44px] w-full px-[16px] justify-start',
+            )}
+          >
+            <span className="text-[18px] leading-none font-[500]">+</span>
+            {!collapsed && <span>{t('workspace_quick_create', 'Create new')}</span>}
+          </Link>
+        </div>
+      )}
+
+      <nav className="flex-1 overflow-y-auto px-[10px] py-[10px] flex flex-col gap-[16px]">
         {(user as any)?.orgId &&
           groups.map((group) => (
-            <div key={group.key} className="flex flex-col gap-[3px]">
+            <div key={group.key} className="flex flex-col gap-[2px]">
               {!collapsed && (
-                <div className="px-[10px] pb-[4px] text-[10px] font-[700] uppercase tracking-[0.06em] text-newTableText">
+                <div className="px-[12px] pb-[4px] text-[11px] font-[600] uppercase tracking-[0.06em] text-newTableText">
                   {group.label}
                 </div>
               )}
@@ -119,18 +135,15 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
                     data-tooltip-id={collapsed ? 'tooltip' : undefined}
                     data-tooltip-content={collapsed ? label : undefined}
                     className={clsx(
-                      'group relative flex items-center rounded-[9px] text-[13px] transition-colors',
+                      'group relative flex items-center rounded-full text-[13px] transition-colors',
                       collapsed
                         ? 'h-[38px] justify-center px-[8px]'
-                        : 'h-[36px] gap-[10px] px-[10px]',
+                        : 'h-[38px] gap-[10px] px-[14px]',
                       isActive
                         ? 'bg-boxFocused text-textItemFocused font-[600]'
                         : 'text-textItemBlur font-[500] hover:bg-boxHover hover:text-textColor',
                     )}
                   >
-                    {isActive && (
-                      <span className="absolute start-0 top-1/2 h-[18px] w-[3px] -translate-y-1/2 rounded-e-[3px] bg-btnPrimary" />
-                    )}
                     <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center">
                       {item.icon}
                     </span>

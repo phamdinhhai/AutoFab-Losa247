@@ -164,14 +164,21 @@ export const ApprovalsComponent: FC = () => {
     <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
       <PageHeader
         title={t('approvals_title', 'Approval Center')}
-        description={t(
-          'approvals_description',
-          'Enforce mandatory human review before scheduling or publishing any social media post.',
-        )}
+        description={
+          filteredItems.length > 0
+            ? `${filteredItems.length} ${t('approvals_items_in_view', 'item(s) in current review queue')} · ${t(
+                'approvals_description',
+                'Enforce mandatory human review before scheduling or publishing any social media post.',
+              )}`
+            : t(
+                'approvals_description',
+                'Enforce mandatory human review before scheduling or publishing any social media post.',
+              )
+        }
         action={
           <Link
             href="/studio"
-            className="inline-flex h-[36px] items-center rounded-[8px] bg-btnPrimary px-[14px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+            className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
           >
             + {t('nav_ai_studio', 'AI Content Studio')}
           </Link>
