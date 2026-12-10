@@ -130,19 +130,68 @@ All build, lint, descriptor, and regression checks below were executed on **`0df
 
 ---
 
-## 5. Hosted CI Status (§7)
+## 5. Hosted CI history before Wave 1.2
 
 - Preserved baseline (`56bac387`) in `docs/wave-1/evidence/hosted-baseline.json` (11 push runs: 1 success, 10 failures across ESLint, Build, Test, Boot Guard, Designer Browser, Designer Video).
 - Mandatory upstream CI workflows inspected: `build.yml`, `eslint.yml`, `test.yml` (includes `pnpm run test`, `test:coverage`, `test:int` + Postgres 17, migration drift check, destructive schema guard, descriptor drift gate), `boot-guard.yml` (lockfile drift + backend boot + `openapi.yml --check` + `/api/inngest`), `designer-browser.yml`, `designer-video-acceptance.yml`.
-- **Not yet executed remotely:** `recovery/wave-1` has not been pushed to `origin` pending owner push/CI authorization (`main` and `internal/pilot` untouched).
+- The remote status and release verdict below supersede the handoff's local-only status.
 
 ---
 
-## 6. Updated Release 00 Verdict
+## 6. Wave 1.2 takeover receipt
 
-**Verdict: `WAVE 1.1 SOURCE, SECURITY, BUILD & TARGETED/FULL REGRESSION CLOSURE COMPLETE — READY FOR RELEASE 00 PREVIEW RUNTIME UPON OWNER AUTHORIZATION`**
+- Initial worktree `D:/AutoFab-Losa247` was on `main` at `adc854a5`, with seven tracked edits. A single linked worktree at `D:/AutoFab-Losa247-wave-1` tracks `origin/recovery/wave-1`. The original branch, edits and local stale tracking refs were preserved. Remote `main` and `internal/pilot` both reported `56bac3870037a3e07788c02594c631090f5bd366`.
+- Takeover HEAD and fetched recovery ref were both `7a26740c0b7f6ad02a9785c1c8b9fa6b93794dbd`. The ancestry runs from pinned upstream through the Grand Review and its provenance to `0dfef0913c13b6dfb0d750a99599d2157517286a`, followed directly by `7a26740c`. The last commit changes only the Wave 1 register, startup document and evidence files. Application source, dependencies, migrations, deployment and test config are identical at `0dfef091` and `7a26740c`. The Grand Review directory tree is identical at provenance and takeover.
+- The incoming verdict was **BUILD AND TARGETED SAFETY VERIFIED — FULL REGRESSION PARTIAL — REMOTE CI CONVERGENCE REQUIRED**. The existing hosted runs below add full Linux regression evidence.
+- **Local candidate (excluding this documentation update): `ee99ad4bd642b26c630468f88ec104a8f717b876`.** Separate commits cover Windows local storage path expectations (`0382f6c7`), Designer crop fixture isolation (`834ef00a`), hosted gate convergence (`4df889c4`) and runtime upload directory ownership (`ee99ad4b`). The runtime upload change needs the image smoke test. The local descendant has had targeted verification and awaits its own hosted results. The remote still has the takeover SHA.
 
-- All three production builds (`build-backend`, `build-frontend` on `next@16.4.6`, `build-extension`), `tsc --noEmit`, `ESLint`, `descriptor-check`, and all targeted safety/onboarding/studio/Meta suites return **exit 0**.
-- **Release 00 remains on HOLD (not yet RUNTIME VERIFIED)** solely due to owner-controlled prerequisites:
-  1. Docker runtime authorization (plus addressing tight host disk space: `C:\` has `5.65 GB free`, `D:\` has `1.60 GB free` — see `STARTUP_ACCEPTANCE.md`).
-  2. Remote CI verification via pushing `recovery/wave-1` (optional but recommended to verify Linux `nestjs-libraries` + `local-storage.spec.ts` + `test:int` + `boot-guard`).
+### Hosted Linux verification of `7a26740c0b7f6ad02a9785c1c8b9fa6b93794dbd`
+
+| Workflow | Result and jobs |
+|---|---|
+| [Build](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507435) | Frontend and backend production build passed. [build](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507435/job/148993396711) |
+| [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507508) | Root ESLint, all eight unit roots, six coverage roots, 15 PostgreSQL integration tests, migrations, schema drift, destructive guard and descriptor drift passed. [lint](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507508/job/148993397463) · [test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507508/job/148993397875) |
+| [Boot Guard](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507445) | Frozen lockfile and re-resolution passed. In backend-boot, committed migrations applied on ephemeral PostgreSQL and the backend built. The real generator completed but the check reported `DRIFT: openapi.yml does not match the controllers.` The workflow skipped the HTTP boot step. [lockfile-drift](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507445/job/148993397514) · [backend-boot](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507445/job/148993397215) |
+| [Designer Video](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507382) | 24 production frontend browser cases and 12 render integration tests passed. [browser](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507382/job/148993396840) · [render](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48500507382/job/148993396543) |
+| Standalone ESLint and Designer Browser | Recovery push excluded at takeover. [Workflow definitions](#workflow-triggers-and-outputs) |
+
+| Unit root | Files passed | Tests passed | Files/tests skipped |
+|---|---:|---:|---:|
+| helpers | 10 | 81 | 0/0 |
+| providers | 215 | 3,941 | 2/10 |
+| nestjs-libraries | 471 | 8,497 | 1/12 |
+| backend | 112 | 1,297 | 0/0 |
+| frontend | 455 | 4,018 | 0/0 |
+| commands | 5 | 22 | 0/0 |
+| SDK | 1 | 15 | 0/0 |
+| extension | 3 | 10 | 0/0 |
+
+The prior Windows production extension build, typecheck, 16-locale parity, and targeted approval (159), API-key/membership (71), competitor/collector (37 Vitest + 7 Python), and Meta (39) results remain tied to `0dfef091` and its identical application tree at takeover. The Linux Test logs are the source for the Linux totals. PostgreSQL CI applied 50 migrations to a fresh database and reported zero schema drift and zero destructive statements. An existing-data upgrade remains unverified.
+
+### Windows failure resolution
+
+- Storage spec and adapter are unchanged between pinned upstream and takeover. Linux passed all 18 cases. The five Windows failures compared native absolute paths to POSIX literals or substrings. The spec now checks full native paths for the same URL, rollback, stream and delete cases; all 18 passed on Windows. The adapter is unchanged.
+- Designer canvas spec, store and component are unchanged between pinned upstream and takeover. Linux passed all 18 cases in the unit and coverage runs. A bounded Windows run reproduced the extra center focal point after Escape. Clicking Escape coincided with the image insertion fixture's asynchronous detection; the placeholder image can hit the one-second fallback. The revised fixture opens an existing image and keeps the same document identity and history assertions. All 18 cases passed on Windows. The UI and store are unchanged.
+- Linux ran the complete NestJS unit suite, including all 93 design-service cases. Windows terminated with `0xC0000005` during the previous full run after that spec reported passing. A one-worker isolated Windows rerun of the design-service spec passed all 93 cases and exited normally. The native teardown cause is still unconfirmed without a crash stack; the Linux suite used its normal test selection.
+- The Windows diagnostic runs reused the existing dependency installation through a temporary link and Node `26.14.0` / pnpm `10.34.4`. The production verification remains tied to the pinned Node 24 Linux run. Changed-spec ESLint, actionlint for the three workflow files and `bash -n docker/entrypoint.sh` passed.
+
+### Workflow triggers and outputs
+
+| Workflow | Takeover triggers and resource profile |
+|---|---|
+| Build | Push, PR, merge group; Ubuntu, 30 minutes, native canvas packages, Node 24/pnpm 10. Logs only. |
+| ESLint | Main push, PR, merge group; Ubuntu, 30 minutes. GitHub code-scanning SARIF upload uses repository token permissions. Local workflow change adds recovery pushes. |
+| Test | Push, PR, merge group; Ubuntu, 30-minute lint and 45-minute test, native canvas, ephemeral PostgreSQL 17 with dedicated CI credentials. Logs only. |
+| Boot Guard | Push, PR, merge group; Ubuntu, 30-minute lockfile and 45-minute boot job, native canvas, ephemeral PostgreSQL 17 and Redis 7, synthetic JWT secret and service credentials. Boot failure log only at takeover. Local change runs the HTTP gate independently after a successful build and uploads real generated OpenAPI on recovery drift while keeping the drift gate red. |
+| Designer Browser | Main push and PR with paths, merge group; Ubuntu 24.04, 35–45-minute jobs, Chromium and mocked APIs. One-day frontend-only build plus browser failure artifacts. Local change adds recovery pushes and retains the path filter. |
+| Designer Video | Path-filtered push and PR, merge group; Ubuntu 24.04, 30-minute jobs, Chromium and FFmpeg, mocked browser APIs and real local rendering. Failure artifacts. |
+
+The six workflows have no manual dispatch and need no live provider credentials. Normal recovery pushes do not match application or SDK publication tags. Container release, Chrome Web Store publication and live provider runs are outside the verification path. For the next push, use only `origin/recovery/wave-1` after approval. Download `recovery-openapi-<SHA>` from its Boot Guard job, review and commit the generated diff separately, then verify the descendant with the same OpenAPI and boot gates. Record each workflow run by incoming SHA and its tested source delta.
+
+### Preview decision and Release 00 verdict
+
+- Takeover host had **60.5 GiB free on C:** and **49.1 GiB on D:**, **7.68 GiB usable RAM**, with **1.54–2.63 GiB available** in read-only samples. Port **4007** had no listener. The earlier resource record in the startup document describes a different snapshot.
+- Route A uses the existing exact-candidate Docker Compose after successful Boot Guard and runtime authorization. The runbook now overrides the entrypoint for the one-shot migration, checks upload permissions and names both backend health endpoints. The current host's available RAM is below the full preview service caps. Prefer an independently verified prebuilt candidate on a host with measured headroom over building the image on this workstation.
+- Route B has no verified matching local backend/frontend pair. Existing Windows output is from the older main checkout. The remote Build stores no paired executable, and the Designer artifact is frontend-only, Linux-built with mocked test configuration, and expires after a day. Reuse would require verified matching dependencies, compatible builds and isolated services.
+- Route C uses the same Compose on an owner-authorized adequately sized remote host if local constraints persist. The observed runs have no usable application image artifact. Candidate image digest, registry access, download/storage size and cost must be recorded before selecting a prebuilt image or remote host. The upstream release image does not identify this candidate.
+- **Release 00 HOLD — Linux regression and fresh migration verified on takeover; generated OpenAPI, backend boot, candidate image and product browser acceptance remain open.** Standalone Designer Browser and SARIF checks are pending on the recovery descendant. The preview has no running URL, login evidence or screenshots. Key-free preview scope does not require live AI, Meta or external collection. Those modes remain outside the Release 00 acceptance evidence.

@@ -21,11 +21,22 @@ The existing OpenAPI generator constructs AppModule and requires database/Redis 
 1. Record candidate SHA, image revision label/digest, environment variable names, existing deployment identity and any existing volume names without printing secrets. Preserve the owner's original database/uploads/config. Never point the fresh-preview procedure at existing owner storage by accident.
 2. Build from the exact clean candidate using the root Dockerfile: `docker build --label org.opencontainers.image.revision=<SHA> -t losa247-studio:<SHA> .`. Do not substitute upstream latest. Builds/pulls can be resource intensive and are included in the authorization request.
 3. Set LOSA247_PREVIEW_IMAGE to that local SHA tag and stable preview-only JWT/database secrets through restricted local configuration. The example variable names are not real values. For a new database, URI-encode any reserved password characters in DATABASE_URL or choose a generated URL-safe secret.
-4. Start only postgres/redis in the preview file after authorization. Apply **committed** migrations with the exact candidate image: `docker compose -f docker/docker-compose.preview.yaml run --rm --no-deps app pnpm run prisma-migrate-deploy`. This is a data-changing step against the newly isolated preview database; do not run db-push/reset or blindly baseline an existing database.
-5. Start app with the same preview file. Its inherited production entrypoint starts actual nginx/backend/frontend; no idle-tail command. Verify liveness/readiness, login, setup, roles/navigation, Vietnamese, brand/files/manual research/composer/calendar/approval/settings and truthful configuration-required states.
-6. Capture actual screenshots/interactions after authorization. Check HTTP failures, AI-off behavior, cross-org/role denials, exact edited-material reapproval and disabled modes. Preview onboarding without AI is approved scope for Wave2; its current implementation gate must be resolved and tested before calling Release00 usable.
-7. Generate/check OpenAPI with authorized isolated DB/Redis, then preserve the generated contract in a new candidate and rebuild/retest its delta. Do not invent generated output while services are inaccessible.
-8. Stop services without deleting named volumes. Preserve receipts/logs without secrets. Restore/rollback on existing data requires a separate verified backup/migration compatibility plan; swapping an image is not a reverse migration.
+4. Start PostgreSQL and Redis with `docker compose -f docker/docker-compose.preview.yaml up -d --wait postgres redis`. Confirm the image contains Corepack and the app user can write to the preview uploads volume. The one-shot command overrides the production entrypoint, which otherwise ignores arguments and starts the product.
+
+   ```sh
+   docker compose -f docker/docker-compose.preview.yaml run --rm --no-deps --entrypoint /bin/sh app -ec 'test -w /uploads && command -v corepack'
+   docker compose -f docker/docker-compose.preview.yaml run --rm --no-deps --entrypoint corepack app pnpm --version
+   docker compose -f docker/docker-compose.preview.yaml run --rm --no-deps --entrypoint corepack app pnpm dlx prisma@6.5.0 migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+   ```
+
+   The Docker builder installs pnpm and the runtime stage copies `/app`. Corepack runs the workspace-pinned pnpm and Prisma CLI directly. A cold run needs package and engine registry access. Confirm successful migration exit and apply the command only to the isolated preview database. The image prepares `/uploads` for a fresh named app volume. If the writable-volume check fails for an existing volume, preserve it and investigate ownership before proceeding.
+5. Start the app with `docker compose -f docker/docker-compose.preview.yaml up -d app`. Check HTTP 200 at `http://localhost:4007/api/health/live` and `http://localhost:4007/api/health/ready`, then use Chromium to verify the document, redirects and asset requests at `http://localhost:4007`. Use that hostname consistently for the loopback secure-cookie check. Register a synthetic account and complete key-free setup. Verify Vietnamese, Brand Workspace, Media Library, manual research import, Native Composer, saved Studio draft reopen, approval and material edit invalidation, role/org denials, truthful error/disconnected states, Settings and Integration Center.
+6. Capture actual screenshots and interactions of the authorized preview. Verify that AI, collector external modes and publishing are inactive. Confirm the candidate passed the OpenAPI check against isolated services before accepting Release 00.
+7. Run `docker compose -f docker/docker-compose.preview.yaml stop` to retain preview data and uploads. An existing-data upgrade has its own backup, migration and rollback acceptance.
+
+### Release 01 acceptance preparation
+
+Use a new synthetic research item and an authorized isolated organization. Record the native draft ID from the first save and verify that edits, save, reload/reopen and submission use that same ID. Verify the current text and media are present on the reopened draft and bind to the human approval. Change material content and verify it requires a new review. Exercise the failed and disabled AI states without external credentials. Real AI analysis requires separate authorization for the organization, provider and budget. Record mock and live evidence independently.
 
 ## Runtime authorization scope when it becomes the remaining blocker
 

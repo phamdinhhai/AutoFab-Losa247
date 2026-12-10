@@ -139,7 +139,8 @@ Designer browser path. The workflow builds the frontend before Playwright starts
 GitHub-hosted runner; the config refuses to load anywhere else. The export spec stubs identity, API,
 render, upload, and media traffic and fails unexpected mutations, so it needs no backend, credentials,
 or paid providers. It skips outside the `chromium-production` project so broader legacy configs do
-not run it against another origin. The workflow runs PRs and `main` pushes only; its path filters mean
+not run it against another origin. The workflow runs for matching PRs and pushes to `main` and
+`recovery/wave-1`, and for merge groups. Its path filters mean
 it must never become a required check. Add later Designer specs to this config only after making them
 equally self-contained. Never run this config, its `webServer`, or `next start` on a production host.
 
@@ -364,9 +365,11 @@ never hand-edit the artifact.
 | Destructive schema diff | `test.yml` — "Destructive schema guard (vs origin/main)" | n/a — fix the migration, or set `ALLOW_DESTRUCTIVE_SCHEMA` |
 | `openapi.yml` | `boot-guard.yml` — "OpenAPI drift gate" | `pnpm run build:backend && pnpm run openapi:generate` |
 
-The OpenAPI gate lives in `boot-guard.yml` rather than `test.yml` because building the document
-constructs `AppModule`, which instantiates every provider and therefore needs Postgres, Redis and
-`JWT_SECRET` — only the boot-guard job provisions all three.
+The OpenAPI gate in `boot-guard.yml` constructs `AppModule` and needs the job's disposable Postgres,
+Redis and `JWT_SECRET`. After a successful backend build, the HTTP boot gate runs independently of
+the OpenAPI result. A failed OpenAPI check on `recovery/wave-1` also runs the generator and uploads
+its output as `recovery-openapi-<SHA>` if generation succeeds. Review and commit that output separately
+and rerun the gates on the resulting commit.
 
 A generator that depends on paths must be **deterministic**: anything randomly seeded at
 class-definition time (a `makeId()` in a decorator, say) leaks into the artifact and makes the gate
