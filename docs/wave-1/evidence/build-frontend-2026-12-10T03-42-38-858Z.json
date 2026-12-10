@@ -1,0 +1,31 @@
+{
+  "mode": "build-frontend",
+  "node": "24.19.0",
+  "pnpm": "10.34.4",
+  "command": [
+    "node",
+    "<pnpm-entry>",
+    "--filter",
+    "./apps/frontend",
+    "run",
+    "build"
+  ],
+  "startedAtUtc": "2026-12-10T03:42:38.858Z",
+  "endedAtUtc": "2026-12-10T03:48:06.481Z",
+  "headAtStart": "51516064c3241c4868eb3588ac37d7bb4fad1e8a",
+  "headAtEnd": "51516064c3241c4868eb3588ac37d7bb4fad1e8a",
+  "exitCode": 0,
+  "signal": null,
+  "changedSourceHashesAtStart": {
+    "apps/frontend/package.json": "18069f7911cf4c0f572dab4d5e49c01a22d11641eff6c002755831b4ad0905fb",
+    "pnpm-lock.yaml": "0702dad7d658432ed5cd4591657da2b60e19e2f4469ff59668ee609484aee629"
+  },
+  "changedSourceHashesAtEnd": {
+    "apps/frontend/package.json": "18069f7911cf4c0f572dab4d5e49c01a22d11641eff6c002755831b4ad0905fb",
+    "pnpm-lock.yaml": "0702dad7d658432ed5cd4591657da2b60e19e2f4469ff59668ee609484aee629"
+  },
+  "workingTreeAtEnd": "M apps/frontend/package.json\n M pnpm-lock.yaml\n?? docs/wave-1/evidence/build-frontend-2026-12-10T03-42-38-858Z.log",
+  "result": "PASS",
+  "log": "docs/wave-1/evidence/build-frontend-2026-12-10T03-42-38-858Z.log",
+  "scope": "Build/unit/static check only; no app server, database apply or external business operation."
+}
