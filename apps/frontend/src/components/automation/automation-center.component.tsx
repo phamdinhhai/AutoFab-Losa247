@@ -9,6 +9,8 @@ import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
+import { M3FeedbackBanner } from '@postmill-ai/frontend/components/ui/m3-primitives';
+import { OperationsWorkspaceShell } from '@postmill-ai/frontend/components/ui/workspace-shells';
 import {
   useAutomationRules,
   useBrandsForCompetitors,
@@ -27,9 +29,9 @@ export const AutomationCenterComponent: FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const { data: sources, mutate: mutateSources } = useCompetitorSources();
-  const { data: rules, mutate: mutateRules } = useAutomationRules();
-  const { data: historyLogs, mutate: mutateHistory } = useCompetitorHistory();
+  const { data: sources, error: sourcesError, mutate: mutateSources } = useCompetitorSources();
+  const { data: rules, error: rulesError, mutate: mutateRules } = useAutomationRules();
+  const { data: historyLogs, error: historyError, mutate: mutateHistory } = useCompetitorHistory();
   const { data: brands } = useBrandsForCompetitors();
   const { data: integrationsData } = useIntegrationsForCompetitors();
 
@@ -167,44 +169,66 @@ export const AutomationCenterComponent: FC = () => {
     { key: 'history', label: t('auto_tab_history', 'Publishing & Execution Logs') },
   ];
 
+  const activeLoadError =
+    tab === 'content'
+      ? rulesError
+      : tab === 'sources'
+        ? sourcesError
+        : historyError;
+
   return (
-    <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
-      <PageHeader
-        title={t('nav_automation', 'Automation Center')}
-        description={t(
-          'auto_center_description',
-          'Manage scheduled competitor data collection, recurring AI draft generation with daily caps, and background execution logs powered by Inngest.',
-        )}
-        action={
-          <Link
-            href="/approvals"
-            className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
-          >
-            {t('approvals', 'Approval Center')}
-          </Link>
-        }
-      />
-
-      {feedback && (
-        <div
-          className={`rounded-[12px] border px-[16px] py-[12px] text-[13px] ${
-            feedback.type === 'err'
-              ? 'border-dangerText/40 bg-dangerText/10 text-dangerText'
-              : 'border-positive/40 bg-positive/10 text-positive'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
-
-      <OverflowTabs
-        items={tabs}
-        activeKey={tab}
-        onSelect={(key) => setTab(key as AutoTab)}
-        variant="underline"
-        semantics="tabs"
-        ariaLabel={t('more_tabs', 'More tabs')}
-      />
+    <OperationsWorkspaceShell
+      header={
+        <PageHeader
+          title={t('nav_automation', 'Automation Center')}
+          description={t(
+            'auto_center_description',
+            'Manage scheduled competitor data collection, recurring AI draft generation with daily caps, and background execution logs powered by Inngest.',
+          )}
+          action={
+            <Link
+              href="/approvals"
+              className="inline-flex h-[38px] items-center rounded-full border border-newTableBorder bg-newBgColorInner px-[16px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
+            >
+              {t('approvals', 'Approval Center')}
+            </Link>
+          }
+        />
+      }
+      feedback={
+        <>
+          {feedback && (
+            <M3FeedbackBanner
+              tone={feedback.type === 'err' ? 'error' : 'success'}
+              message={feedback.text}
+            />
+          )}
+          {activeLoadError && (
+            <M3FeedbackBanner
+              tone="error"
+              title={t('auto_load_failed', 'Failed to load automation data')}
+              message={activeLoadError.message || t('auto_load_failed', 'Failed to load automation data')}
+              actionLabel={t('retry', 'Retry')}
+              onAction={() => {
+                if (tab === 'content') void mutateRules();
+                else if (tab === 'sources') void mutateSources();
+                else void mutateHistory();
+              }}
+            />
+          )}
+        </>
+      }
+      tabs={
+        <OverflowTabs
+          items={tabs}
+          activeKey={tab}
+          onSelect={(key) => setTab(key as AutoTab)}
+          variant="underline"
+          semantics="tabs"
+          ariaLabel={t('more_tabs', 'More tabs')}
+        />
+      }
+    >
 
       {tab === 'content' && (
         <div className="flex flex-col gap-[16px]">
@@ -491,6 +515,6 @@ export const AutomationCenterComponent: FC = () => {
           )}
         </div>
       )}
-    </div>
+    </OperationsWorkspaceShell>
   );
 };

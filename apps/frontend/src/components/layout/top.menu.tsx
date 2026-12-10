@@ -74,6 +74,18 @@ export const useMenuItem = () => {
       path: '/dashboard',
     },
     {
+      name: t('nav_content_library', 'Content Library'),
+      sectionKey: 'operations',
+      keywords: 'library content drafts approved posts thu vien noi dung',
+      icon: (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" />
+        </svg>
+      ),
+      path: '/library',
+      hide: !canReadPosts,
+    },
+    {
       name: isGeneral ? t('posts', 'Posts') : t('launches', 'Launches'),
       sectionKey: 'operations',
       keywords: 'posts calendar schedule content lich dang bai viet',
@@ -304,7 +316,7 @@ export const useMenuItem = () => {
     {
       key: 'operations',
       label: t('nav_group_operations', 'Content Operations'),
-      items: pick(['/posts', '/approvals', '/automation', '/campaigns']),
+      items: pick(['/library', '/posts', '/approvals', '/automation', '/campaigns']),
     },
     {
       key: 'performance',

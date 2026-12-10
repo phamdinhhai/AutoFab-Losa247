@@ -1,0 +1,87 @@
+name: Production Candidate Image
+
+on:
+  push:
+    branches: [feat/m3-production-transformation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Record exact candidate revision
+        run: |
+          revision=$(git rev-parse HEAD)
+          echo "APP_REVISION=$revision" >> "$GITHUB_ENV"
+          echo "LOSA247_PREVIEW_IMAGE=losa247-studio:$revision" >> "$GITHUB_ENV"
+          echo "Production candidate revision: $revision"
+          df -h "$RUNNER_TEMP"
+          free -h
+
+      - name: Build exact candidate Docker image
+        run: |
+          docker build --progress=plain \
+            --label "org.opencontainers.image.revision=$APP_REVISION" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --tag "$LOSA247_PREVIEW_IMAGE" .
+          docker image inspect "$LOSA247_PREVIEW_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+
+      - name: Prepare ephemeral smoke configuration
+        run: |
+          jwt=$(openssl rand -hex 32)
+          db=$(openssl rand -hex 24)
+          echo "::add-mask::$jwt"
+          echo "::add-mask::$db"
+          echo "LOSA247_PREVIEW_JWT_SECRET=$jwt" >> "$GITHUB_ENV"
+          echo "LOSA247_PREVIEW_DB_PASSWORD=$db" >> "$GITHUB_ENV"
+
+      - name: Migrate and smoke-verify exact candidate
+        run: |
+          compose=(docker compose -f docker/docker-compose.preview.yaml)
+          "${compose[@]}" up -d --wait --wait-timeout 100 postgres redis
+          "${compose[@]}" run --rm --no-deps --entrypoint /bin/sh app -ec 'test -w /uploads && test -x node_modules/.bin/prisma'
+          "${compose[@]}" run --rm --no-deps --entrypoint /app/node_modules/.bin/prisma app \
+            migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+          "${compose[@]}" up -d --wait --wait-timeout 140 app
+          curl -fsS http://localhost:4007/api/health/live
+          curl -fsS http://localhost:4007/api/health/ready
+          curl -fsSL --max-time 15 http://localhost:4007/ -o "$RUNNER_TEMP/candidate-home.html"
+          grep -q '<html' "$RUNNER_TEMP/candidate-home.html"
+          curl -fsSL --max-time 15 http://localhost:4007/auth/login -o "$RUNNER_TEMP/candidate-login.html"
+          grep -q 'Losa247 Studio' "$RUNNER_TEMP/candidate-login.html"
+
+      - name: Package and hash exact candidate image
+        run: |
+          mkdir -p "$RUNNER_TEMP/losa-candidate"
+          docker save "$LOSA247_PREVIEW_IMAGE" | gzip -1 > "$RUNNER_TEMP/losa-candidate/losa247-studio.tar.gz"
+          cd "$RUNNER_TEMP/losa-candidate"
+          sha256sum losa247-studio.tar.gz > SHA256SUMS
+          docker image inspect "$LOSA247_PREVIEW_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}' > IMAGE_INFO
+          cat IMAGE_INFO SHA256SUMS
+          du -h losa247-studio.tar.gz
+
+      - name: Upload verified production candidate image
+        uses: actions/upload-artifact@v7
+        with:
+          name: losa247-candidate-${{ env.APP_REVISION }}
+          path: ${{ runner.temp }}/losa-candidate
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 5
+
+      - name: Report failed candidate startup
+        if: ${{ failure() && env.LOSA247_PREVIEW_JWT_SECRET != '' }}
+        run: docker compose -f docker/docker-compose.preview.yaml logs --no-color --tail=100 app
+
+      - name: Stop ephemeral smoke stack
+        if: ${{ always() && env.LOSA247_PREVIEW_JWT_SECRET != '' }}
+        run: docker compose -f docker/docker-compose.preview.yaml stop

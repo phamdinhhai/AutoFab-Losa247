@@ -11,6 +11,7 @@ on:
     branches:
       - main
       - recovery/wave-1
+      - feat/m3-production-transformation
   pull_request:
   merge_group:
 

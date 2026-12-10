@@ -35,19 +35,19 @@ export default async function AuthLayout({
   const t = await getT();
 
   return (
-    <div className="bg-[#0E0E0E] flex flex-1 p-[12px] gap-[12px] min-h-screen w-screen text-white">
+    <div className="bg-newBgColor flex flex-1 p-[12px] gap-[12px] min-h-screen w-screen text-textColor">
       <ReturnUrlComponent />
       <SignupPlanComponent />
-      <div className="flex flex-col py-[40px] px-[20px] flex-1 lg:w-[600px] lg:flex-none rounded-[12px] text-white p-[12px] bg-[#1A1919]">
-        <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col text-white">
+      <div className="flex flex-col py-[40px] px-[20px] flex-1 lg:w-[560px] lg:flex-none rounded-[20px] border border-newTableBorder text-textColor bg-newBgColorInner shadow-xs">
+        <div className="w-full max-w-[440px] mx-auto justify-center gap-[20px] h-full flex flex-col text-textColor">
           <div className="flex items-center gap-[10px]">
             <Logo size={28} className="" />
-            <Wordmark className="text-white" />
+            <Wordmark className="text-textColor" />
           </div>
           <div className="flex">{children}</div>
         </div>
       </div>
-      <div className="flex-1 hidden lg:flex flex-col items-center justify-center bg-newBgColorInner">
+      <div className="flex-1 hidden lg:flex flex-col items-center justify-center rounded-[20px] border border-newTableBorder bg-newBgColorInner">
         <div className="flex flex-col items-center gap-[32px] max-w-[440px] px-[40px]">
           <div className="flex flex-col items-center gap-[16px]">
             <div className="flex items-center gap-[12px]">

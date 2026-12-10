@@ -26,10 +26,10 @@ interface LocalHistoryEntry {
 
 const I18N = {
   vi: {
-    heading: 'Postmill — Thu thập bài đối thủ',
+    heading: 'Losa247 Studio — Thu thập bài đối thủ',
     connected: 'Đã kết nối',
     disconnected: 'Chưa kết nối',
-    lblBackend: 'URL Backend Postmill',
+    lblBackend: 'URL Backend Losa247',
     lblApiKey: 'Clipper Key (khuyên dùng khóa giới hạn pm_clip_...)',
     saveBtn: 'Lưu & Kiểm tra',
     clearBtn: 'Ngắt kết nối',
@@ -40,17 +40,17 @@ const I18N = {
     lblContent: 'Nội dung trích xuất (có thể chỉnh sửa trước khi gửi)',
     lblAutoAnalyze: 'Chạy AI phân tích & chấm điểm ngay sau khi lưu',
     extractBtn: 'Trích xuất lại',
-    sendBtn: 'Lưu vào Postmill',
+    sendBtn: 'Lưu vào Losa247',
     lblHistory: 'Lịch sử thu thập gần đây',
     lblPrivacy:
       'Chỉ chạy khi bạn bấm nút (activeTab). Không theo dõi lịch sử duyệt web, không đọc mật khẩu hay cookie Facebook.',
     langSwitch: 'EN',
   },
   en: {
-    heading: 'Postmill — Competitor Clipper',
+    heading: 'Losa247 Studio — Competitor Clipper',
     connected: 'Connected',
     disconnected: 'Disconnected',
-    lblBackend: 'Postmill Backend URL',
+    lblBackend: 'Losa247 Backend URL',
     lblApiKey: 'Clipper Key (prefer scoped pm_clip_... key)',
     saveBtn: 'Save & Verify',
     clearBtn: 'Disconnect',
@@ -61,7 +61,7 @@ const I18N = {
     lblContent: 'Extracted Content (review & edit before sending)',
     lblAutoAnalyze: 'Run AI analysis & scoring right after import',
     extractBtn: 'Re-Extract',
-    sendBtn: 'Send to Postmill',
+    sendBtn: 'Save to Losa247',
     lblHistory: 'Recent Collection History',
     lblPrivacy:
       'User-triggered only (activeTab). Never collects browsing history, passwords, or Facebook session cookies.',
@@ -108,7 +108,7 @@ function setStatus(msg: string, isError = false) {
   const el = $('status');
   if (!el) return;
   el.textContent = msg;
-  el.style.color = isError ? '#f87171' : '#4ade80';
+  el.style.color = isError ? '#b3261e' : '#137333';
 }
 
 async function loadConfig(): Promise<ClipperConfig> {

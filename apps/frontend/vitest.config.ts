@@ -102,6 +102,7 @@ export default defineConfig({
       'src/components/agents/**/*.spec.{ts,tsx}',
       'src/components/comments/**/*.spec.{ts,tsx}',
       'src/components/studio/**/*.spec.{ts,tsx}',
+      'src/components/library/**/*.spec.{ts,tsx}',
       'src/redirects.config.spec.ts',
       'src/proxy.spec.ts',
       'src/app/**/*.spec.{ts,tsx}',
