@@ -111,24 +111,18 @@ try {
   await snap(anonPage, '03-registration-lockout.png');
   await anonContext.close();
 
-  // 4. Key-free onboarding (/setup) if redirected or visit directly
+  // 4. Key-free onboarding (/setup): click "Finish setup" directly (without AI keys — verifies GR-G21 live!)
   if (page.url().includes('/setup')) {
     await snap(page, '04-keyfree-onboarding.png');
-    // Try clicking through setup without AI keys (Skip / Next / Finish buttons)
-    for (let step = 0; step < 5; step++) {
-      if (!page.url().includes('/setup')) break;
-      const btn = page
-        .locator('button:visible')
-        .filter({ hasText: /Bỏ qua|Skip|Tiếp tục|Continue|Next|Hoàn tất|Finish|Complete/i })
-        .first();
-      if (await btn.isVisible().catch(() => false)) {
-        await btn.click().catch(() => {});
-        await page.waitForTimeout(1200);
-      } else {
-        break;
-      }
+    const finishBtn = page
+      .locator('button:visible')
+      .filter({ hasText: /Finish setup|Hoàn tất/i })
+      .first();
+    if (await finishBtn.isVisible().catch(() => false)) {
+      await finishBtn.click();
+      await page.waitForURL((u) => !u.pathname.startsWith('/setup'), { timeout: 20000 }).catch(() => {});
+      await settle(page, 1500);
     }
-    await settle(page, 1500);
   }
   record('keyfree-onboarding-completed-or-bypassed', !page.url().includes('/setup'), `url=${page.url()}`);
 
@@ -160,17 +154,14 @@ try {
 
   // 6. Verify real persistence via authenticated API (create competitor source + reload)
   const createSourceResult = await page.evaluate(async () => {
-    const csrfCookie = document.cookie
-      .split(';')
-      .map((c) => c.trim())
-      .find((c) => c.startsWith('XSRF-TOKEN=') || c.startsWith('csrf='));
-    const csrf = csrfCookie ? decodeURIComponent(csrfCookie.split('=')[1]) : '';
+    const match = document.cookie.match(/(?:^|;\s*)csrf_token=([^;]*)/);
+    const csrf = match ? decodeURIComponent(match[1]) : '';
     const res = await fetch('/api/competitors/sources', {
       method: 'POST',
       credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        ...(csrf ? { 'x-csrf-token': csrf, 'x-xsrf-token': csrf } : {}),
+        ...(csrf ? { 'x-csrf-token': csrf } : {}),
       },
       body: JSON.stringify({
         name: 'CI Verified Competitor Source',

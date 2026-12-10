@@ -27,6 +27,7 @@ export const UserAvatarMenu = () => {
   const fetch = useFetch();
   const { isSecured } = useVariables();
   const [open, setOpen] = useState(false);
+  const [avatarBroken, setAvatarBroken] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
   // Same flow as LogoutComponent: confirm, revoke the server session (secured
@@ -85,10 +86,11 @@ export const UserAvatarMenu = () => {
         aria-label={t('account_menu', 'Account menu')}
         className="flex items-center gap-[8px] hover:text-newTextColor"
       >
-        {user.profile?.avatarUrl || user.profile?.picture?.path ? (
+        {(user.profile?.avatarUrl || user.profile?.picture?.path) && !avatarBroken ? (
           <SafeImage
             src={user.profile?.avatarUrl || user.profile?.picture?.path || ''}
             alt=""
+            onError={() => setAvatarBroken(true)}
             className="w-[28px] h-[28px] rounded-full object-cover border border-newTableBorder"
           />
         ) : (
