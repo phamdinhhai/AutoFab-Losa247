@@ -1,0 +1,5 @@
+﻿libraries\nestjs-libraries\src\database\prisma\migrations\20261204172758_template_store_pairing\migration.sql -> exit=0 | schema-destructive-guard: no destructive statements found.
+libraries\nestjs-libraries\src\database\prisma\migrations\20261204182512_template_store_submissions\migration.sql -> exit=0 | schema-destructive-guard: no destructive statements found.
+libraries\nestjs-libraries\src\database\prisma\migrations\20261208150000_competitor_intelligence_approval_groups\migration.sql -> exit=0 | schema-destructive-guard: no destructive statements found.
+libraries\nestjs-libraries\src\database\prisma\migrations\20261208163000_competitor_source_authorization\migration.sql -> exit=0 | schema-destructive-guard: no destructive statements found.
+libraries\nestjs-libraries\src\database\prisma\migrations\20261210100000_post_approval_material_hash\migration.sql -> exit=0 | schema-destructive-guard: no destructive statements found.

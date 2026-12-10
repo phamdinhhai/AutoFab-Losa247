@@ -1,0 +1,77 @@
+# Isolated Release00 preparation. Does not reuse or rename owner volumes.
+# This file does not lift the owner-controlled Docker pause. See docs/wave-1.
+name: losa247-preview
+
+services:
+  app:
+    # Build the current candidate with the existing root Dockerfile, then set its
+    # exact SHA tag. No upstream :latest fallback and no automatic image pull.
+    image: ${LOSA247_PREVIEW_IMAGE:?Set the locally built exact-candidate image tag}
+    pull_policy: never
+    restart: "no"
+    mem_limit: 3g
+    cpus: 2.0
+    ports:
+      - "127.0.0.1:4007:5000"
+    environment:
+      NODE_ENV: production
+      MAIN_URL: http://localhost:4007
+      FRONTEND_URL: http://localhost:4007
+      NEXT_PUBLIC_BACKEND_URL: http://localhost:4007/api
+      BACKEND_INTERNAL_URL: http://localhost:3000
+      JWT_SECRET: ${LOSA247_PREVIEW_JWT_SECRET:?Set a stable preview-only secret}
+      DATABASE_URL: postgresql://postmill-preview:${LOSA247_PREVIEW_DB_PASSWORD:?Set preview-only database password}@postgres:5432/losa247-preview
+      REDIS_URL: redis://redis:6379
+      UPLOAD_DIRECTORY: /uploads
+      NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY: uploads
+      IS_GENERAL: "true"
+      DISABLE_REGISTRATION: "false"
+      USE_INNGEST: "false"
+      DEV_DISABLE_AI: "true"
+      DEV_DISABLE_AGENT: "true"
+      DEV_DISABLE_MCP: "true"
+      DEV_DISABLE_EMAIL: "true"
+      DEV_DISABLE_COMMS: "true"
+      DEV_DISABLE_VIDEO: "true"
+      DEV_DISABLE_CRON: "true"
+      DEV_DISABLE_SENTRY: "true"
+      DEV_DISABLE_OPENTELEMETRY: "true"
+    volumes:
+      - preview-uploads:/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17-alpine
+    restart: "no"
+    mem_limit: 512m
+    cpus: 1.0
+    environment:
+      POSTGRES_USER: postmill-preview
+      POSTGRES_PASSWORD: ${LOSA247_PREVIEW_DB_PASSWORD:?Set preview-only database password}
+      POSTGRES_DB: losa247-preview
+    volumes:
+      - preview-database:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postmill-preview -d losa247-preview"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: "no"
+    mem_limit: 256m
+    cpus: 0.5
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  preview-uploads:
+  preview-database:

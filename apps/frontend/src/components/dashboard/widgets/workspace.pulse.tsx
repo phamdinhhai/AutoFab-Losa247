@@ -32,7 +32,7 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
     policy?: { requirePostApproval: boolean };
   }>(
     canReadPosts ? '/posts/approvals?status=pending' : null,
-    (url) => fetch(url).then((r) => (r.ok ? r.json() : { items: [] })),
+    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : { items: [] })),
   );
 
   const { data: competitorItems, isLoading: itemsLoading } = useSWR<{
@@ -40,19 +40,19 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
     items?: Array<{ id: string; aiOverallScore?: number | null; status: string }>;
   }>(
     canReadPosts ? '/competitors/items?limit=10' : null,
-    (url) => fetch(url).then((r) => (r.ok ? r.json() : { total: 0, items: [] })),
+    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : { total: 0, items: [] })),
   );
 
   const { data: sourcesData, isLoading: sourcesLoading } = useSWR<
     Array<{ id: string; authStatus: string; authorizationStatus?: string; lastSyncStatus?: string }>
   >(
     canReadPosts ? '/competitors/sources' : null,
-    (url) => fetch(url).then((r) => (r.ok ? r.json() : [])),
+    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : [])),
   );
 
   const { data: historyData } = useSWR<Array<{ id: string; status: string }>>(
     canReadPosts ? '/competitors/history?limit=10' : null,
-    (url) => fetch(url).then((r) => (r.ok ? r.json() : [])),
+    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : [])),
   );
 
   const pendingApprovals = Array.isArray(approvalsData?.items)

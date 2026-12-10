@@ -1,0 +1,22 @@
+﻿python : test_anonymous_connectivity_does_not_claim_authenticated_identity 
+(test_collector_security.CollectorSecurityTests) ... ok
+At line:2 char:90
++ ... TECODE='1'; python -m unittest discover -s tools/fb-collector -p test ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (test_anonymous_...tyTests) ... ok:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+test_authenticated_and_proxy_modes_are_disabled_before_dependency_use (test_collector_security.CollectorSecurityTests) 
+... ok
+test_cli_failure_does_not_emit_upstream_content_or_session_data (test_collector_security.CollectorSecurityTests) ... ok
+test_concurrent_operations_have_separate_state_and_clean_both (test_collector_security.CollectorSecurityTests) ... ok
+test_purge_failure_is_observable (test_collector_security.CollectorSecurityTests) ... ok
+test_purge_mode_removes_only_requested_org_legacy_and_revision_states (test_collector_security.CollectorSecurityTests) 
+... ok
+test_state_identity_isolates_org_credential_revision_and_operation (test_collector_security.CollectorSecurityTests) 
+... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.083s
+
+OK

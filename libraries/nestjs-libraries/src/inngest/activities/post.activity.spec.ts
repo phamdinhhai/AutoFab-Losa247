@@ -18,6 +18,7 @@ vi.mock('@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch', () => ({
 
 import { PostActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/post.activity';
 import { XDto } from '@postmill-ai/provider-kernel/domains/social-dtos';
+import { approvalMaterialHash } from '@postmill-ai/nestjs-libraries/database/prisma/posts/approval-material';
 
 // Minimal constructor stub — the methods under test only touch a handful of deps.
 const build = (over: Partial<Record<string, any>> = {}) => {
@@ -35,6 +36,11 @@ const build = (over: Partial<Record<string, any>> = {}) => {
     _campaignsRepository: {},
     _postsRepository: { isDeleted: vi.fn().mockResolvedValue(false) },
     ...over,
+  };
+  deps._postService = {
+    getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: false, allowSelfApproval: false }),
+    getPostById: vi.fn().mockResolvedValue({ id: 'post-1', campaignId: null }),
+    ...deps._postService,
   };
   const activity = new PostActivity(
     deps._postService,
@@ -182,6 +188,7 @@ describe('slimPost via getPostsList (2.5)', () => {
 describe('postSocial poll mapping + capability guard (2.2)', () => {
   const baseDeps = (post: any) => ({
     _postService: {
+      getPostById: vi.fn().mockResolvedValue(post),
       updateTags: vi.fn().mockResolvedValue([post]),
       updateMedia: vi.fn().mockResolvedValue([]),
     },
@@ -261,6 +268,92 @@ describe('postSocial poll mapping + capability guard (2.2)', () => {
       )
     ).rejects.toThrow(/does not support polls/);
     expect(postSpy).not.toHaveBeenCalled();
+  });
+});
+
+describe('approval-protected worker dispatch', () => {
+  function approved() {
+    const material = {
+      id: 'p1', organizationId: 'org-1', integrationId: 'int-1', content: 'Reviewed',
+      image: '[]', settings: '{}', state: 'PUBLISHING', campaignId: null,
+    };
+    return { ...material, approvalStatus: 'approved', approvalMaterialHash: approvalMaterialHash(material) };
+  }
+  const integration = { id: 'int-1', organizationId: 'org-1', providerIdentifier: 'x', internalId: 'remote', token: 'fixture' };
+
+  it('blocks a legacy approval or changed channel without invoking a provider', async () => {
+    for (const change of [{ approvalMaterialHash: null }, { integrationId: 'other-page' }, { intervalInDays: 7 }, { childrenPost: [{ id: 'child' }] }]) {
+      const snapshot = approved();
+      const provider = vi.fn();
+      const demote = vi.fn();
+      const { activity } = build({
+        _postService: {
+          getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }),
+          getPostById: vi.fn().mockResolvedValue({ ...snapshot, ...change }),
+          demoteUnapprovedPost: demote,
+        },
+        _integrationManager: { getSocialIntegration: provider },
+      });
+      await expect(activity.postSocial(integration as any, [snapshot as any])).resolves.toEqual([]);
+      expect(provider).not.toHaveBeenCalled();
+      expect(demote).toHaveBeenCalled();
+    }
+  });
+
+  it('rechecks material after awaited preparation and refuses the stale snapshot', async () => {
+    const snapshot = approved();
+    let fresh = snapshot;
+    const post = vi.fn();
+    const { activity } = build({
+      _postService: {
+        getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }),
+        getPostById: vi.fn().mockImplementation(async () => fresh),
+        demoteUnapprovedPost: vi.fn(),
+        updateTags: vi.fn().mockImplementation(async () => {
+          // Controlled interleaving: another writer invalidates review while this
+          // worker is suspended preparing its earlier payload.
+          fresh = { ...snapshot, content: 'Concurrent edit' };
+          return [snapshot];
+        }),
+        updateMedia: vi.fn().mockResolvedValue([]),
+      },
+      _integrationService: { getIntegrationById: vi.fn().mockResolvedValue(integration) },
+      _orgProviderConfigService: { getVpnSelectionForIntegration: vi.fn().mockResolvedValue(null) },
+      _integrationManager: {
+        getSocialIntegration: vi.fn().mockResolvedValue({ editor: 'normal', post }),
+        requireClientInformation: vi.fn().mockResolvedValue({}),
+      },
+    });
+    await expect(activity.postSocial(integration as any, [snapshot as any])).resolves.toEqual([]);
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('does not claim a legacy/unapproved post and passes the exact reviewed snapshot for an atomic claim', async () => {
+    const snapshot = approved();
+    const claimForPublish = vi.fn().mockResolvedValue(1);
+    const getPostById = vi.fn().mockResolvedValue({ ...snapshot, approvalMaterialHash: null });
+    const { activity } = build({
+      _postService: {
+        getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }),
+        getPostById, demoteUnapprovedPost: vi.fn(),
+      },
+      _postsRepository: { claimForPublish },
+    });
+    expect(await activity.claimForPublish('p1', 'org-1')).toBe(0);
+    expect(claimForPublish).not.toHaveBeenCalled();
+    getPostById.mockResolvedValue(snapshot);
+    expect(await activity.claimForPublish('p1', 'org-1')).toBe(1);
+    expect(claimForPublish).toHaveBeenCalledWith('p1', 'org-1', snapshot);
+  });
+
+  it('does not dispatch first comments when policy is enabled after a root was published', async () => {
+    const provider = vi.fn();
+    const { activity } = build({
+      _postService: { getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }) },
+      _integrationManager: { getSocialIntegration: provider },
+    });
+    expect(await activity.postFirstComment('remote-post', integration as any, 'unaccepted comment')).toEqual([]);
+    expect(provider).not.toHaveBeenCalled();
   });
 });
 

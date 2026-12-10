@@ -351,11 +351,13 @@ const runPostPublish = (postActivity: PostActivity) =>
             postsResults[0].postId,
             post.integration,
             firstComment,
-            JSON.parse(post.settings || '{}')
+            JSON.parse(post.settings || '{}'),
+            post,
           );
           const postedComment = Array.isArray(firstCommentResult)
             ? firstCommentResult[0]
             : undefined;
+          if (!postedComment) return null;
           return {
             firstCommentId: postedComment?.postId ?? null,
             firstCommentReleaseURL: postedComment?.releaseURL ?? null,

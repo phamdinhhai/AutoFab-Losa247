@@ -1,4 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, expectTypeOf, vi, beforeEach } from 'vitest';
+import { z } from 'zod';
 import { AIModelProvider } from './ai-model.provider';
 import { BadRequestException } from '@nestjs/common';
 import { BudgetExceeded, GuardrailViolation } from './governance/errors';
@@ -1011,6 +1012,24 @@ describe('AIModelProvider', () => {
   });
 
   describe('generateObject', () => {
+    it('infers the parsed schema output, including transforms', async () => {
+      const schema = z.object({ title: z.string() }).transform(({ title }) => ({
+        titleLength: title.length,
+      }));
+      const result = await provider.generateObject(
+        'utility', 'Extract data', schema, { orgId: 'org-123' },
+      );
+      expectTypeOf(result).toEqualTypeOf<{ titleLength: number }>();
+      expect(result).toEqual({ titleLength: 4 });
+    });
+
+    it('rejects structured output that does not satisfy its runtime schema', async () => {
+      await expect(provider.generateObject(
+        'utility', 'Extract data', z.object({ score: z.number().min(0).max(100) }),
+        { orgId: 'org-123' },
+      )).rejects.toThrow();
+    });
+
     it('generates structured output via the resolved model', async () => {
       const result = await provider.generateObject<any>(
         'utility',

@@ -122,8 +122,9 @@ export class RssFeedAdapter implements CompetitorAcquisitionAdapter {
           ? new Date(entry.pubDate)
           : null;
 
+      const atomId: unknown = Reflect.get(entry, 'id');
       items.push({
-        externalId: entry.guid || entry.id || entry.link || null,
+        externalId: entry.guid || (typeof atomId === 'string' ? atomId : null) || entry.link || null,
         platform: context.platform || 'web',
         canonicalUrl: entry.link || null,
         authorName: entry.creator || (entry as any).author || feed.title || null,

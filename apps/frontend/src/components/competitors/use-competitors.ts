@@ -144,13 +144,13 @@ export const useCompetitorAdapters = () => {
   const fetch = useFetch();
   return useSWR<{ adapters: AdapterCapability[] }>(
     '/competitors/adapters',
-    (url) => fetch(url).then((r) => r.json()),
+    (url: string) => fetch(url).then((r) => r.json()),
   );
 };
 
 export const useCompetitorSources = () => {
   const fetch = useFetch();
-  return useSWR<CompetitorSourceItem[]>('/competitors/sources', (url) =>
+  return useSWR<CompetitorSourceItem[]>('/competitors/sources', (url: string) =>
     fetch(url).then((r) => r.json()),
   );
 };
@@ -159,34 +159,34 @@ export const useCompetitorItems = (queryString: string) => {
   const fetch = useFetch();
   return useSWR<{ items: CompetitorContentItemRecord[]; total: number }>(
     `/competitors/items${queryString ? `?${queryString}` : ''}`,
-    (url) => fetch(url).then((r) => r.json()),
+    (url: string) => fetch(url).then((r) => r.json()),
   );
 };
 
 export const useAutomationRules = () => {
   const fetch = useFetch();
-  return useSWR<AutomationRuleRecord[]>('/competitors/automation-rules', (url) =>
+  return useSWR<AutomationRuleRecord[]>('/competitors/automation-rules', (url: string) =>
     fetch(url).then((r) => r.json()),
   );
 };
 
 export const useCompetitorHistory = () => {
   const fetch = useFetch();
-  return useSWR<ExecutionLogRecord[]>('/competitors/history', (url) =>
+  return useSWR<ExecutionLogRecord[]>('/competitors/history', (url: string) =>
     fetch(url).then((r) => r.json()),
   );
 };
 
 export const useGroupTargets = () => {
   const fetch = useFetch();
-  return useSWR<GroupTargetRecord[]>('/group-distribution/targets', (url) =>
+  return useSWR<GroupTargetRecord[]>('/group-distribution/targets', (url: string) =>
     fetch(url).then((r) => r.json()),
   );
 };
 
 export const useGroupDistributionQueue = () => {
   const fetch = useFetch();
-  return useSWR<GroupDistributionRecord[]>('/group-distribution/queue', (url) =>
+  return useSWR<GroupDistributionRecord[]>('/group-distribution/queue', (url: string) =>
     fetch(url).then((r) => r.json()),
   );
 };
@@ -195,7 +195,7 @@ export const useIntegrationsForCompetitors = () => {
   const fetch = useFetch();
   return useSWR<{ integrations: Array<{ id: string; name: string; providerIdentifier: string; disabled?: boolean }> }>(
     '/integrations/list',
-    (url) => fetch(url).then((r) => r.json()),
+    (url: string) => fetch(url).then((r) => r.json()),
   );
 };
 
@@ -203,6 +203,6 @@ export const useBrandsForCompetitors = () => {
   const fetch = useFetch();
   return useSWR<Array<{ id: string; name: string; isDefault?: boolean }>>(
     '/brands',
-    (url) => fetch(url).then((r) => r.json()),
+    (url: string) => fetch(url).then((r) => r.json()),
   );
 };

@@ -12,7 +12,8 @@ export default defineConfig({
       // avoids the "Rules is not a function" half-initialized-copy error when the
       // social registration module eagerly imports all 36 packages).
       { find: '@postmill-ai/provider-kernel', replacement: path.resolve(__dirname, '../../libraries/providers/kernel/src') },
-      { find: /^@postmill-ai\/provider-(.+)$/, replacement: path.resolve(__dirname, '../../libraries/providers/$1/src') },
+      { find: /^@postmill-ai\/provider-([^/]+)\/(.*)$/, replacement: path.resolve(__dirname, '../../libraries/providers/$1/src/$2') },
+      { find: /^@postmill-ai\/provider-([^/]+)$/, replacement: path.resolve(__dirname, '../../libraries/providers/$1/src') },
     ],
   },
   test: {

@@ -1,0 +1,106 @@
+{
+  "method": "New localized phrases authored directly in ten languages; existing translations reused only where English phrases match case-insensitively. Brand/protocol identifiers retained. No network translation service.",
+  "semanticQa": "Source-level translation review only; native-speaker and rendered linguistic QA NOT YET ACCEPTED.",
+  "locales": [
+    {
+      "locale": "de",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "5fa03454776610a8ff1892f5451d9150a32cd2d61cfa746ad32dde9e6b6824f0",
+      "afterSha256": "55f0f93fe7f0ddd454a035ee40bf68736896594603218b53dbec4460daf66486"
+    },
+    {
+      "locale": "es",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "b0b84e388f6cdbc38f04e06e5d255a4af0270d6092d6c6c578bc643475e68cda",
+      "afterSha256": "674055eac1cee3fea23c735e3027d2d48cafe0201c65233e340eed5d081efd7e"
+    },
+    {
+      "locale": "fr",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "669f9009820c505a41b50d315bbcccb875ec0486a3767ee88145a9db7e9fb574",
+      "afterSha256": "2ad22587967f81aa427e9665ead5570bc06433b4145f443b3237c977fddcc9bc"
+    },
+    {
+      "locale": "id",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "09c1156dd30bc36cfc510565c36f2fa65f578d59e3a8dba687929e953959bc9d",
+      "afterSha256": "92ff31dc0ac5b51336f9fc8b3e3177b85ee754ffe01da8039e8d1edcfd2d27bc"
+    },
+    {
+      "locale": "it",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "af53270ff515e64767477947acd8be2507ba6448f9860d5f9092a2a9c7b75e23",
+      "afterSha256": "3f60e8e0668b57a1ae1192edcc1310c0d813a11a46ac04cce0536397a2903132"
+    },
+    {
+      "locale": "nl",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "522d09033c23ff91fccf2a061aa56c3cc3dad20a925e88eb9d1fb0fbe34e4e3a",
+      "afterSha256": "314ca2f7757b72e29ba55163e588e7388a868dadbc4b17c67d5e0796d06f199b"
+    },
+    {
+      "locale": "pl",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "2434e3894ad03b2b63e509338d64cd6c07c736fa259f842d1ecfce3e3cf1826e",
+      "afterSha256": "845b94cf14586e3b3cd0319b5a2c266319c18b9c0a6b6b8f73882e3f96eb70d8"
+    },
+    {
+      "locale": "pt",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "75574fd9ed7e20c9b07725a44a813dd76340bed1fc5f4c75f3e0babe1a311033",
+      "afterSha256": "2ed453ae8e23714a6e567126a2569c5b56a123811b63a31743b3293d717932d1"
+    },
+    {
+      "locale": "ru",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "78bb4a564b903d960a5317016b80718f9ae7991c8f114a97107518f067a8cc06",
+      "afterSha256": "5b3fbb81fdf44c2c8e97a981043b280bdc1d7f549ccb1268e917be4843faacb7"
+    },
+    {
+      "locale": "tr",
+      "addedOrFilled": 243,
+      "authoredLocalizedPhrases": 221,
+      "reusedExistingLocalizedPhrases": 22,
+      "missingAfter": 0,
+      "originalExistingValuesPreserved": true,
+      "beforeSha256": "595aabf3cc68f4e21043b3045596b79c76129f0569fb10942d8292ffdbd844f7",
+      "afterSha256": "4a1ea3dc5946c2c1f2369e41cdf7087abff30514b2ad4d4468f88e8cada080de"
+    }
+  ]
+}

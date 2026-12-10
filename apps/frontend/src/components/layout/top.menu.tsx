@@ -290,7 +290,7 @@ export const useMenuItem = () => {
       .map((p) => byPath(p))
       .filter((i): i is MenuItemInterface => Boolean(i && visibleCheck(i)));
 
-  const groups: WorkspaceNavGroup[] = [
+  const groups = ([
     {
       key: 'workspace',
       label: t('nav_group_workspace', 'Workspace'),
@@ -316,7 +316,7 @@ export const useMenuItem = () => {
       label: t('nav_group_system', 'System'),
       items: pick(['/integrations-hub', '/settings', '/billing']),
     },
-  ].filter((g) => g.items.length > 0);
+  ] satisfies WorkspaceNavGroup[]).filter((g) => g.items.length > 0);
 
   // Preserve legacy `firstMenu` ordering contract (Home pinned first, remainder sorted)
   firstMenu.sort((a, b) => a.name.localeCompare(b.name));

@@ -14,6 +14,7 @@ import type {
   UpdateGroupDistributionStatusDto,
   UpdateGroupTargetDto,
 } from '@postmill-ai/nestjs-libraries/dtos/group-distribution/group-distribution.dto';
+import { hasCurrentApproval, isApprovalModeSupported } from '../posts/approval-material';
 
 @Injectable()
 export class GroupDistributionService {
@@ -81,13 +82,16 @@ export class GroupDistributionService {
     // Respect org approval policy: do not queue unapproved drafts or queued posts for group sharing
     const policy = await this._postsService.getApprovalPolicy(orgId);
     if (
-      policy.requirePostApproval &&
-      post.state !== 'PUBLISHED' &&
-      post.approvalStatus !== 'approved'
+      (policy.requirePostApproval || post.campaignId) &&
+      (!hasCurrentApproval(post) || !isApprovalModeSupported(post) ||
+        (policy.requirePostApproval && !policy.allowSelfApproval && post.createdById && post.createdById === post.approvedById))
     ) {
       throw new ForbiddenException(
         'Post must be approved before queuing for Facebook Group distribution',
       );
+    }
+    if ((policy.requirePostApproval || post.campaignId) && dto.generateGroupCaption) {
+      throw new ForbiddenException('Custom community captions are disabled under approval policy; use the approved post text');
     }
 
     const targets = await this._repo.findTargetsByIds(orgId, dto.targetIds);
@@ -148,7 +152,19 @@ export class GroupDistributionService {
       throw new NotFoundException('Group distribution entry not found');
     }
 
-    await this._repo.updateDistribution(orgId, id, {
+    const post = await this._postsService.getPostById(existing.postId, orgId);
+    if (!post) throw new NotFoundException('Post not found');
+    const policy = await this._postsService.getApprovalPolicy(orgId);
+    const requiresApproval = policy.requirePostApproval || Boolean(post.campaignId);
+    if (requiresApproval) {
+      const caption = dto.customCaption ?? existing.customCaption ?? post.content;
+      if (!hasCurrentApproval(post) || !isApprovalModeSupported(post) || caption !== post.content ||
+        (policy.requirePostApproval && !policy.allowSelfApproval && post.createdById && post.createdById === post.approvedById)) {
+        throw new ForbiddenException('Community sharing requires current approved material and an unchanged approved caption');
+      }
+    }
+
+    const updated = await this._repo.updateDistribution(orgId, id, {
       status: dto.status,
       ...(dto.customCaption !== undefined ? { customCaption: dto.customCaption } : {}),
       ...(dto.externalPostUrl !== undefined
@@ -157,7 +173,8 @@ export class GroupDistributionService {
       ...(dto.notes !== undefined ? { notes: dto.notes?.trim() || null } : {}),
       sharedAt: dto.status === 'SHARED' ? new Date() : null,
       sharedById: dto.status === 'SHARED' ? (userId ?? null) : null,
-    });
+    }, requiresApproval ? post : undefined, requiresApproval ? existing.customCaption : undefined);
+    if (updated.count !== 1) throw new ForbiddenException('Post changed before community distribution was recorded');
 
     if (dto.status === 'SHARED') {
       await this._auditService.create({

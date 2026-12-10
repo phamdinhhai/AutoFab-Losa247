@@ -69,14 +69,20 @@ export class PublicAuthMiddleware implements NestMiddleware {
         // Map the pos_ token to the granting user's ACTUAL org role (mirror the
         // API-key branch) — never hard-code SUPERADMIN.
         const oauthUserOrg = authorization.user?.organizations?.find(
-          (o) => o.organizationId === authorization.organizationId
+          (o) => o.organizationId === authorization.organizationId && !o.disabled
         );
-        const oauthRoleKey = oauthUserOrg?.roleRef?.key ?? 'member';
+        if (!oauthUserOrg?.roleRef || !authorization.user.activated) {
+          res.status(HttpStatus.UNAUTHORIZED).json({ msg: 'Invalid OAuth membership' });
+          return;
+        }
+        const oauthRoleKey = oauthUserOrg.roleRef.key;
 
         // @ts-ignore
         req.oauthScopes = scopes;
         // @ts-ignore
         req.authSource = 'oauth' satisfies PublicAuthSource;
+        // @ts-ignore
+        req.user = authorization.user;
         // @ts-ignore
         req.org = {
           ...org,
@@ -90,7 +96,7 @@ export class PublicAuthMiddleware implements NestMiddleware {
         };
       } else {
         const hash = crypto.createHash('sha256').update(auth).digest('hex');
-        const apiKey = await this._apiKeysService.findActiveByHash(hash);
+        const apiKey = await this._apiKeysService.findActiveByHash(hash, ['full', 'competitors:clip']);
         if (!apiKey) {
           res
             .status(HttpStatus.UNAUTHORIZED)
@@ -99,12 +105,25 @@ export class PublicAuthMiddleware implements NestMiddleware {
         }
 
         // Minimal-privilege enforcement for browser extension clipper keys:
-        // a `competitors:clip` key can ONLY call `/public/v1/competitors/*`
-        // (clipping, source lookup/add) and is denied publishing/approval/admin routes.
-        const keyScope = (apiKey as { scope?: string }).scope ?? 'full';
+        // Enumerate method/path pairs: future competitor endpoints must not
+        // silently inherit browser-key access (especially sync/verification).
+        const keyScope = apiKey.scope;
+        if (keyScope !== 'full' && keyScope !== 'competitors:clip') {
+          res.status(HttpStatus.UNAUTHORIZED).json({ msg: 'Invalid API key scope' });
+          return;
+        }
         if (keyScope === 'competitors:clip') {
           const reqPath = (req.originalUrl || req.url || '').split('?')[0];
-          const allowed = /^\/(?:api\/)?public\/v1\/competitors(?:\/|$)/.test(reqPath);
+          const path = reqPath.replace(/^\/api(?=\/)/, '').replace(/\/$/, '');
+          const operation = `${(req.method || 'GET').toUpperCase()} ${path}`;
+          const allowed = new Set([
+            'GET /public/v1/competitors/adapters',
+            'GET /public/v1/competitors/sources',
+            'GET /public/v1/competitors/history',
+            'POST /public/v1/competitors/sources',
+            'POST /public/v1/competitors/clip',
+            'POST /public/v1/competitors/import/bulk',
+          ]).has(operation);
           if (!allowed) {
             res.status(HttpStatus.FORBIDDEN).json({
               msg: 'Insufficient API key scope: competitors:clip keys may only access competitor clipper endpoints',
@@ -121,11 +140,13 @@ export class PublicAuthMiddleware implements NestMiddleware {
         }
 
         const userOrg = apiKey.user.organizations?.find(
-          (o) => o.organizationId === apiKey.organizationId,
+          (o) => o.organizationId === apiKey.organizationId && !o.disabled,
         );
-        const roleKey =
-          userOrg?.roleRef?.key ??
-          (apiKey.user.isSuperAdmin ? 'owner' : 'member');
+        if (!userOrg?.roleRef || !apiKey.user.activated) {
+          res.status(HttpStatus.UNAUTHORIZED).json({ msg: 'Invalid API key membership' });
+          return;
+        }
+        const roleKey = userOrg.roleRef.key;
         // @ts-ignore
         req.authSource = 'api-key' satisfies PublicAuthSource;
         // @ts-ignore

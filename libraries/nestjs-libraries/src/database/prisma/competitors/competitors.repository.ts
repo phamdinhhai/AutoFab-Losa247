@@ -1,10 +1,12 @@
-import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
-import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
+import { ConflictException, Injectable } from '@nestjs/common';
+import { CompetitorSource, Prisma } from '@prisma/client';
+import { PrismaRepository, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 import type {
   CompetitorItemStatus,
   QueryCompetitorItemsDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
+
+export type AcquiredSourceSnapshot = Pick<CompetitorSource, 'id' | 'updatedAt' | 'encryptedCredentials'>;
 
 @Injectable()
 export class CompetitorsRepository {
@@ -13,6 +15,7 @@ export class CompetitorsRepository {
     private _item: PrismaRepository<'competitorContentItem'>,
     private _rule: PrismaRepository<'contentAutomationRule'>,
     private _log: PrismaRepository<'competitorExecutionLog'>,
+    private _transaction: PrismaTransaction,
   ) {}
 
   // --- Sources ---
@@ -104,9 +107,97 @@ export class CompetitorsRepository {
     id: string,
     data: Prisma.CompetitorSourceUncheckedUpdateInput,
   ) {
+    return this._transaction.model.$transaction(async (tx) => {
+      // Serialize management changes and make the existing revision timestamp
+      // strictly monotonic, including rapid revoke/re-authorize in one clock tick.
+      await tx.$queryRaw`SELECT "id" FROM "CompetitorSource" WHERE "id" = ${id} AND "organizationId" = ${orgId} FOR UPDATE`;
+      const current = await tx.competitorSource.findFirst({ where: { id, organizationId: orgId }, select: { updatedAt: true } });
+      if (!current) return { count: 0 };
+      return tx.competitorSource.updateMany({
+        where: { id, organizationId: orgId },
+        data: { ...data, updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)) },
+      });
+    });
+  }
+
+  /** Commit acquired data only while the exact authorized source revision remains current.
+   * The conditional write locks the source row until all item writes commit. A revoke
+   * that commits first rejects this operation; a revoke waiting on this transaction
+   * takes effect after these already-committed results. No external I/O runs in here.
+   */
+  persistAcquiredItems(
+    orgId: string,
+    source: AcquiredSourceSnapshot,
+    inputs: Array<Omit<Prisma.CompetitorContentItemUncheckedCreateInput, 'organizationId'>>,
+    sourceResult: Prisma.CompetitorSourceUncheckedUpdateInput,
+    totalReceived: number,
+  ) {
+    return this._transaction.model.$transaction(async (tx) => {
+      const claimed = await tx.competitorSource.updateMany({
+        where: this.currentSourceWhere(orgId, source),
+        data: { updatedAt: new Date(Math.max(Date.now(), source.updatedAt.getTime() + 1)) },
+      });
+      if (claimed.count !== 1) {
+        throw new ConflictException('Source changed or access was revoked; acquired results were discarded.');
+      }
+      let inserted = 0;
+      let updated = 0;
+      let duplicates = 0;
+      const createdIds: string[] = [];
+      for (const input of inputs) {
+        const existing = await tx.competitorContentItem.findFirst({
+          where: {
+            organizationId: orgId,
+            OR: [
+              { contentHash: input.contentHash },
+              ...(input.urlHash ? [{ urlHash: input.urlHash }] : []),
+              ...(input.sourceId && input.externalId
+                ? [{ sourceId: input.sourceId, externalId: input.externalId }] : []),
+            ],
+          },
+          select: { id: true },
+        });
+        if (existing) {
+          if (input.metrics && typeof input.metrics === 'object' &&
+              Object.values(input.metrics).some((value) => typeof value === 'number')) {
+            await tx.competitorContentItem.updateMany({
+              where: { id: existing.id, organizationId: orgId },
+              data: { metrics: input.metrics },
+            });
+            updated++;
+          }
+          duplicates++;
+        } else {
+          const created = await tx.competitorContentItem.create({ data: { ...input, organizationId: orgId } });
+          inserted++;
+          createdIds.push(created.id);
+        }
+      }
+      await tx.competitorSource.updateMany({
+        where: { id: source.id, organizationId: orgId },
+        data: { ...sourceResult, updatedAt: new Date(Math.max(Date.now(), source.updatedAt.getTime() + 2)) },
+      });
+      return { totalReceived, inserted, updated, duplicates, skipped: totalReceived - inputs.length, createdIds };
+    });
+  }
+
+  private currentSourceWhere(orgId: string, source: AcquiredSourceSnapshot): Prisma.CompetitorSourceWhereInput {
+    return {
+      id: source.id,
+      organizationId: orgId,
+      updatedAt: source.updatedAt,
+      encryptedCredentials: source.encryptedCredentials,
+      active: true,
+      authorizationStatus: 'AUTHORIZED',
+      authStatus: { notIn: ['EXPIRED', 'REVOKED'] },
+      OR: [{ tokenExpiresAt: null }, { tokenExpiresAt: { gt: new Date() } }],
+    };
+  }
+
+  updateCurrentSource(orgId: string, source: AcquiredSourceSnapshot, data: Prisma.CompetitorSourceUncheckedUpdateInput) {
     return this._source.model.competitorSource.updateMany({
-      where: { id, organizationId: orgId },
-      data,
+      where: this.currentSourceWhere(orgId, source),
+      data: { ...data, updatedAt: new Date(Math.max(Date.now(), source.updatedAt.getTime() + 1)) },
     });
   }
 

@@ -1,0 +1,47 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/AI-for-Enterprise/Postmill/apps/commands[39m
+
+[32m[Nest] 18388  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillProviderVersions] [39m[32mProvider version backfill complete.[39m
+ [32m✓[39m src/tasks/owner-announcement.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/tasks/backfill-provider-versions.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-missing: source not found[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=apply processed=5 updated=4 skipped=1[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-missing: source not found[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=dry-run processed=7 updated=0 skipped=1[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=apply processed=2 updated=2 skipped=0[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design d-fill: canvas exploded[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-missing: source not found[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=apply processed=5 updated=3 skipped=2[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design d-fill: db down[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-missing: source not found[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=apply processed=5 updated=3 skipped=2[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-design: db down[39m
+[33m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[BackfillDesignThumbnails] [39m[33mSkipping design export x-missing: source not found[39m
+[32m[Nest] 23588  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[BackfillDesignThumbnails] [39m[32mDesign thumbnail backfill complete: mode=apply processed=5 updated=3 skipped=2[39m
+ [32m✓[39m src/tasks/backfill-design-thumbnails.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=5 skipped=1[39m
+[33m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [33m   WARN[39m [38;5;3m[StorageMigration] [39m[33mSkipped symlinks/non-regular files: org-1/2026/11/07/link.png[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=2 bytes=11 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 2/2[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=2 bytes=11 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 2/2[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=5 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 1/1[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=5 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=3 bytes=3 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 3/3[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=3 bytes=3 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=8 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 1/1[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=8 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=1 bytes=8 skipped=0[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage copy progress: 1/1[39m
+[32m[Nest] 27076  - [39m12/10/2026, 10:13:11 AM [32m    LOG[39m [38;5;3m[StorageMigration] [39m[32mStorage source: files=0 bytes=0 skipped=0[39m
+ [32m✓[39m src/tasks/storage-migration.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m src/command.module.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m22 passed[39m[22m[90m (22)[39m
+[2m   Start at [22m 10:13:09
+[2m   Duration [22m 40.99s[2m (transform 18.21s, setup 0ms, import 47.56s, tests 150ms, environment 1ms)[22m
+

@@ -33,6 +33,21 @@ interface SurfaceDefaults {
   temperature?: number;
 }
 
+interface StructuredGenerationOptions {
+  system?: string;
+  promptKey?: string;
+  orgId?: string;
+  userId?: string;
+  platform?: string;
+  brandId?: string;
+  signal?: AbortSignal;
+}
+
+/** A runtime parser supplies the output type, including Zod transforms. */
+interface StructuredOutputSchema<T> {
+  parse(value: unknown): T;
+}
+
 const PROVIDER_PRICING: Record<string, { inputPer1K: number; outputPer1K: number }> = {
   openai: { inputPer1K: 0.00015, outputPer1K: 0.0006 },
   anthropic: { inputPer1K: 0.00025, outputPer1K: 0.00125 },
@@ -1265,8 +1280,22 @@ export class AIModelProvider {
   async generateObject<T>(
     scope: AIScope,
     prompt: string,
-    _schema: any,
-    options?: { system?: string; promptKey?: string; orgId?: string; userId?: string; platform?: string; brandId?: string; signal?: AbortSignal },
+    schema: StructuredOutputSchema<T>,
+    options?: StructuredGenerationOptions,
+  ): Promise<T>;
+  // Preserve explicitly typed legacy JSON-schema callers. New runtime-schema
+  // callers use the overload above rather than asserting an inferred unknown.
+  async generateObject<T = unknown>(
+    scope: AIScope,
+    prompt: string,
+    schema: unknown,
+    options?: StructuredGenerationOptions,
+  ): Promise<T>;
+  async generateObject<T>(
+    scope: AIScope,
+    prompt: string,
+    _schema: unknown,
+    options?: StructuredGenerationOptions,
   ): Promise<T> {
     const { checkedPrompt, brand, effectiveSystem } = await this._prepareGeneration(scope, prompt, options);
     const systemPrompt = this._buildSystemPrompt(effectiveSystem, brand);
@@ -1329,9 +1358,9 @@ export class AIModelProvider {
 
             if (checkedOutput) {
               try {
-                const parsed = JSON.parse(checkedOutput);
-                if (_schema && typeof _schema.parse === 'function') {
-                  return _schema.parse(parsed) as T;
+                const parsed: unknown = JSON.parse(checkedOutput);
+                if (_schema && typeof _schema === 'object' && 'parse' in _schema && typeof _schema.parse === 'function') {
+                  return _schema.parse(parsed);
                 }
                 if (typeof parsed === 'object' && parsed !== null) {
                   return parsed as T;
@@ -1339,7 +1368,8 @@ export class AIModelProvider {
                 this._logger.warn(`generateObject parsed non-object output: ${typeof parsed}`);
                 return parsed as T;
               } catch (parseErr) {
-                this._logger.error(`generateObject: failed to parse output as JSON: ${checkedOutput.substring(0, 200)}`);
+                // Model output can contain private research or user content.
+                this._logger.error('generateObject: structured output failed JSON/schema validation');
                 throw new Error(`AI returned invalid JSON for structured output for scope "${scope}"`);
               }
             }

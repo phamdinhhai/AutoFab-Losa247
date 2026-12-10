@@ -29,6 +29,7 @@ import { CircuitBreakerService } from '@postmill-ai/nestjs-libraries/ai/governan
 import { webhookSignature, webhookTimeoutMs } from '@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch';
 import type { Dispatcher } from 'undici';
 import { billingEnabled } from '@postmill-ai/helpers/billing/payments.env';
+import { approvalMaterialHash, hasCurrentApproval, isApprovalModeSupported } from '@postmill-ai/nestjs-libraries/database/prisma/posts/approval-material';
 
 // Drops fields the workflow and downstream activities never read — biggest wins are `error` (grows per retry) and `childrenPost` (Prisma side-loads it on every recursive row).
 // 2.5: also strips the decrypted OAuth secrets (`token`/`refreshToken`/
@@ -103,17 +104,42 @@ export class PostActivity {
   // unapproved post and demote it back to a pending draft.
   async claimForPublish(id: string, orgId: string) {
     const policy = await this._postService.getApprovalPolicy(orgId);
-    if (policy.requirePostApproval) {
-      const fresh = await this._postService.getPostById(id, orgId);
-      if (!fresh || fresh.approvalStatus !== 'approved') {
+    const fresh = await this._postService.getPostById(id, orgId);
+    if (!fresh) return 0;
+    if (policy.requirePostApproval || fresh.campaignId) {
+      if (!hasCurrentApproval(fresh) || !isApprovalModeSupported(fresh) ||
+        (policy.requirePostApproval && !policy.allowSelfApproval && fresh.createdById && fresh.createdById === fresh.approvedById)) {
         this.logger.warn(
           `Worker blocked unapproved post ${id} in org ${orgId} under mandatory approval policy`,
         );
         await this._postService.demoteUnapprovedPost(orgId, id);
         return 0;
       }
+      return this._postsRepository.claimForPublish(id, orgId, fresh);
     }
     return this._postsRepository.claimForPublish(id, orgId);
+  }
+
+  private async _approvalAllowsDispatch(integration: Integration, posts: Post[]): Promise<boolean> {
+    if (!posts.length) return false;
+    const policy = await this._postService.getApprovalPolicy(integration.organizationId);
+    for (const snapshot of posts) {
+      const fresh = await this._postService.getPostById(snapshot.id, integration.organizationId);
+      if (!fresh || fresh.deletedAt) return false;
+      const parent = fresh.parentPostId
+        ? await this._postService.getPostById(fresh.parentPostId, integration.organizationId) : null;
+      if (!(policy.requirePostApproval || fresh.campaignId || parent?.campaignId)) continue;
+      if (posts.length !== 1 || fresh.state !== State.PUBLISHING ||
+        fresh.integrationId !== integration.id || !isApprovalModeSupported(fresh) ||
+        (policy.requirePostApproval && !policy.allowSelfApproval && fresh.createdById && fresh.createdById === fresh.approvedById) ||
+        !hasCurrentApproval(fresh) || approvalMaterialHash(snapshot) !== fresh.approvalMaterialHash) {
+        await this._postService.demoteUnapprovedPost(integration.organizationId, fresh.id,
+          'Approval material/channel changed or publishing mode is not accepted');
+        this.logger.warn(`Approval prevented dispatch of post ${fresh.id}`);
+        return false;
+      }
+    }
+    return true;
   }
 
   // Resolve the per-channel VPN proxy dispatcher (or undefined) for a publish.
@@ -324,6 +350,7 @@ export class PostActivity {
     if (await this._bailIfDeleted(posts)) {
       return [];
     }
+    if (!(await this._approvalAllowsDispatch(integration, posts))) return [];
 
     // 2.5: re-read the decrypted token (slimmed out of step state).
     integration = await this._withDecryptedIntegration(integration);
@@ -375,6 +402,7 @@ export class PostActivity {
     // that can't do polls.
     this._assertPollSupported(integration.providerIdentifier, commentPayload);
 
+    if (!(await this._approvalAllowsDispatch(integration, posts))) return [];
     return getIntegration.comment(
       integration.internalId,
       postId,
@@ -390,8 +418,12 @@ export class PostActivity {
     postId: string,
     integration: Integration,
     firstComment: string,
-    originalSettings?: Record<string, unknown>
+    originalSettings?: Record<string, unknown>,
+    sourcePost?: Post,
   ) {
+    // This separate, post-publication side effect has not been accepted under
+    // mandatory approval. Keep it explicitly disabled rather than using a stale snapshot.
+    if ((await this._postService.getApprovalPolicy(integration.organizationId)).requirePostApproval || sourcePost?.campaignId) return [];
     // 2.5: re-read the decrypted token (slimmed out of step state).
     integration = await this._withDecryptedIntegration(integration);
 
@@ -407,6 +439,8 @@ export class PostActivity {
       integration.providerConfigId
     ).catch(() => undefined);
 
+    if ((await this._postService.getApprovalPolicy(integration.organizationId)).requirePostApproval ||
+      (sourcePost && (await this._postService.getPostById(sourcePost.id, integration.organizationId))?.campaignId)) return [];
     return getIntegration.comment(
       integration.internalId,
       postId,
@@ -479,30 +513,7 @@ export class PostActivity {
       return [];
     }
 
-    // Worker-side mandatory approval gate (covers posts scheduled before policy
-    // was enabled, repeat jobs, or any non-API queue path).
-    const firstPostId = posts?.[0]?.id;
-    if (firstPostId) {
-      const policy = await this._postService.getApprovalPolicy(
-        integration.organizationId,
-      );
-      if (policy.requirePostApproval) {
-        const fresh = await this._postService.getPostById(
-          firstPostId,
-          integration.organizationId,
-        );
-        if (!fresh || fresh.approvalStatus !== 'approved') {
-          this.logger.warn(
-            `Aborting external publish for unapproved post ${firstPostId} in org ${integration.organizationId}`,
-          );
-          await this._postService.demoteUnapprovedPost(
-            integration.organizationId,
-            firstPostId,
-          );
-          return [];
-        }
-      }
-    }
+    if (!(await this._approvalAllowsDispatch(integration, posts))) return [];
 
     if (billingEnabled()) {
       const subscription = await this._subscriptionService.getSubscription(
@@ -538,6 +549,7 @@ export class PostActivity {
     // this provider makes through that region's proxy via AsyncLocalStorage.
     const vpnDispatcher = await this._resolveVpnDispatcher(integration);
 
+    const preparedMaterial: Post[] = [];
     const postPayload = await Promise.all(
       (newPosts || []).map(async (p) => {
         const contentWithUtm = await this._maybeAppendUtm(
@@ -546,6 +558,7 @@ export class PostActivity {
           integration.organizationId,
           integration.providerIdentifier
         );
+        preparedMaterial.push({ ...p, content: contentWithUtm });
         const settings = JSON.parse(p.settings || '{}');
         return {
           id: p.id,
@@ -585,6 +598,9 @@ export class PostActivity {
 
     let postNow;
     try {
+      // Payload preparation/credential resolution can await; never dispatch its
+      // earlier snapshot if review was invalidated in the meantime.
+      if (!(await this._approvalAllowsDispatch(integration, preparedMaterial))) return [];
       postNow = await runWithVpnDispatcher(vpnDispatcher, () =>
         getIntegration.post(
           integration.internalId,

@@ -304,6 +304,9 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                           </button>
 
                           <div className="contents mobile:hidden">
+                            <div className="flex items-center justify-center w-[34px] h-[34px]">
+                              <StreakComponent />
+                            </div>
                             <OrganizationSelector />
                             <div className="w-px h-[20px] bg-blockSeparator" />
                             <div className="hover:text-newTextColor flex items-center justify-center w-[34px] h-[34px] rounded-[8px] hover:bg-boxHover">

@@ -10,6 +10,8 @@ function createHarness() {
     findActiveSyncableSources: vi.fn().mockResolvedValue([]),
     createSource: vi.fn(),
     updateSource: vi.fn().mockResolvedValue({ count: 1 }),
+    updateCurrentSource: vi.fn().mockResolvedValue({ count: 1 }),
+    persistAcquiredItems: vi.fn().mockResolvedValue({ totalReceived: 0, inserted: 0, updated: 0, duplicates: 0, skipped: 0, createdIds: [] }),
     deleteSource: vi.fn(),
     findDuplicateItem: vi.fn().mockResolvedValue(null),
     createItem: vi.fn(),
@@ -82,6 +84,7 @@ function createHarness() {
     postsService,
     integrationService,
     notificationService,
+    registry,
   };
 }
 
@@ -135,6 +138,7 @@ describe('CompetitorsService', () => {
         adapterType: 'FACEBOOK_GRAPH_API',
         encryptedCredentials: 'v2:enc:secret',
         authStatus: 'CONNECTED',
+        updatedAt: new Date('2026-12-01T00:00:00Z'),
       })
       .mockResolvedValueOnce({
         id: 'src_1',
@@ -151,6 +155,7 @@ describe('CompetitorsService', () => {
       authStatus: 'REVOKED',
       tokenExpiresAt: null,
       autoSyncEnabled: false,
+      updatedAt: expect.any(Date),
     });
     expect(revoked.hasCredentials).toBe(false);
     expect(revoked.authStatus).toBe('REVOKED');
@@ -253,7 +258,7 @@ describe('CompetitorsService', () => {
         competitorItemId: 'item_1',
         brandId: 'brand_1',
       }),
-      'AI',
+      'WEB',
       'user_1',
     );
     expect(postsService.setDraftPending).toHaveBeenCalledWith('org_1', 'post_123');

@@ -6,6 +6,79 @@ import { PostsRepository } from './posts.repository';
 dayjs.extend(utc);
 
 describe('PostsRepository', () => {
+  describe('approval snapshot concurrency fences', () => {
+    it.each(['new-editor-temp-id', 'foreign-post-id'])('mints a fresh server ID for an unowned/new draft reference %s', async (temporaryId) => {
+      const upsert = vi.fn().mockResolvedValue({ id: 'server-minted', state: 'DRAFT' });
+      const update = vi.fn();
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { upsert, update, findFirst: vi.fn().mockResolvedValue(null) } } };
+      (repository as any)._tagsPosts = { model: { tagsPosts: { deleteMany: vi.fn() } } };
+      const result = await repository.createOrUpdatePost('draft', 'org', new Date().toISOString(), {
+        integration: { id: 'page' }, settings: {}, value: [{ id: temporaryId, content: 'Generated new draft', image: [] }],
+      } as any, [], 'WEB');
+      expect(result.posts[0].id).toBe('server-minted');
+      expect(update).not.toHaveBeenCalled();
+      expect(upsert.mock.calls[0][0].where.id).not.toBe(temporaryId);
+      expect(upsert.mock.calls[0][0].create.id).toBeUndefined();
+      expect(upsert.mock.calls[0][0].create.organization).toEqual({ connect: { id: 'org' } });
+    });
+
+    it('puts reviewed material and hash into the atomic queue claim predicate', async () => {
+      const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { updateMany } } };
+      const reviewed = {
+        approvalMaterialHash: 'reviewed-hash', content: 'Reviewed', image: '[]', settings: '{}',
+        integrationId: 'page', campaignId: null, brandId: null, delay: 0,
+      };
+      expect(await repository.claimForPublish('post', 'org', reviewed as any)).toBe(0);
+      expect(updateMany.mock.calls[0][0].where).toMatchObject({
+        id: 'post', organizationId: 'org', state: 'QUEUE', approvalStatus: 'approved',
+        approvalMaterialHash: 'reviewed-hash', content: 'Reviewed', image: '[]', settings: '{}',
+        integrationId: 'page', childrenPost: { none: { deletedAt: null } }, intervalInDays: null,
+      });
+    });
+
+    it('compares the reviewed revision during approval and never silently approves a racing edit', async () => {
+      const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { updateMany } } };
+      const snapshot = {
+        content: 'Before edit', image: '[]', settings: '{}', integrationId: 'page', updatedAt: new Date(),
+      };
+      expect(await repository.updateApprovalStatus('post', 'org', 'approved', 'reviewer', undefined, 'hash', snapshot as any))
+        .toEqual({ count: 0 });
+      expect(updateMany.mock.calls[0][0]).toMatchObject({
+        where: { id: 'post', organizationId: 'org', state: 'DRAFT', content: 'Before edit', updatedAt: snapshot.updatedAt },
+        data: { approvalStatus: 'approved', approvalMaterialHash: 'hash', approvedById: 'reviewer' },
+      });
+    });
+
+    it('does not fall through to create when an existing row is already dispatching', async () => {
+      const update = vi.fn().mockRejectedValue(new Error('conditional update rejected'));
+      const upsert = vi.fn();
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { update, upsert, findFirst: vi.fn().mockResolvedValue({ id: 'post' }) } } };
+      await expect(repository.createOrUpdatePost('update', 'org', new Date().toISOString(), {
+        integration: { id: 'page' }, settings: {}, value: [{ id: 'post', content: 'Changed', image: [] }],
+      } as any, [], 'WEB')).rejects.toThrow('conditional update rejected');
+      expect(update.mock.calls[0][0].where).toEqual({ id: 'post', organizationId: 'org', state: { not: 'PUBLISHING' } });
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
+    it('creates an approval-required new value as pending draft even through an update request', async () => {
+      const upsert = vi.fn().mockResolvedValue({ id: 'new', state: 'DRAFT' });
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { upsert } } };
+      (repository as any)._tagsPosts = { model: { tagsPosts: { deleteMany: vi.fn() } } };
+      await repository.createOrUpdatePost('update', 'org', new Date().toISOString(), {
+        integration: { id: 'page' }, settings: {}, value: [{ content: 'New unreviewed', image: [] }],
+      } as any, [], 'WEB', undefined, undefined, undefined, 'creator', true);
+      expect(upsert.mock.calls[0][0].create).toMatchObject({
+        state: 'DRAFT', approvalStatus: 'pending', approvalMaterialHash: null,
+      });
+    });
+  });
   describe('claimForPublish (0.7)', () => {
     it('flips exactly a QUEUE, non-deleted row to PUBLISHING and returns the count', async () => {
       const updateMany = vi.fn().mockResolvedValue({ count: 1 });
@@ -16,7 +89,7 @@ describe('PostsRepository', () => {
 
       expect(count).toBe(1);
       expect(updateMany).toHaveBeenCalledWith({
-        where: { id: 'post-1', organizationId: 'org-1', state: 'QUEUE', deletedAt: null },
+        where: { id: 'post-1', organizationId: 'org-1', state: 'QUEUE', deletedAt: null, organization: { requirePostApproval: false }, campaignId: null },
         data: { state: 'PUBLISHING' },
       });
     });
@@ -37,7 +110,7 @@ describe('PostsRepository', () => {
       await repository.claimForPublish('post-1', 'org-a');
 
       expect(updateMany).toHaveBeenCalledWith({
-        where: { id: 'post-1', organizationId: 'org-a', state: 'QUEUE', deletedAt: null },
+        where: { id: 'post-1', organizationId: 'org-a', state: 'QUEUE', deletedAt: null, organization: { requirePostApproval: false }, campaignId: null },
         data: { state: 'PUBLISHING' },
       });
     });
@@ -200,7 +273,7 @@ describe('PostsRepository', () => {
       const postUpdate = vi.fn().mockResolvedValue({ id: 'post-1' });
 
       const repository = Object.create(PostsRepository.prototype) as PostsRepository;
-      (repository as any)._post = { model: { post: { upsert, update: postUpdate } } };
+      (repository as any)._post = { model: { post: { upsert, update: postUpdate, findFirst: vi.fn().mockResolvedValue({ id: 'post-1' }) } } };
       (repository as any)._tagsPosts = {
         model: { tagsPosts: { deleteMany: tagsDeleteMany } },
       };

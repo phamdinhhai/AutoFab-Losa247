@@ -16,14 +16,57 @@ export class ApiKeysRepository {
     });
   }
 
-  async findActiveByHash(hash: string) {
+  findMembership(userId: string, orgId: string) {
+    return this.prisma.userOrganization.findFirst({
+      where: { userId, organizationId: orgId, disabled: false, user: { activated: true } },
+      include: {
+        roleRef: { include: { permissions: { include: { permission: true } } } },
+      },
+    });
+  }
+
+  findOwnedActive(id: string, userId: string, orgId: string) {
     return this.prisma.apiKey.findFirst({
+      where: {
+        id, userId, organizationId: orgId, revokedAt: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+    });
+  }
+
+  // Conditional revoke and replacement are one transaction: a failed insert
+  // leaves the old credential usable, and concurrent rotations cannot both win.
+  rotate(
+    id: string,
+    userId: string,
+    orgId: string,
+    scope: string,
+    replacement: { name: string; hashedKey: string; prefix: string; expiresAt: Date | null },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const revoked = await tx.apiKey.updateMany({
+        where: {
+          id, userId, organizationId: orgId, scope, revokedAt: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+        data: { revokedAt: new Date() },
+      });
+      if (revoked.count !== 1) return null;
+      return tx.apiKey.create({
+        data: { ...replacement, userId, organizationId: orgId, scope },
+      });
+    });
+  }
+
+  async findActiveByHash(hash: string) {
+    const key = await this.prisma.apiKey.findFirst({
       where: {
         hashedKey: hash,
         revokedAt: null,
         AND: [
-          { OR: [{ expiresAt: null }, { expiresAt: { gte: new Date() } }] },
+          { OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }] },
         ],
+        user: { activated: true },
       },
       include: {
         organization: {
@@ -40,14 +83,22 @@ export class ApiKeysRepository {
         user: {
           include: {
             organizations: {
+              where: { disabled: false },
               include: {
-                roleRef: true,
+                roleRef: { include: { permissions: { include: { permission: true } } } },
               },
             },
           },
         },
       },
     });
+    // A credential never substitutes for current tenant membership. Keep this
+    // check centrally so MCP/enterprise consumers cannot bypass removal either.
+    if (!key || !key.user.organizations.some((membership) =>
+      membership.organizationId === key.organizationId && membership.roleRef &&
+      (membership.roleRef.organizationId === null || membership.roleRef.organizationId === key.organizationId),
+    )) return null;
+    return key;
   }
 
   async revoke(id: string, userId: string, orgId: string) {

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { GroupDistributionService } from './group-distribution.service';
+import { approvalMaterialHash } from '../posts/approval-material';
 
 describe('GroupDistributionService', () => {
   it('blocks assigning an unapproved draft when org requires post approval', async () => {
@@ -29,7 +30,7 @@ describe('GroupDistributionService', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('queues an approved post to target Facebook groups and logs audit when marked SHARED', async () => {
+  it('supports optional-policy community caption generation and logs audit when marked SHARED', async () => {
     const repo = {
       findTargetsByIds: vi.fn().mockResolvedValue([
         { id: 'grp_1', name: 'Marketing VN Community', notes: 'No hard sell' },
@@ -58,7 +59,7 @@ describe('GroupDistributionService', () => {
         content: 'Page post content',
       }),
       getApprovalPolicy: vi.fn().mockResolvedValue({
-        requirePostApproval: true,
+        requirePostApproval: false,
         allowSelfApproval: false,
       }),
     };
@@ -97,5 +98,44 @@ describe('GroupDistributionService', () => {
     expect(auditService.create).toHaveBeenCalledWith(
       expect.objectContaining({ action: 'group_distribution.shared' }),
     );
+  });
+
+  it('blocks AI/custom community captions under mandatory review, including edits of published posts', async () => {
+    const material = {
+      id: 'post_1', organizationId: 'org_1', integrationId: 'page_1', state: 'PUBLISHED',
+      content: 'Approved caption', settings: '{}', image: '[]', approvalStatus: 'approved',
+    };
+    const post = { ...material, approvalMaterialHash: approvalMaterialHash(material) };
+    const repo = {
+      findTargetsByIds: vi.fn(), upsertDistribution: vi.fn(),
+      findDistributionById: vi.fn().mockResolvedValue({ id: 'dist', postId: post.id, customCaption: post.content }),
+      updateDistribution: vi.fn(),
+    };
+    const ai = { generateText: vi.fn() };
+    const posts = {
+      getPostById: vi.fn().mockResolvedValue(post),
+      getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }),
+    };
+    const service = new GroupDistributionService(repo as any, posts as any, ai as any, {} as any);
+    await expect(service.assignPostToGroups('org_1', { postId: post.id, targetIds: ['group'], generateGroupCaption: true }))
+      .rejects.toThrow('Custom community captions are disabled');
+    await expect(service.updateDistributionStatus('org_1', 'dist', { status: 'SHARED', customCaption: 'Unreviewed change' }))
+      .rejects.toBeInstanceOf(ForbiddenException);
+    expect(ai.generateText).not.toHaveBeenCalled();
+    expect(repo.updateDistribution).not.toHaveBeenCalled();
+  });
+
+  it('checks current post approval again when an existing distribution is marked shared', async () => {
+    const repo = {
+      findDistributionById: vi.fn().mockResolvedValue({ id: 'dist', postId: 'post', customCaption: 'Previously approved' }),
+      updateDistribution: vi.fn(),
+    };
+    const posts = {
+      getPostById: vi.fn().mockResolvedValue({ id: 'post', content: 'Edited', approvalStatus: 'pending' }),
+      getApprovalPolicy: vi.fn().mockResolvedValue({ requirePostApproval: true }),
+    };
+    const service = new GroupDistributionService(repo as any, posts as any, {} as any, {} as any);
+    await expect(service.updateDistributionStatus('org', 'dist', { status: 'SHARED' })).rejects.toBeInstanceOf(ForbiddenException);
+    expect(repo.updateDistribution).not.toHaveBeenCalled();
   });
 });

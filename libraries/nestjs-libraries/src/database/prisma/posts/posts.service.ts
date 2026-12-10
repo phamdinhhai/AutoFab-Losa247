@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   forwardRef,
   HttpException,
@@ -74,6 +75,7 @@ import { plainToInstance } from 'class-transformer';
 import { stripHtmlValidation } from '@postmill-ai/helpers/utils/strip.html.validation';
 import { weightedLength } from '@postmill-ai/helpers/utils/count.length';
 import { billingEnabled } from '@postmill-ai/helpers/billing/payments.env';
+import { approvalMaterialHash, hasCurrentApproval, isApprovalModeSupported, type ApprovalMaterial } from './approval-material';
 
 type PostWithConditionals = Post & {
   integration?: Integration;
@@ -112,6 +114,22 @@ export class PostsService {
       return { requirePostApproval: false, allowSelfApproval: false };
     }
     return this._organizationService.getApprovalPolicy(orgId);
+  }
+
+  assertApprovedMaterial(post: ApprovalMaterial & {
+    approvalStatus?: string | null; approvalMaterialHash?: string | null;
+    createdById?: string | null; approvedById?: string | null;
+    childrenPost?: unknown[];
+  }, policy?: { requirePostApproval: boolean; allowSelfApproval: boolean }) {
+    if (!isApprovalModeSupported(post)) {
+      throw new ForbiddenException('Threads, repeats, first comments and dynamic post references are disabled while approval is required');
+    }
+    if (!hasCurrentApproval(post)) {
+      throw new ForbiddenException('Draft not approved for its current material; obtain approval before scheduling or publishing');
+    }
+    if (policy?.requirePostApproval && !policy.allowSelfApproval && post.createdById && post.createdById === post.approvedById) {
+      throw new ForbiddenException('A different reviewer must approve this material under the current policy');
+    }
   }
 
   searchForMissingThreeHoursPosts() {
@@ -1206,18 +1224,40 @@ export class PostsService {
 
       const policy = await this.getApprovalPolicy(orgId);
       let invalidateApproval = false;
-      if (policy.requirePostApproval && body.type === 'update') {
-        for (const v of post.value || []) {
-          if (!v.id) continue;
-          const existing = await this._postRepository.getPostById(v.id, orgId);
-          if (!existing) continue;
-          const contentChanged = (existing.content || '') !== (v.content || '');
-          const mediaChanged =
-            (existing.image || '[]') !== JSON.stringify(v.image || []);
-          if (contentChanged || mediaChanged) {
-            invalidateApproval = true;
-            break;
+      let expectedApprovalHash: string | undefined;
+      const existingPostIds: string[] = [];
+      for (const value of post.value || []) {
+        const existing = value.id ? await this._postRepository.getPostById(value.id, orgId) : null;
+        if (existing) existingPostIds.push(existing.id);
+        if (existing?.state === State.PUBLISHING) {
+          throw new ConflictException('Content is being published; wait for publication to finish before editing');
+        }
+        const requiresApproval = policy.requirePostApproval || Boolean(body.campaignId || existing?.campaignId);
+        if (requiresApproval && (post.value.length !== 1 || !existing)) invalidateApproval = true;
+        const proposedMaterial = {
+          ...existing,
+          organizationId: orgId,
+          integrationId: post.integration.id,
+          content: value.content,
+          image: value.image || [],
+          settings: post.settings || {},
+          delay: value.delay || 0,
+          intervalInDays: body.inter ? +body.inter : null,
+        };
+        const materialChanged = existing && approvalMaterialHash(existing) !== approvalMaterialHash(proposedMaterial);
+        if (body.type === 'now' || body.type === 'schedule') {
+          if (requiresApproval) {
+            if (!existing || post.value.length !== 1) {
+              throw new ForbiddenException('Save a single-post draft and obtain approval before publishing');
+            }
+            this.assertApprovedMaterial(existing, policy);
+            if (materialChanged) {
+              throw new ForbiddenException('Material content or channel changed; save as a draft and obtain approval again');
+            }
+            expectedApprovalHash = existing.approvalMaterialHash ?? undefined;
           }
+        } else if (existing && (requiresApproval || existing.approvalStatus === 'approved') && materialChanged) {
+          invalidateApproval = true;
         }
       }
 
@@ -1235,6 +1275,8 @@ export class PostsService {
         policy.requirePostApproval,
         body.competitorItemId,
         invalidateApproval,
+        expectedApprovalHash,
+        existingPostIds,
       );
 
       if (invalidateApproval && posts?.[0]?.id && isInngestEnabled()) {
@@ -1303,7 +1345,7 @@ export class PostsService {
         if (allApproved) {
           for (const candidateId of candidateIds) {
             const existing = await this._postRepository.getPostById(candidateId, orgId);
-            if (!existing || existing.approvalStatus !== 'approved') {
+            if (!existing || !hasCurrentApproval(existing) || !isApprovalModeSupported(existing)) {
               allApproved = false;
               break;
             }
@@ -1498,29 +1540,22 @@ export class PostsService {
       throw new BadRequestException('Post not found');
     }
 
-    if (action === 'schedule' && getPostById.state === 'DRAFT') {
-      const policy = await this.getApprovalPolicy(orgId);
-      if (
-        (getPostById.campaignId || policy.requirePostApproval) &&
-        getPostById.approvalStatus !== 'approved'
-      ) {
-        throw new ForbiddenException('Draft must be approved before scheduling');
-      }
-    }
-
     // A campaign draft (or any post when org mandatory approval is active) may only
     // be promoted to the schedule once approved.
     const policy = await this.getApprovalPolicy(orgId);
     if (
       status === 'schedule' &&
-      (getPostById.campaignId || policy.requirePostApproval) &&
-      getPostById.approvalStatus !== 'approved'
+      (getPostById.campaignId || policy.requirePostApproval)
     ) {
-      throw new ForbiddenException('Draft must be approved before scheduling');
+      this.assertApprovedMaterial(getPostById, policy);
     }
 
     const state: State = status === 'draft' ? 'DRAFT' : 'QUEUE';
-    await this._postRepository.changeState(id, state, orgId);
+    if (getPostById.state === State.PUBLISHING) throw new ConflictException('Post is being published');
+    await this._postRepository.changeState(id, state, orgId, undefined, undefined, {
+      ...(status === 'schedule' && (policy.requirePostApproval || getPostById.campaignId)
+        ? { approvalMaterialHash: getPostById.approvalMaterialHash ?? undefined } : {}),
+    });
 
     try {
       await this.startWorkflow(
@@ -1587,7 +1622,13 @@ export class PostsService {
       );
     }
 
-    await this._postRepository.updateApprovalStatus(postId, orgId, 'approved', approvedById);
+    if (!isApprovalModeSupported(post)) {
+      throw new ForbiddenException('Threads, repeats, first comments and dynamic post references are disabled while approval is required');
+    }
+    const approval = await this._postRepository.updateApprovalStatus(
+      postId, orgId, 'approved', approvedById, undefined, approvalMaterialHash(post), post,
+    );
+    if (approval.count !== 1) throw new ConflictException('Draft changed during review; reload and approve its latest material');
 
     if (post.campaignId) {
       const campaign = await this._campaignsRepository.findById(post.campaignId, orgId);
@@ -1663,9 +1704,7 @@ export class PostsService {
       throw new BadRequestException('Draft not found');
     }
     const policy = await this.getApprovalPolicy(orgId);
-    if ((policy.requirePostApproval || post.campaignId) && post.approvalStatus !== 'approved') {
-      throw new ForbiddenException('Draft must be approved before scheduling');
-    }
+    if (policy.requirePostApproval || post.campaignId) this.assertApprovedMaterial(post, policy);
     const result = await this.changePostStatus(orgId, postId, 'schedule');
     await this._auditService.create({
       organizationId: orgId,
@@ -1695,7 +1734,7 @@ export class PostsService {
         results.push({ id, status: 'not_found' });
         continue;
       }
-      if (post.approvalStatus !== 'approved') {
+      if (!hasCurrentApproval(post) || !isApprovalModeSupported(post)) {
         results.push({ id, status: 'blocked', reason: 'Draft must be approved before promotion' });
         continue;
       }
@@ -1773,15 +1812,16 @@ export class PostsService {
       throw new BadRequestException('Post not found');
     }
 
-    if (action === 'schedule' && getPostById.state === 'DRAFT') {
+    if (action === 'schedule') {
       const policy = await this.getApprovalPolicy(orgId);
       if (
-        (getPostById.campaignId || policy.requirePostApproval) &&
-        getPostById.approvalStatus !== 'approved'
+        (getPostById.campaignId || policy.requirePostApproval)
       ) {
-        throw new ForbiddenException('Draft must be approved before scheduling');
+        this.assertApprovedMaterial(getPostById, policy);
       }
     }
+
+    if (getPostById.state === State.PUBLISHING) throw new ConflictException('Post is being published');
 
     // schedule: Set status to QUEUE and change date (reschedule the post)
     // update: Just change the date without changing the status
@@ -1790,7 +1830,8 @@ export class PostsService {
       id,
       date,
       getPostById.state === 'DRAFT',
-      action
+      action,
+      action === 'schedule' && getPostById.approvalMaterialHash ? getPostById.approvalMaterialHash : undefined,
     );
 
     // Don't re-queue an already-published post when rescheduling.
@@ -2312,18 +2353,15 @@ export class PostsService {
     }
 
     const policy = await this.getApprovalPolicy(orgId);
-    if (policy.requirePostApproval && post.approvalStatus !== 'approved') {
-      throw new ForbiddenException(
-        'Post must be approved before retrying publication',
-      );
-    }
+    if (policy.requirePostApproval || post.campaignId) this.assertApprovedMaterial(post, policy);
 
     let publishDate = post.publishDate;
     if (dayjs(publishDate).isBefore(dayjs())) {
       publishDate = dayjs().add(1, 'minute').toDate();
     }
 
-    await this._postRepository.retryPost(postId, orgId, publishDate);
+    await this._postRepository.retryPost(postId, orgId, publishDate,
+      policy.requirePostApproval || post.campaignId ? post.approvalMaterialHash ?? undefined : undefined);
 
     try {
       await this.startWorkflow(

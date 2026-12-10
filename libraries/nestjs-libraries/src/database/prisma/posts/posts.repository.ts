@@ -611,9 +611,29 @@ export class PostsRepository {
   // returns the affected row count — the worker aborts the run when count === 0 so a
   // recovery enqueue racing a live run (or a "post now" during sleep) can't double-post.
   // D2: org-scoped so a leaked id cannot claim another tenant's post.
-  async claimForPublish(id: string, orgId: string): Promise<number> {
+  async claimForPublish(id: string, orgId: string, approvedSnapshot?: Post): Promise<number> {
     const { count } = await this._post.model.post.updateMany({
-      where: { id, organizationId: orgId, state: 'QUEUE', deletedAt: null },
+      where: {
+        id, organizationId: orgId, state: 'QUEUE', deletedAt: null,
+        ...(approvedSnapshot ? {
+          approvalStatus: 'approved',
+          approvalMaterialHash: approvedSnapshot.approvalMaterialHash,
+          content: approvedSnapshot.content,
+          image: approvedSnapshot.image,
+          settings: approvedSnapshot.settings,
+          integrationId: approvedSnapshot.integrationId,
+          campaignId: approvedSnapshot.campaignId,
+          brandId: approvedSnapshot.brandId,
+          parentPostId: null,
+          intervalInDays: null,
+          delay: approvedSnapshot.delay,
+          childrenPost: { none: { deletedAt: null } },
+        } : {
+          // A policy change before this atomic claim cannot use the unprotected path.
+          organization: { requirePostApproval: false },
+          campaignId: null,
+        }),
+      },
       data: { state: 'PUBLISHING' },
     });
     return count;
@@ -661,13 +681,20 @@ export class PostsRepository {
     return result;
   }
 
-  async changeState(id: string, state: State, orgId: string, err?: any, body?: any) {
+  async changeState(id: string, state: State, orgId: string, err?: any, body?: any,
+    userTransition?: { approvalMaterialHash?: string }) {
     const update = await this._post.model.post.update({
       where: {
         id,
         // 4.4a: org scoping is REQUIRED on the publish-path mutators — always
         // scope the write so a mis-threaded id can't touch another org's row.
         organizationId: orgId,
+        ...(userTransition ? {
+          state: { not: State.PUBLISHING },
+          ...(userTransition.approvalMaterialHash ? {
+            approvalStatus: 'approved', approvalMaterialHash: userTransition.approvalMaterialHash,
+          } : {}),
+        } : {}),
       },
       data: {
         state,
@@ -717,12 +744,15 @@ export class PostsRepository {
     id: string,
     date: string,
     isDraft: boolean,
-    action: 'schedule' | 'update' = 'schedule'
+    action: 'schedule' | 'update' = 'schedule',
+    expectedApprovalHash?: string,
   ) {
     return this._post.model.post.update({
       where: {
         organizationId: orgId,
         id,
+        state: { not: State.PUBLISHING },
+        ...(expectedApprovalHash ? { approvalStatus: 'approved', approvalMaterialHash: expectedApprovalHash } : {}),
       },
       data: {
         publishDate: dayjs(date).toDate(),
@@ -779,6 +809,8 @@ export class PostsRepository {
     requireApproval = false,
     competitorItemId?: string,
     invalidateApproval = false,
+    expectedApprovalHash?: string,
+    existingPostIds?: string[],
   ) {
     const posts: Prisma.PostGetPayload<{
       select: {
@@ -826,7 +858,9 @@ export class PostsRepository {
 
         ...(type === 'create' ? { creationMethod } : {}),
         ...(type === 'create' && createdById ? { createdById } : {}),
-        ...(state === 'update'
+        ...(type === 'create' && (campaignId || requireApproval)
+          ? { state: State.DRAFT }
+          : state === 'update'
           ? invalidateApproval
             ? { state: 'DRAFT' as const }
             : {}
@@ -836,12 +870,13 @@ export class PostsRepository {
             }),
         image: JSON.stringify(value.image),
         settings: JSON.stringify(body.settings),
-        ...((state === 'draft' && (campaignId || requireApproval)) ||
+        ...((type === 'create' && (campaignId || requireApproval)) || (state === 'draft' && (campaignId || requireApproval)) ||
         invalidateApproval
           ? {
               approvalStatus: 'pending' as const,
               approvedById: null,
               approvedAt: null,
+              approvalMaterialHash: null,
               approvalRejectionReason: null,
             }
           : {}),
@@ -852,14 +887,27 @@ export class PostsRepository {
         },
       });
 
-      posts.push(
-        await this._post.model.post.upsert({
+      const select = {
+        id: true, state: true,
+        integration: { select: { id: true, providerIdentifier: true, providerVersion: true } },
+      } satisfies Prisma.PostSelect;
+      // Existing rows never fall through to a create when a concurrent dispatch or
+      // material revision invalidates this write's preconditions.
+      const existing = value.id && (existingPostIds
+        ? existingPostIds.includes(value.id)
+        : Boolean(await this._post.model.post.findFirst({ where: { id: value.id, organizationId: orgId }, select: { id: true } })));
+      posts.push(existing ? await this._post.model.post.update({
+        where: {
+          id: value.id, organizationId: orgId, state: { not: State.PUBLISHING },
+          ...(expectedApprovalHash ? { approvalStatus: 'approved', approvalMaterialHash: expectedApprovalHash } : {}),
+        },
+        data: updateData('update'),
+        select,
+      }) : await this._post.model.post.upsert({
           where: {
-            // 0.1: org-scope the upsert key (extendedWhereUnique). A client-supplied
-            // `value.id` belonging to another org fails this where and falls through to
-            // `create` (which never sets `id`, so a fresh server cuid is minted) — closing
-            // the cross-tenant hijack and id-squatting.
-            id: value.id || uuidv4(),
+            // New values never accept a client-supplied identity. Existing
+            // identities use the conditional org-scoped update above.
+            id: uuidv4(),
             organizationId: orgId,
           },
           create: {
@@ -972,6 +1020,7 @@ export class PostsRepository {
       },
       include: {
         integration: true,
+        childrenPost: { where: { deletedAt: null }, select: { id: true } },
       },
     });
     return decryptPostIntegrationTokens(post);
@@ -1384,11 +1433,13 @@ export class PostsRepository {
     });
   }
 
-  async retryPost(id: string, orgId: string, publishDate: Date) {
+  async retryPost(id: string, orgId: string, publishDate: Date, expectedApprovalHash?: string) {
     return this._post.model.post.update({
       where: {
         id,
         organizationId: orgId,
+        state: State.ERROR,
+        ...(expectedApprovalHash ? { approvalStatus: 'approved', approvalMaterialHash: expectedApprovalHash } : {}),
       },
       data: {
         state: State.QUEUE,
@@ -1447,13 +1498,31 @@ export class PostsRepository {
     status: 'pending' | 'approved' | 'rejected',
     approvedById?: string,
     rejectionReason?: string | null,
+    materialHash?: string,
+    expectedSnapshot?: Post,
   ) {
     return this._post.model.post.updateMany({
-      where: { id, organizationId: orgId, state: State.DRAFT },
+      where: {
+        id, organizationId: orgId, state: State.DRAFT, deletedAt: null,
+        ...(expectedSnapshot ? {
+          content: expectedSnapshot.content,
+          image: expectedSnapshot.image,
+          settings: expectedSnapshot.settings,
+          integrationId: expectedSnapshot.integrationId,
+          campaignId: expectedSnapshot.campaignId,
+          brandId: expectedSnapshot.brandId,
+          parentPostId: null,
+          intervalInDays: null,
+          delay: expectedSnapshot.delay,
+          updatedAt: expectedSnapshot.updatedAt,
+          childrenPost: { none: { deletedAt: null } },
+        } : {}),
+      },
       data: {
         approvalStatus: status,
         approvedById: status === 'approved' ? approvedById : null,
         approvedAt: status === 'approved' ? new Date() : null,
+        approvalMaterialHash: status === 'approved' ? materialHash : null,
         approvalRejectionReason:
           status === 'rejected' ? (rejectionReason ?? null) : null,
       },
@@ -1472,6 +1541,7 @@ export class PostsRepository {
         approvalStatus: 'pending',
         approvedById: null,
         approvedAt: null,
+        approvalMaterialHash: null,
       },
     });
   }
@@ -1528,8 +1598,8 @@ export class PostsRepository {
 
   async setPostCampaign(id: string, orgId: string, campaignId: string | null) {
     return this._post.model.post.updateMany({
-      where: { id, organizationId: orgId },
-      data: { campaignId },
+      where: { id, organizationId: orgId, state: { not: State.PUBLISHING } },
+      data: { campaignId, approvalStatus: 'pending', approvalMaterialHash: null, approvedAt: null, approvedById: null },
     });
   }
 

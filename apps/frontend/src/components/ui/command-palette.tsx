@@ -18,7 +18,12 @@ interface CommandPaletteProps {
   items: CommandPaletteItem[];
 }
 
-export const CommandPalette: FC<CommandPaletteProps> = ({
+// Mount a fresh session on open, so resetting search does not require a state
+// update inside an effect and closing cannot retain a stale selected command.
+export const CommandPalette: FC<CommandPaletteProps> = (props) =>
+  props.open ? <OpenCommandPalette {...props} /> : null;
+
+const OpenCommandPalette: FC<CommandPaletteProps> = ({
   open,
   onClose,
   items,
@@ -42,8 +47,6 @@ export const CommandPalette: FC<CommandPaletteProps> = ({
 
   useEffect(() => {
     if (!open) return;
-    setQuery('');
-    setActiveIndex(0);
     const timer = setTimeout(() => inputRef.current?.focus(), 10);
     return () => clearTimeout(timer);
   }, [open]);

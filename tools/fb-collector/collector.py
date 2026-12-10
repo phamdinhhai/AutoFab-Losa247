@@ -12,10 +12,10 @@ to collect normalized competitor intelligence directly into Postmill:
 Security controls:
   - Mandatory shared secret (`FB_COLLECTOR_SECRET`, >= 16 chars) verified via constant-time
     `hmac.compare_digest` for all deployed HTTP sidecar mutations (`/collect`, `/verify`, `/purge-state`).
-  - Per-organization + auth-mode state-cache isolation (`state_<anon|auth>_<orgHash>.json`, mode 0600)
-    so `fb_dtsg` session tokens never leak across organizations or into anonymous caches.
-  - Optional session cookies JSON is passed via stdin (CLI) or authenticated request body (sidecar),
-    written ONLY to a mode-0600 temp file tracked for `finally` + `atexit` + `SIGTERM/SIGINT` cleanup.
+  - Per-organization, credential-identity and operation state isolation, with mode-0600
+    ephemeral files removed before returning; no state reuse between operations.
+  - Authenticated-cookie and proxy modes fail closed pending mode acceptance. The pinned
+    proxy branch disables TLS checks; the wrapper never calls that branch.
   - Strict input validation (Facebook host allowlist, ISO country regex, mode allowlist, 256 KB body cap).
   - Secret redaction on all errors/logs and bounded concurrency semaphore (default 2).
 """
@@ -35,6 +35,7 @@ import sys
 import tempfile
 import threading
 import time
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Set
 from urllib.parse import parse_qs, urlparse
@@ -53,7 +54,7 @@ DEFAULT_STATE_DIR = os.environ.get(
 )
 MAX_BODY_BYTES = 262_144  # 256 KiB
 MAX_CONCURRENCY = max(1, min(int(os.environ.get("FB_COLLECTOR_MAX_CONCURRENCY", "2")), 8))
-VALID_MODES = frozenset({"page", "group", "ad_library", "verify"})
+VALID_MODES = frozenset({"page", "group", "ad_library", "verify", "purge_state"})
 VALID_TARGET_MODES = frozenset({"page", "group", "ad_library"})
 VALID_ACTIVE_STATUSES = frozenset({"ACTIVE", "INACTIVE", "ALL"})
 ALLOWED_FB_HOST_SUFFIXES = (
@@ -131,10 +132,12 @@ def redact_secrets(text: str) -> str:
     return scrubbed[:1000]
 
 
-def resolve_isolated_state_file(org_id: str, is_authenticated: bool) -> str:
+def resolve_isolated_state_file(
+    org_id: str, is_authenticated: bool, credential_identity: str = "", operation_id: Optional[str] = None
+) -> str:
     """
-    Compute an isolated state cache path per organization & auth mode.
-    Prevents authenticated `fb_dtsg` tokens from leaking across tenants or into anonymous caches.
+    Isolate organization, credential revision and operation; never reuse a session cache.
+    Credential identity is a non-secret fingerprint, not a session cookie or account id.
     """
     state_dir = DEFAULT_STATE_DIR
     os.makedirs(state_dir, mode=0o700, exist_ok=True)
@@ -143,21 +146,39 @@ def resolve_isolated_state_file(org_id: str, is_authenticated: bool) -> str:
     except OSError:
         pass
 
-    norm_org = (org_id or "default").strip()
+    norm_org = (org_id or "").strip()
+    if not norm_org:
+        raise ValueError("organizationId required")
+    if is_authenticated and not credential_identity:
+        raise ValueError("Authenticated state requires credential identity")
     bucket = "auth" if is_authenticated else "anon"
     digest = hashlib.sha256(f"{bucket}:{norm_org}".encode("utf-8")).hexdigest()[:24]
-    return os.path.join(state_dir, f"state_{bucket}_{digest}.json")
+    identity = hashlib.sha256(credential_identity.encode("utf-8")).hexdigest()[:24]
+    operation = operation_id or uuid.uuid4().hex
+    if not re.fullmatch(r"[a-f0-9]{32}", operation):
+        raise ValueError("Invalid operation identity")
+    return os.path.join(state_dir, f"state_{bucket}_{digest}_{identity}_{operation}.json")
 
 
 def purge_org_auth_state(org_id: str) -> bool:
-    path = resolve_isolated_state_file(org_id, is_authenticated=True)
-    if os.path.exists(path):
+    norm_org = (org_id or "").strip()
+    if not norm_org:
+        raise ValueError("organizationId required")
+    digest = hashlib.sha256(f"auth:{norm_org}".encode("utf-8")).hexdigest()[:24]
+    if not os.path.isdir(DEFAULT_STATE_DIR):
+        return False
+    removed = False
+    for name in os.listdir(DEFAULT_STATE_DIR):
+        if name != f"state_auth_{digest}.json" and not (
+            name.startswith(f"state_auth_{digest}_") and name.endswith(".json")
+        ):
+            continue
         try:
-            os.remove(path)
-            return True
+            os.remove(os.path.join(DEFAULT_STATE_DIR, name))
+            removed = True
         except OSError:
-            return False
-    return False
+            raise RuntimeError("Collector state cleanup failed; operator attention required") from None
+    return removed
 
 
 def _enforce_state_file_permissions(path: str) -> None:
@@ -454,7 +475,11 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
     if mode not in VALID_MODES:
         raise ValueError(f"Unsupported collector mode: {mode}")
 
-    org_id = str(payload.get("organizationId") or "default").strip()[:128]
+    org_id = str(payload.get("organizationId") or "").strip()
+    if not org_id or len(org_id) > 128:
+        raise ValueError("Valid organizationId required")
+    if mode == "purge_state":
+        return {"ok": True, "purged": purge_org_auth_state(org_id)}
     target = str(payload.get("target") or "").strip()
     query = str(payload.get("query") or "").strip()[:200]
     country = str(payload.get("country") or "VN").strip().upper()
@@ -473,6 +498,10 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
     cookies_raw = payload.get("cookies")
     # Proxy comes exclusively from operator env config (never arbitrary caller payload)
     proxy = os.environ.get("FB_COLLECTOR_PROXY") or None
+    if proxy:
+        raise ValueError("Collector proxy mode is disabled because the pinned dependency disables TLS verification")
+    if cookies_raw:
+        raise ValueError("Authenticated collector mode is disabled pending session-identity and authorized live-access acceptance")
 
     cookie_tmp_path: Optional[str] = None
     state_file: Optional[str] = None
@@ -498,6 +527,11 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
 
         is_authenticated = bool(cookie_tmp_path)
         state_file = resolve_isolated_state_file(org_id, is_authenticated=is_authenticated)
+        fd = os.open(state_file, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as state:
+            json.dump({}, state)
+        with _TMP_LOCK:
+            _ACTIVE_TMP_FILES.add(state_file)
 
         ctx = fgs.FacebookContext(
             cookies_file=cookie_tmp_path,
@@ -505,8 +539,10 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
             proxy=proxy,
             quiet=True,
         )
+        # Defense in depth: fail closed even if a future dependency changes defaults.
+        ctx.session.verify = True
 
-        auth_mode = "authenticated_session" if is_authenticated else "anonymous_public"
+        auth_mode = "anonymous_public"
 
         if mode == "verify":
             target_mode = str(payload.get("verifyTargetMode") or "page").strip().lower()
@@ -682,7 +718,13 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
         }
     finally:
         if state_file:
-            _enforce_state_file_permissions(state_file)
+            try:
+                if os.path.exists(state_file):
+                    os.remove(state_file)
+                with _TMP_LOCK:
+                    _ACTIVE_TMP_FILES.discard(state_file)
+            except OSError:
+                raise RuntimeError("Collector temporary state cleanup failed; operator attention required") from None
         if cookie_tmp_path:
             with _TMP_LOCK:
                 _ACTIVE_TMP_FILES.discard(cookie_tmp_path)
@@ -782,8 +824,10 @@ def serve_http(host: str, port: int, allow_insecure_local: bool = False) -> None
                 if not org_id:
                     self._send(400, {"ok": False, "error": "organizationId required"})
                     return
-                purged = purge_org_auth_state(org_id)
-                self._send(200, {"ok": True, "purged": purged})
+                try:
+                    self._send(200, run_collection({"mode": "purge_state", "organizationId": org_id}))
+                except (ValueError, RuntimeError):
+                    self._send(500, {"ok": False, "error": "Collector state cleanup failed; operator attention required"})
                 return
 
             acquired = _JOB_SEMAPHORE.acquire(blocking=False)
@@ -808,7 +852,7 @@ def serve_http(host: str, port: int, allow_insecure_local: bool = False) -> None
                     400,
                     {
                         "ok": False,
-                        "error": redact_secrets(f"ValueError: {err}"),
+                        "error": "Collector request rejected or operation failed; response details withheld",
                         "items": [],
                     },
                 )
@@ -817,7 +861,7 @@ def serve_http(host: str, port: int, allow_insecure_local: bool = False) -> None
                     400,
                     {
                         "ok": False,
-                        "error": redact_secrets(f"{type(err).__name__}: {err}"),
+                        "error": "Collector operation failed; upstream response details withheld",
                         "items": [],
                     },
                 )
@@ -885,7 +929,7 @@ def main() -> int:
             json.dumps(
                 {
                     "ok": False,
-                    "error": redact_secrets(f"{type(err).__name__}: {err}"),
+                    "error": "Collector operation failed; upstream response details withheld",
                     "items": [],
                 },
                 ensure_ascii=False,

@@ -387,8 +387,19 @@ describe('runPostPublish handler', () => {
       expect.anything(),
       expect.anything(),
       'hi',
-      expect.objectContaining({ firstComment: 'hi' })
+      expect.objectContaining({ firstComment: 'hi' }),
+      snapshot,
     );
+  });
+
+  it('does not record a first-comment success marker when the activity gates that mode', async () => {
+    const snapshot = rootPost({ settings: JSON.stringify({ firstComment: 'hi' }) });
+    const activity = makeActivity({
+      getPost: vi.fn(async () => snapshot), getPostsList: vi.fn(async () => [snapshot]),
+      postFirstComment: vi.fn(async () => []),
+    });
+    await getHandler(activity)({ step: makeStep(), event: runEvent() });
+    expect(activity.updatePostSettings).not.toHaveBeenCalled();
   });
 
   it('4.4d — a failed marker write is surfaced (not swallowed) but the post stays published', async () => {

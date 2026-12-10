@@ -570,16 +570,6 @@ export class CreateAutomationRuleDto {
   extraInstructions?: string;
 }
 
-export class CreateClipperKeyDto {
-  @IsString()
-  @MaxLength(120)
-  name: string;
-
-  @IsOptional()
-  @IsDateString()
-  expiresAt?: string;
-}
-
 export class UpdateAutomationRuleDto {
   @IsOptional()
   @IsString()

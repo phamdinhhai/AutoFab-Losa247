@@ -1,0 +1,11 @@
+{
+  "node": "24.19.0",
+  "pnpm": "10.34.4",
+  "nodeArchive": "https://nodejs.org/dist/v24.19.0/node-v24.19.0-win-x64.zip",
+  "nodeArchiveSha256": "57f71ab3652e797d84acddc79c81cc9ff1c6ddb2a1974cdb83f00fee9bff4c73",
+  "nodeChecksumSource": "https://nodejs.org/dist/v24.19.0/SHASUMS256.txt",
+  "pnpmIntegrity": "sha512-h2i+VSAK4/Iia2Un/Momh+FLxOXxLXchoPJdo99HkVF3BYZI20F3uvNIEg+guidS2NjZP2vq8f5krhjajelhrw==",
+  "installation": "Portable outside repo; global Node/pnpm untouched; child pnpm shim uses same pinned versions",
+  "browserDownloads": "Disabled",
+  "servicesStarted": false
+}

@@ -61,7 +61,7 @@ export const ApprovalsComponent: FC = () => {
 
   const { data, isLoading, mutate } = useSWR<{ policy: ApprovalPolicy; items: ApprovalDraft[] }>(
     `/posts/approvals?status=${statusFilter}`,
-    (url) => fetch(url).then((r) => r.json()),
+    (url: string) => fetch(url).then((r) => r.json()),
   );
 
   const canApprove = !permissions.isResolved || permissions.hasPermission('posts', 'manage');

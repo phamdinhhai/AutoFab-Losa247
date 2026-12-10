@@ -1,0 +1,44 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/AI-for-Enterprise/Postmill/libraries/nestjs-libraries[39m
+
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mFailed to resolve config for scope "utility": AI is not configured for this organization. Go to Settings → AI to configure a provider.[39m
+[31m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [31m  ERROR[39m [38;5;3m[AIModelProvider] [39m[31mgenerateObject: structured output failed JSON/schema validation[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mFailed to resolve config for scope "utility": AI is not configured for this organization. Go to Settings → AI to configure a provider.[39m
+[32m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [32m    LOG[39m [38;5;3m[AIModelProvider] [39m[32mFalling back to provider "openai" for image generation[39m
+[32m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [32m    LOG[39m [38;5;3m[AIModelProvider] [39m[32mFalling back to provider "openai" for image generation[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for openai/gpt-4.1[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for openai/gpt-4.1[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:35 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+ [32m✓[39m src/ai/ai-model.provider.spec.ts [2m([22m[2m94 tests[22m[2m)[22m[33m 370[2mms[22m[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:43 AM [33m   WARN[39m [33menrichPostsWithLatestStats error: DB down[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:43 AM [33m   WARN[39m [33mFailed to send post/cancel event for post post-123: Inngest down[39m
+[95m[Nest] 29408  - [39m12/10/2026, 10:07:43 AM [95m  DEBUG[39m [95mSkipping post/cancel event for post post-123 — Inngest is disabled[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:07:43 AM [33m   WARN[39m [33mUSE_INNGEST is not enabled — post scheduling events are being skipped (no-op). Publishing/rescheduling will not fire.[39m
+ [32m✓[39m src/database/prisma/posts/posts.service.spec.ts [2m([22m[2m61 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m src/inngest/activities/post.activity.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m src/database/prisma/posts/posts.repository.spec.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m src/database/prisma/competitors/competitors.service.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 35[2mms[22m[39m
+ [32m✓[39m src/database/prisma/api-keys/api-keys.service.spec.ts [2m([22m[2m29 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m src/database/prisma/posts/posts.approval-enforcement.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/competitors/adapters/facebook-gql-collector.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/database/prisma/group-distribution/group-distribution.service.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/database/prisma/api-keys/api-keys.repository.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+[33m[Nest] 29408  - [39m12/10/2026, 10:08:09 AM [33m   WARN[39m [38;5;3m[CompetitorsService] [39m[33mCollector state cleanup failed after credential revocation[39m
+ [32m✓[39m src/database/prisma/competitors/competitors.security.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/database/prisma/competitors/competitors.repository.security.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/ai/defaults/i18n-guard.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[33m 419[2mms[22m[39m
+ [32m✓[39m src/database/prisma/posts/approval-material.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/competitors/deduplication.util.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m      Tests [22m [1m[32m304 passed[39m[22m[90m (304)[39m
+[2m   Start at [22m 10:07:29
+[2m   Duration [22m 45.51s[2m (transform 2.09s, setup 4.84s, import 35.98s, tests 1.08s, environment 2ms)[22m
+

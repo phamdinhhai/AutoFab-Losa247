@@ -1,0 +1,42 @@
+[
+  {
+    "locale": "ar",
+    "addedKeys": 243,
+    "reusedEquivalentNativeKeys": 22,
+    "newLocalizedKeys": 221,
+    "missingAfter": [],
+    "preservedExistingNonemptyValues": true,
+    "sha256": "1f9f20f311c8b3b7f891614bbb4f749bba1f691e8f6bb32a8da9f1789dc51135",
+    "verification": "Source parity and localized additions; no browser or native-speaker acceptance claimed"
+  },
+  {
+    "locale": "ja",
+    "addedKeys": 243,
+    "reusedEquivalentNativeKeys": 22,
+    "newLocalizedKeys": 221,
+    "missingAfter": [],
+    "preservedExistingNonemptyValues": true,
+    "sha256": "41f5eeb3a7644ec601cf48ce095ecde486124b1f8fd207dc7372e408d081875b",
+    "verification": "Source parity and localized additions; no browser or native-speaker acceptance claimed"
+  },
+  {
+    "locale": "ko",
+    "addedKeys": 243,
+    "reusedEquivalentNativeKeys": 22,
+    "newLocalizedKeys": 221,
+    "missingAfter": [],
+    "preservedExistingNonemptyValues": true,
+    "sha256": "abbd848fcd1c24e79ac97c390454443271cfcf5e6a2a77eb452563cfed2b5349",
+    "verification": "Source parity and localized additions; no browser or native-speaker acceptance claimed"
+  },
+  {
+    "locale": "zh",
+    "addedKeys": 243,
+    "reusedEquivalentNativeKeys": 22,
+    "newLocalizedKeys": 221,
+    "missingAfter": [],
+    "preservedExistingNonemptyValues": true,
+    "sha256": "321bc71145268c41b62ecc3481e658043ca3f5b0c1f16a6105eaa99115a70b0c",
+    "verification": "Source parity and localized additions; no browser or native-speaker acceptance claimed"
+  }
+]

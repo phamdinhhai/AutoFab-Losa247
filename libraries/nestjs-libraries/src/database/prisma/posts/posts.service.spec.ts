@@ -1,3 +1,4 @@
+import { approvalMaterialHash } from './approval-material';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Logger } from '@nestjs/common';
 
@@ -820,19 +821,15 @@ describe('1.2 — changePostStatus approval gate', () => {
 
   it('allows promoting an approved campaign draft', async () => {
     const { service, postRepository } = makePostsService();
-    postRepository.getPostById.mockResolvedValue({
-      id: 'p1',
-      campaignId: 'camp-1',
-      approvalStatus: 'approved',
-      integration: { providerIdentifier: 'x' },
-    });
+    const approvedPost = { id: 'p1', campaignId: 'camp-1', approvalStatus: 'approved', integration: { providerIdentifier: 'x' } };
+    postRepository.getPostById.mockResolvedValue({ ...approvedPost, approvalMaterialHash: approvalMaterialHash(approvedPost) });
 
     await expect(service.changePostStatus('org-1', 'p1', 'schedule')).resolves.toEqual({
       id: 'p1',
       state: 'QUEUE',
     });
     // 4.4a — org id is now threaded through the publish-path mutators
-    expect(postRepository.changeState).toHaveBeenCalledWith('p1', 'QUEUE', 'org-1');
+    expect(postRepository.changeState).toHaveBeenCalledWith('p1', 'QUEUE', 'org-1', undefined, undefined, { approvalMaterialHash: approvalMaterialHash(approvedPost) });
   });
 });
 
@@ -1195,6 +1192,7 @@ describe('1.2 — retry post', () => {
       'p1',
       'org-1',
       expect.any(Date),
+      undefined,
     );
     expect(startSpy).toHaveBeenCalledWith('x', 'p1', 'org-1', State.QUEUE, 'v1');
   });

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import { Post, Prisma } from '@prisma/client';
 import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 
 @Injectable()
@@ -118,9 +118,24 @@ export class GroupDistributionRepository {
     orgId: string,
     id: string,
     data: Prisma.PostGroupDistributionUncheckedUpdateInput,
+    approvedPost?: Post,
+    expectedCaption?: string | null,
   ) {
     return this._dist.model.postGroupDistribution.updateMany({
-      where: { id, organizationId: orgId },
+      where: {
+        id, organizationId: orgId,
+        ...(approvedPost ? {
+          customCaption: expectedCaption ?? null,
+          post: {
+            organizationId: orgId, approvalStatus: 'approved',
+            approvalMaterialHash: approvedPost.approvalMaterialHash,
+            content: approvedPost.content, image: approvedPost.image,
+            settings: approvedPost.settings, integrationId: approvedPost.integrationId,
+            campaignId: approvedPost.campaignId, brandId: approvedPost.brandId,
+            parentPostId: null, intervalInDays: null,
+          },
+        } : {}),
+      },
       data,
     });
   }

@@ -105,3 +105,6 @@ scratchpad-logs/
 # only appear when a tool is invoked from the repo root by hand.
 /reports/
 /test-results/
+
+# Python collector's local synthetic test bytecode.
+/tools/fb-collector/__pycache__/

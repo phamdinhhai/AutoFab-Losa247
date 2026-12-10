@@ -56,12 +56,14 @@ function makeApiKey(overrides: Record<string, unknown> = {}) {
   return {
     id: 'key-1',
     organizationId: 'org-1',
+    scope: 'full',
     organization: {
       id: 'org-1',
       name: 'Org One',
       subscription: { subscriptionTier: 'PRO', totalChannels: 10, isLifetime: false },
     },
     user: {
+        activated: true,
       id: 'user-1',
       email: 'user@example.com',
       isSuperAdmin: false,
@@ -203,7 +205,7 @@ describe('PublicAuthMiddleware', () => {
     await middleware.use(req, res, next);
 
     expect(apiKeysService.findActiveByHash).toHaveBeenCalledWith(
-      sha256('pm_live_revokedkey'),
+      sha256('pm_live_revokedkey'), ['full', 'competitors:clip'],
     );
     expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
     expect(res.json).toHaveBeenCalledWith({ msg: 'Invalid API key' });
@@ -213,6 +215,7 @@ describe('PublicAuthMiddleware', () => {
   it('sets req.org with the user\'s actual UserOrganization role and req.user on a valid key', async () => {
     const apiKey = makeApiKey({
       user: {
+        activated: true,
         id: 'user-1',
         isSuperAdmin: true, // must NOT win over the real membership role
         organizations: [
@@ -243,6 +246,7 @@ describe('PublicAuthMiddleware', () => {
   it('uses the membership of the key\'s org, not another org the user belongs to', async () => {
     const apiKey = makeApiKey({
       user: {
+        activated: true,
         id: 'user-1',
         isSuperAdmin: false,
         organizations: [
@@ -261,9 +265,9 @@ describe('PublicAuthMiddleware', () => {
     expect(next).toHaveBeenCalled();
   });
 
-  it('falls back to owner when the user has no UserOrganization but isSuperAdmin', async () => {
+  it('rejects a removed membership even for a platform super admin', async () => {
     const apiKey = makeApiKey({
-      user: { id: 'user-1', isSuperAdmin: true, organizations: [] },
+      user: { id: 'user-1', activated: true, isSuperAdmin: true, organizations: [] },
     });
     apiKeysService.findActiveByHash.mockResolvedValue(apiKey);
     const req = mockReq('pm_live_goodkey');
@@ -271,13 +275,13 @@ describe('PublicAuthMiddleware', () => {
 
     await middleware.use(req, res, next);
 
-    expect(req.org.users[0].users.role).toBe('owner');
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(next).not.toHaveBeenCalled();
   });
 
-  it('falls back to member when the user has no UserOrganization and is not a super admin', async () => {
+  it('rejects removed members rather than defaulting them to member', async () => {
     const apiKey = makeApiKey({
-      user: { id: 'user-1', isSuperAdmin: false, organizations: [] },
+      user: { id: 'user-1', activated: true, isSuperAdmin: false, organizations: [] },
     });
     apiKeysService.findActiveByHash.mockResolvedValue(apiKey);
     const req = mockReq('pm_live_goodkey');
@@ -285,8 +289,8 @@ describe('PublicAuthMiddleware', () => {
 
     await middleware.use(req, res, next);
 
-    expect(req.org.users[0].users.role).toBe('member');
-    expect(next).toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(next).not.toHaveBeenCalled();
   });
 
   it('routes a read (GET) pos_ token through OAuthService and maps to the granting user\'s real org role', async () => {
@@ -295,6 +299,7 @@ describe('PublicAuthMiddleware', () => {
       scope: 'mcp:read',
       organization: { id: 'org-1', subscription: { subscriptionTier: 'PRO' } },
       user: {
+        activated: true,
         id: 'user-1',
         organizations: [
           {
@@ -324,6 +329,7 @@ describe('PublicAuthMiddleware', () => {
       scope: 'mcp:read',
       organization: { id: 'org-1', subscription: { subscriptionTier: 'PRO' } },
       user: {
+        activated: true,
         id: 'user-1',
         organizations: [
           { organizationId: 'org-1', roleId: 'role-admin', roleRef: { id: 'role-admin', key: 'admin' } },
@@ -348,6 +354,7 @@ describe('PublicAuthMiddleware', () => {
       scope: 'mcp:read mcp:posts:write',
       organization: { id: 'org-1', subscription: { subscriptionTier: 'PRO' } },
       user: {
+        activated: true,
         id: 'user-1',
         organizations: [
           { organizationId: 'org-1', roleId: 'role-admin', roleRef: { id: 'role-admin', key: 'admin' } },
@@ -417,6 +424,64 @@ describe('PublicAuthMiddleware', () => {
     );
     expect(next).not.toHaveBeenCalled();
   });
+
+  it('rejects a disabled key membership even when a lookup returns stale membership data', async () => {
+    const key = makeApiKey();
+    Object.assign(key.user.organizations[0], { disabled: true });
+    apiKeysService.findActiveByHash.mockResolvedValue(key);
+    const res = mockRes();
+    await middleware.use(mockReq('pm_live_key'), res, next);
+    expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(next).not.toHaveBeenCalled();
+    expect(apiKeysService.touchLastUsed).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['GET', '/public/v1/competitors/sources', true],
+    ['POST', '/api/public/v1/competitors/clip?source=chosen', true],
+    ['POST', '/public/v1/competitors/import/bulk', true],
+    ['POST', '/public/v1/competitors/sources/source-1/verify', false],
+    ['POST', '/public/v1/competitors/sources/source-1/sync', false],
+    ['DELETE', '/public/v1/competitors/sources', false],
+    ['POST', '/public/v1/posts', false],
+    ['POST', '/public/v1/competitors/future-admin-endpoint', false],
+  ])('bounds clipper access to explicit method/path: %s %s', async (method, originalUrl, allowed) => {
+    apiKeysService.findActiveByHash.mockResolvedValue(makeApiKey({ scope: 'competitors:clip' }));
+    const req = Object.assign(mockReq('pm_clip_key', method), { originalUrl });
+    const res = mockRes();
+    await middleware.use(req, res, next);
+    if (allowed) {
+      expect(next).toHaveBeenCalledTimes(1);
+      expect(res.status).not.toHaveBeenCalled();
+    } else {
+      expect(next).not.toHaveBeenCalled();
+      expect(res.status).toHaveBeenCalledWith(HttpStatus.FORBIDDEN);
+    }
+  });
+
+  it('does not silently interpret an unknown key scope as full', async () => {
+    apiKeysService.findActiveByHash.mockResolvedValue(makeApiKey({ scope: 'unknown-scope' }));
+    const res = mockRes();
+    await middleware.use(mockReq('pm_live_key'), res, next);
+    expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [[]],
+    [[{ organizationId: 'org-1', disabled: true, roleRef: { key: 'admin' } }]],
+  ])(
+    'rejects a removed or disabled OAuth granting membership', async (organizations) => {
+      oauthService.getOrgByOAuthToken.mockResolvedValue({
+        organizationId: 'org-1', scope: 'mcp:read mcp:posts:write',
+        organization: { id: 'org-1' }, user: { activated: true, organizations },
+      });
+      const res = mockRes();
+      await middleware.use(mockReq('pos_token', 'POST'), res, next);
+      expect(res.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
+      expect(next).not.toHaveBeenCalled();
+    },
+  );
   // A Postmill ID (`posf_`) token is an IDENTITY assertion for the template
   // store. It must never buy org API access. Today that holds for one reason
   // only: `'posf_'.startsWith('pos_')` is false, because index 3 is `f` and not

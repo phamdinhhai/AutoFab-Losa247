@@ -6,6 +6,7 @@ import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.r
 import { User, Organization } from '@prisma/client';
 import { IsString, IsOptional, IsISO8601, MinLength, MaxLength } from 'class-validator';
 import { Request } from 'express';
+import { RequirePermission } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
 
 class CreateApiKeyDto {
   @IsString()
@@ -44,6 +45,7 @@ export class ApiKeysController {
   }
 
   @Post('/')
+  @RequirePermission('settings', 'manage')
   async createKey(
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() organization: Organization,

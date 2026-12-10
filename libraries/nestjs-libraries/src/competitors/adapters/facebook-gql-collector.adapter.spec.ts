@@ -11,6 +11,7 @@ describe('FacebookGqlCollectorAdapter', () => {
     process.env = { ...originalEnv };
     delete process.env.FB_COLLECTOR_URL;
     delete process.env.FB_COLLECTOR_SECRET;
+    delete process.env.FB_COLLECTOR_PROXY;
   });
 
   afterEach(() => {
@@ -106,7 +107,7 @@ describe('FacebookGqlCollectorAdapter', () => {
     expect(res.items[0].publishedAt).toBeInstanceOf(Date);
   });
 
-  it('marks authStatus EXPIRED and redacts leaked cookies when supplied session fails auth', async () => {
+  it('disables authenticated sessions before any upstream request', async () => {
     process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
     process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
 
@@ -121,7 +122,7 @@ describe('FacebookGqlCollectorAdapter', () => {
     }) as any;
 
     const adapter = new FacebookGqlCollectorAdapter();
-    const res = await adapter.fetchItems({
+    await expect(adapter.fetchItems({
       sourceId: 'src-2',
       organizationId: 'org-1',
       sourceUrl: 'https://www.facebook.com/groups/internal-group',
@@ -129,13 +130,25 @@ describe('FacebookGqlCollectorAdapter', () => {
       platform: 'facebook',
       decryptedAccessToken: '[{"name":"c_user","value":"99999"}]',
       metadata: { collectorMode: 'group' },
-    });
+    })).rejects.toThrow('Authenticated collector mode is disabled');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
 
-    expect(res.authStatus).toBe('EXPIRED');
-    expect(res.items).toEqual([]);
-    expect(res.warning).toContain('Session cookies expired');
-    expect(res.warning).not.toContain('99999');
-    expect(res.warning).not.toContain('secret_val');
+  it('rejects proxy mode before any upstream request and does not expose the proxy URL', async () => {
+    process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
+    process.env.FB_COLLECTOR_PROXY = 'http://synthetic-user:synthetic-secret@proxy.invalid';
+    global.fetch = vi.fn();
+    const adapter = new FacebookGqlCollectorAdapter();
+    await expect(adapter.fetchItems({ sourceId: 'src', organizationId: 'org', platform: 'facebook' })).rejects.toThrow('TLS certificate verification');
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('makes purge failures observable rather than treating non-OK as cleaned', async () => {
+    process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
+    global.fetch = vi.fn().mockResolvedValue({ ok: false, status: 500, json: async () => ({ ok: false }) }) as typeof fetch;
+    await expect(new FacebookGqlCollectorAdapter().purgeOrgAuthState('org-a')).rejects.toThrow('cleanup failed');
   });
 
   it('forwards verifyTargetMode during verifyConnection for ad_library sources', async () => {

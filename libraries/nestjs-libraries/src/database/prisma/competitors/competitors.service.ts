@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { z } from 'zod';
+import type { CompetitorSource, Prisma } from '@prisma/client';
 import { CompetitorsRepository } from './competitors.repository';
 import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
 import {
@@ -19,7 +20,7 @@ import {
 import type { NormalizedCompetitorItem } from '@postmill-ai/nestjs-libraries/competitors/acquisition-adapter.interface';
 import { EncryptionService } from '@postmill-ai/nestjs-libraries/encryption/encryption.service';
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
-import { AiMediaService } from '@postmill-ai/nestjs-libraries/media/ai-media.service';
+import { AiMediaService } from '@postmill-ai/nestjs-libraries/ai/governance/media.service';
 import { PostsService } from '@postmill-ai/nestjs-libraries/database/prisma/posts/posts.service';
 import { IntegrationService } from '@postmill-ai/nestjs-libraries/database/prisma/integrations/integration.service';
 import { NotificationService } from '@postmill-ai/nestjs-libraries/database/prisma/notifications/notification.service';
@@ -208,6 +209,7 @@ export class CompetitorsService {
       existing.adapterType as CompetitorAdapterType,
     );
     const updateData: Record<string, any> = {};
+    updateData.updatedAt = new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1));
     if (dto.name !== undefined) updateData.name = dto.name.trim();
     if (dto.platform !== undefined) updateData.platform = dto.platform;
     if (dto.sourceUrl !== undefined) updateData.sourceUrl = dto.sourceUrl?.trim() || null;
@@ -231,6 +233,15 @@ export class CompetitorsService {
       updateData.encryptedCredentials = this._encryption.encrypt(dto.accessToken.trim());
       updateData.authStatus = 'CONNECTED';
       updateData.lastSyncError = null;
+    }
+    // Authorization applies to the approved target and credential context, not
+    // merely to the source row id. Editors cannot silently swap that context.
+    if (dto.sourceUrl !== undefined || dto.externalSourceId !== undefined ||
+        dto.metadata !== undefined || dto.accessToken !== undefined) {
+      updateData.authorizationStatus = adapter.capability.supportsAutomatedSync ? 'PENDING' : 'AUTHORIZED';
+      updateData.authorizedById = null;
+      updateData.authorizedAt = null;
+      updateData.autoSyncEnabled = false;
     }
 
     await this._repo.updateSource(orgId, id, updateData);
@@ -259,13 +270,20 @@ export class CompetitorsService {
       authStatus: 'REVOKED',
       tokenExpiresAt: null,
       autoSyncEnabled: false,
+      updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)),
     });
 
     const adapter = this._adapterRegistry.getAdapter(
       existing.adapterType as CompetitorAdapterType,
-    ) as any;
-    if (typeof adapter?.purgeOrgAuthState === 'function') {
-      await adapter.purgeOrgAuthState(orgId).catch(() => {});
+    );
+    let cleanupWarning: string | null = null;
+    if (adapter.purgeOrgAuthState) {
+      try {
+        await adapter.purgeOrgAuthState(orgId);
+      } catch {
+        cleanupWarning = 'Credentials revoked; collector state cleanup failed and requires operator attention.';
+        this.logger.warn('Collector state cleanup failed after credential revocation');
+      }
     }
 
     await this._auditService.create({
@@ -278,7 +296,7 @@ export class CompetitorsService {
     });
 
     const refreshed = await this._repo.findSourceById(orgId, id);
-    return sanitizeSourceResponse(refreshed!);
+    return { ...sanitizeSourceResponse(refreshed!), cleanupWarning };
   }
 
   async setSourceAuthorization(
@@ -299,6 +317,7 @@ export class CompetitorsService {
       authorizedById: isAuthorized ? (userId ?? null) : null,
       authorizedAt: isAuthorized ? new Date() : null,
       ...(isAuthorized ? {} : { autoSyncEnabled: false }),
+      updatedAt: new Date(Math.max(Date.now(), existing.updatedAt.getTime() + 1)),
     });
 
     await this._auditService.create({
@@ -333,16 +352,17 @@ export class CompetitorsService {
       throw new NotFoundException('Competitor source not found');
     }
 
+    this.assertSourceAccess(source);
     const adapter = this._adapterRegistry.getAdapter(
       source.adapterType as CompetitorAdapterType,
-    ) as any;
+    );
 
     let decryptedAccessToken: string | null = null;
     if (source.encryptedCredentials) {
       decryptedAccessToken = this._encryption.decrypt(source.encryptedCredentials);
     }
 
-    if (typeof adapter.verifyConnection === 'function') {
+    if (adapter.verifyConnection) {
       const check = await adapter.verifyConnection({
         sourceId: source.id,
         organizationId: orgId,
@@ -353,10 +373,13 @@ export class CompetitorsService {
         metadata: (source.metadata as Record<string, unknown> | null) ?? null,
       });
 
-      await this._repo.updateSource(orgId, source.id, {
+      const updated = await this._repo.updateCurrentSource(orgId, source, {
         authStatus: check.authStatus,
         lastSyncError: check.ok ? null : check.message.slice(0, 1000),
       });
+      if (updated.count !== 1) {
+        throw new ConflictException('Source changed or access was revoked; verification result was discarded.');
+      }
 
       return check;
     }
@@ -364,8 +387,21 @@ export class CompetitorsService {
     return {
       ok: true,
       authStatus: source.authStatus,
-      message: `Adapter ${source.adapterType} ready (${adapter.capability.supportsAutomatedSync ? 'pull' : 'push'})`,
+      message: `Adapter ${source.adapterType} configured; external connectivity and account identity have not been verified.`,
+      connectivityVerified: false,
     };
+  }
+
+  private assertSourceAccess(source: CompetitorSource) {
+    if (!source.active || source.authorizationStatus !== 'AUTHORIZED') {
+      throw new ForbiddenException('Source must be active and explicitly AUTHORIZED before external access.');
+    }
+    if (source.authStatus === 'REVOKED' || source.authStatus === 'EXPIRED') {
+      throw new ForbiddenException('Source credentials are revoked or expired; reconnect before external access.');
+    }
+    if (source.encryptedCredentials && source.tokenExpiresAt && source.tokenExpiresAt.getTime() <= Date.now()) {
+      throw new ForbiddenException('Source credentials have expired; reconnect before external access.');
+    }
   }
 
   // --- Ingestion + Deduplication ---
@@ -465,19 +501,12 @@ export class CompetitorsService {
       );
     }
 
-    if (
-      source.authorizationStatus &&
-      source.authorizationStatus !== 'AUTHORIZED'
-    ) {
-      throw new ForbiddenException(
-        `Source "${source.name}" is currently ${source.authorizationStatus}. Explicit organization authorization (posts:manage) is required before collection.`,
-      );
-    }
+    this.assertSourceAccess(source);
 
     if (
       source.tokenExpiresAt &&
       source.tokenExpiresAt.getTime() <= Date.now() &&
-      adapter.capability.requiresCredentials
+      Boolean(source.encryptedCredentials)
     ) {
       await this._repo.updateSource(orgId, source.id, {
         authStatus: 'EXPIRED',
@@ -523,21 +552,30 @@ export class CompetitorsService {
         metadata: (source.metadata as Record<string, unknown> | null) ?? null,
       });
 
-      const ingested = await this.ingestNormalizedItems(
-        orgId,
-        source.adapterType as CompetitorAdapterType,
-        result.items,
-        source.id,
-      );
-
       const syncStatus = result.warning && result.items.length === 0 ? 'partial' : 'success';
-
-      await this._repo.updateSource(orgId, source.id, {
+      const inputs = result.items.filter((raw) => Boolean(raw.content?.trim())).map<
+        Omit<Prisma.CompetitorContentItemUncheckedCreateInput, 'organizationId'>
+      >((raw) => {
+        const content = raw.content.trim();
+        const canonicalUrl = canonicalizeUrl(raw.canonicalUrl);
+        return {
+          sourceId: source.id, adapterType: source.adapterType, platform: raw.platform,
+          externalId: raw.externalId ?? null, canonicalUrl, urlHash: computeUrlHash(canonicalUrl),
+          contentHash: computeContentHash(content, raw.title), content,
+          authorName: raw.authorName ?? null, authorUrl: raw.authorUrl ?? null,
+          title: raw.title ?? content.slice(0, 120), mediaUrls: raw.mediaUrls,
+          publishedAt: raw.publishedAt ?? null, language: raw.language ?? null,
+          metrics: raw.metrics ? { ...raw.metrics } : undefined,
+          rawMetadata: raw.rawMetadata ? z.json().parse(raw.rawMetadata) ?? undefined : undefined,
+          status: 'NEW',
+        };
+      });
+      const ingested = await this._repo.persistAcquiredItems(orgId, source, inputs, {
         lastSyncedAt: new Date(),
         lastSyncStatus: syncStatus,
         lastSyncError: result.warning ?? null,
         ...(result.authStatus ? { authStatus: result.authStatus } : {}),
-      });
+      }, result.items.length);
 
       await this._repo
         .createExecutionLog(orgId, {
@@ -563,9 +601,10 @@ export class CompetitorsService {
         warning: result.warning ?? null,
         ...ingested,
       };
-    } catch (err: any) {
-      const errorMessage = err?.message || 'Sync failed';
-      await this._repo.updateSource(orgId, source.id, {
+    } catch (err: unknown) {
+      if (err instanceof ConflictException) throw err;
+      const errorMessage = 'Source synchronization failed. Check source access and collector configuration.';
+      await this._repo.updateCurrentSource(orgId, source, {
         lastSyncedAt: new Date(),
         lastSyncStatus: 'error',
         lastSyncError: errorMessage.slice(0, 1000),
@@ -1002,12 +1041,10 @@ export class CompetitorsService {
         try {
           generatedImageUrl = await this._aiMediaService.generateImage(
             generated.imagePrompt,
-            { orgId },
+            { orgId, userId },
           );
-        } catch (err: any) {
-          this.logger.warn(
-            `Optional AI media generation skipped for item ${item.id}: ${err?.message}`,
-          );
+        } catch {
+          this.logger.warn('Optional competitor AI media generation failed; upstream details withheld');
         }
       }
 
@@ -1051,7 +1088,7 @@ export class CompetitorsService {
             ],
           })),
         },
-        'AI',
+        userId ? 'WEB' : 'AUTOPOST',
         userId,
       );
 

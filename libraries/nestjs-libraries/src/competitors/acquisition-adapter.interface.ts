@@ -50,9 +50,17 @@ export interface CompetitorAdapterCapability {
   supportsAutomatedSync: boolean;
   requiresCredentials: boolean;
   complianceNote: string;
+  disabledModes?: string[];
 }
 
 export interface CompetitorAcquisitionAdapter {
   readonly capability: CompetitorAdapterCapability;
   fetchItems(context: AdapterFetchContext): Promise<AdapterFetchResult>;
+  purgeOrgAuthState?(organizationId: string): Promise<void>;
+  verifyConnection?(context: AdapterFetchContext): Promise<{
+    ok: boolean;
+    authStatus: 'NONE' | 'CONNECTED' | 'EXPIRED' | 'ERROR';
+    message: string;
+    profile?: unknown;
+  }>;
 }

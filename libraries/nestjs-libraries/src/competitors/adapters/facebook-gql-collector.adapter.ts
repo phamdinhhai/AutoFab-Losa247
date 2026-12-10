@@ -154,8 +154,7 @@ function invokeCollectorCli(
       if (!trimmed) {
         rejectPromise(
           new Error(
-            sanitizeErrorText(stderr.trim()) ||
-              'Facebook collector exited with empty output (ensure facebook-gql-scraper is installed)',
+            'Facebook collector exited without a result; inspect operator diagnostics without exposing request content.',
           ),
         );
         return;
@@ -169,7 +168,7 @@ function invokeCollectorCli(
       } catch {
         rejectPromise(
           new Error(
-            `Invalid JSON from Facebook collector: ${sanitizeErrorText(trimmed.slice(0, 300))}`,
+            'Invalid JSON from Facebook collector; response content was withheld.',
           ),
         );
       }
@@ -214,11 +213,12 @@ export class FacebookGqlCollectorAdapter
     adapterType: 'FACEBOOK_GQL_COLLECTOR' as const,
     label: 'Facebook Direct Collector (Pages, Groups & Ad Library — Built-In)',
     description:
-      'Collects Facebook Page posts, public Group posts, engagement counts, media, and active Ad Library creatives directly via Postmill’s embedded facebook-gql-scraper engine (MIT) — works in anonymous public mode or with optional encrypted session cookies.',
+      'Collects authorized public Facebook content through the embedded MIT collector. Anonymous mode is available; authenticated sessions and proxy mode are disabled pending safety and live-access acceptance.',
     supportedPlatforms: ['facebook'] as const as any,
     authMode: 'user_browser_session' as const,
     supportsAutomatedSync: true,
     requiresCredentials: false,
+    disabledModes: ['authenticated_session', 'proxy'],
     complianceNote:
       'Built-in MIT facebook-gql-scraper collector (anonymous public mode or user-controlled encrypted session cookies). Requires explicit organization authorization before automated collection.',
   };
@@ -259,6 +259,14 @@ export class FacebookGqlCollectorAdapter
     payload: Record<string, unknown>,
     path: '/collect' | '/verify' | '/purge-state' = '/collect',
   ): Promise<CollectorResponse> {
+    if (path !== '/purge-state') {
+      if (process.env.FB_COLLECTOR_PROXY?.trim()) {
+        throw new Error('Collector proxy mode is disabled: the pinned dependency disables TLS certificate verification when a proxy is configured.');
+      }
+      if (payload.cookies) {
+        throw new Error('Authenticated collector mode is disabled pending session-identity and authorized live-access acceptance.');
+      }
+    }
     const sidecarUrl = process.env.FB_COLLECTOR_URL?.trim();
     if (sidecarUrl) {
       return invokeCollectorSidecar(sidecarUrl, path, payload);
@@ -267,11 +275,8 @@ export class FacebookGqlCollectorAdapter
   }
 
   async purgeOrgAuthState(organizationId: string): Promise<void> {
-    const sidecarUrl = process.env.FB_COLLECTOR_URL?.trim();
-    if (!sidecarUrl) return;
-    await invokeCollectorSidecar(sidecarUrl, '/purge-state', {
-      organizationId,
-    }).catch(() => {});
+    const result = await this.execute({ organizationId, mode: 'purge_state' }, '/purge-state');
+    if (!result.ok) throw new Error('Collector state cleanup failed; operator attention required.');
   }
 
   async verifyConnection(context: AdapterFetchContext): Promise<{
@@ -295,11 +300,11 @@ export class FacebookGqlCollectorAdapter
 
     return {
       ok: true,
-      authStatus: context.decryptedAccessToken ? 'CONNECTED' : 'NONE',
+      authStatus: 'NONE',
       profile: res.sourceProfile,
       message: res.sourceProfile?.name
         ? `Verified "${res.sourceProfile.name}" (${res.authMode || 'anonymous_public'})`
-        : 'Collector connection verified',
+        : 'Anonymous target connectivity verified; authenticated identity is not verified.',
     };
   }
 
@@ -348,7 +353,7 @@ export class FacebookGqlCollectorAdapter
 
     return {
       items,
-      authStatus: context.decryptedAccessToken ? 'CONNECTED' : 'NONE',
+      authStatus: 'NONE',
     };
   }
 }

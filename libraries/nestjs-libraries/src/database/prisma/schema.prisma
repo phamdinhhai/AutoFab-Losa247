@@ -533,6 +533,7 @@ model Post {
   approvalStatus             String?                   // draft approval: pending|approved|rejected
   approvedById               String?
   approvedAt                 DateTime?
+  approvalMaterialHash       String?                   // exact reviewed input + channel; legacy approvals require reapproval
   approvalRejectionReason    String?
   competitorItemId           String?
   competitorItem             CompetitorContentItem?    @relation("CompetitorItemPosts", fields: [competitorItemId], references: [id], onDelete: SetNull)

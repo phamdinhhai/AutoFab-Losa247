@@ -143,7 +143,7 @@ export class CompetitorsController {
   }
 
   @Post('/sources/:id/verify')
-  @RequirePermission('posts', 'read')
+  @RequirePermission('posts', 'manage')
   verifySource(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,

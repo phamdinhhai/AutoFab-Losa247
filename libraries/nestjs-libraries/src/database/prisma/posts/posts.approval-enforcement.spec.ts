@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenException } from '@nestjs/common';
 import { PostsService } from './posts.service';
+import { approvalMaterialHash } from './approval-material';
 
 function createPostsApprovalHarness(policy: {
   requirePostApproval: boolean;
@@ -12,6 +13,7 @@ function createPostsApprovalHarness(policy: {
     changeState: vi.fn().mockResolvedValue(undefined),
     changeDate: vi.fn().mockResolvedValue(undefined),
     getOrgApprovalQueue: vi.fn().mockResolvedValue([]),
+    createOrUpdatePost: vi.fn().mockResolvedValue({ posts: [{ id: 'post_1', state: 'DRAFT' }] }),
   };
   const campaignsRepository = { findById: vi.fn() };
   const auditService = { create: vi.fn().mockResolvedValue(undefined) };
@@ -22,13 +24,13 @@ function createPostsApprovalHarness(policy: {
   const service = new PostsService(
     postRepository as any,
     {} as any,
+    { getSocialIntegration: vi.fn().mockResolvedValue({}) } as any,
     {} as any,
     {} as any,
     {} as any,
     {} as any,
     {} as any,
-    {} as any,
-    {} as any,
+    { enqueueIndexJob: vi.fn() } as any,
     {} as any,
     campaignsRepository as any,
     auditService as any,
@@ -38,11 +40,71 @@ function createPostsApprovalHarness(policy: {
 
   vi.spyOn(service, 'mapTypeToPost').mockImplementation(async (raw: any) => raw);
   vi.spyOn(service, 'startWorkflow').mockResolvedValue(undefined as any);
+  vi.spyOn(service, 'validatePosts').mockResolvedValue([]);
 
   return { service, postRepository, auditService, organizationService };
 }
 
 describe('PostsService mandatory approval enforcement', () => {
+  function reviewedPost() {
+    const material = {
+      id: 'post_1', organizationId: 'org_1', integrationId: 'int_1', content: 'Reviewed text',
+      settings: '{}', image: '[]', delay: 0, state: 'DRAFT', approvalStatus: 'approved',
+    };
+    return { ...material, approvalMaterialHash: approvalMaterialHash(material) };
+  }
+
+  it.each(['now', 'schedule'] as const)('does not reuse approved IDs to %s changed text/media/settings/channel', async (type) => {
+    for (const change of [
+      { value: [{ id: 'post_1', content: 'Changed text', image: [] }] },
+      { value: [{ id: 'post_1', content: 'Reviewed text', image: [{ path: 'new-image' }] }] },
+      { settings: { firstComment: 'Unreviewed comment' } },
+      { integration: { id: 'other_channel' } },
+    ]) {
+      const { service, postRepository } = createPostsApprovalHarness({ requirePostApproval: true, allowSelfApproval: false });
+      postRepository.getPostById.mockResolvedValue(reviewedPost());
+      await expect(service.createPost('org_1', {
+        type, date: '2099-01-01T00:00:00Z', tags: [], shortLink: false,
+        posts: [{ integration: { id: 'int_1' }, settings: {}, value: [{ id: 'post_1', content: 'Reviewed text', image: [] }], ...change }],
+      } as any, 'WEB')).rejects.toBeInstanceOf(ForbiddenException);
+      expect(postRepository.createOrUpdatePost).not.toHaveBeenCalled();
+    }
+  });
+
+  it('invalidates settings-only material updates and passes a pending-draft write to the repository', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({ requirePostApproval: true, allowSelfApproval: false });
+    postRepository.getPostById.mockResolvedValue(reviewedPost());
+    await service.createPost('org_1', {
+      type: 'update', date: '2099-01-01T00:00:00Z', tags: [], shortLink: false,
+      posts: [{ integration: { id: 'int_1' }, settings: { audience: 'changed' }, value: [{ id: 'post_1', content: 'Reviewed text', image: [] }] }],
+    } as any, 'WEB');
+    expect(postRepository.createOrUpdatePost.mock.calls[0][12]).toBe(true);
+  });
+
+  it('refuses editing a claimed post while external dispatch may be in flight', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({ requirePostApproval: true, allowSelfApproval: false });
+    postRepository.getPostById.mockResolvedValue({ ...reviewedPost(), state: 'PUBLISHING' });
+    await expect(service.createPost('org_1', {
+      type: 'update', date: '2099-01-01T00:00:00Z', tags: [], shortLink: false,
+      posts: [{ integration: { id: 'int_1' }, settings: {}, value: [{ id: 'post_1', content: 'Changed', image: [] }] }],
+    } as any, 'WEB')).rejects.toThrow('being published');
+    expect(postRepository.createOrUpdatePost).not.toHaveBeenCalled();
+  });
+
+  it('does not approve a material revision that changed during the review write', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({ requirePostApproval: true, allowSelfApproval: false });
+    postRepository.getPostById.mockResolvedValue({ ...reviewedPost(), approvalStatus: 'pending', createdById: 'creator' });
+    postRepository.updateApprovalStatus.mockResolvedValue({ count: 0 });
+    await expect(service.approveDraft('org_1', 'post_1', 'reviewer')).rejects.toThrow('changed during review');
+  });
+
+  it('rejects approval of delayed threads and legacy flags without a reviewed snapshot', async () => {
+    const { service, postRepository } = createPostsApprovalHarness({ requirePostApproval: true, allowSelfApproval: false });
+    postRepository.getPostById.mockResolvedValue({ ...reviewedPost(), childrenPost: [{ id: 'child' }] });
+    await expect(service.approveDraft('org_1', 'post_1', 'reviewer')).rejects.toThrow('disabled');
+    postRepository.getPostById.mockResolvedValue({ ...reviewedPost(), approvalMaterialHash: null });
+    await expect(service.changePostStatus('org_1', 'post_1', 'schedule')).rejects.toThrow('current material');
+  });
   it('blocks direct scheduling or immediate publishing when requirePostApproval is true', async () => {
     const { service } = createPostsApprovalHarness({
       requirePostApproval: true,
@@ -119,13 +181,8 @@ describe('PostsService mandatory approval enforcement', () => {
       expect.objectContaining({ action: 'post.draft.approve', userId: 'user_manager' }),
     );
 
-    postRepository.getPostById.mockResolvedValue({
-      id: 'post_1',
-      state: 'DRAFT',
-      createdById: 'user_author',
-      approvalStatus: 'approved',
-      integration: { providerIdentifier: 'facebook' },
-    });
+    const approvedPost = { id: 'post_1', state: 'DRAFT', createdById: 'user_author', approvalStatus: 'approved', integration: { providerIdentifier: 'facebook' } };
+    postRepository.getPostById.mockResolvedValue({ ...approvedPost, approvalMaterialHash: approvalMaterialHash(approvedPost) });
 
     const promoted = await service.promoteApprovedDraft('org_1', 'post_1', 'user_manager');
     expect(promoted).toEqual({ id: 'post_1', state: 'QUEUE' });

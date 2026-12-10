@@ -1,0 +1,451 @@
+{
+  "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+  "observedAtUtc": "2026-12-10T02:17:42.900752+00:00",
+  "totalRuns": 14,
+  "pushRuns": [
+    {
+      "id": 48097415891,
+      "name": "Code Quality Analysis",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "success",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097415891"
+    },
+    {
+      "id": 48097412421,
+      "name": "ESLint",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412421"
+    },
+    {
+      "id": 48097412525,
+      "name": "Boot Guard",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525"
+    },
+    {
+      "id": 48097412310,
+      "name": "Designer video acceptance",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412310"
+    },
+    {
+      "id": 48097411849,
+      "name": "Test",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849"
+    },
+    {
+      "id": 48097411905,
+      "name": "Test",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905"
+    },
+    {
+      "id": 48097411694,
+      "name": "Build",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411694"
+    },
+    {
+      "id": 48097411873,
+      "name": "Designer Browser",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873"
+    },
+    {
+      "id": 48097411929,
+      "name": "Boot Guard",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929"
+    },
+    {
+      "id": 48097412106,
+      "name": "Build",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412106"
+    },
+    {
+      "id": 48097412242,
+      "name": "Designer video acceptance",
+      "head_sha": "56bac3870037a3e07788c02594c631090f5bd366",
+      "conclusion": "failure",
+      "html_url": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412242"
+    }
+  ],
+  "failedJobs": [
+    {
+      "run": "48097411694",
+      "job": 147587203979,
+      "name": "build",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "b012d2cbe0b52939327bdd24ada3d0bffb35a6cd72344121838fffb9406d3d57",
+      "lines": 996,
+      "diagnostics": [
+        "2026-12-08T15:48:27.8027818Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8038661Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8040486Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8042054Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8043667Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8045217Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8047119Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8048845Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8050828Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8052399Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8054229Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8055889Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8058008Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8059645Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:27.8061726Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.",
+        "2026-12-08T15:48:28.2148514Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411694/job/147587203979"
+    },
+    {
+      "run": "48097411849",
+      "job": 147587203412,
+      "name": "lint",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Lint"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "3d3e3082e72711f07ae17deb9ffaac4b89c9faf2d4b849b2fb880c42d59684ee",
+      "lines": 2056,
+      "diagnostics": [
+        "2026-12-08T15:48:06.1512048Z   48 |     return () => clearTimeout(timer);  react-hooks/set-state-in-effect",
+        "2026-12-08T15:48:06.3410901Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587203412"
+    },
+    {
+      "run": "48097411849",
+      "job": 147587204113,
+      "name": "test",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Run tests (Vitest)"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "91d82bf8ff282c870cd7dbe08a92f68501481fe826a4236ebae44b1d05ecdd66",
+      "lines": 4752,
+      "diagnostics": [
+        "2026-12-08T15:46:48.2339499Z  Test Files  10 passed (10)",
+        "2026-12-08T15:46:48.2341299Z       Tests  81 passed (81)",
+        "2026-12-08T15:48:13.9307208Z  Test Files  215 passed | 2 skipped (217)",
+        "2026-12-08T15:48:13.9331840Z       Tests  3941 passed | 10 skipped (3951)",
+        "2026-12-08T15:53:06.6608694Z \u23af\u23af\u23af\u23af\u23af\u23af\u23af Failed Tests 8 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+        "2026-12-08T15:53:06.6613059Z  FAIL  src/ai/defaults/i18n-guard.spec.ts > i18n guard > every UI locale has full key parity with en and no empty values",
+        "2026-12-08T15:53:06.6619258Z AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', \u2026(241) ] to deeply equal []",
+        "2026-12-08T15:53:06.6745821Z  FAIL  src/inngest/activities/post.activity.spec.ts > PostActivity.claimForPublish (0.7) > delegates to the repository and returns the count",
+        "2026-12-08T15:53:06.6757164Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > forwards poll.options to the adapter for a poll-capable provider (x)",
+        "2026-12-08T15:53:06.6768066Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > throws (never publishes plain) when a poll is set on a non-poll provider",
+        "2026-12-08T15:53:06.6798053Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks promoting or rescheduling an unapproved draft when requirePostApproval is true",
+        "2026-12-08T15:53:06.6845879Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks self-approval when allowSelfApproval is false, allows a distinct approver, and promotes approved draft",
+        "2026-12-08T15:53:06.7008155Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 \u2014 changePostStatus approval gate > rejects promoting a pending campaign draft to schedule",
+        "2026-12-08T15:53:06.7147802Z  Test Files  4 failed | 463 passed | 1 skipped (468)",
+        "2026-12-08T15:53:06.7160699Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 \u2014 changePostStatus approval gate > allows promoting an approved campaign draft",
+        "2026-12-08T15:53:06.7223744Z       Tests  8 failed | 8404 passed | 12 skipped (8424)",
+        "2026-12-08T15:53:06.7399986Z ##[error]AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', \u2026(241) ] to deeply equal []",
+        "2026-12-08T15:53:06.7421079Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function",
+        "2026-12-08T15:53:06.7424476Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function",
+        "2026-12-08T15:53:06.7427922Z ##[error]AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i\u2026'",
+        "2026-12-08T15:53:06.7430737Z ##[error]AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException",
+        "2026-12-08T15:53:06.7434855Z ##[error]ReferenceError: action is not defined",
+        "2026-12-08T15:53:06.7439023Z ##[error]AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'",
+        "2026-12-08T15:53:06.7443211Z ##[error]AssertionError: promise rejected \"ReferenceError: action is not defined\" instead of resolving",
+        "2026-12-08T15:53:06.8618329Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587204113"
+    },
+    {
+      "run": "48097411873",
+      "job": 147587203738,
+      "name": "frontend-build",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build production frontend"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "3c3b8f6f67a5628d314cc58047a4fb8b9d6b1dce9ab4ba70f7f7d742252dc171",
+      "lines": 1012,
+      "diagnostics": [
+        "2026-12-08T15:47:25.0813871Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0820832Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0822041Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0823132Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0824491Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0825549Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0826607Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0827861Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0828946Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0830046Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0831155Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0832293Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0833428Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0834740Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:25.0836218Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.",
+        "2026-12-08T15:47:25.3981079Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147587203738"
+    },
+    {
+      "run": "48097411905",
+      "job": 147587203691,
+      "name": "lint",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Lint"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "7b21ed1354dba5da2621108f03b57bebddc4dfc52c3b5c15880b34a191a4c45c",
+      "lines": 2050,
+      "diagnostics": [
+        "2026-12-08T15:48:18.6797249Z   48 |     return () => clearTimeout(timer);  react-hooks/set-state-in-effect",
+        "2026-12-08T15:48:18.9106057Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587203691"
+    },
+    {
+      "run": "48097411905",
+      "job": 147587204394,
+      "name": "test",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Run tests (Vitest)"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "6a2a986a782006244fe66786f95c9ab7a22e563fef5cba7611a3e19e3cf07e70",
+      "lines": 4760,
+      "diagnostics": [
+        "2026-12-08T15:46:55.8538333Z  Test Files  10 passed (10)",
+        "2026-12-08T15:46:55.8539242Z       Tests  81 passed (81)",
+        "2026-12-08T15:48:27.3257331Z  Test Files  215 passed | 2 skipped (217)",
+        "2026-12-08T15:48:27.3288017Z       Tests  3941 passed | 10 skipped (3951)",
+        "2026-12-08T15:53:43.4833794Z \u23af\u23af\u23af\u23af\u23af\u23af\u23af Failed Tests 8 \u23af\u23af\u23af\u23af\u23af\u23af\u23af",
+        "2026-12-08T15:53:43.4837670Z  FAIL  src/ai/defaults/i18n-guard.spec.ts > i18n guard > every UI locale has full key parity with en and no empty values",
+        "2026-12-08T15:53:43.4844475Z AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', \u2026(241) ] to deeply equal []",
+        "2026-12-08T15:53:43.4965252Z  FAIL  src/inngest/activities/post.activity.spec.ts > PostActivity.claimForPublish (0.7) > delegates to the repository and returns the count",
+        "2026-12-08T15:53:43.4976726Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > forwards poll.options to the adapter for a poll-capable provider (x)",
+        "2026-12-08T15:53:43.4992059Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > throws (never publishes plain) when a poll is set on a non-poll provider",
+        "2026-12-08T15:53:43.5020444Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks promoting or rescheduling an unapproved draft when requirePostApproval is true",
+        "2026-12-08T15:53:43.5055871Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks self-approval when allowSelfApproval is false, allows a distinct approver, and promotes approved draft",
+        "2026-12-08T15:53:43.5180956Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 \u2014 changePostStatus approval gate > rejects promoting a pending campaign draft to schedule",
+        "2026-12-08T15:53:43.5275565Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 \u2014 changePostStatus approval gate > allows promoting an approved campaign draft",
+        "2026-12-08T15:53:43.5312102Z  Test Files  4 failed | 463 passed | 1 skipped (468)",
+        "2026-12-08T15:53:43.5383348Z       Tests  8 failed | 8404 passed | 12 skipped (8424)",
+        "2026-12-08T15:53:43.5549632Z ##[error]AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', \u2026(241) ] to deeply equal []",
+        "2026-12-08T15:53:43.5588045Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function",
+        "2026-12-08T15:53:43.5593260Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function",
+        "2026-12-08T15:53:43.5600036Z ##[error]AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i\u2026'",
+        "2026-12-08T15:53:43.5605642Z ##[error]AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException",
+        "2026-12-08T15:53:43.5611760Z ##[error]ReferenceError: action is not defined",
+        "2026-12-08T15:53:43.5618223Z ##[error]AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'",
+        "2026-12-08T15:53:43.5622221Z ##[error]AssertionError: promise rejected \"ReferenceError: action is not defined\" instead of resolving",
+        "2026-12-08T15:53:43.7353960Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587204394"
+    },
+    {
+      "run": "48097411929",
+      "job": 147587204566,
+      "name": "backend-boot",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build backend"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "5f42cc5507b4aceefa33a15379c2d646a475916baaacac523e6743f39b67156f",
+      "lines": 1530,
+      "diagnostics": [
+        "2026-12-08T15:47:42.7211297Z ../../libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts:126:41 - error TS2339: Property 'id' does not exist on type '{ \"media:content\": any; } & { mediaContent: any; } & { \"media:thumbnail\": any; } & { mediaThumbnail: any; } & Item'.",
+        "2026-12-08T15:47:42.7215250Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:22:32 - error TS2307: Cannot find module '@postmill-ai/nestjs-libraries/media/ai-media.service' or its corresponding type declarations.",
+        "2026-12-08T15:47:42.7218068Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:865:38 - error TS2339: Property 'overallScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7220615Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:866:40 - error TS2339: Property 'relevanceScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7223738Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:867:39 - error TS2339: Property 'brandFitScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7226450Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:868:41 - error TS2339: Property 'engagementPotentialScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7228658Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:869:27 - error TS2339: Property 'summary' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7230542Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:870:32 - error TS2339: Property 'keyTakeaways' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7233975Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:871:26 - error TS2339: Property 'topics' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7235869Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:872:32 - error TS2339: Property 'contentAngle' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7237784Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:873:28 - error TS2339: Property 'hookIdea' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7239678Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:874:37 - error TS2339: Property 'recommendedFormat' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7242090Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:875:29 - error TS2339: Property 'reasoning' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7243970Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:987:39 - error TS2339: Property 'hashtags' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7246052Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:992:19 - error TS2339: Property 'hook' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7247803Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:993:19 - error TS2339: Property 'body' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7249554Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:994:19 - error TS2339: Property 'callToAction' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7251584Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1001:66 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7253831Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1004:23 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:42.7255792Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1054:9 - error TS2345: Argument of type '\"AI\"' is not assignable to parameter of type 'CreationMethod'.",
+        "2026-12-08T15:47:42.7257452Z ../../libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts:1501:9 - error TS2304: Cannot find name 'action'.",
+        "2026-12-08T15:47:42.7259382Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:573:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.",
+        "2026-12-08T15:47:42.7261106Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:662:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.",
+        "2026-12-08T15:47:43.1052167Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566"
+    },
+    {
+      "run": "48097412106",
+      "job": 147587203934,
+      "name": "build",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "b5204383dc38e0e42e748f7629256f67acc54f37efe021885f626dd99f6779d6",
+      "lines": 992,
+      "diagnostics": [
+        "2026-12-08T15:47:39.7089667Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7098325Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7099961Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7101371Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7102605Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7103825Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7105050Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7106275Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7107509Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7108733Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7110452Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7111777Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7113223Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7114486Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:47:39.7116260Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.",
+        "2026-12-08T15:47:45.0691894Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412106/job/147587203934"
+    },
+    {
+      "run": "48097412242",
+      "job": 147587204323,
+      "name": "browser",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build production frontend"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "a90bba1565328198c8573347ddcbe17ac3f58c4ecf9b73e2aeaa34fe82fbbaa7",
+      "lines": 1236,
+      "diagnostics": [
+        "2026-12-08T15:48:33.2948970Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2958410Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2960137Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2961627Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2963124Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2964912Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2966425Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2967969Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2969429Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2970961Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2972443Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2974583Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2976311Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2977859Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:48:33.2979885Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.",
+        "2026-12-08T15:48:33.7590672Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412242/job/147587204323"
+    },
+    {
+      "run": "48097412310",
+      "job": 147587205235,
+      "name": "browser",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build production frontend"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "df29def6840f47f5672337edc89f04a98bc455224f77b0b20c927824791e8384",
+      "lines": 1255,
+      "diagnostics": [
+        "2026-12-08T15:53:18.7650704Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7663531Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7665006Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7666245Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7667466Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7668593Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7669724Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7671261Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7672456Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7673784Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7675034Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7676382Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7677634Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7678815Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.",
+        "2026-12-08T15:53:18.7680313Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.",
+        "2026-12-08T15:53:18.9587019Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412310/job/147587205235"
+    },
+    {
+      "run": "48097412421",
+      "job": 147587204438,
+      "name": "Run eslint scanning",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Run ESLint"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "a3537e41d6ee365e0c6699cadffc6ef74b031b50b0e55477e91c78212e45ea92",
+      "lines": 959,
+      "diagnostics": [
+        "2026-12-08T15:47:30.6979550Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412421/job/147587204438"
+    },
+    {
+      "run": "48097412525",
+      "job": 147587204658,
+      "name": "backend-boot",
+      "conclusion": "failure",
+      "failed_steps": [
+        "Build backend"
+      ],
+      "fullLogDownloadedAndInspected": true,
+      "sha256": "3dbfd55d3ad6d7091768773f50cbbdf88aa0e14a8cf22b5de76d30ab41a25318",
+      "lines": 1531,
+      "diagnostics": [
+        "2026-12-08T15:47:46.0131204Z ../../libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts:126:41 - error TS2339: Property 'id' does not exist on type '{ \"media:content\": any; } & { mediaContent: any; } & { \"media:thumbnail\": any; } & { mediaThumbnail: any; } & Item'.",
+        "2026-12-08T15:47:46.0136222Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:22:32 - error TS2307: Cannot find module '@postmill-ai/nestjs-libraries/media/ai-media.service' or its corresponding type declarations.",
+        "2026-12-08T15:47:46.0140746Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:865:38 - error TS2339: Property 'overallScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0143694Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:866:40 - error TS2339: Property 'relevanceScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0146147Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:867:39 - error TS2339: Property 'brandFitScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0149062Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:868:41 - error TS2339: Property 'engagementPotentialScore' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0151635Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:869:27 - error TS2339: Property 'summary' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0153880Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:870:32 - error TS2339: Property 'keyTakeaways' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0156186Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:871:26 - error TS2339: Property 'topics' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0159173Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:872:32 - error TS2339: Property 'contentAngle' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0161596Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:873:28 - error TS2339: Property 'hookIdea' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0163620Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:874:37 - error TS2339: Property 'recommendedFormat' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0165813Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:875:29 - error TS2339: Property 'reasoning' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0167702Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:987:39 - error TS2339: Property 'hashtags' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0170083Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:992:19 - error TS2339: Property 'hook' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0171855Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:993:19 - error TS2339: Property 'body' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0173621Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:994:19 - error TS2339: Property 'callToAction' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0175500Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1001:66 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0177748Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1004:23 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.",
+        "2026-12-08T15:47:46.0179875Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1054:9 - error TS2345: Argument of type '\"AI\"' is not assignable to parameter of type 'CreationMethod'.",
+        "2026-12-08T15:47:46.0181485Z ../../libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts:1501:9 - error TS2304: Cannot find name 'action'.",
+        "2026-12-08T15:47:46.0183411Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:573:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.",
+        "2026-12-08T15:47:46.0185123Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:662:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.",
+        "2026-12-08T15:47:46.4076140Z ##[error]Process completed with exit code 1."
+      ],
+      "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658"
+    }
+  ],
+  "newWorkflowsTriggered": false,
+  "note": "Full failed-job logs read in memory; only diagnostics/hashes retained; standalone SARIF rule payload not emitted in job stdout."
+}

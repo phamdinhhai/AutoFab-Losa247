@@ -1,0 +1,3 @@
+DRIFT: D:\AI-for-Enterprise\Postmill\libraries\nestjs-libraries\src\ai\defaults\studio-descriptor-fields.generated.ts does not match the studio descriptors.
+
+Studio descriptor drift detected. Run the generator without --check to refresh.
