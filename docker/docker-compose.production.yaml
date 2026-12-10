@@ -98,6 +98,10 @@ services:
         "http://app:5000/api/inngest",
         "--sqlite-dir",
         "/var/lib/inngest",
+        "--event-key",
+        "${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}",
+        "--signing-key",
+        "${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}",
       ]
     volumes:
       - prod-inngest:/var/lib/inngest

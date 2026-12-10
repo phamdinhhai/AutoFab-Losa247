@@ -8,8 +8,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 
-const require = createRequire(import.meta.url);
-const { chromium } = require(path.resolve('e2e/node_modules/playwright'));
+const e2eRequire = createRequire(path.resolve('e2e/package.json'));
+const { chromium } = e2eRequire('@playwright/test');
 
 const BASE_URL = (process.env.BASE_URL || 'http://localhost:4007').replace(/\/+$/, '');
 const OUT_DIR = path.resolve(process.env.OUT_DIR || '/tmp/losa-browser-evidence');

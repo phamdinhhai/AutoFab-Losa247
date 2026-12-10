@@ -93,6 +93,10 @@ jobs:
           grep -q 'AGPL-3.0 Source' "$RUNNER_TEMP/candidate-login.html"
           "${compose[@]}" logs --no-color --tail=120 inngest > "$RUNNER_TEMP/losa-browser-evidence/inngest.log" || true
           cat "$RUNNER_TEMP/losa-browser-evidence/inngest.log"
+          if grep -q "event key not recognized" "$RUNNER_TEMP/losa-browser-evidence/inngest.log"; then
+            echo "::error::Inngest rejected app event key!"
+            exit 1
+          fi
 
       - name: Install Playwright Chromium & execute real browser acceptance + screenshots
         run: |
