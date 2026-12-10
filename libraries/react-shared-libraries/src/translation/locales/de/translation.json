@@ -5678,5 +5678,9 @@
   "integ_group_media": "Medien und Speicher",
   "integ_group_media_desc": "Objektspeicher, Medienbibliotheken und Creative-Designer-Studios konfigurieren.",
   "integ_group_advanced": "Erweiterte Integrationen",
-  "integ_group_advanced_desc": "Webhooks, öffentliche REST-API-Schlüssel, MCP-Endpunkte und Team-RBAC-Rollen."
+  "integ_group_advanced_desc": "Webhooks, öffentliche REST-API-Schlüssel, MCP-Endpunkte und Team-RBAC-Rollen.",
+  "setup_intro_optional": "Schnelle einmalige Arbeitsbereich-Einrichtung. Alle Schritte sind optional — Sie können KI- oder Kanalverbindungen überspringen und später im Integrationszentrum einrichten.",
+  "setup_skip_for_later": "Überspringen, später einrichten",
+  "setup_llm_subtitle_optional": "Verbinden Sie einen KI-Anbieter für Recherche, Inhaltserstellung und Automatisierung. Ihr API-Schlüssel wird verschlüsselt gespeichert. Sie können diesen Schritt auch später abschließen.",
+  "setup_llm_non_ai_notice": "Sie können Inhaltsverwaltung, Marken, Medien, Kalender und Freigaben weiterhin ohne KI-Verbindung nutzen."
 }

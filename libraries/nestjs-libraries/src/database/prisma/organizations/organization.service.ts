@@ -264,10 +264,9 @@ export class OrganizationService {
   }
 
   async completeSetup(orgId: string) {
-    const activeProvider = await this._orgAiSettingsService.getActiveProvider(orgId);
-    if (!activeProvider) {
-      throw new BadRequestException('An active LLM provider is required before completing setup.');
-    }
+    // Key-free onboarding (GR-G21): allow completing initial workspace setup
+    // without an active AI provider. AI remains disabled (no synthetic provider
+    // rows and no env-key fallback) until the org configures a real provider.
     return this._organizationRepository.markSetupCompleted(orgId);
   }
 

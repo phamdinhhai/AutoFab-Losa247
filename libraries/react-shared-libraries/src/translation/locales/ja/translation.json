@@ -5678,5 +5678,9 @@
   "integ_group_media": "メディアとストレージ",
   "integ_group_media_desc": "オブジェクトストレージ、素材ライブラリ、クリエイティブデザイナーのスタジオを設定します。",
   "integ_group_advanced": "高度な連携",
-  "integ_group_advanced_desc": "Webhook、公開REST APIキー、MCPエンドポイント、チームのRBACロール。"
+  "integ_group_advanced_desc": "Webhook、公開REST APIキー、MCPエンドポイント、チームのRBACロール。",
+  "setup_intro_optional": "ワークスペースの初回セットアップです。すべてのステップは任意です。AIやチャネル接続はスキップして、後から連携センターで設定できます。",
+  "setup_skip_for_later": "スキップして後で設定",
+  "setup_llm_subtitle_optional": "リサーチ、コンテンツ作成、自動化を支援するAIプロバイダーを接続します。APIキーは暗号化して保存されます。スキップして後から設定することもできます。",
+  "setup_llm_non_ai_notice": "AIを接続しなくても、コンテンツ管理、ブランド、メディア、カレンダー、承認機能はそのまま利用できます。"
 }

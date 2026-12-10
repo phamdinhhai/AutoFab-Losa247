@@ -5678,5 +5678,9 @@
   "integ_group_media": "Médias et stockage",
   "integ_group_media_desc": "Configurez le stockage objet, les médiathèques et les studios de création.",
   "integ_group_advanced": "Intégrations avancées",
-  "integ_group_advanced_desc": "Webhooks, clés API REST publiques, points MCP et rôles RBAC d'équipe."
+  "integ_group_advanced_desc": "Webhooks, clés API REST publiques, points MCP et rôles RBAC d'équipe.",
+  "setup_intro_optional": "Configuration rapide de votre espace de travail. Toutes les étapes sont facultatives — vous pouvez ignorer l’IA ou les canaux maintenant et les configurer plus tard dans le Centre d’intégrations.",
+  "setup_skip_for_later": "Ignorer, configurer plus tard",
+  "setup_llm_subtitle_optional": "Connectez un fournisseur d’IA pour la recherche, la création de contenu et l’automatisation. Votre clé API est stockée chiffrée. Vous pouvez aussi configurer cette étape plus tard.",
+  "setup_llm_non_ai_notice": "Vous pouvez toujours utiliser la gestion de contenu, les marques, les médias, le calendrier et les validations sans connecter l’IA."
 }

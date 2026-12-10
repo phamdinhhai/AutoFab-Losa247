@@ -78,7 +78,7 @@ export function SetupWizard() {
   const steps = useMemo(
     () => [
       { id: 'import', label: t('setup_step_import', 'Import') },
-      { id: 'llm', label: t('setup_step_llm', 'LLM'), required: true },
+      { id: 'llm', label: t('setup_step_llm', 'AI Assistant') },
       { id: 'ai-media', label: t('setup_step_ai_media', 'AI Media') },
       { id: 'channels', label: t('setup_step_channels', 'Channels') },
       { id: 'content-packs', label: t('setup_step_content_packs', 'Content Packs') },
@@ -114,19 +114,19 @@ export function SetupWizard() {
   }, [currentStep]);
 
   // Prefer the live surface signal; fall back to the (cached) summary so a returning user
-  // resuming setup with an already-active provider still clears the gate on first mount.
+  // resuming setup with an already-active provider still sees active status on first mount.
   const aiProviderActive = llmActive || !!summary?.aiProviderActive;
   const isLastStep = currentStep === steps.length - 1;
-  const canFinish = aiProviderActive;
+  // Key-free onboarding (GR-G21): workspace setup can always be completed without an AI key.
+  // Non-AI workflows work immediately; AI features remain genuinely off until configured.
+  const canFinish = true;
 
   const handleNext = useCallback(() => {
-    if (currentStep === 1 && !aiProviderActive) return;
     setCompletedSteps((prev) => new Set(prev).add(currentStep));
     setCurrentStep((s) => Math.min(s + 1, steps.length - 1));
-  }, [currentStep, aiProviderActive, steps.length]);
+  }, [currentStep, steps.length]);
 
   const handleSkip = useCallback(() => {
-    if (currentStep === 1) return;
     setSkippedSteps((prev) => new Set(prev).add(currentStep));
     setCompletedSteps((prev) => new Set(prev).add(currentStep));
     setCurrentStep((s) => Math.min(s + 1, steps.length - 1));
@@ -180,15 +180,8 @@ export function SetupWizard() {
         </h1>
         <p className="text-[13px] text-newTableText mt-[6px] max-w-[720px] leading-[1.5]">
           {t(
-            'setup_intro',
-            'A quick one-time setup to get Postmill ready. Only the'
-          )}{' '}
-          <span className="text-textColor font-[600]">
-            {t('setup_step_llm', 'LLM')}
-          </span>{' '}
-          {t(
-            'setup_intro_2',
-            'step is required — Postmill uses AI to help write posts, replies and media, so connect an AI provider to continue. Everything else is optional: skip any step and change it later in Settings.'
+            'setup_intro_optional',
+            'A quick one-time workspace setup. All steps are optional — you can skip AI or channel connections now and configure them anytime later in Integration Center.'
           )}
         </p>
       </div>
@@ -243,13 +236,15 @@ export function SetupWizard() {
         </div>
 
         <div className="flex items-center gap-[12px]">
-          {currentStep !== 1 && !isLastStep && (
+          {!isLastStep && (
             <Button
               type="button"
               onClick={handleSkip}
               className="bg-transparent! border border-newTableBorder text-textColor"
             >
-              {t('skip', 'Skip')}
+              {currentStep === 1 && !aiProviderActive
+                ? t('setup_skip_for_later', 'Skip, set up later')
+                : t('skip', 'Skip')}
             </Button>
           )}
 
@@ -270,7 +265,6 @@ export function SetupWizard() {
             <Button
               type="button"
               onClick={handleNext}
-              disabled={currentStep === 1 && !aiProviderActive}
               className="bg-btnPrimary text-white"
             >
               {t('next', 'Next')}

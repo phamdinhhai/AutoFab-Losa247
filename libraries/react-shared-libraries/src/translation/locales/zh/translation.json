@@ -5678,5 +5678,9 @@
   "integ_group_media": "媒体与存储",
   "integ_group_media_desc": "配置对象存储、素材媒体库和创意设计工作室。",
   "integ_group_advanced": "高级集成",
-  "integ_group_advanced_desc": "Webhook、公共 REST API 密钥、MCP 端点和团队 RBAC 角色。"
+  "integ_group_advanced_desc": "Webhook、公共 REST API 密钥、MCP 端点和团队 RBAC 角色。",
+  "setup_intro_optional": "快速完成一次性工作区设置。所有步骤均为可选——您现在可以跳过 AI 或渠道连接，稍后随时在集成中心进行配置。",
+  "setup_skip_for_later": "跳过，稍后设置",
+  "setup_llm_subtitle_optional": "连接 AI 服务商以辅助研究、内容创作和自动化。您的 API 密钥会加密存储，也可以跳过此步骤稍后配置。",
+  "setup_llm_non_ai_notice": "无需连接 AI，您仍可使用内容管理、品牌、媒体库、排期日历和审批流程。"
 }

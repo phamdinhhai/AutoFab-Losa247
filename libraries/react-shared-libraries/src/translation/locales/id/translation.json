@@ -5677,5 +5677,9 @@
   "integ_group_media": "Media dan penyimpanan",
   "integ_group_media_desc": "Konfigurasi penyimpanan objek, pustaka media, dan studio desain kreatif.",
   "integ_group_advanced": "Integrasi lanjutan",
-  "integ_group_advanced_desc": "Webhook, kunci REST API publik, endpoint MCP, dan peran RBAC tim."
+  "integ_group_advanced_desc": "Webhook, kunci REST API publik, endpoint MCP, dan peran RBAC tim.",
+  "setup_intro_optional": "Penyiapan ruang kerja cepat satu kali. Semua langkah bersifat opsional — Anda dapat melewati koneksi AI atau kanal sekarang dan mengaturnya nanti di Pusat Integrasi.",
+  "setup_skip_for_later": "Lewati, atur nanti",
+  "setup_llm_subtitle_optional": "Hubungkan penyedia AI untuk membantu riset, pembuatan konten, dan otomatisasi. Kunci API disimpan terenkripsi. Anda juga dapat melewati langkah ini dan mengaturnya nanti.",
+  "setup_llm_non_ai_notice": "Anda tetap dapat menggunakan pengelolaan konten, merek, media, kalender, dan persetujuan tanpa menghubungkan AI."
 }

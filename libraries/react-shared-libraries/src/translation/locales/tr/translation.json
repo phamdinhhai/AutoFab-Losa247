@@ -5678,5 +5678,9 @@
   "integ_group_media": "Medya ve depolama",
   "integ_group_media_desc": "Nesne depolama, stok medya kitaplıkları ve yaratıcı tasarım stüdyolarını yapılandırın.",
   "integ_group_advanced": "Gelişmiş entegrasyonlar",
-  "integ_group_advanced_desc": "Webhook'lar, genel REST API anahtarları, MCP uç noktaları ve ekip RBAC rolleri."
+  "integ_group_advanced_desc": "Webhook'lar, genel REST API anahtarları, MCP uç noktaları ve ekip RBAC rolleri.",
+  "setup_intro_optional": "Hızlı tek seferlik çalışma alanı kurulumu. Tüm adımlar isteğe bağlıdır — yapay zeka veya kanal bağlantılarını şimdi atlayıp daha sonra Entegrasyon Merkezi’nden ayarlayabilirsiniz.",
+  "setup_skip_for_later": "Atla, sonra ayarla",
+  "setup_llm_subtitle_optional": "Araştırma, içerik üretimi ve otomasyon için bir yapay zeka sağlayıcısı bağlayın. API anahtarınız şifrelenerek saklanır. Bu adımı daha sonra da ayarlayabilirsiniz.",
+  "setup_llm_non_ai_notice": "Yapay zeka bağlamadan da içerik yönetimi, markalar, medya, takvim ve onay akışlarını kullanabilirsiniz."
 }

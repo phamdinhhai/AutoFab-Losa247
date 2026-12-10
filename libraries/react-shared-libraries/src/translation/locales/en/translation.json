@@ -5677,5 +5677,9 @@
   "integ_group_media": "Media & Storage",
   "integ_group_media_desc": "Configure object storage, stock media libraries, and Creative Designer studios.",
   "integ_group_advanced": "Advanced Integrations",
-  "integ_group_advanced_desc": "Webhooks, Public REST API keys, MCP endpoints, and team RBAC roles."
+  "integ_group_advanced_desc": "Webhooks, Public REST API keys, MCP endpoints, and team RBAC roles.",
+  "setup_intro_optional": "A quick one-time workspace setup. All steps are optional — you can skip AI or channel connections now and configure them anytime later in Integration Center.",
+  "setup_skip_for_later": "Skip, set up later",
+  "setup_llm_subtitle_optional": "Connect an AI provider to assist with research, content creation, and automation. Your API key is stored encrypted at rest. You can also skip this step and configure it later in Integration Center.",
+  "setup_llm_non_ai_notice": "You can still use content management, brands, media, calendar, and approvals without connecting AI. AI features stay disabled until you add a provider."
 }

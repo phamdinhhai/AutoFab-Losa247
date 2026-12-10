@@ -5678,5 +5678,9 @@
   "integ_group_media": "Medios y almacenamiento",
   "integ_group_media_desc": "Configura almacenamiento de objetos, bibliotecas multimedia y estudios de diseño.",
   "integ_group_advanced": "Integraciones avanzadas",
-  "integ_group_advanced_desc": "Webhooks, claves REST API públicas, endpoints MCP y roles RBAC del equipo."
+  "integ_group_advanced_desc": "Webhooks, claves REST API públicas, endpoints MCP y roles RBAC del equipo.",
+  "setup_intro_optional": "Configuración rápida del espacio de trabajo. Todos los pasos son opcionales: puedes omitir la IA o los canales ahora y configurarlos más tarde en el Centro de integraciones.",
+  "setup_skip_for_later": "Omitir, configurar más tarde",
+  "setup_llm_subtitle_optional": "Conecta un proveedor de IA para investigación, creación de contenido y automatización. Tu clave API se almacena cifrada. También puedes omitir este paso y configurarlo luego.",
+  "setup_llm_non_ai_notice": "Puedes seguir usando la gestión de contenido, marcas, medios, calendario y aprobaciones sin conectar la IA."
 }

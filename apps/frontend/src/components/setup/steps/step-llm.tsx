@@ -61,12 +61,18 @@ export function StepLlm({
 
   return (
     <StepFrame
-      title={t('setup_llm_title', 'Connect an LLM provider')}
+      title={t('setup_llm_title', 'Connect AI Assistant')}
       subtitle={t(
-        'setup_llm_subtitle',
-        'Postmill uses AI to help you write posts, replies and media descriptions. To turn it on you need an API key — think of it as a password that lets Postmill use the AI provider on your behalf; you get it from the provider\'s website and we store it encrypted. This step is required, but you can change or remove the provider anytime in Settings.'
+        'setup_llm_subtitle_optional',
+        'Connect an AI provider to assist with research, content creation, and automation. Your API key is stored encrypted at rest. You can also skip this step and configure it later in Integration Center.'
       )}
     >
+      <div className="mb-[14px] rounded-[10px] border border-newTableBorder bg-newBgColor px-[14px] py-[10px] text-[13px] text-newTableText">
+        {t(
+          'setup_llm_non_ai_notice',
+          'You can still use content management, brands, media, calendar, and approvals without connecting AI. AI features stay disabled until you add a provider.'
+        )}
+      </div>
       <ProviderSettingsPanel
         descriptor={aiDescriptor}
         hideHeader

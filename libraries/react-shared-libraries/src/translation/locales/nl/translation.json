@@ -5677,5 +5677,9 @@
   "integ_group_media": "Media en opslag",
   "integ_group_media_desc": "Configureer objectopslag, mediabibliotheken en ontwerpstudio's.",
   "integ_group_advanced": "Geavanceerde integraties",
-  "integ_group_advanced_desc": "Webhooks, openbare REST-API-sleutels, MCP-eindpunten en team-RBAC-rollen."
+  "integ_group_advanced_desc": "Webhooks, openbare REST-API-sleutels, MCP-eindpunten en team-RBAC-rollen.",
+  "setup_intro_optional": "Snelle eenmalige werkruimte-instelling. Alle stappen zijn optioneel — u kunt AI- of kanaalkoppelingen overslaan en later instellen in het Integratiecentrum.",
+  "setup_skip_for_later": "Overslaan, later instellen",
+  "setup_llm_subtitle_optional": "Koppel een AI-provider voor onderzoek, contentcreatie en automatisering. Uw API-sleutel wordt versleuteld opgeslagen. U kunt deze stap ook later instellen.",
+  "setup_llm_non_ai_notice": "U kunt contentbeheer, merken, media, kalender en goedkeuringen gewoon gebruiken zonder AI te koppelen."
 }

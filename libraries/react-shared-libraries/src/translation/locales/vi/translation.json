@@ -5678,5 +5678,9 @@
   "integ_group_media": "Media & Lưu trữ",
   "integ_group_media_desc": "Cấu hình lưu trữ tệp, kho ảnh stock và các trình thiết kế Creative Designer.",
   "integ_group_advanced": "Tích hợp nâng cao",
-  "integ_group_advanced_desc": "Webhooks, khóa Public REST API, điểm kết nối MCP và phân quyền RBAC nhóm."
+  "integ_group_advanced_desc": "Webhooks, khóa Public REST API, điểm kết nối MCP và phân quyền RBAC nhóm.",
+  "setup_intro_optional": "Thiết lập nhanh không gian làm việc một lần. Tất cả các bước đều không bắt buộc — bạn có thể bỏ qua kết nối AI hoặc kênh ngay lúc này và thiết lập sau tại Trung tâm tích hợp.",
+  "setup_skip_for_later": "Bỏ qua, thiết lập sau",
+  "setup_llm_subtitle_optional": "Kết nối dịch vụ AI để hỗ trợ nghiên cứu, sáng tạo và tự động hóa nội dung. Khóa API được mã hóa khi lưu trữ. Bạn cũng có thể bỏ qua và thiết lập sau tại Trung tâm tích hợp.",
+  "setup_llm_non_ai_notice": "Bạn vẫn có thể sử dụng quản lý nội dung, thương hiệu, media, lịch và phê duyệt mà không cần kết nối AI. Các tính năng AI sẽ giữ trạng thái tắt cho đến khi bạn thêm nhà cung cấp."
 }

@@ -5723,5 +5723,9 @@
   "integ_group_media": "Multimedia i pamięć",
   "integ_group_media_desc": "Konfiguruj pamięć obiektową, biblioteki multimediów i studia projektowe.",
   "integ_group_advanced": "Zaawansowane integracje",
-  "integ_group_advanced_desc": "Webhooki, klucze publicznego REST API, punkty MCP i role RBAC zespołu."
+  "integ_group_advanced_desc": "Webhooki, klucze publicznego REST API, punkty MCP i role RBAC zespołu.",
+  "setup_intro_optional": "Szybka jednorazowa konfiguracja przestrzeni roboczej. Wszystkie kroki są opcjonalne — możesz pominąć AI lub kanały teraz i skonfigurować je później w Centrum integracji.",
+  "setup_skip_for_later": "Pomiń, skonfiguruj później",
+  "setup_llm_subtitle_optional": "Połącz dostawcę AI do wsparcia badań, tworzenia treści i automatyzacji. Klucz API jest szyfrowany. Możesz też pominąć ten krok i wrócić później.",
+  "setup_llm_non_ai_notice": "Nadal możesz korzystać z zarządzania treścią, marek, mediów, kalendarza i akceptacji bez podłączania AI."
 }

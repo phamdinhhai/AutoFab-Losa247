@@ -5678,5 +5678,9 @@
   "integ_group_media": "미디어 및 저장소",
   "integ_group_media_desc": "오브젝트 스토리지, 스톡 미디어 라이브러리 및 크리에이티브 디자이너 스튜디오를 설정합니다.",
   "integ_group_advanced": "고급 연동",
-  "integ_group_advanced_desc": "웹후크, 공개 REST API 키, MCP 엔드포인트 및 팀 RBAC 역할입니다."
+  "integ_group_advanced_desc": "웹후크, 공개 REST API 키, MCP 엔드포인트 및 팀 RBAC 역할입니다.",
+  "setup_intro_optional": "빠른 1회성 워크스페이스 설정입니다. 모든 단계는 선택 사항이며 AI 또는 채널 연결을 건너뛰고 나중에 연동 센터에서 설정할 수 있습니다.",
+  "setup_skip_for_later": "건너뛰고 나중에 설정",
+  "setup_llm_subtitle_optional": "리서치, 콘텐츠 제작 및 자동화를 지원하는 AI 공급자를 연결하세요. API 키는 암호화되어 저장되며 나중에 설정할 수도 있습니다.",
+  "setup_llm_non_ai_notice": "AI를 연결하지 않아도 콘텐츠 관리, 브랜드, 미디어, 캘린더 및 승인 기능을 사용할 수 있습니다."
 }

@@ -72,11 +72,32 @@ describe('SetupWizard', () => {
     window.sessionStorage.clear();
   });
 
-  it('disables Next on the LLM step when no LLM is active', () => {
+  it('allows skipping, advancing, and finishing on the LLM step without an active AI provider (key-free onboarding)', async () => {
+    permissionsData = { role: 'owner', permissions: [], isSuperAdmin: false };
     window.sessionStorage.setItem('setup:step', '1');
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ setupCompleted: true }) });
     render(<SetupWizard />);
+
     const next = screen.getByRole('button', { name: /next/i }) as HTMLButtonElement;
-    expect(next.disabled).toBe(true);
+    const skip = screen.getByRole('button', { name: /skip, set up later/i }) as HTMLButtonElement;
+    const finish = screen.getByRole('button', { name: /finish setup/i }) as HTMLButtonElement;
+    expect(next.disabled).toBe(false);
+    expect(skip.disabled).toBe(false);
+    expect(finish.disabled).toBe(false);
+
+    fireEvent.click(skip);
+    expect(screen.getByTestId('stepper-2')).toBeDefined();
+
+    fireEvent.click(finish);
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith('/settings/setup/complete', { method: 'POST' });
+    });
+    expect(mockMutate).toHaveBeenCalledWith(
+      '/user/self',
+      expect.any(Function),
+      { revalidate: true }
+    );
+    expect(mockReplace).toHaveBeenCalledWith('/dashboard');
   });
 
   it('enables Next on the LLM step when an LLM is active', () => {
