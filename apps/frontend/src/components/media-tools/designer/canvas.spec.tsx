@@ -136,22 +136,32 @@ const renderCanvas = async (store: ReturnType<typeof createDesignerStore>, onIns
 
 const imageCropStore = () => {
   const store = createDesignerStore(500, 400);
-  store.getState().addElement({
-    id: 'crop-image',
-    type: 'image',
-    src: 'data:image/png;base64,',
-    x: 20,
-    y: 30,
-    width: 200,
-    height: 100,
-    naturalWidth: 400,
-    naturalHeight: 200,
-    rotation: 0,
-    opacity: 1,
-    locked: false,
-    hidden: false,
+  const { doc, setDoc, setSelectedIds, pushHistory, setActiveTool } = store.getState();
+  // Load an existing image so the crop session has no pending insertion-time focal detection.
+  setDoc({
+    ...doc,
+    outputs: [{
+      ...doc.outputs[0],
+      children: [{
+        id: 'crop-image',
+        type: 'image',
+        src: 'data:image/png;base64,',
+        x: 20,
+        y: 30,
+        width: 200,
+        height: 100,
+        naturalWidth: 400,
+        naturalHeight: 200,
+        rotation: 0,
+        opacity: 1,
+        locked: false,
+        hidden: false,
+      }],
+    }],
   });
-  store.getState().setActiveTool('crop');
+  pushHistory();
+  setSelectedIds(['crop-image']);
+  setActiveTool('crop');
   return store;
 };
 
