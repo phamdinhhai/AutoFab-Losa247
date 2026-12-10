@@ -1,0 +1,238 @@
+#!/usr/bin/env node
+/**
+ * CI Browser Acceptance & Real Screenshot Capture for Losa247 Studio.
+ * Executes against a live production-compose candidate at BASE_URL (default http://localhost:4007).
+ * Uses controlled internal CI test identities only (no external credentials or providers).
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(path.resolve('e2e/node_modules/playwright'));
+
+const BASE_URL = (process.env.BASE_URL || 'http://localhost:4007').replace(/\/+$/, '');
+const OUT_DIR = path.resolve(process.env.OUT_DIR || '/tmp/losa-browser-evidence');
+fs.mkdirSync(OUT_DIR, { recursive: true });
+
+const TEST_EMAIL = 'owner-ci@losa247.internal';
+const TEST_PASSWORD = 'Losa247!CiStrongPass99';
+const TEST_NAME = 'CI Workspace Owner';
+const TEST_COMPANY = 'Losa247 Marketing Team';
+
+const results = {
+  baseUrl: BASE_URL,
+  startedAt: new Date().toISOString(),
+  checks: [],
+  pageErrors: [],
+  http5xx: [],
+  screenshots: [],
+};
+
+function record(name, passed, details = '') {
+  results.checks.push({ name, passed, details });
+  console.log(`[${passed ? 'PASS' : 'FAIL'}] ${name}${details ? ` — ${details}` : ''}`);
+}
+
+async function snap(page, filename) {
+  const fullPath = path.join(OUT_DIR, filename);
+  await page.screenshot({ path: fullPath, fullPage: false });
+  results.screenshots.push(filename);
+  console.log(`  📸 Saved ${filename}`);
+}
+
+async function settle(page, ms = 1200) {
+  await page.waitForLoadState('domcontentloaded').catch(() => {});
+  await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
+  await page.waitForTimeout(ms);
+}
+
+const browser = await chromium.launch({ headless: true });
+
+try {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+
+  page.on('pageerror', (err) => {
+    results.pageErrors.push({ url: page.url(), message: String(err?.message || err) });
+  });
+  page.on('response', (res) => {
+    if (res.status() >= 500) {
+      results.http5xx.push({ url: res.url(), status: res.status() });
+    }
+  });
+
+  // 1. Login page & AGPL-3.0 Source link
+  await page.goto(`${BASE_URL}/auth/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1200);
+  const agplVisible = await page.locator('a:has-text("AGPL-3.0 Source")').first().isVisible().catch(() => false);
+  record('auth-login-renders-and-agpl-notice', agplVisible, `url=${page.url()}`);
+  await snap(page, '01-auth-login.png');
+
+  // 2. First-owner bootstrap under DISABLE_REGISTRATION=true
+  await page.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1200);
+  const emailInput = page.locator('input[name="email"]');
+  const canBootstrap = await emailInput.isVisible().catch(() => false);
+  record('first-owner-bootstrap-form-visible-under-disable-registration', canBootstrap);
+  await snap(page, '02-first-owner-register.png');
+
+  if (canBootstrap) {
+    await emailInput.fill(TEST_EMAIL);
+    await page.locator('input[name="password"]').fill(TEST_PASSWORD);
+    await page.locator('input[name="name"]').fill(TEST_NAME);
+    await page.locator('input[name="company"]').fill(TEST_COMPANY);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForTimeout(3500);
+    await settle(page, 1500);
+  }
+
+  // Ensure signed in (registration either sets cookie or redirects to /auth/login)
+  if (page.url().includes('/auth')) {
+    await page.goto(`${BASE_URL}/auth/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await settle(page, 800);
+    await page.locator('input[name="email"]').fill(TEST_EMAIL);
+    await page.locator('input[name="password"]').fill(TEST_PASSWORD);
+    await page.locator('button[type="submit"]').click();
+    await page.waitForTimeout(3500);
+    await settle(page, 1500);
+  }
+  record('owner-authenticated-session-active', !page.url().includes('/auth/login'), `url=${page.url()}`);
+
+  // 3. Verify public registration lockout in a separate unauthenticated context
+  const anonContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const anonPage = await anonContext.newPage();
+  await anonPage.goto(`${BASE_URL}/auth`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(anonPage, 1000);
+  const lockoutText = await anonPage.textContent('body').catch(() => '');
+  const regFormHidden = !(await anonPage.locator('input[name="company"]').isVisible().catch(() => false));
+  const lockoutPassed = regFormHidden && /disabled|tắt|đăng nhập/i.test(lockoutText || '');
+  record('public-registration-locked-after-first-owner', lockoutPassed, `formHidden=${regFormHidden}`);
+  await snap(anonPage, '03-registration-lockout.png');
+  await anonContext.close();
+
+  // 4. Key-free onboarding (/setup) if redirected or visit directly
+  if (page.url().includes('/setup')) {
+    await snap(page, '04-keyfree-onboarding.png');
+    // Try clicking through setup without AI keys (Skip / Next / Finish buttons)
+    for (let step = 0; step < 5; step++) {
+      if (!page.url().includes('/setup')) break;
+      const btn = page
+        .locator('button:visible')
+        .filter({ hasText: /Bỏ qua|Skip|Tiếp tục|Continue|Next|Hoàn tất|Finish|Complete/i })
+        .first();
+      if (await btn.isVisible().catch(() => false)) {
+        await btn.click().catch(() => {});
+        await page.waitForTimeout(1200);
+      } else {
+        break;
+      }
+    }
+    await settle(page, 1500);
+  }
+  record('keyfree-onboarding-completed-or-bypassed', !page.url().includes('/setup'), `url=${page.url()}`);
+
+  // 5. Visit and capture all primary workspaces
+  const workspaces = [
+    { path: '/dashboard', shot: '05-dashboard.png', name: 'workspace-dashboard' },
+    { path: '/library', shot: '06-library.png', name: 'workspace-content-library' },
+    { path: '/competitors', shot: '07-competitors.png', name: 'workspace-market-intelligence' },
+    { path: '/studio', shot: '08-studio.png', name: 'workspace-ai-studio' },
+    { path: '/approvals', shot: '09-approvals.png', name: 'workspace-approvals' },
+    { path: '/automation', shot: '10-automation.png', name: 'workspace-automation' },
+    { path: '/integrations-hub', shot: '11-integrations-hub.png', name: 'workspace-integrations-hub' },
+    { path: '/posts', shot: '12-posts-calendar.png', name: 'workspace-calendar' },
+    { path: '/brands', shot: '13-brands.png', name: 'workspace-brands' },
+    { path: '/files', shot: '14-files.png', name: 'workspace-media-library' },
+    { path: '/settings', shot: '15-settings.png', name: 'workspace-settings' },
+  ];
+
+  for (const ws of workspaces) {
+    await page.goto(`${BASE_URL}${ws.path}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+    await settle(page, 1400);
+    const bodyText = (await page.textContent('body').catch(() => '')) || '';
+    const notCrashed =
+      bodyText.trim().length > 20 &&
+      !/Application error: a client-side exception|500 Internal Server Error/i.test(bodyText);
+    record(ws.name, notCrashed, `finalUrl=${page.url()}`);
+    await snap(page, ws.shot);
+  }
+
+  // 6. Verify real persistence via authenticated API (create competitor source + reload)
+  const createSourceResult = await page.evaluate(async () => {
+    const csrfCookie = document.cookie
+      .split(';')
+      .map((c) => c.trim())
+      .find((c) => c.startsWith('XSRF-TOKEN=') || c.startsWith('csrf='));
+    const csrf = csrfCookie ? decodeURIComponent(csrfCookie.split('=')[1]) : '';
+    const res = await fetch('/api/competitors/sources', {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(csrf ? { 'x-csrf-token': csrf, 'x-xsrf-token': csrf } : {}),
+      },
+      body: JSON.stringify({
+        name: 'CI Verified Competitor Source',
+        adapterType: 'MANUAL_IMPORT',
+        platform: 'facebook',
+      }),
+    });
+    return { status: res.status, ok: res.ok, body: await res.text().catch(() => '') };
+  });
+  record(
+    'real-api-create-competitor-source',
+    createSourceResult.ok,
+    `status=${createSourceResult.status}`,
+  );
+
+  // Verify persistence after reload on /competitors
+  await page.goto(`${BASE_URL}/competitors?tab=sources`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1400);
+  const persistedVisible = await page.locator('text=CI Verified Competitor Source').first().isVisible().catch(() => false);
+  record('competitor-source-persisted-after-reload', persistedVisible);
+  await snap(page, '16-competitors-persisted.png');
+
+  // 7. Verify Content Library view switcher interaction (List -> Cards)
+  await page.goto(`${BASE_URL}/library`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1200);
+  const cardsBtn = page.locator('button').filter({ hasText: /Thẻ|Cards/i }).first();
+  let switcherOk = false;
+  if (await cardsBtn.isVisible().catch(() => false)) {
+    await cardsBtn.click();
+    await page.waitForTimeout(400);
+    switcherOk = (await cardsBtn.getAttribute('aria-pressed')) === 'true';
+  }
+  record('content-library-view-toggle-works', switcherOk);
+
+  // 8. Mobile viewport responsive screenshot (390x844)
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${BASE_URL}/dashboard`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1200);
+  await snap(page, '17-dashboard-mobile.png');
+
+  await context.close();
+} finally {
+  await browser.close();
+}
+
+results.finishedAt = new Date().toISOString();
+results.summary = {
+  totalChecks: results.checks.length,
+  passedChecks: results.checks.filter((c) => c.passed).length,
+  failedChecks: results.checks.filter((c) => !c.passed).length,
+  pageErrorsCount: results.pageErrors.length,
+  http5xxCount: results.http5xx.length,
+};
+
+fs.writeFileSync(path.join(OUT_DIR, 'e2e-results.json'), JSON.stringify(results, null, 2) + '\n');
+console.log('=== E2E SUMMARY ===', JSON.stringify(results.summary));
+
+if (results.summary.failedChecks > 0 || results.summary.pageErrorsCount > 0) {
+  console.error('Failed checks or page errors detected:', JSON.stringify({
+    failed: results.checks.filter((c) => !c.passed),
+    pageErrors: results.pageErrors,
+    http5xx: results.http5xx,
+  }, null, 2));
+  process.exit(1);
+}

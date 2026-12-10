@@ -18,11 +18,21 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.19.0'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          run_install: false
+
       - name: Record exact candidate revision
         run: |
           revision=$(git rev-parse HEAD)
           echo "APP_REVISION=$revision" >> "$GITHUB_ENV"
-          echo "LOSA247_PREVIEW_IMAGE=losa247-studio:$revision" >> "$GITHUB_ENV"
+          echo "LOSA247_PRODUCTION_IMAGE=losa247-studio:$revision" >> "$GITHUB_ENV"
           echo "Production candidate revision: $revision"
           df -h "$RUNNER_TEMP"
           free -h
@@ -32,42 +42,94 @@ jobs:
           docker build --progress=plain \
             --label "org.opencontainers.image.revision=$APP_REVISION" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
-            --tag "$LOSA247_PREVIEW_IMAGE" .
-          docker image inspect "$LOSA247_PREVIEW_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+            --tag "$LOSA247_PRODUCTION_IMAGE" .
+          docker image inspect "$LOSA247_PRODUCTION_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
 
-      - name: Prepare ephemeral smoke configuration
+      - name: Prepare ephemeral production-mode smoke environment
         run: |
           jwt=$(openssl rand -hex 32)
           db=$(openssl rand -hex 24)
+          inngest_ev=$(openssl rand -hex 32)
+          inngest_sig=$(openssl rand -hex 32)
           echo "::add-mask::$jwt"
           echo "::add-mask::$db"
-          echo "LOSA247_PREVIEW_JWT_SECRET=$jwt" >> "$GITHUB_ENV"
-          echo "LOSA247_PREVIEW_DB_PASSWORD=$db" >> "$GITHUB_ENV"
+          echo "::add-mask::$inngest_ev"
+          echo "::add-mask::$inngest_sig"
+          cat > "$RUNNER_TEMP/.env.ci-prod" <<EOF
+          LOSA247_PRODUCTION_IMAGE=$LOSA247_PRODUCTION_IMAGE
+          LOSA247_PORT=4007
+          MAIN_URL=http://localhost:4007
+          FRONTEND_URL=http://localhost:4007
+          NEXT_PUBLIC_BACKEND_URL=http://localhost:4007/api
+          JWT_SECRET=$jwt
+          POSTGRES_USER=losa247
+          POSTGRES_PASSWORD=$db
+          POSTGRES_DB=losa247_prod
+          DISABLE_REGISTRATION=true
+          DEV_DISABLE_EMAIL=true
+          USE_INNGEST=true
+          INNGEST_EVENT_KEY=$inngest_ev
+          INNGEST_SIGNING_KEY=$inngest_sig
+          EOF
+          chmod 600 "$RUNNER_TEMP/.env.ci-prod"
 
-      - name: Migrate and smoke-verify exact candidate
+      - name: Migrate, start production stack (Postgres + Redis + App + Production Inngest) and verify health
         run: |
-          compose=(docker compose -f docker/docker-compose.preview.yaml)
+          mkdir -p "$RUNNER_TEMP/losa-browser-evidence"
+          compose=(docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml)
           "${compose[@]}" up -d --wait --wait-timeout 100 postgres redis
           "${compose[@]}" run --rm --no-deps --entrypoint /bin/sh app -ec 'test -w /uploads && test -x node_modules/.bin/prisma'
           "${compose[@]}" run --rm --no-deps --entrypoint /app/node_modules/.bin/prisma app \
-            migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
-          "${compose[@]}" up -d --wait --wait-timeout 140 app
+            migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma \
+            | tee "$RUNNER_TEMP/losa-browser-evidence/migrations.log"
+          "${compose[@]}" up -d --wait --wait-timeout 150 app inngest
+          sleep 6
           curl -fsS http://localhost:4007/api/health/live
+          echo ""
           curl -fsS http://localhost:4007/api/health/ready
-          curl -fsSL --max-time 15 http://localhost:4007/ -o "$RUNNER_TEMP/candidate-home.html"
-          grep -q '<html' "$RUNNER_TEMP/candidate-home.html"
+          echo ""
           curl -fsSL --max-time 15 http://localhost:4007/auth/login -o "$RUNNER_TEMP/candidate-login.html"
           grep -q 'Losa247 Studio' "$RUNNER_TEMP/candidate-login.html"
+          grep -q 'AGPL-3.0 Source' "$RUNNER_TEMP/candidate-login.html"
+          "${compose[@]}" logs --no-color --tail=120 inngest > "$RUNNER_TEMP/losa-browser-evidence/inngest.log" || true
+          cat "$RUNNER_TEMP/losa-browser-evidence/inngest.log"
+
+      - name: Install Playwright Chromium & execute real browser acceptance + screenshots
+        run: |
+          pnpm --dir e2e install --ignore-workspace --frozen-lockfile
+          pnpm --dir e2e exec playwright install --with-deps chromium
+          BASE_URL=http://localhost:4007 OUT_DIR="$RUNNER_TEMP/losa-browser-evidence" \
+            node tools/ci/ci-browser-acceptance.mjs
+
+      - name: Execute PostgreSQL backup & isolated restore rehearsal
+        run: |
+          export COMPOSE_FILE=docker/docker-compose.production.yaml
+          export BACKUP_DIR="$RUNNER_TEMP/losa-backup-test"
+          # Point docker compose scripts at the ephemeral env file via symlinked .env for test
+          cp "$RUNNER_TEMP/.env.ci-prod" .env
+          bash tools/ops/backup-postgres.sh | tee "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
+          BACKUP_FILE=$(ls -1 "$BACKUP_DIR"/losa247-pg-*.sql.gz | head -n 1)
+          bash tools/ops/restore-postgres.sh "$BACKUP_FILE" | tee -a "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
+          rm -f .env
 
       - name: Package and hash exact candidate image
         run: |
           mkdir -p "$RUNNER_TEMP/losa-candidate"
-          docker save "$LOSA247_PREVIEW_IMAGE" | gzip -1 > "$RUNNER_TEMP/losa-candidate/losa247-studio.tar.gz"
+          docker save "$LOSA247_PRODUCTION_IMAGE" | gzip -1 > "$RUNNER_TEMP/losa-candidate/losa247-studio.tar.gz"
           cd "$RUNNER_TEMP/losa-candidate"
           sha256sum losa247-studio.tar.gz > SHA256SUMS
-          docker image inspect "$LOSA247_PREVIEW_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}' > IMAGE_INFO
+          docker image inspect "$LOSA247_PRODUCTION_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}' > IMAGE_INFO
           cat IMAGE_INFO SHA256SUMS
           du -h losa247-studio.tar.gz
+
+      - name: Upload real browser screenshots & E2E evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: losa247-browser-evidence-${{ env.APP_REVISION }}
+          path: ${{ runner.temp }}/losa-browser-evidence
+          if-no-files-found: warn
+          retention-days: 5
 
       - name: Upload verified production candidate image
         uses: actions/upload-artifact@v7
@@ -78,10 +140,13 @@ jobs:
           compression-level: 0
           retention-days: 5
 
-      - name: Report failed candidate startup
-        if: ${{ failure() && env.LOSA247_PREVIEW_JWT_SECRET != '' }}
-        run: docker compose -f docker/docker-compose.preview.yaml logs --no-color --tail=100 app
+      - name: Report failed candidate logs
+        if: ${{ failure() }}
+        run: |
+          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml logs --no-color --tail=120 app inngest || true
 
-      - name: Stop ephemeral smoke stack
-        if: ${{ always() && env.LOSA247_PREVIEW_JWT_SECRET != '' }}
-        run: docker compose -f docker/docker-compose.preview.yaml stop
+      - name: Stop ephemeral CI stack
+        if: always()
+        run: |
+          rm -f .env
+          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml down -v || true
