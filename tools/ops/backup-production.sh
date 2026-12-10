@@ -15,7 +15,7 @@ BUNDLE_DIR="${BACKUP_DIR}/losa247-${STAMP}"
 mkdir -p "${BUNDLE_DIR}"
 
 echo "[1/3] Backing up PostgreSQL..."
-BACKUP_DIR="${BUNDLE_DIR}" COMPOSE_FILE="${COMPOSE_FILE}" "$(dirname "$0")/backup-postgres.sh"
+BACKUP_DIR="${BUNDLE_DIR}" COMPOSE_FILE="${COMPOSE_FILE}" ENV_FILE="${ENV_FILE:-}" "$(dirname "$0")/backup-postgres.sh"
 
 echo "[2/3] Backing up uploads volume (${UPLOADS_VOLUME})..."
 UPLOADS_ARCHIVE="${BUNDLE_DIR}/losa247-uploads-${STAMP}.tar.gz"

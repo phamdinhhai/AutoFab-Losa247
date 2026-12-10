@@ -49,16 +49,21 @@
 }
 
 h1 {
-  font-family: 'Wendy One', sans-serif;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
 h2 {
-  font-family: 'Wendy One', sans-serif;
-  color: var(--heading-accent);
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text);
 }
 
 h3 {
-  font-family: 'Wendy One', sans-serif;
+  font-family: inherit;
+  font-weight: 600;
 }
 
 @keyframes spin {

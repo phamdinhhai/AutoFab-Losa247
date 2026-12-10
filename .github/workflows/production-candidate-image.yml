@@ -109,14 +109,14 @@ jobs:
 
       - name: Execute PostgreSQL backup & isolated restore rehearsal
         run: |
+          set -euo pipefail
           export COMPOSE_FILE=docker/docker-compose.production.yaml
+          export ENV_FILE="$RUNNER_TEMP/.env.ci-prod"
           export BACKUP_DIR="$RUNNER_TEMP/losa-backup-test"
-          # Point docker compose scripts at the ephemeral env file via symlinked .env for test
-          cp "$RUNNER_TEMP/.env.ci-prod" .env
           bash tools/ops/backup-postgres.sh | tee "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
           BACKUP_FILE=$(ls -1 "$BACKUP_DIR"/losa247-pg-*.sql.gz | head -n 1)
           bash tools/ops/restore-postgres.sh "$BACKUP_FILE" | tee -a "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
-          rm -f .env
+          grep -q "Restore and integrity check completed cleanly" "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
 
       - name: Package and hash exact candidate image
         run: |

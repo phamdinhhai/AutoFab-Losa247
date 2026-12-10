@@ -213,7 +213,7 @@ export function SetupWizard() {
             type="button"
             onClick={handleBack}
             disabled={currentStep === 0}
-            className="bg-transparent! border border-newTableBorder text-textColor"
+            className="bg-transparent! border border-newTableBorder text-textColor! hover:bg-boxHover"
           >
             {t('back', 'Back')}
           </Button>
@@ -240,7 +240,7 @@ export function SetupWizard() {
             <Button
               type="button"
               onClick={handleSkip}
-              className="bg-transparent! border border-newTableBorder text-textColor"
+              className="bg-transparent! border border-newTableBorder text-textColor! hover:bg-boxHover"
             >
               {currentStep === 1 && !aiProviderActive
                 ? t('setup_skip_for_later', 'Skip, set up later')

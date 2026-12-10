@@ -50,7 +50,10 @@ async function settle(page, ms = 1200) {
 const browser = await chromium.launch({ headless: true });
 
 try {
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    locale: 'vi-VN',
+  });
   const page = await context.newPage();
 
   page.on('pageerror', (err) => {
