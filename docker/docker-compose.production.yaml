@@ -33,6 +33,7 @@ services:
       DEV_DISABLE_VIDEO: ${DEV_DISABLE_VIDEO:-true}
       DEV_DISABLE_CRON: "false"
       USE_INNGEST: ${USE_INNGEST:-true}
+      INNGEST_DEV: "0"
       # Production self-hosted Inngest requires CSPRNG event & signing keys (never dev mode)
       INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}
       INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}
@@ -83,9 +84,10 @@ services:
 
   # Production self-hosted Inngest server (no public port exposed; persistent state volume; signed requests)
   inngest:
-    image: inngest/inngest:v1.12.2
+    image: inngest/inngest:v1.53.0
     restart: unless-stopped
     environment:
+      INNGEST_DEV: "0"
       INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}
       INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}
     command:
