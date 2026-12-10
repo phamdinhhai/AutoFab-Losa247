@@ -5771,5 +5771,7 @@
   "library_col_name": "Tên",
   "library_col_status": "Trạng thái",
   "library_col_updated": "Cập nhật",
-  "auto_load_failed": "Không thể tải dữ liệu tự động hóa"
+  "auto_load_failed": "Không thể tải dữ liệu tự động hóa",
+  "library_partial_failed": "Một số nhóm nội dung tạm thời không tải được",
+  "library_load_more": "Tải thêm nội dung"
 }

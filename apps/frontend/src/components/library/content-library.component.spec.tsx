@@ -101,4 +101,48 @@ describe('ContentLibraryComponent', () => {
     });
     expect(screen.getByRole('button', { name: 'Retry' })).toBeDefined();
   });
+
+  it('shows a warning banner on partial API failure while keeping succeeded slices visible and supports Load more pagination', async () => {
+    mockFetch.mockImplementation(async (url: string) => {
+      if (url.startsWith('/posts/approvals')) {
+        return {
+          ok: true,
+          json: async () => ({
+            items: [
+              {
+                id: 'post_draft_1',
+                content: 'Bản nháp khả dụng khi API lịch đăng lỗi',
+                state: 'DRAFT',
+                approvalStatus: 'pending',
+                updatedAt: new Date().toISOString(),
+              },
+            ],
+          }),
+        };
+      }
+      if (url.includes('state=published')) {
+        return {
+          ok: true,
+          json: async () => ({
+            posts: [
+              {
+                id: 'post_pub_1',
+                content: 'Bài đã đăng trang 1',
+                state: 'PUBLISHED',
+                publishDate: new Date().toISOString(),
+              },
+            ],
+            total: 75,
+          }),
+        };
+      }
+      return { ok: false, status: 503, json: async () => ({ message: 'Temporary error' }) };
+    });
+
+    renderLibrary();
+
+    expect(await screen.findByText(/Bản nháp khả dụng khi API lịch đăng lỗi/)).toBeDefined();
+    expect(screen.getByText('Some content slices could not be loaded')).toBeDefined();
+    expect(screen.getByRole('button', { name: 'Load more content' })).toBeDefined();
+  });
 });

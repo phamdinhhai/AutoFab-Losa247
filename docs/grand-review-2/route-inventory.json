@@ -1,0 +1,678 @@
+{
+  "generatedFrom": "apps/frontend/src/app/**/page.tsx",
+  "totalRoutes": 133,
+  "counts": {
+    "not_applicable": 13,
+    "inherits_visual_tokens_only": 58,
+    "fully_transformed": 8,
+    "native_legacy_experience": 47,
+    "partially_transformed": 7
+  },
+  "records": [
+    {
+      "route": "/(app)/(preview)/p/[id]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/agents/[id]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/agents/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/analytics/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/analytics/v2/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/approvals/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/automation/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/billing/lifetime/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/billing/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/[id]/kit/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/[id]/knowledge/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/[id]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/[id]/voice/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/knowledge/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/brands/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/campaigns/[id]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/campaigns/[id]/report/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/campaigns/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/comments/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/competitors/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/dashboard/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/err/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/files/[[...path]]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/integrations-hub/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/library/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/ai-designer/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/azure/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/bedrock/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/black-forest-labs/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/deepgram/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/deepinfra/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/designer/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/designer/view/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/did/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/elevenlabs/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/fal/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/fireworks/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/gateway/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/genviral/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/google-ai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/groq/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/hedra/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/heygen/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/higgsfield/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/ideogram/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/kling-ai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/kling/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/leonardo/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/ltx/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/luma/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/minimax/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/openai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/openrouter/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/pika/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/queue/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/qwen/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/recraft/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/reelfarm/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/replicate/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/runway/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/siliconflow/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stability-ai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-audio/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-icons/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-photos/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-stickers/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-vectors/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/stock-videos/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/suno/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/tavus/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/togetherai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/vertex/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/wan/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/media/xai/page.tsx",
+      "classification": "native_legacy_experience",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/notifications/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/posts/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/posts/post/[id]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/posts/post/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/profile/[id]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/replies/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/brands/[id]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/brands/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/llm-providers/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/model-defaults/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/prompt-library/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/ai/prompt-templates/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/approved-apps/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/autopost/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/broadcast/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/channels/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/comms/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/ai-media/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/content-packs/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/media-defaults/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/sets/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/content/signatures/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/data/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/developers/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/shortlinks/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/storage/audit/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/storage/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/storage/providers/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/storage/usage/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/subscription/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/team/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/templates/callback/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/templates/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/vpn/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/settings/webhooks/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/studio/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/(site)/user/me/[[...tab]]/page.tsx",
+      "classification": "inherits_visual_tokens_only",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/activate/[code]/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/activate/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/forgot/[token]/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/forgot/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/login-required/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/login/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/auth/page.tsx",
+      "classification": "partially_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/integrations/social/[provider]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/no-workspace/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/oauth/authorize/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(app)/setup/page.tsx",
+      "classification": "fully_transformed",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(extension)/modal/[style]/[platform]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(provider)/provider/[p]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/(provider)/provider/add/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/share/analytics/[token]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/share/campaign/[token]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    },
+    {
+      "route": "/share/design/[token]/page.tsx",
+      "classification": "not_applicable",
+      "browserVerifiedCurrentSha": false
+    }
+  ]
+}

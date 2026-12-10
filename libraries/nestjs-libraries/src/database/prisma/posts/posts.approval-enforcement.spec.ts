@@ -305,4 +305,50 @@ describe('PostsService mandatory approval enforcement', () => {
 
     expect(postRepository.createOrUpdatePost.mock.calls[0][12]).toBe(true);
   });
+
+  it('redacts raw draft content from approval and rejection AuditLog details (GR-G24)', async () => {
+    const { service, postRepository, auditService } = createPostsApprovalHarness({
+      requirePostApproval: true,
+      allowSelfApproval: false,
+    });
+    const secretBody = 'Confidential customer phone 0901234567 and pricing leak';
+    postRepository.getPostById.mockResolvedValue({
+      id: 'post_secret',
+      organizationId: 'org_1',
+      integrationId: 'int_1',
+      content: secretBody,
+      settings: '{}',
+      image: '[]',
+      delay: 0,
+      state: 'DRAFT',
+      approvalStatus: 'pending',
+      createdById: 'author_1',
+    });
+
+    await service.approveDraft('org_1', 'post_secret', 'reviewer_2');
+    const approveAudit = auditService.create.mock.calls[0][0];
+    expect(approveAudit.action).toBe('post.draft.approve');
+    expect(approveAudit.details).not.toContain('0901234567');
+    expect(approveAudit.details).not.toContain('Confidential');
+    expect(JSON.parse(approveAudit.details)).toEqual(
+      expect.objectContaining({
+        postId: 'post_secret',
+        contentLength: secretBody.length,
+        approvalMaterialHash: expect.any(String),
+      }),
+    );
+
+    await service.rejectDraft('org_1', 'post_secret', 'reviewer_2', 'Remove customer phone number');
+    const rejectAudit = auditService.create.mock.calls[1][0];
+    expect(rejectAudit.action).toBe('post.draft.reject');
+    expect(rejectAudit.details).not.toContain('0901234567');
+    expect(rejectAudit.details).not.toContain('Remove customer phone');
+    expect(JSON.parse(rejectAudit.details)).toEqual(
+      expect.objectContaining({
+        postId: 'post_secret',
+        hasReason: true,
+        contentLength: secretBody.length,
+      }),
+    );
+  });
 });

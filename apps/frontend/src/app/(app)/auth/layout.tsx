@@ -45,6 +45,17 @@ export default async function AuthLayout({
             <Wordmark className="text-textColor" />
           </div>
           <div className="flex">{children}</div>
+          <div className="mt-auto pt-[16px] border-t border-newTableBorder/60 flex items-center justify-between text-[11px] text-newTableText">
+            <span>Losa247 Studio</span>
+            <a
+              href={process.env.NEXT_PUBLIC_SOURCE_CODE_URL || 'https://github.com/phamdinhhai/AutoFab-Losa247'}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-textColor underline"
+            >
+              AGPL-3.0 Source
+            </a>
+          </div>
         </div>
       </div>
       <div className="flex-1 hidden lg:flex flex-col items-center justify-center rounded-[20px] border border-newTableBorder bg-newBgColorInner">

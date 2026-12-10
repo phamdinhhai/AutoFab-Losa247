@@ -11,6 +11,19 @@ studio.example.com {
     Referrer-Policy "strict-origin-when-cross-origin"
   }
 
+  # RESTRICTED PRE-CUSTOMER ACCEPTANCE BOUNDARY (§9 / §10):
+  # Keep an operator allowlist or HTTP Basic Auth active during initial owner bootstrap
+  # (/auth) and pre-release acceptance so no unauthenticated internet visitor can claim
+  # the first owner account. Remove this block only after all release gates pass.
+  #
+  # @not_operator not remote_ip <OPERATOR_STATIC_IP>/32
+  # respond @not_operator 403
+  #
+  # Or enable Caddy basic_auth (generate hash via: caddy hash-password):
+  # basic_auth {
+  #   operator <BCRYPT_HASH>
+  # }
+
   reverse_proxy 127.0.0.1:4007 {
     flush_interval -1
   }

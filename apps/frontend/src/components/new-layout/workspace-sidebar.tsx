@@ -156,13 +156,26 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
       </nav>
 
       {!collapsed && (
-        <div className="border-t border-newTableBorder px-[14px] py-[10px] flex items-center justify-between gap-[8px]">
-          <span className="text-[11px] font-[500] text-newTableText truncate">
-            {t('workspace_role', 'Role')}
-          </span>
-          <span className="rounded-[6px] bg-btnPrimary/12 px-[8px] py-[2px] text-[11px] font-[600] text-btnPrimaryAccent capitalize">
-            {roleBadge}
-          </span>
+        <div className="border-t border-newTableBorder px-[14px] py-[10px] flex flex-col gap-[6px]">
+          <div className="flex items-center justify-between gap-[8px]">
+            <span className="text-[11px] font-[500] text-newTableText truncate">
+              {t('workspace_role', 'Role')}
+            </span>
+            <span className="rounded-[6px] bg-btnPrimary/12 px-[8px] py-[2px] text-[11px] font-[600] text-btnPrimaryAccent capitalize">
+              {roleBadge}
+            </span>
+          </div>
+          <a
+            href={
+              process.env.NEXT_PUBLIC_SOURCE_CODE_URL ||
+              'https://github.com/phamdinhhai/AutoFab-Losa247'
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-[10px] text-newTableText hover:text-textColor underline w-fit"
+          >
+            AGPL-3.0 Source
+          </a>
         </div>
       )}
     </aside>

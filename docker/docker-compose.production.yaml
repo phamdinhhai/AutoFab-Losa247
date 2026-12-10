@@ -17,7 +17,6 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?Set public API URL e.g. https://studio.losa247.vn/api}
       BACKEND_INTERNAL_URL: http://localhost:3000
-      NEXT_PUBLIC_PRODUCT_NAME: ${NEXT_PUBLIC_PRODUCT_NAME:-Losa247 Studio}
       JWT_SECRET: ${JWT_SECRET:?Set 64-char CSPRNG JWT secret}
       DATABASE_URL: postgresql://${POSTGRES_USER:-losa247}:${POSTGRES_PASSWORD:?Set URL-safe DB password}@postgres:5432/${POSTGRES_DB:-losa247_prod}
       REDIS_URL: redis://redis:6379
@@ -34,8 +33,9 @@ services:
       DEV_DISABLE_VIDEO: ${DEV_DISABLE_VIDEO:-true}
       DEV_DISABLE_CRON: "false"
       USE_INNGEST: ${USE_INNGEST:-true}
-      INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:-local-inngest-event-key}
-      INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:-}
+      # Production self-hosted Inngest requires CSPRNG event & signing keys (never dev mode)
+      INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}
+      INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}
       INNGEST_BASE_URL: http://inngest:8288
       FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
       FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
@@ -81,10 +81,24 @@ services:
       timeout: 5s
       retries: 10
 
+  # Production self-hosted Inngest server (no public port exposed; persistent state volume; signed requests)
   inngest:
-    image: inngest/inngest:latest
+    image: inngest/inngest:v1.12.2
     restart: unless-stopped
-    command: ["inngest", "dev", "-u", "http://app:5000/api/inngest", "--no-discovery"]
+    environment:
+      INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}
+      INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}
+    command:
+      [
+        "inngest",
+        "start",
+        "--sdk-url",
+        "http://app:5000/api/inngest",
+        "--sqlite-dir",
+        "/var/lib/inngest",
+      ]
+    volumes:
+      - prod-inngest:/var/lib/inngest
     depends_on:
       app:
         condition: service_healthy
@@ -93,3 +107,4 @@ volumes:
   prod-uploads:
   prod-database:
   prod-redis:
+  prod-inngest:

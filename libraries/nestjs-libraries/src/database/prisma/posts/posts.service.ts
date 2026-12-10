@@ -1625,10 +1625,18 @@ export class PostsService {
     if (!isApprovalModeSupported(post)) {
       throw new ForbiddenException('Threads, repeats, first comments and dynamic post references are disabled while approval is required');
     }
+    const materialHash = approvalMaterialHash(post);
     const approval = await this._postRepository.updateApprovalStatus(
-      postId, orgId, 'approved', approvedById, undefined, approvalMaterialHash(post), post,
+      postId, orgId, 'approved', approvedById, undefined, materialHash, post,
     );
     if (approval.count !== 1) throw new ConflictException('Draft changed during review; reload and approve its latest material');
+
+    // GR-G24: Record non-content provenance metadata in AuditLog rather than raw post body text.
+    const auditDetails = JSON.stringify({
+      postId,
+      approvalMaterialHash: materialHash,
+      contentLength: post.content?.length ?? 0,
+    });
 
     if (post.campaignId) {
       const campaign = await this._campaignsRepository.findById(post.campaignId, orgId);
@@ -1639,7 +1647,7 @@ export class PostsService {
         entity: 'campaign',
         entityId: post.campaignId,
         entityName: campaign?.name || undefined,
-        details: JSON.stringify({ postId, postContent: post.content?.slice(0, 100) }),
+        details: auditDetails,
       });
     } else {
       await this._auditService.create({
@@ -1648,7 +1656,7 @@ export class PostsService {
         action: 'post.draft.approve',
         entity: 'post',
         entityId: postId,
-        details: JSON.stringify({ postId, postContent: post.content?.slice(0, 100) }),
+        details: auditDetails,
       });
     }
 
@@ -1673,6 +1681,14 @@ export class PostsService {
       reason ?? null,
     );
 
+    // GR-G24: Record non-content rejection metadata in AuditLog (raw draft copy stays scoped to Post).
+    const rejectAuditDetails = JSON.stringify({
+      postId,
+      hasReason: Boolean(reason?.trim()),
+      reasonLength: reason?.trim().length ?? 0,
+      contentLength: post.content?.length ?? 0,
+    });
+
     if (post.campaignId) {
       const campaign = await this._campaignsRepository.findById(post.campaignId, orgId);
       await this._auditService.create({
@@ -1682,7 +1698,7 @@ export class PostsService {
         entity: 'campaign',
         entityId: post.campaignId,
         entityName: campaign?.name || undefined,
-        details: JSON.stringify({ postId, reason, postContent: post.content?.slice(0, 100) }),
+        details: rejectAuditDetails,
       });
     } else {
       await this._auditService.create({
@@ -1691,7 +1707,7 @@ export class PostsService {
         action: 'post.draft.reject',
         entity: 'post',
         entityId: postId,
-        details: JSON.stringify({ postId, reason, postContent: post.content?.slice(0, 100) }),
+        details: rejectAuditDetails,
       });
     }
 

@@ -5775,5 +5775,7 @@
   "library_col_name": "Name",
   "library_col_status": "Status",
   "library_col_updated": "Updated",
-  "auto_load_failed": "Failed to load automation data"
+  "auto_load_failed": "Failed to load automation data",
+  "library_partial_failed": "Some content slices could not be loaded",
+  "library_load_more": "Load more content"
 }

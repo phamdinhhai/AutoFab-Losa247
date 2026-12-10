@@ -4,6 +4,7 @@ import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
+import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import {
@@ -28,7 +29,16 @@ interface LibraryPostItem {
   } | null;
 }
 
+interface LibraryLoadResult {
+  items: LibraryPostItem[];
+  partialErrors: string[];
+  hasMore: boolean;
+  totalEstimated: number;
+}
+
 type StatusFilter = 'all' | 'draft' | 'pending' | 'approved' | 'scheduled' | 'published' | 'failed';
+
+const PAGE_LIMIT = 50;
 
 function stripHtml(raw: string): string {
   return (raw || '')
@@ -78,31 +88,60 @@ export const ContentLibraryComponent: FC = () => {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pageDepth, setPageDepth] = useState(1);
 
-  const { data, error, isLoading, mutate } = useSWR<LibraryPostItem[]>(
-    'content-library-workspace',
+  const { data, error, isLoading, mutate } = useSWR<LibraryLoadResult>(
+    ['content-library-workspace', pageDepth],
     async () => {
-      const [approvalsRes, upcomingRes, publishedRes] = await Promise.all([
+      const pageIndices = Array.from({ length: pageDepth }, (_, i) => i);
+      const [approvalsRes, upcomingPages, publishedPages] = await Promise.all([
         fetch('/posts/approvals?status=all'),
-        fetch('/posts/list?state=all&limit=50'),
-        fetch('/posts/list?state=published&limit=50'),
+        Promise.all(
+          pageIndices.map((p) => fetch(`/posts/list?state=all&page=${p}&limit=${PAGE_LIMIT}`)),
+        ),
+        Promise.all(
+          pageIndices.map((p) => fetch(`/posts/list?state=published&page=${p}&limit=${PAGE_LIMIT}`)),
+        ),
       ]);
 
-      const responses = [approvalsRes, upcomingRes, publishedRes];
-      const failed = responses.filter((r) => !r.ok);
-      if (failed.length === responses.length) {
-        const body = await failed[0].json().catch(() => ({}));
+      const allResponses = [approvalsRes, ...upcomingPages, ...publishedPages];
+      const failedResponses = allResponses.filter((r) => !r.ok);
+      if (failedResponses.length === allResponses.length) {
+        const body = await failedResponses[0].json().catch(() => ({}));
         throw new Error(
           body?.message ||
             t('library_load_failed', 'Could not load content library items.'),
         );
       }
 
-      const [approvalsData, upcomingData, publishedData] = await Promise.all([
-        approvalsRes.ok ? approvalsRes.json().catch(() => ({ items: [] })) : { items: [] },
-        upcomingRes.ok ? upcomingRes.json().catch(() => ({ posts: [] })) : { posts: [] },
-        publishedRes.ok ? publishedRes.json().catch(() => ({ posts: [] })) : { posts: [] },
-      ]);
+      const partialErrors: string[] = [];
+      if (!approvalsRes.ok) {
+        partialErrors.push(
+          `${t('approvals', 'Approval Center')} (HTTP ${approvalsRes.status})`,
+        );
+      }
+      if (upcomingPages.some((r) => !r.ok)) {
+        const bad = upcomingPages.find((r) => !r.ok);
+        partialErrors.push(
+          `${t('status_scheduled', 'Scheduled')} (HTTP ${bad?.status ?? 500})`,
+        );
+      }
+      if (publishedPages.some((r) => !r.ok)) {
+        const bad = publishedPages.find((r) => !r.ok);
+        partialErrors.push(
+          `${t('status_published', 'Published')} (HTTP ${bad?.status ?? 500})`,
+        );
+      }
+
+      const approvalsData = approvalsRes.ok
+        ? await approvalsRes.json().catch(() => ({ items: [] }))
+        : { items: [] };
+      const upcomingJsons = await Promise.all(
+        upcomingPages.map((r) => (r.ok ? r.json().catch(() => ({ posts: [], total: 0 })) : { posts: [], total: 0 })),
+      );
+      const publishedJsons = await Promise.all(
+        publishedPages.map((r) => (r.ok ? r.json().catch(() => ({ posts: [], total: 0 })) : { posts: [], total: 0 })),
+      );
 
       const merged = new Map<string, LibraryPostItem>();
       const ingest = (rows: LibraryPostItem[]) => {
@@ -118,20 +157,34 @@ export const ContentLibraryComponent: FC = () => {
         }
       };
 
-      ingest(upcomingData?.posts || []);
-      ingest(publishedData?.posts || []);
+      for (const page of upcomingJsons) ingest(page?.posts || []);
+      for (const page of publishedJsons) ingest(page?.posts || []);
       ingest(approvalsData?.items || []);
 
-      return Array.from(merged.values()).sort((a, b) => {
+      const upcomingTotal = Number(upcomingJsons[0]?.total || 0);
+      const publishedTotal = Number(publishedJsons[0]?.total || 0);
+      const loadedCapacity = pageDepth * PAGE_LIMIT;
+      const hasMore = upcomingTotal > loadedCapacity || publishedTotal > loadedCapacity;
+
+      const sorted = Array.from(merged.values()).sort((a, b) => {
         const timeA = new Date(a.updatedAt || a.publishDate || 0).getTime();
         const timeB = new Date(b.updatedAt || b.publishDate || 0).getTime();
         return timeB - timeA;
       });
+
+      return {
+        items: sorted,
+        partialErrors,
+        hasMore,
+        totalEstimated: Math.max(sorted.length, upcomingTotal + publishedTotal),
+      };
     },
     { revalidateOnFocus: false },
   );
 
-  const items = useMemo(() => data || [], [data]);
+  const items = useMemo(() => data?.items || [], [data]);
+  const partialErrors = data?.partialErrors || [];
+  const hasMore = Boolean(data?.hasMore);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -289,6 +342,16 @@ export const ContentLibraryComponent: FC = () => {
               void mutate();
             }}
           />
+        ) : partialErrors.length > 0 ? (
+          <M3FeedbackBanner
+            tone="warning"
+            title={t('library_partial_failed', 'Some content slices could not be loaded')}
+            message={partialErrors.join(' · ')}
+            actionLabel={t('retry', 'Retry')}
+            onAction={() => {
+              void mutate();
+            }}
+          />
         ) : undefined
       }
       detailPanel={detailPanel}
@@ -310,101 +373,115 @@ export const ContentLibraryComponent: FC = () => {
             'Create a new draft in AI Content Studio or clear your active search and status filters.',
           )}
         />
-      ) : viewMode === 'list' ? (
-        <div className="overflow-x-auto rounded-[16px] border border-newTableBorder bg-newBgColorInner">
-          <table className="w-full text-start border-collapse">
-            <thead>
-              <tr className="border-b border-newTableBorder text-[12px] font-[600] text-newTableText">
-                <th className="px-[16px] py-[12px] text-start">
-                  {t('library_col_name', 'Name')}
-                </th>
-                <th className="px-[16px] py-[12px] text-start">
-                  {t('library_col_status', 'Status')}
-                </th>
-                <th className="px-[16px] py-[12px] text-start">
-                  {t('library_col_updated', 'Updated')}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
+      ) : (
+        <div className="flex flex-col gap-[12px]">
+          {viewMode === 'list' ? (
+            <div className="overflow-x-auto rounded-[16px] border border-newTableBorder bg-newBgColorInner">
+              <table className="w-full text-start border-collapse">
+                <thead>
+                  <tr className="border-b border-newTableBorder text-[12px] font-[600] text-newTableText">
+                    <th className="px-[16px] py-[12px] text-start">
+                      {t('library_col_name', 'Name')}
+                    </th>
+                    <th className="px-[16px] py-[12px] text-start">
+                      {t('library_col_status', 'Status')}
+                    </th>
+                    <th className="px-[16px] py-[12px] text-start">
+                      {t('library_col_updated', 'Updated')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((item) => {
+                    const bucket = classifyStatus(item);
+                    const meta = statusMeta(bucket);
+                    const active = selectedId === item.id;
+                    return (
+                      <tr
+                        key={item.id}
+                        onClick={() => setSelectedId(item.id)}
+                        className={`border-b border-newTableBorder/70 last:border-b-0 cursor-pointer transition-colors ${
+                          active ? 'bg-boxFocused/60' : 'hover:bg-boxHover/60'
+                        }`}
+                      >
+                        <td className="px-[16px] py-[13px] text-[13px] font-[500] text-textColor">
+                          <div className="flex items-center gap-[10px] min-w-0">
+                            <span className="truncate">
+                              {deriveTitle(item.content, untitledLabel)}
+                            </span>
+                            {item.integration?.name && (
+                              <span className="shrink-0 text-[11px] text-newTableText">
+                                {item.integration.name}
+                              </span>
+                            )}
+                          </div>
+                        </td>
+                        <td className="px-[16px] py-[13px] whitespace-nowrap">
+                          <M3StatusDot tone={meta.tone} label={meta.label} />
+                        </td>
+                        <td className="px-[16px] py-[13px] text-[12px] text-newTableText whitespace-nowrap">
+                          {formatRelativeDate(
+                            item.updatedAt || item.publishDate,
+                            todayLabel,
+                            yesterdayLabel,
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
               {filtered.map((item) => {
                 const bucket = classifyStatus(item);
                 const meta = statusMeta(bucket);
                 const active = selectedId === item.id;
+                const title = deriveTitle(item.content, untitledLabel);
+                const plain = stripHtml(item.content);
                 return (
-                  <tr
+                  <button
                     key={item.id}
+                    type="button"
                     onClick={() => setSelectedId(item.id)}
-                    className={`border-b border-newTableBorder/70 last:border-b-0 cursor-pointer transition-colors ${
-                      active ? 'bg-boxFocused/60' : 'hover:bg-boxHover/60'
+                    className={`flex flex-col items-start gap-[8px] rounded-[16px] border p-[16px] text-start transition-colors cursor-pointer ${
+                      active
+                        ? 'border-btnPrimary bg-boxFocused/50'
+                        : 'border-newTableBorder bg-newBgColorInner hover:bg-boxHover/50'
                     }`}
                   >
-                    <td className="px-[16px] py-[13px] text-[13px] font-[500] text-textColor">
-                      <div className="flex items-center gap-[10px] min-w-0">
-                        <span className="truncate">
-                          {deriveTitle(item.content, untitledLabel)}
-                        </span>
-                        {item.integration?.name && (
-                          <span className="shrink-0 text-[11px] text-newTableText">
-                            {item.integration.name}
-                          </span>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-[16px] py-[13px] whitespace-nowrap">
+                    <div className="flex w-full items-center justify-between gap-[8px]">
                       <M3StatusDot tone={meta.tone} label={meta.label} />
-                    </td>
-                    <td className="px-[16px] py-[13px] text-[12px] text-newTableText whitespace-nowrap">
-                      {formatRelativeDate(
-                        item.updatedAt || item.publishDate,
-                        todayLabel,
-                        yesterdayLabel,
-                      )}
-                    </td>
-                  </tr>
+                      <span className="text-[11px] text-newTableText">
+                        {formatRelativeDate(
+                          item.updatedAt || item.publishDate,
+                          todayLabel,
+                          yesterdayLabel,
+                        )}
+                      </span>
+                    </div>
+                    <div className="text-[14px] font-[600] text-textColor line-clamp-2">
+                      {title}
+                    </div>
+                    {plain !== title && (
+                      <p className="text-[12px] text-newTableText line-clamp-2">
+                        {plain}
+                      </p>
+                    )}
+                  </button>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2">
-          {filtered.map((item) => {
-            const bucket = classifyStatus(item);
-            const meta = statusMeta(bucket);
-            const active = selectedId === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setSelectedId(item.id)}
-                className={`flex flex-col items-start gap-[8px] rounded-[16px] border p-[16px] text-start transition-colors cursor-pointer ${
-                  active
-                    ? 'border-btnPrimary bg-boxFocused/50'
-                    : 'border-newTableBorder bg-newBgColorInner hover:bg-boxHover/50'
-                }`}
-              >
-                <div className="flex w-full items-center justify-between gap-[8px]">
-                  <M3StatusDot tone={meta.tone} label={meta.label} />
-                  <span className="text-[11px] text-newTableText">
-                    {formatRelativeDate(
-                      item.updatedAt || item.publishDate,
-                      todayLabel,
-                      yesterdayLabel,
-                    )}
-                  </span>
-                </div>
-                <div className="text-[14px] font-[600] text-textColor line-clamp-2">
-                  {deriveTitle(item.content, untitledLabel)}
-                </div>
-                {stripHtml(item.content) !== deriveTitle(item.content, untitledLabel) && (
-                  <p className="text-[12px] text-newTableText line-clamp-2">
-                    {stripHtml(item.content)}
-                  </p>
-                )}
-              </button>
-            );
-          })}
+            </div>
+          )}
+
+          {hasMore && (
+            <div className="flex items-center justify-center pt-[4px]">
+              <Button secondary onClick={() => setPageDepth((p) => p + 1)}>
+                {t('library_load_more', 'Load more content')}
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </LibraryWorkspaceShell>
