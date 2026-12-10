@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { resolve } from 'node:path';
 import type { LoggerPort } from '@postmill-ai/provider-kernel';
 
 vi.mock('fs', () => ({
@@ -24,7 +25,7 @@ import { readFileSync } from 'fs';
 import { LocalStorage } from '../storage.adapter';
 
 describe('LocalStorage', () => {
-  const uploadDir = '/uploads';
+  const uploadDir = resolve('/uploads');
   const logger: LoggerPort = {
     log: vi.fn(),
     warn: vi.fn(),
@@ -49,7 +50,7 @@ describe('LocalStorage', () => {
       );
 
       expect(readFileSync).toHaveBeenCalledWith(
-        expect.stringContaining('/uploads/2026/01/15/abc.png'),
+        resolve(uploadDir, '2026/01/15/abc.png'),
       );
       expect(result).toBe(buffer);
     });
@@ -62,7 +63,7 @@ describe('LocalStorage', () => {
       await adapter.readFile('/uploads/2026/01/15/abc.png');
 
       expect(readFileSync).toHaveBeenCalledWith(
-        expect.stringContaining('2026/01/15/abc.png'),
+        resolve(uploadDir, '2026/01/15/abc.png'),
       );
     });
 
@@ -88,7 +89,7 @@ describe('LocalStorage', () => {
       );
 
       expect(readFileSync).toHaveBeenCalledWith(
-        '/uploads/org-1/2026/11/07/my file.png',
+        resolve(uploadDir, 'org-1/2026/11/07/my file.png'),
       );
       expect(result).toBe(buffer);
     });
@@ -103,7 +104,9 @@ describe('LocalStorage', () => {
       );
 
       expect(result).toBe(stream);
-      expect(fs.createReadStream).toHaveBeenCalledWith('/uploads/2026/01/15/abc.mp4');
+      expect(fs.createReadStream).toHaveBeenCalledWith(
+        resolve(uploadDir, '2026/01/15/abc.mp4'),
+      );
       expect(readFileSync).not.toHaveBeenCalled();
     });
   });
@@ -246,7 +249,7 @@ describe('LocalStorage', () => {
       );
 
       expect(fs.unlink).toHaveBeenCalledWith(
-        '/uploads/org-1/2026/11/07/image.png',
+        resolve(uploadDir, 'org-1/2026/11/07/image.png'),
         expect.any(Function),
       );
     });
