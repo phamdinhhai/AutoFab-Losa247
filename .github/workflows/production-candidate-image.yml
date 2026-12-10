@@ -88,15 +88,16 @@ jobs:
           echo ""
           curl -fsS http://localhost:4007/api/health/ready
           echo ""
+          curl -fsS http://localhost:4007/api/inngest | tee "$RUNNER_TEMP/losa-browser-evidence/inngest-serve.json"
+          echo ""
+          grep -q '"function_count"' "$RUNNER_TEMP/losa-browser-evidence/inngest-serve.json"
+          "${compose[@]}" exec -T app sh -ec 'curl -fsS -X POST "http://inngest:8288/e/${INNGEST_EVENT_KEY}" -H "Content-Type: application/json" -d "{\"name\":\"ci/smoke.ping\",\"data\":{\"ok\":true}}"' | tee "$RUNNER_TEMP/losa-browser-evidence/inngest-event-send.json"
+          echo ""
           curl -fsSL --max-time 15 http://localhost:4007/auth/login -o "$RUNNER_TEMP/candidate-login.html"
           grep -q 'Losa247 Studio' "$RUNNER_TEMP/candidate-login.html"
           grep -q 'AGPL-3.0 Source' "$RUNNER_TEMP/candidate-login.html"
           "${compose[@]}" logs --no-color --tail=120 inngest > "$RUNNER_TEMP/losa-browser-evidence/inngest.log" || true
           cat "$RUNNER_TEMP/losa-browser-evidence/inngest.log"
-          if grep -q "event key not recognized" "$RUNNER_TEMP/losa-browser-evidence/inngest.log"; then
-            echo "::error::Inngest rejected app event key!"
-            exit 1
-          fi
 
       - name: Install Playwright Chromium & execute real browser acceptance + screenshots
         run: |
