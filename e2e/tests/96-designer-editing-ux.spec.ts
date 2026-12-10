@@ -2998,14 +2998,18 @@ test('text readability warning keeps fixes on one row and toggles the backdrop',
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Naam ontwerp', exact: true })).toHaveValue('Editing UX');
   await expect(page.locator('.konva-stage').first()).toBeVisible();
-  await page.getByRole('menuitem', { name: "Meer menu's", exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Lagen', exact: true }).click();
+  const inspector = page.getByRole('button', { name: 'Inspector', exact: true });
+  await expect(inspector).toBeVisible();
+  const moreMenus = page.getByRole('menuitem', { name: "Meer menu's", exact: true });
+  await moreMenus.click();
+  await expect(moreMenus).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('menuitem', { name: 'Lagen', exact: true }).press('Enter');
   const layers = page.getByRole('dialog', { name: 'Lagen', exact: true });
   await layers.locator('[data-element-id="body-copy"]').click();
   if (await layers.count()) {
     await layers.getByRole('button', { name: 'Sluiten', exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Inspector', exact: true }).click();
+  await inspector.click();
   await expectSingleRow({
     warning: 'Tekst is moeilijk leesbaar op deze achtergrond',
     add: 'Achtergrond toevoegen',
