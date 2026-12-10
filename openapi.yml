@@ -1728,6 +1728,29 @@ paths:
           description: ""
       tags:
         - Settings
+  /settings/approval-policy:
+    get:
+      operationId: SettingsController_getApprovalPolicy
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Settings
+    put:
+      operationId: SettingsController_updateApprovalPolicy
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalPolicyDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Settings
   /settings/setup/complete:
     post:
       operationId: SetupController_completeSetup
@@ -2960,6 +2983,82 @@ paths:
             type: string
       responses:
         "200":
+          description: ""
+      tags:
+        - Posts
+  /posts/approvals:
+    get:
+      operationId: PostsController_getApprovalQueue
+      parameters:
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Posts
+  /posts/{id}/submit-approval:
+    post:
+      operationId: PostsController_submitForApproval
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Posts
+  /posts/{id}/approve:
+    post:
+      operationId: PostsController_approveDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Posts
+  /posts/{id}/reject:
+    post:
+      operationId: PostsController_rejectDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectDraftDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Posts
+  /posts/{id}/promote:
+    post:
+      operationId: PostsController_promoteApprovedDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
           description: ""
       tags:
         - Posts
@@ -5637,6 +5736,24 @@ paths:
         2. It passes `platform` and `brandId` through to the model provider, so the
            completion is written in the voice of the brand selected in the composer
            rather than the org default.
+      tags:
+        - AI User
+  /ai/refine:
+    post:
+      operationId: AiUserController_refineDraft
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefineDraftDto"
+      responses:
+        "201":
+          description: ""
+      summary: |-
+        Refine an existing working draft in place using the user's current edited text
+        as input (GR-G13). Never regenerates from scratch or drops user edits silently.
       tags:
         - AI User
   /settings/storage:
@@ -9401,6 +9518,623 @@ paths:
           description: ""
       tags:
         - Template store
+  /competitors/adapters:
+    get:
+      operationId: CompetitorsController_getAdapters
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/history:
+    get:
+      operationId: CompetitorsController_listHistory
+      parameters:
+        - name: kind
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: limit
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/clipper-keys:
+    post:
+      operationId: CompetitorsController_createClipperKey
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateClipperKeyDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/sources:
+    get:
+      operationId: CompetitorsController_listSources
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+      tags:
+        - Competitors
+    post:
+      operationId: CompetitorsController_createSource
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCompetitorSourceDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/sources/{id}:
+    put:
+      operationId: CompetitorsController_updateSource
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompetitorSourceDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+    delete:
+      operationId: CompetitorsController_deleteSource
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/sources/{id}/revoke-credentials:
+    post:
+      operationId: CompetitorsController_revokeCredentials
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/sources/{id}/authorization:
+    put:
+      operationId: CompetitorsController_setSourceAuthorization
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompetitorSourceAuthorizationDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/sources/{id}/sync:
+    post:
+      operationId: CompetitorsController_syncSource
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/sources/{id}/verify:
+    post:
+      operationId: CompetitorsController_verifySource
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/items:
+    get:
+      operationId: CompetitorsController_listItems
+      parameters:
+        - name: sourceId
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - NEW
+              - ANALYZED
+              - SELECTED
+              - GENERATED
+              - DISMISSED
+        - name: platform
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - facebook
+              - web
+              - youtube
+              - instagram
+              - tiktok
+              - other
+        - name: minScore
+          required: false
+          in: query
+          schema:
+            minimum: 0
+            maximum: 100
+            type: number
+        - name: search
+          required: false
+          in: query
+          schema:
+            maxLength: 200
+            type: string
+        - name: topic
+          required: false
+          in: query
+          schema:
+            maxLength: 100
+            type: string
+        - name: from
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: to
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: sortBy
+          required: false
+          in: query
+          schema:
+            type: string
+            enum:
+              - score
+              - recent
+              - published
+        - name: limit
+          required: false
+          in: query
+          schema:
+            minimum: 1
+            maximum: 100
+            type: number
+        - name: offset
+          required: false
+          in: query
+          schema:
+            minimum: 0
+            type: number
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/items/{id}:
+    get:
+      operationId: CompetitorsController_getItem
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/import:
+    post:
+      operationId: CompetitorsController_importSingle
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ManualImportItemDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/import/bulk:
+    post:
+      operationId: CompetitorsController_importBulk
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkImportCompetitorItemsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/clip:
+    post:
+      operationId: CompetitorsController_clipFromBrowser
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrowserClipDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/items/{id}/status:
+    put:
+      operationId: CompetitorsController_updateItemStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompetitorItemStatusDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/items/{id}/analyze:
+    post:
+      operationId: CompetitorsController_analyzeItem
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCompetitorItemDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+  /competitors/items/analyze-batch:
+    post:
+      operationId: CompetitorsController_analyzeBatch
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeBatchCompetitorItemsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/items/{id}/generate-draft:
+    post:
+      operationId: CompetitorsController_generateDraft
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateDraftFromCompetitorDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/automation-rules:
+    get:
+      operationId: CompetitorsController_listRules
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Competitors
+    post:
+      operationId: CompetitorsController_createRule
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAutomationRuleDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/automation-rules/{id}:
+    put:
+      operationId: CompetitorsController_updateRule
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAutomationRuleDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+    delete:
+      operationId: CompetitorsController_deleteRule
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Competitors
+  /competitors/automation-rules/{id}/run:
+    post:
+      operationId: CompetitorsController_runRuleNow
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Competitors
+  /group-distribution/targets:
+    get:
+      operationId: GroupDistributionController_listTargets
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Group Distribution
+    post:
+      operationId: GroupDistributionController_createTarget
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupTargetDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Group Distribution
+  /group-distribution/targets/{id}:
+    put:
+      operationId: GroupDistributionController_updateTarget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupTargetDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Group Distribution
+    delete:
+      operationId: GroupDistributionController_deleteTarget
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Group Distribution
+  /group-distribution/queue:
+    get:
+      operationId: GroupDistributionController_listQueue
+      parameters:
+        - name: postId
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Group Distribution
+  /group-distribution/assign:
+    post:
+      operationId: GroupDistributionController_assignPostToGroups
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignPostGroupsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Group Distribution
+  /group-distribution/queue/{id}:
+    put:
+      operationId: GroupDistributionController_updateStatus
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupDistributionStatusDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Group Distribution
   /public/v1/upload:
     post:
       operationId: PublicIntegrationsController_uploadSimple
@@ -10567,6 +11301,96 @@ paths:
           description: ""
       tags:
         - Analytics
+  /public/v1/competitors/adapters:
+    get:
+      operationId: PublicCompetitorsController_getAdapters
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Public Competitors
+  /public/v1/competitors/sources:
+    get:
+      operationId: PublicCompetitorsController_listSources
+      parameters: []
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+      tags:
+        - Public Competitors
+    post:
+      operationId: PublicCompetitorsController_createSource
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCompetitorSourceDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Public Competitors
+  /public/v1/competitors/history:
+    get:
+      operationId: PublicCompetitorsController_listHistory
+      parameters:
+        - name: limit
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                type: object
+      tags:
+        - Public Competitors
+  /public/v1/competitors/clip:
+    post:
+      operationId: PublicCompetitorsController_clip
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrowserClipDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Public Competitors
+  /public/v1/competitors/import/bulk:
+    post:
+      operationId: PublicCompetitorsController_importBulk
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkImportCompetitorItemsDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Public Competitors
   /public/campaign-report/{token}:
     get:
       operationId: PublicCampaignController_getSharedReport
@@ -11301,6 +12125,15 @@ components:
             - NO
       required:
         - shortlink
+    ApprovalPolicyDto:
+      type: object
+      properties:
+        requirePostApproval:
+          type: boolean
+        allowSelfApproval:
+          type: boolean
+      required:
+        - requirePostApproval
     BulkMarkReadDto:
       type: object
       properties:
@@ -11522,6 +12355,9 @@ components:
         brandId:
           type: string
           description: Brand profile id to apply.
+        competitorItemId:
+          type: string
+          description: Source competitor content item id if generated from Competitor Intelligence.
         shortLink:
           type: boolean
           description: Whether to shorten links in the content.
@@ -11673,6 +12509,12 @@ components:
       required:
         - name
         - color
+    RejectDraftDto:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
     ValidateIntegration:
       type: object
       properties:
@@ -12956,6 +13798,9 @@ components:
     SuggestCompletionDto:
       type: object
       properties: {}
+    RefineDraftDto:
+      type: object
+      properties: {}
     CreateStorageConfigDto:
       type: object
       properties: {}
@@ -14061,6 +14906,524 @@ components:
         - categories
         - offers
         - sellerAgreementVersion
+    CreateClipperKeyDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        expiresAt:
+          type: string
+      required:
+        - name
+    CreateCompetitorSourceDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        adapterType:
+          enum:
+            - FACEBOOK_GQL_COLLECTOR
+            - MANUAL_IMPORT
+            - BROWSER_CLIP
+            - FACEBOOK_GRAPH_API
+            - META_AD_LIBRARY
+            - RSS_FEED
+            - WEBSITE_URL
+            - FACEBOOK_GQL_BRIDGE
+          type: string
+        platform:
+          enum:
+            - facebook
+            - web
+            - youtube
+            - instagram
+            - tiktok
+            - other
+          type: string
+        sourceUrl:
+          type: string
+          maxLength: 2000
+        externalSourceId:
+          type: string
+          maxLength: 255
+        accessToken:
+          type: string
+          description: |-
+            User-provided access token (e.g., authorized Meta Graph API token).
+            Encrypted at rest via EncryptionService and never returned in API responses.
+          maxLength: 32000
+        tokenExpiresAt:
+          type: string
+        active:
+          type: boolean
+        autoSyncEnabled:
+          type: boolean
+        syncIntervalMinutes:
+          type: number
+          minimum: 15
+          maximum: 10080
+        metadata:
+          type: object
+      required:
+        - name
+        - adapterType
+    UpdateCompetitorSourceDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        platform:
+          type: string
+          enum:
+            - facebook
+            - web
+            - youtube
+            - instagram
+            - tiktok
+            - other
+        sourceUrl:
+          type: string
+          maxLength: 2000
+        externalSourceId:
+          type: string
+          maxLength: 255
+        accessToken:
+          type: string
+          maxLength: 32000
+        tokenExpiresAt:
+          type: string
+        active:
+          type: boolean
+        autoSyncEnabled:
+          type: boolean
+        syncIntervalMinutes:
+          type: number
+          minimum: 15
+          maximum: 10080
+        metadata:
+          type: object
+    UpdateCompetitorSourceAuthorizationDto:
+      type: object
+      properties:
+        authorizationStatus:
+          type: string
+          enum:
+            - PENDING
+            - AUTHORIZED
+            - SUSPENDED
+        authorizationNote:
+          type: string
+          maxLength: 500
+      required:
+        - authorizationStatus
+    CompetitorMetricsDto:
+      type: object
+      properties:
+        likes:
+          type: number
+          minimum: 0
+        comments:
+          type: number
+          minimum: 0
+        shares:
+          type: number
+          minimum: 0
+        views:
+          type: number
+          minimum: 0
+    ManualImportItemDto:
+      type: object
+      properties:
+        sourceId:
+          type: string
+        platform:
+          type: string
+          enum:
+            - facebook
+            - web
+            - youtube
+            - instagram
+            - tiktok
+            - other
+        externalId:
+          type: string
+          maxLength: 255
+        url:
+          type: string
+          maxLength: 2000
+        authorName:
+          type: string
+          maxLength: 200
+        authorUrl:
+          type: string
+          maxLength: 2000
+        title:
+          type: string
+          maxLength: 500
+        content:
+          type: string
+          maxLength: 50000
+        mediaUrls:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        publishedAt:
+          type: string
+        metrics:
+          $ref: "#/components/schemas/CompetitorMetricsDto"
+        language:
+          type: string
+          maxLength: 16
+      required:
+        - content
+    BulkImportCompetitorItemsDto:
+      type: object
+      properties:
+        sourceId:
+          type: string
+        defaultPlatform:
+          enum:
+            - facebook
+            - web
+            - youtube
+            - instagram
+            - tiktok
+            - other
+          type: string
+        items:
+          maxItems: 200
+          type: array
+          items:
+            $ref: "#/components/schemas/ManualImportItemDto"
+        csvText:
+          type: string
+          maxLength: 500000
+    BrowserClipDto:
+      type: object
+      properties:
+        sourceId:
+          type: string
+        platform:
+          enum:
+            - facebook
+            - web
+            - youtube
+            - instagram
+            - tiktok
+            - other
+          type: string
+        externalId:
+          type: string
+          maxLength: 255
+        url:
+          type: string
+          maxLength: 2000
+        authorName:
+          type: string
+          maxLength: 200
+        authorUrl:
+          type: string
+          maxLength: 2000
+        title:
+          type: string
+          maxLength: 500
+        content:
+          type: string
+          maxLength: 50000
+        mediaUrls:
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        publishedAt:
+          type: string
+        metrics:
+          $ref: "#/components/schemas/CompetitorMetricsDto"
+        language:
+          type: string
+          maxLength: 16
+        clipperVersion:
+          type: string
+          maxLength: 100
+        autoAnalyze:
+          type: boolean
+        autoGenerateDraft:
+          type: boolean
+        brandId:
+          type: string
+        integrationIds:
+          maxItems: 10
+          type: array
+          items:
+            type: string
+      required:
+        - url
+        - content
+    UpdateCompetitorItemStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - NEW
+            - ANALYZED
+            - SELECTED
+            - GENERATED
+            - DISMISSED
+      required:
+        - status
+    AnalyzeCompetitorItemDto:
+      type: object
+      properties:
+        brandId:
+          type: string
+        language:
+          type: string
+          maxLength: 16
+    AnalyzeBatchCompetitorItemsDto:
+      type: object
+      properties:
+        itemIds:
+          minItems: 1
+          maxItems: 25
+          type: array
+          items:
+            type: string
+        brandId:
+          type: string
+        language:
+          type: string
+          maxLength: 16
+      required:
+        - itemIds
+    GenerateDraftFromCompetitorDto:
+      type: object
+      properties:
+        integrationIds:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        brandId:
+          type: string
+        language:
+          type: string
+          maxLength: 16
+        tone:
+          type: string
+          maxLength: 120
+        format:
+          type: string
+          enum:
+            - post
+            - carousel
+            - video
+            - story
+        extraInstructions:
+          type: string
+          maxLength: 2000
+        generateMedia:
+          type: boolean
+        campaignId:
+          type: string
+        publishDate:
+          type: string
+        forceRegenerate:
+          type: boolean
+        existingPostId:
+          type: string
+      required:
+        - integrationIds
+    CreateAutomationRuleDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        active:
+          type: boolean
+        brandId:
+          type: string
+        sourceIds:
+          type: array
+          items:
+            type: string
+        integrationIds:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        scheduleCron:
+          type: string
+          maxLength: 100
+        minScoreThreshold:
+          type: number
+          minimum: 0
+          maximum: 100
+        maxDraftsPerRun:
+          type: number
+          minimum: 1
+          maximum: 10
+        dailyDraftCap:
+          type: number
+          minimum: 1
+          maximum: 50
+        maxItemAgeDays:
+          type: number
+          minimum: 1
+          maximum: 365
+        generateMedia:
+          type: boolean
+        language:
+          type: string
+          maxLength: 16
+        tone:
+          type: string
+          maxLength: 120
+        extraInstructions:
+          type: string
+          maxLength: 2000
+      required:
+        - name
+        - integrationIds
+    UpdateAutomationRuleDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        active:
+          type: boolean
+        brandId:
+          type: string
+        sourceIds:
+          type: array
+          items:
+            type: string
+        integrationIds:
+          minItems: 1
+          maxItems: 20
+          type: array
+          items:
+            type: string
+        scheduleCron:
+          type: string
+          maxLength: 100
+        minScoreThreshold:
+          type: number
+          minimum: 0
+          maximum: 100
+        maxDraftsPerRun:
+          type: number
+          minimum: 1
+          maximum: 10
+        dailyDraftCap:
+          type: number
+          minimum: 1
+          maximum: 50
+        maxItemAgeDays:
+          type: number
+          minimum: 1
+          maximum: 365
+        generateMedia:
+          type: boolean
+        language:
+          type: string
+          maxLength: 16
+        tone:
+          type: string
+          maxLength: 120
+        extraInstructions:
+          type: string
+          maxLength: 2000
+    CreateGroupTargetDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        groupUrl:
+          type: string
+          maxLength: 2000
+        groupId:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 1000
+        active:
+          type: boolean
+      required:
+        - name
+        - groupUrl
+    UpdateGroupTargetDto:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        groupUrl:
+          type: string
+          maxLength: 2000
+        groupId:
+          type: string
+          maxLength: 120
+        category:
+          type: string
+          maxLength: 100
+        notes:
+          type: string
+          maxLength: 1000
+        active:
+          type: boolean
+    AssignPostGroupsDto:
+      type: object
+      properties:
+        postId:
+          type: string
+        targetIds:
+          minItems: 1
+          maxItems: 50
+          type: array
+          items:
+            type: string
+        generateGroupCaption:
+          type: boolean
+        language:
+          type: string
+          maxLength: 16
+      required:
+        - postId
+        - targetIds
+    UpdateGroupDistributionStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - PENDING
+            - SHARED
+            - SKIPPED
+        customCaption:
+          type: string
+          maxLength: 10000
+        externalPostUrl:
+          type: string
+          maxLength: 2000
+        notes:
+          type: string
+          maxLength: 1000
+      required:
+        - status
     UploadDto:
       type: object
       properties:
