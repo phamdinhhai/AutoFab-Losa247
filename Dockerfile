@@ -96,7 +96,8 @@ ENV PORT=3000
 
 # Unprivileged user — the processes must not run as root.
 RUN addgroup --system app \
- && adduser --system --ingroup app --home /app --shell /usr/sbin/nologin app
+ && adduser --system --ingroup app --home /app --shell /usr/sbin/nologin app \
+ && install -d -o app -g app /uploads
 
 WORKDIR /app
 # Copy the built workspace (dist + .next + pruned prod node_modules + workspace links,
