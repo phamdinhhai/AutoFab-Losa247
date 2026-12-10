@@ -88,9 +88,10 @@ jobs:
           echo ""
           curl -fsS http://localhost:4007/api/health/ready
           echo ""
-          curl -fsS http://localhost:4007/api/inngest | tee "$RUNNER_TEMP/losa-browser-evidence/inngest-serve.json"
-          echo ""
-          grep -q '"function_count"' "$RUNNER_TEMP/losa-browser-evidence/inngest-serve.json"
+          inngest_status=$(curl -s -o "$RUNNER_TEMP/losa-browser-evidence/inngest-unsigned.txt" -w '%{http_code}' http://localhost:4007/api/inngest)
+          echo "Unsigned GET /api/inngest HTTP status: $inngest_status"
+          test "$inngest_status" = "401"
+          "${compose[@]}" logs --no-color --tail=80 app | grep -E 'PUT /api/inngest.* 200 ' | tee "$RUNNER_TEMP/losa-browser-evidence/inngest-sync.log"
           "${compose[@]}" exec -T app sh -ec 'curl -fsS -X POST "http://inngest:8288/e/${INNGEST_EVENT_KEY}" -H "Content-Type: application/json" -d "{\"name\":\"ci/smoke.ping\",\"data\":{\"ok\":true}}"' | tee "$RUNNER_TEMP/losa-browser-evidence/inngest-event-send.json"
           echo ""
           curl -fsSL --max-time 15 http://localhost:4007/auth/login -o "$RUNNER_TEMP/candidate-login.html"
