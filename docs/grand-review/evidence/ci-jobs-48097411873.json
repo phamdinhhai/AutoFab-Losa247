@@ -1,0 +1,161 @@
+﻿[
+    {
+        "id":  147587203738,
+        "name":  "frontend-build",
+        "status":  "completed",
+        "conclusion":  "failure",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147587203738",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  1,
+                          "started_at":  "2026-12-08T15:45:17Z",
+                          "completed_at":  "2026-12-08T15:45:19Z"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  2,
+                          "started_at":  "2026-12-08T15:45:19Z",
+                          "completed_at":  "2026-12-08T15:45:21Z"
+                      },
+                      {
+                          "name":  "Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  3,
+                          "started_at":  "2026-12-08T15:45:21Z",
+                          "completed_at":  "2026-12-08T15:45:26Z"
+                      },
+                      {
+                          "name":  "Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  4,
+                          "started_at":  "2026-12-08T15:45:26Z",
+                          "completed_at":  "2026-12-08T15:45:29Z"
+                      },
+                      {
+                          "name":  "Get pnpm store directory",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  5,
+                          "started_at":  "2026-12-08T15:45:29Z",
+                          "completed_at":  "2026-12-08T15:45:29Z"
+                      },
+                      {
+                          "name":  "Setup pnpm cache",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  6,
+                          "started_at":  "2026-12-08T15:45:29Z",
+                          "completed_at":  "2026-12-08T15:45:29Z"
+                      },
+                      {
+                          "name":  "Install native dependencies for node-canvas",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  7,
+                          "started_at":  "2026-12-08T15:45:29Z",
+                          "completed_at":  "2026-12-08T15:45:42Z"
+                      },
+                      {
+                          "name":  "Install dependencies",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  8,
+                          "started_at":  "2026-12-08T15:45:42Z",
+                          "completed_at":  "2026-12-08T15:46:23Z"
+                      },
+                      {
+                          "name":  "Build production frontend",
+                          "status":  "completed",
+                          "conclusion":  "failure",
+                          "number":  9,
+                          "started_at":  "2026-12-08T15:46:23Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Upload production frontend build",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  10,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Post Setup pnpm cache",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  17,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Post Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  18,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Post Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  19,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  20,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  21,
+                          "started_at":  "2026-12-08T15:47:25Z",
+                          "completed_at":  "2026-12-08T15:47:25Z"
+                      }
+                  ]
+    },
+    {
+        "id":  147588834509,
+        "name":  "production-editing",
+        "status":  "completed",
+        "conclusion":  "skipped",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147588834509",
+        "steps":  [
+
+                  ]
+    },
+    {
+        "id":  147588834654,
+        "name":  "production-brand-studio",
+        "status":  "completed",
+        "conclusion":  "skipped",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147588834654",
+        "steps":  [
+
+                  ]
+    },
+    {
+        "id":  147588835227,
+        "name":  "production-export",
+        "status":  "completed",
+        "conclusion":  "skipped",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147588835227",
+        "steps":  [
+
+                  ]
+    }
+]

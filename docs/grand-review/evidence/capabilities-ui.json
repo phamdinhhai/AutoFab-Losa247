@@ -1,0 +1,1292 @@
+[
+  {
+    "capability_id": "UI-001",
+    "domain": "Core platform",
+    "capability_name": "Workspace navigation and command palette",
+    "business_purpose": "Workspace navigation and command palette",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/new-layout/layout.component.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/new-layout/layout.component.tsx",
+      "apps/frontend/src/components/layout/top.menu.tsx",
+      "apps/frontend/src/components/ui/command-palette.tsx"
+    ],
+    "relevant_symbols": [
+      "useMenuItem",
+      "WorkspaceSidebar",
+      "CommandPalette"
+    ],
+    "frontend_routes_components": [
+      "/dashboard",
+      "apps/frontend/src/components/new-layout/layout.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/settings/roles/me"
+    ],
+    "service_implementation": "UI-only composition",
+    "database_entities": [
+      "UserOrganization",
+      "AppRole",
+      "Permission"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Keyboard focus trap absent; mobile parity unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "IMPROVE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-002",
+    "domain": "Core platform",
+    "capability_name": "Authentication and setup",
+    "business_purpose": "Authentication and setup",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/auth",
+    "current_source_paths": [
+      "apps/frontend/src/components/auth",
+      "apps/frontend/src/components/setup/setup-wizard.tsx"
+    ],
+    "relevant_symbols": [
+      "SetupWizard"
+    ],
+    "frontend_routes_components": [
+      "/auth/*;/setup",
+      "apps/frontend/src/components/auth"
+    ],
+    "backend_api_endpoints": [
+      "/settings/setup/complete"
+    ],
+    "service_implementation": "Native authentication and settings services",
+    "database_entities": [
+      "User",
+      "UserProfile",
+      "Session",
+      "Organization"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Fresh setup requires active org AI provider: SetupWizard canFinish gate and OrganizationService.completeSetup rejection; process startup key-free differs usable preview. No browser acceptance.",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "IMPROVE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-003",
+    "domain": "Core platform",
+    "capability_name": "Workspace selection and role-aware shell",
+    "business_purpose": "Workspace selection and role-aware shell",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/layout/organization.selector.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/layout/organization.selector.tsx",
+      "apps/frontend/src/components/layout/use-permissions.tsx"
+    ],
+    "relevant_symbols": [
+      "OrganizationSelector",
+      "usePermissions"
+    ],
+    "frontend_routes_components": [
+      "Authenticated shell",
+      "apps/frontend/src/components/layout/organization.selector.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/settings/roles/me"
+    ],
+    "service_implementation": "Native organization/RBAC services",
+    "database_entities": [
+      "Organization",
+      "UserOrganization",
+      "AppRole",
+      "Permission"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "UI optimistic visibility is not authorization",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-004",
+    "domain": "Core platform",
+    "capability_name": "Operational dashboard pulse",
+    "business_purpose": "Operational dashboard pulse",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/dashboard/widgets/workspace.pulse.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/dashboard/widgets/workspace.pulse.tsx"
+    ],
+    "relevant_symbols": [
+      "WorkspacePulse"
+    ],
+    "frontend_routes_components": [
+      "/dashboard",
+      "apps/frontend/src/components/dashboard/widgets/workspace.pulse.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/posts/approvals",
+      "/competitors/items",
+      "/competitors/sources",
+      "/competitors/history"
+    ],
+    "service_implementation": "Existing aggregation endpoints",
+    "database_entities": [
+      "Post",
+      "CompetitorContentItem",
+      "CompetitorSource",
+      "CompetitorExecutionLog"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "HTTP errors become zero/healthy; sample counts",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-005",
+    "domain": "Brand and strategy",
+    "capability_name": "Brand voice visual kit and knowledge workspace",
+    "business_purpose": "Brand voice visual kit and knowledge workspace",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/settings/brand",
+    "current_source_paths": [
+      "apps/frontend/src/components/settings/brand",
+      "libraries/nestjs-libraries/src/brands/brands.service.ts"
+    ],
+    "relevant_symbols": [
+      "BrandVoice",
+      "BrandAssets",
+      "KnowledgeBase",
+      "BrandsService"
+    ],
+    "frontend_routes_components": [
+      "/brands; /brands/:id/voice|kit|knowledge",
+      "apps/frontend/src/components/settings/brand"
+    ],
+    "backend_api_endpoints": [
+      "/brands",
+      "/rag/*"
+    ],
+    "service_implementation": "BrandsService;native RAG services",
+    "database_entities": [
+      "AIBrandProfile",
+      "DesignTemplate",
+      "File"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "AI/provider credentials for AI/retrieval only",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Tier-gated; runtime retrieval quality unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-006",
+    "domain": "Market intelligence",
+    "capability_name": "Research inbox sources scoring and saved research",
+    "business_purpose": "Research inbox sources scoring and saved research",
+    "origin": "Custom",
+    "upstream_source_reference": "Custom commits bf596a28..56bac387",
+    "current_source_paths": [
+      "apps/frontend/src/components/competitors/competitors.component.tsx",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts"
+    ],
+    "relevant_symbols": [
+      "CompetitorsComponent",
+      "CompetitorsService"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "apps/frontend/src/components/competitors/competitors.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources",
+      "/competitors/items",
+      "/competitors/import"
+    ],
+    "service_implementation": "CompetitorsService",
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem",
+      "CompetitorExecutionLog"
+    ],
+    "background_jobs": "Inngest post publishing/competitor automation where described in 04",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Adapter-specific credentials; org AI for analysis",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Candidate backend build blocked; live acquisition not inferred",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-007",
+    "domain": "Market intelligence",
+    "capability_name": "Browser clipper and structured import",
+    "business_purpose": "Browser clipper and structured import",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/extension/src/popup.ts",
+    "current_source_paths": [
+      "apps/extension/src/popup.ts",
+      "apps/extension/src/clipper/extract-page.ts",
+      "apps/backend/src/public-api/routes/v1/public.competitors.controller.ts"
+    ],
+    "relevant_symbols": [
+      "extractActivePageClip",
+      "ingestBrowserClip",
+      "ingestBulkManual"
+    ],
+    "frontend_routes_components": [
+      "Chrome popup;/competitors",
+      "apps/extension/src/popup.ts"
+    ],
+    "backend_api_endpoints": [
+      "/public/v1/competitors/*",
+      "/competitors/import/bulk"
+    ],
+    "service_implementation": "CompetitorsService",
+    "database_entities": [
+      "ApiKey",
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Scoped pm_clip key for extension",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Extension browser acceptance unknown; local disconnect is not server revocation",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-008",
+    "domain": "AI and creative",
+    "capability_name": "Research-informed AI Content Studio",
+    "business_purpose": "Research-informed AI Content Studio",
+    "origin": "Custom",
+    "upstream_source_reference": "Custom commits bf596a28..56bac387",
+    "current_source_paths": [
+      "apps/frontend/src/components/studio/ai-content-studio.component.tsx",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts"
+    ],
+    "relevant_symbols": [
+      "AiContentStudioComponent",
+      "generateDraftFromItem",
+      "handleSaveNativeDraft"
+    ],
+    "frontend_routes_components": [
+      "/studio?itemId=",
+      "apps/frontend/src/components/studio/ai-content-studio.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/items/:id/generate-draft",
+      "/posts",
+      "/posts/:id/submit-approval"
+    ],
+    "service_implementation": "CompetitorsService;PostsService;AIModelProvider",
+    "database_entities": [
+      "CompetitorContentItem",
+      "Post",
+      "File",
+      "AIBrandProfile"
+    ],
+    "background_jobs": "Inngest post publishing/competitor automation where described in 04",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Org AI BYOK and connected target channel",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Repeated saves create drafts; hidden submission failure; top25 reference lookup; local unsaved canvas",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-009",
+    "domain": "AI and creative",
+    "capability_name": "Native creative studios and AI Designer",
+    "business_purpose": "Native creative studios and AI Designer",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/media-tools",
+    "current_source_paths": [
+      "apps/frontend/src/components/media-tools",
+      "apps/backend/src/api/routes/media.controller.ts"
+    ],
+    "relevant_symbols": [
+      "Designer",
+      "StudioErrorBoundary",
+      "native provider studios"
+    ],
+    "frontend_routes_components": [
+      "/media;/media/designer;/media/ai-designer;/media/<provider>",
+      "apps/frontend/src/components/media-tools"
+    ],
+    "backend_api_endpoints": [
+      "/media/*"
+    ],
+    "service_implementation": "Native media/design/AI Designer services",
+    "database_entities": [
+      "Design",
+      "DesignVersion",
+      "AiDesignerSession",
+      "AiDesignerMessage",
+      "File"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Provider BYOK for external generation; storage config",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "No executed export/generation/browser evidence in this workstream",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-010",
+    "domain": "Content operations",
+    "capability_name": "Approval Center and human review",
+    "business_purpose": "Approval Center and human review",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/approvals/approvals.component.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/approvals/approvals.component.tsx",
+      "libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts"
+    ],
+    "relevant_symbols": [
+      "ApprovalsComponent",
+      "approveDraft",
+      "rejectDraft",
+      "promoteApprovedDraft",
+      "setDraftPending"
+    ],
+    "frontend_routes_components": [
+      "/approvals",
+      "apps/frontend/src/components/approvals/approvals.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/posts/approvals",
+      "/posts/:id/approve|reject|promote|submit-approval",
+      "/settings/approval-policy"
+    ],
+    "service_implementation": "PostsService",
+    "database_entities": [
+      "Post",
+      "Organization",
+      "AuditLog"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Policy/errors default misleading; candidate approval regression tests fail per CI review",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-011",
+    "domain": "AI and creative",
+    "capability_name": "File library and shared media picker",
+    "business_purpose": "File library and shared media picker",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/media-tools/use-media-picker.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/media-tools/use-media-picker.tsx",
+      "apps/backend/src/api/routes/files.controller.ts"
+    ],
+    "relevant_symbols": [
+      "useMediaPicker"
+    ],
+    "frontend_routes_components": [
+      "/files/[[...path]]",
+      "apps/frontend/src/components/media-tools/use-media-picker.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/files/*"
+    ],
+    "service_implementation": "Native files/storage services",
+    "database_entities": [
+      "File",
+      "FileFolder"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Configured storage backend",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Actual upload/storage ownership/runtime not exercised here",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-012",
+    "domain": "Content operations",
+    "capability_name": "Native Composer calendar bulk and retry",
+    "business_purpose": "Native Composer calendar bulk and retry",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/composer",
+    "current_source_paths": [
+      "apps/frontend/src/components/composer",
+      "apps/frontend/src/components/launches",
+      "apps/backend/src/api/routes/posts.controller.ts"
+    ],
+    "relevant_symbols": [
+      "PostsController",
+      "PostsService"
+    ],
+    "frontend_routes_components": [
+      "/posts;/posts/post/:id",
+      "apps/frontend/src/components/composer"
+    ],
+    "backend_api_endpoints": [
+      "/posts",
+      "/posts/bulk",
+      "/posts/:id/date",
+      "/posts/:id/retry"
+    ],
+    "service_implementation": "PostsService;PostActivity",
+    "database_entities": [
+      "Post",
+      "Integration"
+    ],
+    "background_jobs": "Inngest post publishing/competitor automation where described in 04",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Connected target-channel credentials for publication",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Current build/approval gates; multi-channel/retry runtime unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-013",
+    "domain": "Brand and strategy",
+    "capability_name": "Campaign planning and reporting workspace",
+    "business_purpose": "Campaign planning and reporting workspace",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/campaigns/dashboard/planning-workspace.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/campaigns/dashboard/planning-workspace.tsx",
+      "apps/backend/src/api/routes/campaigns.controller.ts"
+    ],
+    "relevant_symbols": [
+      "PlanningWorkspace",
+      "CampaignsController"
+    ],
+    "frontend_routes_components": [
+      "/campaigns;/campaigns/:id;/campaigns/:id/report",
+      "apps/frontend/src/components/campaigns/dashboard/planning-workspace.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/campaigns/*"
+    ],
+    "service_implementation": "Native campaign services",
+    "database_entities": [
+      "Campaign",
+      "CampaignItem",
+      "CampaignNote",
+      "Post"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Channel/AI credentials only for external actions",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Studio lacks campaign selection; end-to-end context not proven",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "INTEGRATE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-014",
+    "domain": "Content operations",
+    "capability_name": "Manual community distribution queue",
+    "business_purpose": "Manual community distribution queue",
+    "origin": "Custom",
+    "upstream_source_reference": "Custom commits bf596a28..56bac387",
+    "current_source_paths": [
+      "libraries/nestjs-libraries/src/database/prisma/group-distribution/group-distribution.service.ts",
+      "apps/backend/src/api/routes/group-distribution.controller.ts"
+    ],
+    "relevant_symbols": [
+      "assignPostToGroups",
+      "updateDistributionStatus"
+    ],
+    "frontend_routes_components": [
+      "/competitors?tab=groups",
+      "libraries/nestjs-libraries/src/database/prisma/group-distribution/group-distribution.service.ts"
+    ],
+    "backend_api_endpoints": [
+      "/group-distribution/targets",
+      "/group-distribution/assign",
+      "/group-distribution/queue"
+    ],
+    "service_implementation": "GroupDistributionService",
+    "database_entities": [
+      "GroupDistributionTarget",
+      "PostGroupDistribution",
+      "Post"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Human authorized group access; AI optional",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Manual external sharing; no automatic Group publishing; assignment UI continuity unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "EXPOSE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-015",
+    "domain": "Performance and engagement",
+    "capability_name": "Comments inbox and replies",
+    "business_purpose": "Comments inbox and replies",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/comments/comment.inbox.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/comments/comment.inbox.tsx",
+      "apps/frontend/src/app/(app)/(site)/comments/page.tsx"
+    ],
+    "relevant_symbols": [
+      "CommentInbox",
+      "CommentsRedirect"
+    ],
+    "frontend_routes_components": [
+      "/replies;/comments redirect",
+      "apps/frontend/src/components/comments/comment.inbox.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/posts/inbox",
+      "/posts/inbox/sync"
+    ],
+    "service_implementation": "Native comment/integration services",
+    "database_entities": [
+      "SocialComment",
+      "PostCommentRead",
+      "Integration"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Comment-capable provider credentials",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Provider capability dependent; actual sync/reply unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-016",
+    "domain": "External integrations",
+    "capability_name": "Facebook publishing through native provider pipeline",
+    "business_purpose": "Facebook publishing through native provider pipeline",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/backend/src/api/routes/posts.controller.ts",
+    "current_source_paths": [
+      "apps/backend/src/api/routes/posts.controller.ts",
+      "libraries/nestjs-libraries/src/inngest/activities/post.activity.ts",
+      "libraries/providers/facebook"
+    ],
+    "relevant_symbols": [
+      "PostActivity",
+      "PostsController"
+    ],
+    "frontend_routes_components": [
+      "Native Composer/calendar",
+      "apps/backend/src/api/routes/posts.controller.ts"
+    ],
+    "backend_api_endpoints": [
+      "/posts and native integrations OAuth routes"
+    ],
+    "service_implementation": "PostsService;IntegrationManager;Facebook provider",
+    "database_entities": [
+      "Post",
+      "Integration"
+    ],
+    "background_jobs": "Inngest post publishing/competitor automation where described in 04",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Authorized Facebook Page OAuth/token permissions",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Live Page publication absent; CI/security gate failures cannot be waived",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-017",
+    "domain": "Performance and engagement",
+    "capability_name": "Native analytics and share reports",
+    "business_purpose": "Native analytics and share reports",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:libraries/nestjs-libraries/src/analytics/analytics.service.ts",
+    "current_source_paths": [
+      "libraries/nestjs-libraries/src/analytics/analytics.service.ts",
+      "apps/frontend/src/app/share"
+    ],
+    "relevant_symbols": [
+      "AnalyticsService"
+    ],
+    "frontend_routes_components": [
+      "/analytics;/analytics/v2;/share/analytics/:token;/share/campaign/:token",
+      "libraries/nestjs-libraries/src/analytics/analytics.service.ts"
+    ],
+    "backend_api_endpoints": [
+      "Native analytics/campaign endpoints"
+    ],
+    "service_implementation": "AnalyticsService;campaign services",
+    "database_entities": [
+      "AnalyticsSnapshot",
+      "PostAnalyticsSnapshot",
+      "AnalyticsShare",
+      "Campaign"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Provider read/analytics credentials where used",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "No proven custom competitor/campaign-to-generation performance feedback loop",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-018",
+    "domain": "Automation and operations",
+    "capability_name": "Source and content Automation Center",
+    "business_purpose": "Source and content Automation Center",
+    "origin": "Custom",
+    "upstream_source_reference": "Custom commits bf596a28..56bac387",
+    "current_source_paths": [
+      "apps/frontend/src/components/automation/automation-center.component.tsx",
+      "apps/backend/src/inngest/functions/competitor-automation.ts"
+    ],
+    "relevant_symbols": [
+      "AutomationCenterComponent",
+      "runAutomationRule",
+      "syncSource"
+    ],
+    "frontend_routes_components": [
+      "/automation",
+      "apps/frontend/src/components/automation/automation-center.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/automation-rules",
+      "/:id/run",
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": "CompetitorsService;CompetitorAutomationActivity",
+    "database_entities": [
+      "CompetitorSource",
+      "ContentAutomationRule",
+      "CompetitorExecutionLog",
+      "Post"
+    ],
+    "background_jobs": "Inngest post publishing/competitor automation where described in 04",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "AI BYOK/adapter credentials by action",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "UI lacks scheduleCron/sourceIds editing; caps/recovery/runtime unverified",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "IMPROVE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-019",
+    "domain": "External integrations",
+    "capability_name": "Integration Center and revocation affordances",
+    "business_purpose": "Integration Center and revocation affordances",
+    "origin": "Custom",
+    "upstream_source_reference": "Custom commits bf596a28..56bac387",
+    "current_source_paths": [
+      "apps/frontend/src/components/integrations-hub/integration-center.component.tsx",
+      "apps/backend/src/api/routes/competitors.controller.ts"
+    ],
+    "relevant_symbols": [
+      "IntegrationCenterComponent",
+      "revokeSourceCredentials",
+      "setSourceAuthorization"
+    ],
+    "frontend_routes_components": [
+      "/integrations-hub;/competitors?tab=sources",
+      "apps/frontend/src/components/integrations-hub/integration-center.component.tsx"
+    ],
+    "backend_api_endpoints": [
+      "/integrations/list",
+      "/competitors/clipper-keys",
+      "/competitors/sources/:id/revoke-credentials"
+    ],
+    "service_implementation": "CompetitorsService;native integration services",
+    "database_entities": [
+      "Integration",
+      "ApiKey",
+      "CompetitorSource"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Provider-specific credentials",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Broad settings links; missing key-mint error feedback; inflight revocation acceptance required",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "IMPROVE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-020",
+    "domain": "Core platform",
+    "capability_name": "Localization and product identity",
+    "business_purpose": "Localization and product identity",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/new-layout/wordmark.tsx",
+    "current_source_paths": [
+      "apps/frontend/src/components/new-layout/wordmark.tsx",
+      "apps/extension/src/popup.ts",
+      "libraries/react-shared-libraries/src/translation"
+    ],
+    "relevant_symbols": [
+      "Wordmark",
+      "useT",
+      "I18N"
+    ],
+    "frontend_routes_components": [
+      "All UI;extension popup",
+      "apps/frontend/src/components/new-layout/wordmark.tsx"
+    ],
+    "backend_api_endpoints": [
+      "NOT APPLICABLE"
+    ],
+    "service_implementation": "Client translation catalogs",
+    "database_entities": [
+      "UserProfile preferred language"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "NONE",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Custom vi/en controls; literal English statuses; inherited Postmill extension labels; locale CI failure",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "FIX",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-021",
+    "domain": "Core platform",
+    "capability_name": "Notifications preferences and profile",
+    "business_purpose": "Notifications preferences and profile",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/components/notifications",
+    "current_source_paths": [
+      "apps/frontend/src/components/notifications",
+      "apps/frontend/src/components/settings/notifications/notification-preferences.panel.tsx"
+    ],
+    "relevant_symbols": [
+      "NotificationComponent",
+      "NotificationPreferencesPanel"
+    ],
+    "frontend_routes_components": [
+      "/notifications;/user/me/[[...tab]]",
+      "apps/frontend/src/components/notifications"
+    ],
+    "backend_api_endpoints": [
+      "Native notifications/user APIs"
+    ],
+    "service_implementation": "NotificationService;native user services",
+    "database_entities": [
+      "Notifications",
+      "NotificationRead",
+      "NotificationPreference",
+      "UserProfile",
+      "Session"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Email/push config only for corresponding delivery",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Browser/delivery tests not executed here",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-022",
+    "domain": "External integrations",
+    "capability_name": "SDK and public REST surface",
+    "business_purpose": "SDK and public REST surface",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/sdk",
+    "current_source_paths": [
+      "apps/sdk",
+      "apps/backend/src/public-api",
+      "apps/frontend/src/app/(app)/(site)/settings/developers/page.tsx"
+    ],
+    "relevant_symbols": [
+      "Public API modules",
+      "SDK exports"
+    ],
+    "frontend_routes_components": [
+      "/settings/developers",
+      "apps/sdk"
+    ],
+    "backend_api_endpoints": [
+      "/public/v1/*"
+    ],
+    "service_implementation": "Native public API services",
+    "database_entities": [
+      "ApiKey",
+      "Integration",
+      "Post"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Scoped API key",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Full endpoint/provider semantics detailed in external/backend inventory",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-023",
+    "domain": "External integrations",
+    "capability_name": "CLI and MCP integration surfaces",
+    "business_purpose": "CLI and MCP integration surfaces",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/commands",
+    "current_source_paths": [
+      "apps/commands",
+      "libraries/nestjs-libraries/src/chat/start.mcp.ts"
+    ],
+    "relevant_symbols": [
+      "start.mcp.ts MCP server",
+      "CLI command modules"
+    ],
+    "frontend_routes_components": [
+      "/settings/developers",
+      "external CLI/MCP clients"
+    ],
+    "backend_api_endpoints": [
+      "MCP/public API endpoints",
+      " exact transport in backend review"
+    ],
+    "service_implementation": "Native CLI commands and chat/start.mcp.ts tool server",
+    "database_entities": [
+      "ApiKey",
+      "Post",
+      "Integration"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Configured endpoint/key; org AI for AI actions",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "No CLI/MCP client session executed; do not infer from exposed label",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-024",
+    "domain": "AI and creative",
+    "capability_name": "Native AI Agent conversations and tools UI",
+    "business_purpose": "Native AI Agent conversations and tools UI",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/app/(app)/(site)/agents",
+    "current_source_paths": [
+      "apps/frontend/src/app/(app)/(site)/agents",
+      "libraries/nestjs-libraries/src/agent"
+    ],
+    "relevant_symbols": [
+      "Native agent UI and services"
+    ],
+    "frontend_routes_components": [
+      "/agents;/agents/:id",
+      "apps/frontend/src/app/(app)/(site)/agents"
+    ],
+    "backend_api_endpoints": [
+      "Agent/AI APIs",
+      " detailed route inventory in AI review"
+    ],
+    "service_implementation": "Native agent runtime",
+    "database_entities": [
+      "Agent conversation/tool persistence: see AI inventory"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Org AI BYOK; tool-specific credentials",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Separate from Studio preset buttons; no tool execution/live verification here",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "ENABLE",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  },
+  {
+    "capability_id": "UI-025",
+    "domain": "Core platform",
+    "capability_name": "Native settings administration surfaces",
+    "business_purpose": "Native settings administration surfaces",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4:apps/frontend/src/app/(app)/(site)/settings",
+    "current_source_paths": [
+      "apps/frontend/src/app/(app)/(site)/settings",
+      "apps/frontend/src/components/settings"
+    ],
+    "relevant_symbols": [
+      "SettingsGate",
+      "native settings components"
+    ],
+    "frontend_routes_components": [
+      "/settings/*",
+      "apps/frontend/src/app/(app)/(site)/settings"
+    ],
+    "backend_api_endpoints": [
+      "Native settings/provider/storage/roles APIs"
+    ],
+    "service_implementation": "Corresponding native services",
+    "database_entities": [
+      "Organization",
+      "AppRole",
+      "Permission",
+      "provider config tables"
+    ],
+    "background_jobs": "Native subsystem-specific jobs where applicable; not independently executed",
+    "external_dependencies": "Existing Next.js/React/SWR client; subsystem providers/services as cited",
+    "required_credentials": "Per-surface credentials; no external keys for base settings",
+    "access_authorization_requirements": "Organization-scoped session/RBAC and CSRF for mutation; public clipper uses scoped API key; external data access separately authorized",
+    "feature_flags_configuration": "Native entitlements and provider configuration; DEV_DISABLE_* can disable optional systems; exact backend flags in domain inventory",
+    "related_capabilities": [],
+    "implementation_status": "Implemented",
+    "verification_level": "L2",
+    "current_status": "UNKNOWN",
+    "executed_test_evidence": "No tests executed by this workstream; see 09 exact CI evidence",
+    "runtime_evidence": "UNKNOWN: no runtime launched",
+    "live_evidence": "UNKNOWN: no external business operation performed",
+    "current_blockers": "Candidate-wide CI/release gates; see 09",
+    "known_limitations": "Entitlements/roles gate availability; hub is overview, not replacement settings",
+    "business_value": "Existing reusable internal business capability; prioritize against accepted workflow",
+    "recommended_disposition": "KEEP",
+    "verification_target": "56bac3870037a3e07788c02594c631090f5bd366",
+    "evidence": [
+      "04_BUSINESS_WORKFLOW_MAP.md",
+      "05_UI_UX_REVIEW.md"
+    ]
+  }
+]

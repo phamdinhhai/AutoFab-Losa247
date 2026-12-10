@@ -1,0 +1,38 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: e3eded4ce6d6574f967c63534588b8ec77192730c2dd39d5265637e333863218
+
+950: 2026-12-08T15:47:02.3308682Z ✓ Completed runAfterProductionCompile in 229ms
+951: 2026-12-08T15:47:02.3368221Z   Running TypeScript ...
+952: 2026-12-08T15:47:12.4397608Z ✓ Finished writing to filesystem cache in 10.3s
+953: 2026-12-08T15:47:25.0813871Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+954: 2026-12-08T15:47:25.0820832Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+955: 2026-12-08T15:47:25.0822041Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.
+956: 2026-12-08T15:47:25.0823132Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+957: 2026-12-08T15:47:25.0824491Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.
+958: 2026-12-08T15:47:25.0825549Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.
+959: 2026-12-08T15:47:25.0826607Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.
+960: 2026-12-08T15:47:25.0827861Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.
+961: 2026-12-08T15:47:25.0828946Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+962: 2026-12-08T15:47:25.0830046Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+963: 2026-12-08T15:47:25.0831155Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+964: 2026-12-08T15:47:25.0832293Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+965: 2026-12-08T15:47:25.0833428Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+966: 2026-12-08T15:47:25.0834740Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+967: 2026-12-08T15:47:25.0836218Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.
+968: 2026-12-08T15:47:25.0837388Z   Type '{ key: string; label: string; items: MenuItemInterface[]; }' is not assignable to type 'WorkspaceNavGroup'.
+969: 2026-12-08T15:47:25.0837837Z     Types of property 'key' are incompatible.
+970: 2026-12-08T15:47:25.0838287Z       Type 'string' is not assignable to type '"system" | "workspace" | "research" | "operations" | "performance"'.
+971: 2026-12-08T15:47:25.2854965Z Failed to type check.
+972: 2026-12-08T15:47:25.2855566Z 
+973: 2026-12-08T15:47:25.3503425Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend:
+974: 2026-12-08T15:47:25.3504525Z  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postmill-frontend@1.0.0 build: `next build`
+975: 2026-12-08T15:47:25.3504995Z Exit status 1
+976: 2026-12-08T15:47:25.3807186Z  ELIFECYCLE  Command failed with exit code 1.
+977: 2026-12-08T15:47:25.3981079Z ##[error]Process completed with exit code 1.
+978: 2026-12-08T15:47:25.4040329Z Post job cleanup.
+979: 2026-12-08T15:47:25.4902011Z Pruning is unnecessary.
+980: 2026-12-08T15:47:25.5069358Z Post job cleanup.
+981: 2026-12-08T15:47:25.5654916Z [command]/usr/bin/git version
+982: 2026-12-08T15:47:25.5687486Z git version 2.56.1
+983: 2026-12-08T15:47:25.5710041Z Temporarily overriding HOME='/home/runner/work/_temp/3c76db08-94da-44a3-a1ef-f4e861e49e06' before making global git config changes
+984: 2026-12-08T15:47:25.5710802Z Adding repository directory to the temporary git global config as a safe directory

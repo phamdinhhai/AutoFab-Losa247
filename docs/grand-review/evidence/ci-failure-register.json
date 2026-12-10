@@ -1,0 +1,771 @@
+[
+  {
+    "failureId": "CI-01-147587203979",
+    "rootCauseFamily": "CI-01",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Build",
+    "runId": 48097411694,
+    "jobId": 147587203979,
+    "jobName": "build",
+    "failingStep": [
+      "Build"
+    ],
+    "errorEvidence": "TS7006 implicit-any url fetcher parameters",
+    "evidenceFile": "ci-failures-48097411694.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411694/job/147587203979",
+    "affectedComponent": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "relatedCapabilityIds": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "rootCause": "Untyped custom SWR callback boundaries",
+    "regressionOrigin": "bf596a28 custom competitor hook;56bac387 new approval/pulse fetchers",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-01; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Typed fetchers and production build; HTTP error/success cases"
+  },
+  {
+    "failureId": "CI-02-147587203979",
+    "rootCauseFamily": "CI-02",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Build",
+    "runId": 48097411694,
+    "jobId": 147587203979,
+    "jobName": "build",
+    "failingStep": [
+      "Build"
+    ],
+    "errorEvidence": "TS2322 WorkspaceNavGroup[] incompatibility",
+    "evidenceFile": "ci-failures-48097411694.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411694/job/147587203979",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Menu/side-nav type contracts disagree",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-02; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Reconcile optional menu fields and verify role-filtered navigation"
+  },
+  {
+    "failureId": "CI-07-147587203412",
+    "rootCauseFamily": "CI-07",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411849,
+    "jobId": 147587203412,
+    "jobName": "lint",
+    "failingStep": [
+      "Lint"
+    ],
+    "errorEvidence": "react-hooks/set-state-in-effect at command-palette.tsx:45",
+    "evidenceFile": "ci-failures-48097411849.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587203412",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Synchronous query/index reset in open effect",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-07; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Lifecycle fix without lint suppression; reopen/keyboard/focus cases"
+  },
+  {
+    "failureId": "CI-08-147587204113",
+    "rootCauseFamily": "CI-08",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411849,
+    "jobId": 147587204113,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "i18n guard: ar243 missing/empty keys first failed locale",
+    "evidenceFile": "ci-failures-48097411849.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587204113",
+    "affectedComponent": [
+      "UI-001",
+      "UI-006",
+      "UI-008"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001",
+      "UI-006",
+      "UI-008"
+    ],
+    "rootCause": "New English/Vietnamese keys not propagated to supported catalogs",
+    "regressionOrigin": "Custom translation additions across bf596a28..56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-08; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Every supported catalog nonempty and semantic review; retain guard"
+  },
+  {
+    "failureId": "CI-09-147587204113",
+    "rootCauseFamily": "CI-09",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411849,
+    "jobId": 147587204113,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "3 worker tests: getApprovalPolicy is not a function / expected poll rejection masked",
+    "evidenceFile": "ci-failures-48097411849.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587204113",
+    "affectedComponent": [
+      "CONTENT-004"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-004"
+    ],
+    "rootCause": "Native worker mock contract stale after new approval guards",
+    "regressionOrigin": "bf596a28 changed implementation; inherited fixtures",
+    "severity": "G0 release quality gate",
+    "classification": "Stale test fixture",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-09; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Realistic mocks plus mandatory approval, poll, fresh-state negative paths"
+  },
+  {
+    "failureId": "CI-10-147587204113",
+    "rootCauseFamily": "CI-10",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411849,
+    "jobId": 147587204113,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "4 approval/status assertions fail from undefined action",
+    "evidenceFile": "ci-failures-48097411849.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587204113",
+    "affectedComponent": [
+      "CONTENT-003"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-003"
+    ],
+    "rootCause": "Same implementation defect as CI-06, not four distinct root causes",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-10; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Approve/reject/promote; material edits and multichannel regressions"
+  },
+  {
+    "failureId": "CI-01-147587203738",
+    "rootCauseFamily": "CI-01",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer Browser",
+    "runId": 48097411873,
+    "jobId": 147587203738,
+    "jobName": "frontend-build",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS7006 implicit-any url fetcher parameters",
+    "evidenceFile": "ci-job-log-147587203738.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147587203738",
+    "affectedComponent": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "relatedCapabilityIds": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "rootCause": "Untyped custom SWR callback boundaries",
+    "regressionOrigin": "bf596a28 custom competitor hook;56bac387 new approval/pulse fetchers",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-01; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Typed fetchers and production build; HTTP error/success cases"
+  },
+  {
+    "failureId": "CI-02-147587203738",
+    "rootCauseFamily": "CI-02",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer Browser",
+    "runId": 48097411873,
+    "jobId": 147587203738,
+    "jobName": "frontend-build",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS2322 WorkspaceNavGroup[] incompatibility",
+    "evidenceFile": "ci-job-log-147587203738.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147587203738",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Menu/side-nav type contracts disagree",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-02; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Reconcile optional menu fields and verify role-filtered navigation"
+  },
+  {
+    "failureId": "CI-07-147587203691",
+    "rootCauseFamily": "CI-07",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411905,
+    "jobId": 147587203691,
+    "jobName": "lint",
+    "failingStep": [
+      "Lint"
+    ],
+    "errorEvidence": "react-hooks/set-state-in-effect at command-palette.tsx:45",
+    "evidenceFile": "ci-job-log-147587203691.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587203691",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Synchronous query/index reset in open effect",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-07; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Lifecycle fix without lint suppression; reopen/keyboard/focus cases"
+  },
+  {
+    "failureId": "CI-08-147587204394",
+    "rootCauseFamily": "CI-08",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411905,
+    "jobId": 147587204394,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "i18n guard: ar243 missing/empty keys first failed locale",
+    "evidenceFile": "ci-job-log-147587204394.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587204394",
+    "affectedComponent": [
+      "UI-001",
+      "UI-006",
+      "UI-008"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001",
+      "UI-006",
+      "UI-008"
+    ],
+    "rootCause": "New English/Vietnamese keys not propagated to supported catalogs",
+    "regressionOrigin": "Custom translation additions across bf596a28..56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-08; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Every supported catalog nonempty and semantic review; retain guard"
+  },
+  {
+    "failureId": "CI-09-147587204394",
+    "rootCauseFamily": "CI-09",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411905,
+    "jobId": 147587204394,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "3 worker tests: getApprovalPolicy is not a function / expected poll rejection masked",
+    "evidenceFile": "ci-job-log-147587204394.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587204394",
+    "affectedComponent": [
+      "CONTENT-004"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-004"
+    ],
+    "rootCause": "Native worker mock contract stale after new approval guards",
+    "regressionOrigin": "bf596a28 changed implementation; inherited fixtures",
+    "severity": "G0 release quality gate",
+    "classification": "Stale test fixture",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-09; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Realistic mocks plus mandatory approval, poll, fresh-state negative paths"
+  },
+  {
+    "failureId": "CI-10-147587204394",
+    "rootCauseFamily": "CI-10",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Test",
+    "runId": 48097411905,
+    "jobId": 147587204394,
+    "jobName": "test",
+    "failingStep": [
+      "Run tests (Vitest)"
+    ],
+    "errorEvidence": "4 approval/status assertions fail from undefined action",
+    "evidenceFile": "ci-job-log-147587204394.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587204394",
+    "affectedComponent": [
+      "CONTENT-003"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-003"
+    ],
+    "rootCause": "Same implementation defect as CI-06, not four distinct root causes",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-10; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Approve/reject/promote; material edits and multichannel regressions"
+  },
+  {
+    "failureId": "CI-03-147587204566",
+    "rootCauseFamily": "CI-03",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097411929,
+    "jobId": 147587204566,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2339 RSS entry.id",
+    "evidenceFile": "ci-failures-48097411929.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566",
+    "affectedComponent": [
+      "INT-005"
+    ],
+    "relatedCapabilityIds": [
+      "INT-005"
+    ],
+    "rootCause": "rss-parser Item lacks declared id",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-03; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Validated RSS/Atom guid/id/link fixtures and backend build"
+  },
+  {
+    "failureId": "CI-04-147587204566",
+    "rootCauseFamily": "CI-04",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097411929,
+    "jobId": 147587204566,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2307 nonexistent media/ai-media.service",
+    "evidenceFile": "ci-failures-48097411929.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566",
+    "affectedComponent": [
+      "AI-010",
+      "AI-012"
+    ],
+    "relatedCapabilityIds": [
+      "AI-010",
+      "AI-012"
+    ],
+    "rootCause": "Existing AiMediaService is ai/governance/media.service.ts",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-04; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Correct actual service API/DI and build/boot; optional-media test"
+  },
+  {
+    "failureId": "CI-05-147587204566",
+    "rootCauseFamily": "CI-05",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097411929,
+    "jobId": 147587204566,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2339 structured scoring/draft properties on unknown",
+    "evidenceFile": "ci-failures-48097411929.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566",
+    "affectedComponent": [
+      "AI-011",
+      "AI-012"
+    ],
+    "relatedCapabilityIds": [
+      "AI-011",
+      "AI-012"
+    ],
+    "rootCause": "generateObject schema any prevents inferred generic output",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-05; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Schema-linked output typing and invalid-output/no-persistence cases"
+  },
+  {
+    "failureId": "CI-06-147587204566",
+    "rootCauseFamily": "CI-06",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097411929,
+    "jobId": 147587204566,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2304 / ReferenceError action is not defined",
+    "evidenceFile": "ci-failures-48097411929.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566",
+    "affectedComponent": [
+      "CONTENT-002",
+      "CONTENT-003"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-002",
+      "CONTENT-003"
+    ],
+    "rootCause": "changePostStatus parameter is status; custom guard uses action",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-06; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "All schedule/draft/campaign/public status transitions under mandatory/optional policy"
+  },
+  {
+    "failureId": "CI-01-147587203934",
+    "rootCauseFamily": "CI-01",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Build",
+    "runId": 48097412106,
+    "jobId": 147587203934,
+    "jobName": "build",
+    "failingStep": [
+      "Build"
+    ],
+    "errorEvidence": "TS7006 implicit-any url fetcher parameters",
+    "evidenceFile": "ci-failures-48097412106.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412106/job/147587203934",
+    "affectedComponent": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "relatedCapabilityIds": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "rootCause": "Untyped custom SWR callback boundaries",
+    "regressionOrigin": "bf596a28 custom competitor hook;56bac387 new approval/pulse fetchers",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-01; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Typed fetchers and production build; HTTP error/success cases"
+  },
+  {
+    "failureId": "CI-02-147587203934",
+    "rootCauseFamily": "CI-02",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Build",
+    "runId": 48097412106,
+    "jobId": 147587203934,
+    "jobName": "build",
+    "failingStep": [
+      "Build"
+    ],
+    "errorEvidence": "TS2322 WorkspaceNavGroup[] incompatibility",
+    "evidenceFile": "ci-failures-48097412106.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412106/job/147587203934",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Menu/side-nav type contracts disagree",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-02; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Reconcile optional menu fields and verify role-filtered navigation"
+  },
+  {
+    "failureId": "CI-01-147587204323",
+    "rootCauseFamily": "CI-01",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer video acceptance",
+    "runId": 48097412242,
+    "jobId": 147587204323,
+    "jobName": "browser",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS7006 implicit-any url fetcher parameters",
+    "evidenceFile": "ci-job-log-147587204323.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412242/job/147587204323",
+    "affectedComponent": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "relatedCapabilityIds": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "rootCause": "Untyped custom SWR callback boundaries",
+    "regressionOrigin": "bf596a28 custom competitor hook;56bac387 new approval/pulse fetchers",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-01; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Typed fetchers and production build; HTTP error/success cases"
+  },
+  {
+    "failureId": "CI-02-147587204323",
+    "rootCauseFamily": "CI-02",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer video acceptance",
+    "runId": 48097412242,
+    "jobId": 147587204323,
+    "jobName": "browser",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS2322 WorkspaceNavGroup[] incompatibility",
+    "evidenceFile": "ci-job-log-147587204323.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412242/job/147587204323",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Menu/side-nav type contracts disagree",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-02; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Reconcile optional menu fields and verify role-filtered navigation"
+  },
+  {
+    "failureId": "CI-01-147587205235",
+    "rootCauseFamily": "CI-01",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer video acceptance",
+    "runId": 48097412310,
+    "jobId": 147587205235,
+    "jobName": "browser",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS7006 implicit-any url fetcher parameters",
+    "evidenceFile": "ci-job-log-147587205235.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412310/job/147587205235",
+    "affectedComponent": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "relatedCapabilityIds": [
+      "UI-010",
+      "UI-006",
+      "UI-004"
+    ],
+    "rootCause": "Untyped custom SWR callback boundaries",
+    "regressionOrigin": "bf596a28 custom competitor hook;56bac387 new approval/pulse fetchers",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-01; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Typed fetchers and production build; HTTP error/success cases"
+  },
+  {
+    "failureId": "CI-02-147587205235",
+    "rootCauseFamily": "CI-02",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Designer video acceptance",
+    "runId": 48097412310,
+    "jobId": 147587205235,
+    "jobName": "browser",
+    "failingStep": [
+      "Build production frontend"
+    ],
+    "errorEvidence": "TS2322 WorkspaceNavGroup[] incompatibility",
+    "evidenceFile": "ci-job-log-147587205235.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412310/job/147587205235",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "Menu/side-nav type contracts disagree",
+    "regressionOrigin": "56bac387",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-02; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Reconcile optional menu fields and verify role-filtered navigation"
+  },
+  {
+    "failureId": "CI-11-147587204438",
+    "rootCauseFamily": "CI-11",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "ESLint",
+    "runId": 48097412421,
+    "jobId": 147587204438,
+    "jobName": "Run eslint scanning",
+    "failingStep": [
+      "Run ESLint"
+    ],
+    "errorEvidence": "Standalone SARIF ESLint command exits1; exact rule output unavailable",
+    "evidenceFile": "ci-job-log-147587204438.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412421/job/147587204438",
+    "affectedComponent": [
+      "UI-001"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "rootCause": "UNKNOWN in this job: diagnostics written to uncollected SARIF; Test/lint separately proves CI-07",
+    "regressionOrigin": "UNKNOWN for exact SARIF findings; do not assume exhaustive parity",
+    "severity": "G0 release quality gate",
+    "classification": "Unresolved exact diagnostic output",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-11; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Recover SARIF/rerun exact declared lint before remediation signoff; no suppression"
+  },
+  {
+    "failureId": "CI-03-147587204658",
+    "rootCauseFamily": "CI-03",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097412525,
+    "jobId": 147587204658,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2339 RSS entry.id",
+    "evidenceFile": "ci-job-log-147587204658.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658",
+    "affectedComponent": [
+      "INT-005"
+    ],
+    "relatedCapabilityIds": [
+      "INT-005"
+    ],
+    "rootCause": "rss-parser Item lacks declared id",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-03; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Validated RSS/Atom guid/id/link fixtures and backend build"
+  },
+  {
+    "failureId": "CI-04-147587204658",
+    "rootCauseFamily": "CI-04",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097412525,
+    "jobId": 147587204658,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2307 nonexistent media/ai-media.service",
+    "evidenceFile": "ci-job-log-147587204658.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658",
+    "affectedComponent": [
+      "AI-010",
+      "AI-012"
+    ],
+    "relatedCapabilityIds": [
+      "AI-010",
+      "AI-012"
+    ],
+    "rootCause": "Existing AiMediaService is ai/governance/media.service.ts",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-04; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Correct actual service API/DI and build/boot; optional-media test"
+  },
+  {
+    "failureId": "CI-05-147587204658",
+    "rootCauseFamily": "CI-05",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097412525,
+    "jobId": 147587204658,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2339 structured scoring/draft properties on unknown",
+    "evidenceFile": "ci-job-log-147587204658.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658",
+    "affectedComponent": [
+      "AI-011",
+      "AI-012"
+    ],
+    "relatedCapabilityIds": [
+      "AI-011",
+      "AI-012"
+    ],
+    "rootCause": "generateObject schema any prevents inferred generic output",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-05; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "Schema-linked output typing and invalid-output/no-persistence cases"
+  },
+  {
+    "failureId": "CI-06-147587204658",
+    "rootCauseFamily": "CI-06",
+    "candidateSha": "56bac3870037a3e07788c02594c631090f5bd366",
+    "workflowName": "Boot Guard",
+    "runId": 48097412525,
+    "jobId": 147587204658,
+    "jobName": "backend-boot",
+    "failingStep": [
+      "Build backend"
+    ],
+    "errorEvidence": "TS2304 / ReferenceError action is not defined",
+    "evidenceFile": "ci-job-log-147587204658.log",
+    "jobUrl": "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658",
+    "affectedComponent": [
+      "CONTENT-002",
+      "CONTENT-003"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-002",
+      "CONTENT-003"
+    ],
+    "rootCause": "changePostStatus parameter is status; custom guard uses action",
+    "regressionOrigin": "bf596a28",
+    "severity": "G0 release quality gate",
+    "classification": "Implementation regression",
+    "recommendedRemediation": "See ../09_CI_TEST_RELEASE_READINESS.md CI-06; repair existing contracts without weakening lint/tests/security",
+    "requiredRegressionTest": "All schedule/draft/campaign/public status transitions under mandatory/optional policy"
+  }
+]

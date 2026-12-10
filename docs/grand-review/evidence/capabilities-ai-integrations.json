@@ -1,0 +1,2030 @@
+[
+  {
+    "capability_id": "AI-001",
+    "domain": "AI",
+    "name": "Governed multi-provider model gateway",
+    "business_purpose": "Reuse one governed AI path across product surfaces",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai/ai-model.provider.ts",
+      "libraries/nestjs-libraries/src/providers/provider-resolution.service.ts"
+    ],
+    "relevant_symbols": [
+      "AIModelProvider._resolveConfig",
+      "AIModelProvider.generateText",
+      "AIModelProvider.generateObject"
+    ],
+    "frontend_routes_components": [
+      "/settings",
+      "AI setup and provider settings"
+    ],
+    "backend_api_endpoints": [
+      "/ai/*"
+    ],
+    "service_implementation": [
+      "AIModelProvider._resolveConfig",
+      "AIModelProvider.generateText",
+      "AIModelProvider.generateObject"
+    ],
+    "database_entities": [
+      "AIOrgProviderConfig",
+      "OrgDefaultModel",
+      "AISpendLog"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "AI SDK",
+      "LangChain",
+      "31 AI kernel modules"
+    ],
+    "required_credentials": "Encrypted per-org AI credentials; no env AI fallback",
+    "access_authorization_requirements": "Org context and surface access; billing/RBAC at calling surface",
+    "feature_flags_configuration": "DEV_DISABLE_AI; per-org active provider/category models",
+    "related_capabilities": [
+      "AI-002",
+      "AI-003"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Generic schema argument any prevents inferred typed structured output at custom callers",
+    "business_value": "Reuse one governed AI path across product surfaces",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AI-002",
+    "domain": "AI",
+    "name": "AI budget and usage controls",
+    "business_purpose": "Bound internal AI expenditure and show usage",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai/governance/budget.service.ts",
+      "libraries/nestjs-libraries/src/ai/governance/telemetry.service.ts"
+    ],
+    "relevant_symbols": [
+      "BudgetService.checkBudget",
+      "BudgetService.recordSpend"
+    ],
+    "frontend_routes_components": [
+      "AI usage/settings"
+    ],
+    "backend_api_endpoints": [
+      "GET /ai/usage"
+    ],
+    "service_implementation": [
+      "BudgetService.checkBudget",
+      "BudgetService.recordSpend"
+    ],
+    "database_entities": [
+      "Organization",
+      "AIOrgProviderConfig",
+      "AISpendLog"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "Redis",
+      "PostgreSQL"
+    ],
+    "required_credentials": "Existing AI provider credentials",
+    "access_authorization_requirements": "Org scoped usage; super-admin deployment budgets",
+    "feature_flags_configuration": "AI_PROVIDER_BUDGET_ENFORCE; org/provider daily and monthly caps",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Caps checked before calls, spend recorded after; concurrency/reservation behavior not runtime validated",
+    "business_value": "Bound internal AI expenditure and show usage",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "AI-003",
+    "domain": "AI",
+    "name": "Guardrails and tool firewall",
+    "business_purpose": "Filter AI inputs, outputs and agent tool requests",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai/governance/guardrail.service.ts",
+      "libraries/nestjs-libraries/src/ai/governance/tool-firewall.service.ts",
+      "libraries/nestjs-libraries/src/chat/tools/tool.helpers.ts"
+    ],
+    "relevant_symbols": [
+      "GuardrailService",
+      "ToolFirewallService",
+      "requireRead",
+      "requireWrite"
+    ],
+    "frontend_routes_components": [
+      "AI safety settings"
+    ],
+    "backend_api_endpoints": [
+      "AI/agent/MCP caller surfaces"
+    ],
+    "service_implementation": [
+      "GuardrailService",
+      "ToolFirewallService",
+      "requireRead",
+      "requireWrite"
+    ],
+    "database_entities": [
+      "AISystemSettings"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "@reaatech/guardrail-chain"
+    ],
+    "required_credentials": "None beyond configured AI",
+    "access_authorization_requirements": "Context-scoped reads/writes; MCP scopes; headless writes denied",
+    "feature_flags_configuration": "guardrailSettings enabled entries; tool allow/deny lists",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Regex heuristics and configuration-dependent checks; no proof of general prompt-injection immunity; parse-error output logging risk",
+    "business_value": "Filter AI inputs, outputs and agent tool requests",
+    "recommended_disposition": "IMPROVE"
+  },
+  {
+    "capability_id": "AI-004",
+    "domain": "Brand and Strategy",
+    "name": "Brand voice and platform/language profiles",
+    "business_purpose": "Ground generated copy in organization brand identity",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/brands/brands.service.ts",
+      "libraries/nestjs-libraries/src/ai/ai-model.provider.ts"
+    ],
+    "relevant_symbols": [
+      "BrandsService",
+      "AIModelProvider._loadBrandVoice"
+    ],
+    "frontend_routes_components": [
+      "/brands",
+      "settings brand workspace"
+    ],
+    "backend_api_endpoints": [
+      "/brands",
+      "/ai/brand-profile"
+    ],
+    "service_implementation": [
+      "BrandsService",
+      "AIModelProvider._loadBrandVoice"
+    ],
+    "database_entities": [
+      "AIBrandProfile"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [],
+    "required_credentials": "None for profile CRUD; AI for generation",
+    "access_authorization_requirements": "Org scoped brand ownership and route permissions",
+    "feature_flags_configuration": "Brand enabled/default/languageProfiles/platformInstructions",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Custom research passes brandId; no quality acceptance evidence",
+    "business_value": "Ground generated copy in organization brand identity",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "AI-005",
+    "domain": "Brand and Strategy",
+    "name": "Brand Knowledge and RAG",
+    "business_purpose": "Retrieve relevant business/past-post knowledge",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai/governance/rag.service.ts",
+      "libraries/nestjs-libraries/src/ai/rag/",
+      "libraries/nestjs-libraries/src/database/prisma/ai-rag/"
+    ],
+    "relevant_symbols": [
+      "RagService.searchBrandMemory",
+      "RagService"
+    ],
+    "frontend_routes_components": [
+      "/brands/knowledge",
+      "/brands/[id]/knowledge"
+    ],
+    "backend_api_endpoints": [
+      "POST /ai/brand-memory/index",
+      "POST /ai/brand-memory/search"
+    ],
+    "service_implementation": [
+      "RagService.searchBrandMemory",
+      "RagService"
+    ],
+    "database_entities": [
+      "AIContentIndex",
+      "AIBrandProfile"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "pgvector; optionally remote pgvector/Qdrant/Pinecone"
+    ],
+    "required_credentials": "Org embedding model and optional remote-store secret",
+    "access_authorization_requirements": "Org/brand scope and permissions",
+    "feature_flags_configuration": "ragSettings; selected vectorStore; embedding model",
+    "related_capabilities": [
+      "AI-004",
+      "AI-011"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Custom competitor generation does not invoke retrieval; index availability/configuration unverified",
+    "business_value": "Retrieve relevant business/past-post knowledge",
+    "recommended_disposition": "INTEGRATE"
+  },
+  {
+    "capability_id": "AI-006",
+    "domain": "AI",
+    "name": "Prompt templates and library",
+    "business_purpose": "Reuse prompts consistently across generation tasks",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/api/routes/ai-user.controller.ts",
+      "libraries/nestjs-libraries/src/ai/ai-model.provider.ts"
+    ],
+    "relevant_symbols": [
+      "AIModelProvider._resolvePromptTemplate",
+      "AiUserController"
+    ],
+    "frontend_routes_components": [
+      "AI settings/prompt library"
+    ],
+    "backend_api_endpoints": [
+      "/ai/prompt-templates",
+      "/ai/prompt-library"
+    ],
+    "service_implementation": [
+      "AIModelProvider._resolvePromptTemplate",
+      "AiUserController"
+    ],
+    "database_entities": [
+      "AIPromptTemplate",
+      "AIPromptLibraryItem"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [],
+    "required_credentials": "Org AI for execution",
+    "access_authorization_requirements": "Org-scoped reads/updates",
+    "feature_flags_configuration": "promptKey and per-org template config",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Template storage exists; no proof every custom prompt uses templates",
+    "business_value": "Reuse prompts consistently across generation tasks",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "AI-007",
+    "domain": "AI",
+    "name": "Supervisor and specialist agents",
+    "business_purpose": "Use conversational tools for content, media, analytics and operations",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/chat/load.tools.service.ts",
+      "libraries/nestjs-libraries/src/chat/agents/",
+      "libraries/nestjs-libraries/src/chat/tools/tool.list.ts"
+    ],
+    "relevant_symbols": [
+      "LoadToolsService",
+      "ContentAgentBuilder",
+      "MediaAgentBuilder",
+      "AnalyticsAgentBuilder",
+      "OpsAgentBuilder"
+    ],
+    "frontend_routes_components": [
+      "/agents",
+      "Copilot shell"
+    ],
+    "backend_api_endpoints": [
+      "POST /copilot/chat",
+      "POST /copilot/agent",
+      "MCP transport: chat/start.mcp.ts"
+    ],
+    "service_implementation": [
+      "LoadToolsService",
+      "ContentAgentBuilder",
+      "MediaAgentBuilder",
+      "AnalyticsAgentBuilder",
+      "OpsAgentBuilder"
+    ],
+    "database_entities": [
+      "mastra_messages",
+      "mastra_resources",
+      "mastra_threads"
+    ],
+    "background_jobs": [
+      "agent-digest",
+      "agent-digest-org"
+    ],
+    "external_dependencies": [
+      "Mastra",
+      "37 tools in agent-tools.json"
+    ],
+    "required_credentials": "Org active AI provider",
+    "access_authorization_requirements": "Organization/user context; tool-specific write/read checks; billing/budget; MCP scopes",
+    "feature_flags_configuration": "DEV_DISABLE_AGENT; DEV_DISABLE_AI; DEV_DISABLE_MCP",
+    "related_capabilities": [
+      "AI-003",
+      "AI-005"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "No competitor-specific agent tool registered; approval invariants require separate gate validation",
+    "business_value": "Use conversational tools for content, media, analytics and operations",
+    "recommended_disposition": "EXPOSE"
+  },
+  {
+    "capability_id": "AI-008",
+    "domain": "AI",
+    "name": "Multi-agent content pipeline",
+    "business_purpose": "Plan, write, critique and package platform content",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/chat/content-pipeline/"
+    ],
+    "relevant_symbols": [
+      "StrategistService",
+      "CONTENT_PIPELINE_AGENTS"
+    ],
+    "frontend_routes_components": [
+      "Agent conversation/tool output"
+    ],
+    "backend_api_endpoints": [
+      "Agent RunContentPipelineTool"
+    ],
+    "service_implementation": [
+      "StrategistService",
+      "CONTENT_PIPELINE_AGENTS"
+    ],
+    "database_entities": [
+      "AIBrandProfile",
+      "AIContentIndex"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "@reaatech/agent-mesh-router"
+    ],
+    "required_credentials": "Org AI and optional embeddings",
+    "access_authorization_requirements": "Org context/tool access",
+    "feature_flags_configuration": "Agent surface; RAG optional",
+    "related_capabilities": [
+      "AI-005",
+      "AI-011"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Strategist loads default brand and memory; no automatic custom competitor path integration",
+    "business_value": "Plan, write, critique and package platform content",
+    "recommended_disposition": "INTEGRATE"
+  },
+  {
+    "capability_id": "AI-009",
+    "domain": "AI and Creative",
+    "name": "AI Designer agent mesh",
+    "business_purpose": "Produce editable branded visual designs",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai-designer/agent-mesh/agent-registry.data.ts",
+      "libraries/nestjs-libraries/src/ai-designer/agents/"
+    ],
+    "relevant_symbols": [
+      "AI_DESIGNER_AGENTS"
+    ],
+    "frontend_routes_components": [
+      "AI Designer; Designer"
+    ],
+    "backend_api_endpoints": [
+      "AI Designer controllers; see source endpoint manifest"
+    ],
+    "service_implementation": [
+      "AI_DESIGNER_AGENTS"
+    ],
+    "database_entities": [
+      "AiDesignerSession",
+      "AiDesignerMessage"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "Six in-process agents; renderer; media providers"
+    ],
+    "required_credentials": "Org AI/media/vision configuration",
+    "access_authorization_requirements": "Org-scoped design/session access",
+    "feature_flags_configuration": "DEV_DISABLE_AI; DEV_DISABLE_MEDIA",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Separate from text pipeline; live design quality/safe-zone acceptance unverified",
+    "business_value": "Produce editable branded visual designs",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "AI-010",
+    "domain": "AI and Creative",
+    "name": "AI media studios and job polling",
+    "business_purpose": "Generate image/video/audio/avatar assets",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/ai/governance/media.service.ts",
+      "libraries/nestjs-libraries/src/ai/defaults/studio-descriptor-fields.generated.ts",
+      "apps/backend/src/api/routes/ai-user.controller.ts"
+    ],
+    "relevant_symbols": [
+      "AiMediaService",
+      "AiUserController"
+    ],
+    "frontend_routes_components": [
+      "/media/*",
+      "38 provider studios plus Designer/AI Designer and stock browsers as product surfaces"
+    ],
+    "backend_api_endpoints": [
+      "POST /ai/media"
+    ],
+    "service_implementation": [
+      "AiMediaService",
+      "AiUserController"
+    ],
+    "database_entities": [
+      "AIMediaJob",
+      "MediaProviderConfig"
+    ],
+    "background_jobs": [
+      "media-jobs-poll"
+    ],
+    "external_dependencies": [
+      "37 registered media modules; provider-registry.json"
+    ],
+    "required_credentials": "Encrypted org media config; media defaults",
+    "access_authorization_requirements": "Org scoped jobs and provider configuration; cost gates",
+    "feature_flags_configuration": "DEV_DISABLE_MEDIA; media defaults",
+    "related_capabilities": [
+      "AI-012"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Studio UI count differs from registered module count by design; custom competitor imports missing ai-media.service",
+    "business_value": "Generate image/video/audio/avatar assets",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AI-011",
+    "domain": "Market Intelligence",
+    "name": "Competitor AI analysis and scoring",
+    "business_purpose": "Rank collected research for strategic inspiration",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts"
+    ],
+    "relevant_symbols": [
+      "CompetitorsService.analyzeItem",
+      "CompetitorsService.analyzeBatch"
+    ],
+    "frontend_routes_components": [
+      "/competitors"
+    ],
+    "backend_api_endpoints": [
+      "POST /competitors/items/:id/analyze",
+      "POST /competitors/items/analyze-batch"
+    ],
+    "service_implementation": [
+      "CompetitorsService.analyzeItem",
+      "CompetitorsService.analyzeBatch"
+    ],
+    "database_entities": [
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "AIModelProvider; Zod analysis schema"
+    ],
+    "required_credentials": "Org utility AI config",
+    "access_authorization_requirements": "posts permissions + org scoping",
+    "feature_flags_configuration": "Org AI active; options brandId/language",
+    "related_capabilities": [
+      "AI-001",
+      "AI-004",
+      "INT-009"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "FAIL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Structured output inferred unknown blocks build; voice connected, no retrieval; scores not quality-calibrated",
+    "business_value": "Rank collected research for strategic inspiration",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AI-012",
+    "domain": "Content Operations",
+    "name": "Research-to-native-draft generation",
+    "business_purpose": "Turn authorized research into original channel drafts",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts"
+    ],
+    "relevant_symbols": [
+      "CompetitorsService.generateDraftFromItem",
+      "PostsService.createPost",
+      "claimItemForGeneration"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "/studio",
+      "/approvals"
+    ],
+    "backend_api_endpoints": [
+      "POST /competitors/items/:id/generate-draft"
+    ],
+    "service_implementation": [
+      "CompetitorsService.generateDraftFromItem",
+      "PostsService.createPost",
+      "claimItemForGeneration"
+    ],
+    "database_entities": [
+      "CompetitorContentItem",
+      "Post"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "AIModelProvider; PostsService; optional media service"
+    ],
+    "required_credentials": "Org generator AI; active channel integration",
+    "access_authorization_requirements": "Org-scoped item/integration; normal post authorization/approval guards",
+    "feature_flags_configuration": "brandId/campaignId; generateMedia; forceRegenerate",
+    "related_capabilities": [
+      "AI-010",
+      "AI-011",
+      "AUTO-002"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "FAIL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Build blocked by unknown structured output and missing media-service import; only primary post linked; pending failures swallowed; stale claim recovery unknown",
+    "business_value": "Turn authorized research into original channel drafts",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AI-013",
+    "domain": "AI",
+    "name": "AI marketing utilities",
+    "business_purpose": "Reuse hashtags, reply assistance, translation, repurposing, compliance, variants and suggestions",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/api/routes/ai-user.controller.ts"
+    ],
+    "relevant_symbols": [
+      "AiUserController"
+    ],
+    "frontend_routes_components": [
+      "Composer/AI utility controls"
+    ],
+    "backend_api_endpoints": [
+      "POST /ai/hashtags",
+      "POST /ai/comment-reply",
+      "POST /ai/best-time",
+      "POST /ai/repurpose",
+      "POST /ai/compliance",
+      "POST /ai/translate",
+      "POST /ai/variants",
+      "POST /ai/suggest"
+    ],
+    "service_implementation": [
+      "AiUserController"
+    ],
+    "database_entities": [
+      "AIPromptLibraryItem",
+      "AISpendLog"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "AIModelProvider"
+    ],
+    "required_credentials": "Org AI configuration",
+    "access_authorization_requirements": "Route policies/RBAC; org context",
+    "feature_flags_configuration": "AI feature enabled",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Endpoint implementation is not proof all utilities are prominently exposed or useful in Vietnamese",
+    "business_value": "Reuse hashtags, reply assistance, translation, repurposing, compliance, variants and suggestions",
+    "recommended_disposition": "EXPOSE"
+  },
+  {
+    "capability_id": "INT-001",
+    "domain": "Market Intelligence",
+    "name": "MANUAL_IMPORT",
+    "business_purpose": "Acquire authorized competitor research through MANUAL_IMPORT",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/manual-and-clip.adapters.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "ManualImportAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors import/clip push endpoints"
+    ],
+    "service_implementation": [
+      "ManualImportAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "None"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "No platform secret; authorized supplied data",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Push single/bulk JSON/CSV; fetch path intentionally returns no data",
+    "business_value": "Acquire authorized competitor research through MANUAL_IMPORT",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-002",
+    "domain": "Market Intelligence",
+    "name": "BROWSER_CLIP",
+    "business_purpose": "Acquire authorized competitor research through BROWSER_CLIP",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/manual-and-clip.adapters.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "BrowserClipAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "Chrome Extension"
+    ],
+    "backend_api_endpoints": [
+      "/competitors import/clip push endpoints"
+    ],
+    "service_implementation": [
+      "BrowserClipAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "None"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "Scoped competitors:clip key",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "User-initiated extension push; not automatic background collection",
+    "business_value": "Acquire authorized competitor research through BROWSER_CLIP",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-003",
+    "domain": "Market Intelligence",
+    "name": "FACEBOOK_GRAPH_API",
+    "business_purpose": "Acquire authorized competitor research through FACEBOOK_GRAPH_API",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/facebook-graph-api.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "FacebookGraphApiAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "FacebookGraphApiAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "Encrypted Meta token + approved Page access",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Single request 25 posts; no pagination; external permission unavailable unverified",
+    "business_value": "Acquire authorized competitor research through FACEBOOK_GRAPH_API",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-004",
+    "domain": "Market Intelligence",
+    "name": "META_AD_LIBRARY",
+    "business_purpose": "Acquire authorized competitor research through META_AD_LIBRARY",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/meta-ad-library.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "MetaAdLibraryAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "MetaAdLibraryAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "Encrypted authorized Meta token",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Single query 25 ads; real access/coverage unverified",
+    "business_value": "Acquire authorized competitor research through META_AD_LIBRARY",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-005",
+    "domain": "Market Intelligence",
+    "name": "RSS_FEED",
+    "business_purpose": "Acquire authorized competitor research through RSS_FEED",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "RssFeedAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "RssFeedAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "None; authorized feed",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "FAIL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Max30 entries; candidate TypeScript error",
+    "business_value": "Acquire authorized competitor research through RSS_FEED",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "INT-006",
+    "domain": "Market Intelligence",
+    "name": "WEBSITE_URL",
+    "business_purpose": "Acquire authorized competitor research through WEBSITE_URL",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/website-url.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "WebsiteUrlAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "WebsiteUrlAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "None; authorized public page",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "One HTML page; no JS rendering/crawl; regex extraction",
+    "business_value": "Acquire authorized competitor research through WEBSITE_URL",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-007",
+    "domain": "Market Intelligence",
+    "name": "FACEBOOK_GQL_BRIDGE",
+    "business_purpose": "Acquire authorized competitor research through FACEBOOK_GQL_BRIDGE",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/facebook-gql-bridge.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "FacebookGqlBridgeAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "FacebookGqlBridgeAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "safeFetch for pull URL adapters"
+    ],
+    "required_credentials": "Optional encrypted bridge Bearer",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Max50 items; operator JSON service not supplied here",
+    "business_value": "Acquire authorized competitor research through FACEBOOK_GQL_BRIDGE",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-008",
+    "domain": "Market Intelligence",
+    "name": "FACEBOOK_GQL_COLLECTOR",
+    "business_purpose": "Acquire authorized competitor research through FACEBOOK_GQL_COLLECTOR",
+    "origin": "External",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/adapters/facebook-gql-collector.adapter.ts",
+      "libraries/nestjs-libraries/src/competitors/competitor-adapter.registry.ts"
+    ],
+    "relevant_symbols": [
+      "FacebookGqlCollectorAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "frontend_routes_components": [
+      "/competitors",
+      "source editor"
+    ],
+    "backend_api_endpoints": [
+      "/competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "FacebookGqlCollectorAdapter",
+      "CompetitorAdapterRegistry"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "facebook-gql-scraper==0.13.0"
+    ],
+    "required_credentials": "Anonymous or encrypted optional cookies; sidecar shared secret",
+    "access_authorization_requirements": "Source org scope; explicit source authorization for sync; underlying data access permission required",
+    "feature_flags_configuration": "autoSyncEnabled; adapter metadata; META_GRAPH_API_VERSION for Meta; FB_COLLECTOR_* for direct",
+    "related_capabilities": [
+      "INT-009",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Org/auth-only state key; credential-identity missing; revoke/verify gaps; no live acceptance",
+    "business_value": "Acquire authorized competitor research through FACEBOOK_GQL_COLLECTOR",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "INT-009",
+    "domain": "Market Intelligence",
+    "name": "Normalization, deduplication and metrics refresh",
+    "business_purpose": "Persist useful research without repeated content",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/nestjs-libraries/src/competitors/deduplication.util.ts",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.repository.ts"
+    ],
+    "relevant_symbols": [
+      "canonicalizeUrl",
+      "computeContentHash",
+      "computeUrlHash",
+      "CompetitorsService.ingestNormalizedItems"
+    ],
+    "frontend_routes_components": [
+      "/competitors"
+    ],
+    "backend_api_endpoints": [
+      "Competitor sync/import/clip endpoints"
+    ],
+    "service_implementation": [
+      "canonicalizeUrl",
+      "computeContentHash",
+      "computeUrlHash",
+      "CompetitorsService.ingestNormalizedItems"
+    ],
+    "database_entities": [
+      "CompetitorContentItem"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "PostgreSQL"
+    ],
+    "required_credentials": "None for local import",
+    "access_authorization_requirements": "Organization-scoped identity/content hashes",
+    "feature_flags_configuration": "Structured import constraints",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Hash matching is not semantic dedup; source/data authorization still required",
+    "business_value": "Persist useful research without repeated content",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-010",
+    "domain": "External Integrations",
+    "name": "Facebook managed Page OAuth, publishing and engagement",
+    "business_purpose": "Deliver Facebook-first content and gather results",
+    "origin": "Extended",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "libraries/providers/facebook/src/v1/social.adapter.ts",
+      "libraries/providers/facebook/src/v1/auth.adapter.ts",
+      "libraries/providers/kernel/src/domains/social-families/instagram-base.ts"
+    ],
+    "relevant_symbols": [
+      "FacebookProvider",
+      "facebookSocialModule",
+      "facebookAuthModule"
+    ],
+    "frontend_routes_components": [
+      "Integration settings",
+      "Composer",
+      "Calendar",
+      "Inbox",
+      "Analytics"
+    ],
+    "backend_api_endpoints": [
+      "Integrations/OAuth/posts/comments/analytics APIs"
+    ],
+    "service_implementation": [
+      "FacebookProvider",
+      "facebookSocialModule",
+      "facebookAuthModule"
+    ],
+    "database_entities": [
+      "Integration",
+      "OrgProviderConfiguration",
+      "Post"
+    ],
+    "background_jobs": [
+      "post-publish-facebook",
+      "refresh-token",
+      "analytics/comment collection"
+    ],
+    "external_dependencies": [
+      "Meta Graph v25.0 by default"
+    ],
+    "required_credentials": "Per-org encrypted app/token; channel env app fallback; authorized Page",
+    "access_authorization_requirements": "OAuth asset permissions plus org/RBAC/billing and approval gates",
+    "feature_flags_configuration": "META_GRAPH_API_VERSION; Facebook Login for Business configId",
+    "related_capabilities": [
+      "INT-003"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "No official personal-profile/Group publication inferred; token renewal and platform acceptance unverified",
+    "business_value": "Deliver Facebook-first content and gather results",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-011",
+    "domain": "External Integrations",
+    "name": "social provider family",
+    "business_purpose": "45 social modules with declared media/comment/analytics support",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=social"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "45 social modules with declared media/comment/analytics support",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-012",
+    "domain": "External Integrations",
+    "name": "ai provider family",
+    "business_purpose": "31 BYOK model modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=ai"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "31 BYOK model modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-013",
+    "domain": "External Integrations",
+    "name": "media provider family",
+    "business_purpose": "37 generation modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=media"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "37 generation modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-014",
+    "domain": "External Integrations",
+    "name": "storage provider family",
+    "business_purpose": "14 local/S3-family storage modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=storage"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "14 local/S3-family storage modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-015",
+    "domain": "External Integrations",
+    "name": "shortlink provider family",
+    "business_purpose": "20 link modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=shortlink"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "20 link modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-016",
+    "domain": "External Integrations",
+    "name": "vpn provider family",
+    "business_purpose": "16 egress modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=vpn"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "16 egress modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-017",
+    "domain": "External Integrations",
+    "name": "contentpack provider family",
+    "business_purpose": "4 premium stock modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=contentpack"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "4 premium stock modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-018",
+    "domain": "External Integrations",
+    "name": "comms provider family",
+    "business_purpose": "5 bidirectional chat modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=comms"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "5 bidirectional chat modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-019",
+    "domain": "External Integrations",
+    "name": "email provider family",
+    "business_purpose": "7 notification transport modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=email"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "7 notification transport modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-020",
+    "domain": "External Integrations",
+    "name": "auth provider family",
+    "business_purpose": "10 login modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=auth"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "10 login modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "INT-021",
+    "domain": "External Integrations",
+    "name": "payments provider family",
+    "business_purpose": "4 billing modules",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/providers.generated.ts",
+      "libraries/providers/PROVIDERS_INVENTORY.md",
+      "docs/grand-review/evidence/provider-registry.json"
+    ],
+    "relevant_symbols": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "frontend_routes_components": [
+      "Catalog-driven settings / domain consumers"
+    ],
+    "backend_api_endpoints": [
+      "GET /providers/catalog?domain=payments"
+    ],
+    "service_implementation": [
+      "providerModules",
+      "ProviderResolutionService"
+    ],
+    "database_entities": [
+      "See per-domain config models in schema and architecture entity inventory"
+    ],
+    "background_jobs": [],
+    "external_dependencies": [
+      "All identities/source paths in provider-registry.json"
+    ],
+    "required_credentials": "Per-module credentials; literal field extraction caveat in registry",
+    "access_authorization_requirements": "Domain-specific org/platform config; external authorization required",
+    "feature_flags_configuration": "Per-domain registration flag in registry",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "All modules source-reconciled; no blanket functional/live acceptance from common interface; refer per-provider declared capability flags",
+    "business_value": "4 billing modules",
+    "recommended_disposition": "KEEP"
+  },
+  {
+    "capability_id": "AUTO-001",
+    "domain": "Automation",
+    "name": "Recurring acquisition",
+    "business_purpose": "Refresh approved research sources on schedule",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/inngest/functions/competitor-automation.ts",
+      "libraries/nestjs-libraries/src/inngest/activities/competitor-automation.activity.ts"
+    ],
+    "relevant_symbols": [
+      "createCompetitorSourceSyncSweep",
+      "createCompetitorSyncSource"
+    ],
+    "frontend_routes_components": [
+      "/automation",
+      "/competitors"
+    ],
+    "backend_api_endpoints": [
+      "Manual POST /competitors/sources/:id/sync"
+    ],
+    "service_implementation": [
+      "createCompetitorSourceSyncSweep",
+      "createCompetitorSyncSource"
+    ],
+    "database_entities": [
+      "CompetitorSource",
+      "CompetitorExecutionLog"
+    ],
+    "background_jobs": [
+      "competitor-source-sync-sweep",
+      "competitor-sync-source"
+    ],
+    "external_dependencies": [
+      "Inngest",
+      "Redis"
+    ],
+    "required_credentials": "Collector/API credentials only for selected adapter",
+    "access_authorization_requirements": "Due query authorized sources + service sync guard; revocation race remains",
+    "feature_flags_configuration": "USE_INNGEST; autoSyncEnabled; syncIntervalMinutes",
+    "related_capabilities": [
+      "INT-008",
+      "INT-009"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "30min sweep quantization; per-source lock covers scheduled event only; manual/rule sync can overlap",
+    "business_value": "Refresh approved research sources on schedule",
+    "recommended_disposition": "IMPROVE"
+  },
+  {
+    "capability_id": "AUTO-002",
+    "domain": "Automation",
+    "name": "Recurring research-to-draft production",
+    "business_purpose": "Generate bounded reviewable drafts from scored research",
+    "origin": "Custom",
+    "upstream_source_reference": "Not present in pinned upstream; introduced by fork",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/inngest/functions/competitor-automation.ts",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts",
+      "libraries/nestjs-libraries/src/database/prisma/competitors/competitors.repository.ts"
+    ],
+    "relevant_symbols": [
+      "createCompetitorAutomationSweep",
+      "createCompetitorRunRule",
+      "CompetitorsService.runAutomationRule",
+      "countRuleDraftsGeneratedToday"
+    ],
+    "frontend_routes_components": [
+      "/automation",
+      "/competitors",
+      "/approvals"
+    ],
+    "backend_api_endpoints": [
+      "Competitor rule CRUD and Run Now endpoints"
+    ],
+    "service_implementation": [
+      "createCompetitorAutomationSweep",
+      "createCompetitorRunRule",
+      "CompetitorsService.runAutomationRule",
+      "countRuleDraftsGeneratedToday"
+    ],
+    "database_entities": [
+      "ContentAutomationRule",
+      "CompetitorExecutionLog",
+      "Post"
+    ],
+    "background_jobs": [
+      "competitor-automation-sweep",
+      "competitor-run-rule"
+    ],
+    "external_dependencies": [
+      "Inngest; AIModelProvider; native PostsService"
+    ],
+    "required_credentials": "Org AI and active channels",
+    "access_authorization_requirements": "Org-scoped rule; source authorization; post approval gates",
+    "feature_flags_configuration": "USE_INNGEST; active rule; maxDraftsPerRun/dailyDraftCap/minScoreThreshold/maxItemAgeDays",
+    "related_capabilities": [
+      "AI-011",
+      "AI-012",
+      "AUTO-001"
+    ],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "FAIL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Daily cap relies on after-run log sum; manual calls bypass event concurrency; logs swallowed; no campaign passed; candidate build blocked",
+    "business_value": "Generate bounded reviewable drafts from scored research",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AUTO-003",
+    "domain": "Automation",
+    "name": "Native durable publishing and repeats",
+    "business_purpose": "Publish scheduled channel posts with recovery",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/inngest/functions/post-publish.ts",
+      "libraries/nestjs-libraries/src/inngest/activities/post.activity.ts"
+    ],
+    "relevant_symbols": [
+      "createPostPublishFunctions",
+      "PostActivity"
+    ],
+    "frontend_routes_components": [
+      "Composer",
+      "Calendar"
+    ],
+    "backend_api_endpoints": [
+      "Native posts/calendar API"
+    ],
+    "service_implementation": [
+      "createPostPublishFunctions",
+      "PostActivity"
+    ],
+    "database_entities": [
+      "Post",
+      "Integration"
+    ],
+    "background_jobs": [
+      "post-publish-${taskQueue}",
+      "missing-post-finder"
+    ],
+    "external_dependencies": [
+      "Inngest; social providers"
+    ],
+    "required_credentials": "Authorized channel tokens",
+    "access_authorization_requirements": "Worker-side approval and org gates mandatory; see security review",
+    "feature_flags_configuration": "USE_INNGEST; provider taskQueue concurrency",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "FAIL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Security-critical approval regression/bypass findings block publication acceptance",
+    "business_value": "Publish scheduled channel posts with recovery",
+    "recommended_disposition": "FIX"
+  },
+  {
+    "capability_id": "AUTO-004",
+    "domain": "Automation",
+    "name": "Native recurring support operations",
+    "business_purpose": "Collect results, refresh credentials, process media, communicate and maintain data",
+    "origin": "Native",
+    "upstream_source_reference": "21505377e1fdb4560b26856d86c9ab19465953c4",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+    "source_paths": [
+      "apps/backend/src/inngest/functions/index.ts",
+      "apps/backend/src/inngest/functions/",
+      "libraries/nestjs-libraries/src/inngest/activities/"
+    ],
+    "relevant_symbols": [
+      "createFunctions"
+    ],
+    "frontend_routes_components": [
+      "Analytics",
+      "Inbox",
+      "Media jobs",
+      "Notifications"
+    ],
+    "backend_api_endpoints": [
+      "/api/inngest",
+      "/health"
+    ],
+    "service_implementation": [
+      "createFunctions"
+    ],
+    "database_entities": [
+      "InngestFunctionRun",
+      "AIMediaJob",
+      "Integration",
+      "AISpendLog",
+      "Notifications"
+    ],
+    "background_jobs": [
+      "analytics-collection",
+      "comments-collection",
+      "refresh-token",
+      "media-jobs-poll",
+      "agent-digest",
+      "autopost-process",
+      "org-portability-export/import",
+      "retention purge",
+      "comms inbound/Matrix sync"
+    ],
+    "external_dependencies": [
+      "Inngest; Redis; PostgreSQL; selected external domains"
+    ],
+    "required_credentials": "Only selected domain credentials",
+    "access_authorization_requirements": "Per-function org context and repository scoping",
+    "feature_flags_configuration": "USE_INNGEST; domain flags; DEV_DISABLE_CRON does not stop Inngest",
+    "related_capabilities": [],
+    "implementation_status": "Implemented; usable-path verification incomplete",
+    "verification_level": "L2",
+    "current_status": "PARTIAL",
+    "executed_test_evidence": "None executed by this reviewer; see 09 for independently collected candidate CI evidence",
+    "runtime_evidence": "Not executed; Docker/services not started",
+    "live_evidence": "Not executed; no platform credentials used",
+    "current_blockers": "Candidate backend/frontend build and CI failures; credentials/runtime acceptance where applicable",
+    "known_limitations": "Source function registrations do not prove executor connectivity, restart recovery, worker health or all per-job invariants",
+    "business_value": "Collect results, refresh credentials, process media, communicate and maintain data",
+    "recommended_disposition": "KEEP"
+  }
+]

@@ -1,0 +1,400 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 88274a498ff3bcb5c931ebeb274eb28b4939f26fbb7451ec1c1cdb9095d11dc2
+
+1972: lint	UNKNOWN STEP	2026-12-08T15:48:06.1482481Z ##[warning]  528:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+1973: lint	UNKNOWN STEP	2026-12-08T15:48:06.1483811Z 
+1974: lint	UNKNOWN STEP	2026-12-08T15:48:06.1484205Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend/src/components/ui/command-palette.tsx
+1975: lint	UNKNOWN STEP	2026-12-08T15:48:06.1505095Z   45:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+1976: lint	UNKNOWN STEP	2026-12-08T15:48:06.1505426Z 
+1977: lint	UNKNOWN STEP	2026-12-08T15:48:06.1506185Z Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+1978: lint	UNKNOWN STEP	2026-12-08T15:48:06.1506994Z * Update external systems with the latest state from React.
+1979: lint	UNKNOWN STEP	2026-12-08T15:48:06.1507557Z * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+1980: lint	UNKNOWN STEP	2026-12-08T15:48:06.1507898Z 
+1981: lint	UNKNOWN STEP	2026-12-08T15:48:06.1508495Z Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+1982: lint	UNKNOWN STEP	2026-12-08T15:48:06.1509203Z 
+1987: lint	UNKNOWN STEP	2026-12-08T15:48:06.1510814Z      |     ^^^^^^^^ Avoid calling setState() directly within an effect
+1988: lint	UNKNOWN STEP	2026-12-08T15:48:06.1511292Z   46 |     setActiveIndex(0);
+1989: lint	UNKNOWN STEP	2026-12-08T15:48:06.1511642Z   47 |     const timer = setTimeout(() => inputRef.current?.focus(), 10);
+1990: lint	UNKNOWN STEP	2026-12-08T15:48:06.1512048Z   48 |     return () => clearTimeout(timer);  react-hooks/set-state-in-effect
+1991: lint	UNKNOWN STEP	2026-12-08T15:48:06.1512274Z 
+1992: lint	UNKNOWN STEP	2026-12-08T15:48:06.1512600Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/helpers/src/utils/use.wait.for.class.tsx
+1993: lint	UNKNOWN STEP	2026-12-08T15:48:06.1514076Z ##[warning]  31:5  warning  React Hook useCallback has an unnecessary dependency: 'className'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+1994: lint	UNKNOWN STEP	2026-12-08T15:48:06.1514992Z 
+1995: lint	UNKNOWN STEP	2026-12-08T15:48:06.1515347Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/react-shared-libraries/src/form/canonical.tsx
+1996: lint	UNKNOWN STEP	2026-12-08T15:48:06.1515949Z   43:38  warning  Compilation Skipped: Existing memoization could not be preserved
+1997: lint	UNKNOWN STEP	2026-12-08T15:48:06.1516205Z 
+2018: lint	UNKNOWN STEP	2026-12-08T15:48:06.1530218Z 
+2019: lint	UNKNOWN STEP	2026-12-08T15:48:06.1530400Z ✖ 270 problems (1 error, 269 warnings)
+2020: lint	UNKNOWN STEP	2026-12-08T15:48:06.1530551Z 
+2021: lint	UNKNOWN STEP	2026-12-08T15:48:06.3410901Z ##[error]Process completed with exit code 1.
+2022: lint	UNKNOWN STEP	2026-12-08T15:48:06.3484785Z Post job cleanup.
+2023: lint	UNKNOWN STEP	2026-12-08T15:48:06.4680981Z Pruning is unnecessary.
+2024: lint	UNKNOWN STEP	2026-12-08T15:48:06.4901602Z Post job cleanup.
+2025: lint	UNKNOWN STEP	2026-12-08T15:48:06.5694320Z [command]/usr/bin/git version
+2026: lint	UNKNOWN STEP	2026-12-08T15:48:06.5736403Z git version 2.56.1
+2027: lint	UNKNOWN STEP	2026-12-08T15:48:06.5765728Z Temporarily overriding HOME='/home/runner/work/_temp/8ad9c453-9c5c-451e-b520-53671a5dea5f' before making global git config changes
+2028: lint	UNKNOWN STEP	2026-12-08T15:48:06.5766862Z Adding repository directory to the temporary git global config as a safe directory
+3064: test	UNKNOWN STEP	2026-12-08T15:46:47.7952384Z  ✓ src/utils/strip.tags.spec.ts (4 tests) 4ms
+3065: test	UNKNOWN STEP	2026-12-08T15:46:48.2307632Z  ✓ src/utils/strip.html.validation.spec.ts (6 tests) 28ms
+3066: test	UNKNOWN STEP	2026-12-08T15:46:48.2333828Z 
+3067: test	UNKNOWN STEP	2026-12-08T15:46:48.2339499Z  Test Files  10 passed (10)
+3068: test	UNKNOWN STEP	2026-12-08T15:46:48.2341299Z       Tests  81 passed (81)
+3069: test	UNKNOWN STEP	2026-12-08T15:46:48.2342196Z    Start at  15:46:46
+3070: test	UNKNOWN STEP	2026-12-08T15:46:48.2343453Z    Duration  1.30s (transform 284ms, setup 0ms, import 1.15s, tests 103ms, environment 1ms)
+3071: test	UNKNOWN STEP	2026-12-08T15:46:48.2344416Z 
+3072: test	UNKNOWN STEP	2026-12-08T15:46:48.5187235Z 
+3073: test	UNKNOWN STEP	2026-12-08T15:46:48.5189609Z  RUN  v4.1.11 /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/providers
+3074: test	UNKNOWN STEP	2026-12-08T15:46:48.5190675Z 
+3075: test	UNKNOWN STEP	2026-12-08T15:46:50.9474925Z  ✓ replicate/src/v1/__tests__/media.adapter.spec.ts (51 tests) 42ms
+3350: test	UNKNOWN STEP	2026-12-08T15:48:13.3966955Z  ✓ paypal/src/v1/__tests__/conformance.spec.ts (1 test) 3ms
+3351: test	UNKNOWN STEP	2026-12-08T15:48:13.9199253Z  ✓ stripe/src/v1/__tests__/conformance.spec.ts (1 test) 3ms
+3352: test	UNKNOWN STEP	2026-12-08T15:48:13.9293948Z 
+3353: test	UNKNOWN STEP	2026-12-08T15:48:13.9307208Z  Test Files  215 passed | 2 skipped (217)
+3354: test	UNKNOWN STEP	2026-12-08T15:48:13.9331840Z       Tests  3941 passed | 10 skipped (3951)
+3355: test	UNKNOWN STEP	2026-12-08T15:48:13.9332811Z    Start at  15:46:48
+3356: test	UNKNOWN STEP	2026-12-08T15:48:13.9335671Z    Duration  85.37s (transform 8.42s, setup 0ms, import 195.33s, tests 25.44s, environment 28ms)
+3357: test	UNKNOWN STEP	2026-12-08T15:48:13.9337403Z 
+3358: test	UNKNOWN STEP	2026-12-08T15:48:14.2427654Z 
+3359: test	UNKNOWN STEP	2026-12-08T15:48:14.2429982Z  RUN  v4.1.11 /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/nestjs-libraries
+3360: test	UNKNOWN STEP	2026-12-08T15:48:14.2431567Z 
+3361: test	UNKNOWN STEP	2026-12-08T15:48:17.3410405Z [Nest] 7630  - 12/08/2026, 3:48:17 PM    WARN [AiDesignerConductorService] Revise target missing is not in session active designs; falling back to design-1.
+4698: test	UNKNOWN STEP	2026-12-08T15:49:10.0567368Z [Nest] 7630  - 12/08/2026, 3:49:10 PM    WARN [ShortLinkService] Failed to get link statistics: API error
+4699: test	UNKNOWN STEP	2026-12-08T15:49:10.0568972Z [Nest] 7630  - 12/08/2026, 3:49:10 PM    WARN [ShortLinkService] Failed to list links: API error
+4700: test	UNKNOWN STEP	2026-12-08T15:49:10.3792938Z  ✓ src/database/prisma/social-comments/social.comments.repository.spec.ts (36 tests) 25ms
+4701: test	UNKNOWN STEP	2026-12-08T15:49:11.4482351Z [Nest] 7630  - 12/08/2026, 3:49:11 PM    WARN [DefaultsResolutionService] listModels failed for openai@v1 category low-reasoning: mod?.create is not a function
+4702: test	UNKNOWN STEP	2026-12-08T15:49:11.4638390Z [Nest] 7630  - 12/08/2026, 3:49:11 PM    WARN [DefaultsResolutionService] Stored ai default openai@v1 model "retired-model" (org org-1, category low-reasoning) is not in the provider catalog — auto-picking instead.
+4703: test	UNKNOWN STEP	2026-12-08T15:49:11.4641624Z [Nest] 7630  - 12/08/2026, 3:49:11 PM    WARN [DefaultsResolutionService] listModels failed for replicate@v1 category text-to-image: mod?.create is not a function
+4704: test	UNKNOWN STEP	2026-12-08T15:49:11.4646096Z  ✓ src/ai/defaults/defaults-resolution.service.spec.ts (29 tests) 19ms
+4705: test	UNKNOWN STEP	2026-12-08T15:49:11.9469621Z [Nest] 7630  - 12/08/2026, 3:49:11 PM     LOG [ChromiumFrameCaptureService] Captured 150 frames (100x100 @ 30fps, 1 page)
+4706: test	UNKNOWN STEP	2026-12-08T15:49:11.9987975Z [Nest] 7630  - 12/08/2026, 3:49:11 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 1 page)
+4707: test	UNKNOWN STEP	2026-12-08T15:49:12.0258104Z [Nest] 7630  - 12/08/2026, 3:49:12 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 3 pages)
+4708: test	UNKNOWN STEP	2026-12-08T15:49:12.0581505Z [Nest] 7630  - 12/08/2026, 3:49:12 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 2 pages)
+4709: test	UNKNOWN STEP	2026-12-08T15:49:12.1671545Z [Nest] 7630  - 12/08/2026, 3:49:12 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 2 pages)
+4710: test	UNKNOWN STEP	2026-12-08T15:49:12.2217722Z [Nest] 7630  - 12/08/2026, 3:49:12 PM    WARN [ChromiumFrameCaptureService] Frame 2 wedged its capture page (Frame 2 capture timed out after 50ms (VIDEO_RENDER_FRAME_TIMEOUT_MS)); retrying once on a fresh page
+4755: test	UNKNOWN STEP	2026-12-08T15:49:24.7809093Z  ✓ src/ai-designer/conductor/ai-designer-conductor.attachments.spec.ts (14 tests) 17ms
+4756: test	UNKNOWN STEP	2026-12-08T15:49:25.0341940Z  ✓ src/media/designer-doc/video-reflow.spec.ts (21 tests) 15ms
+4757: test	UNKNOWN STEP	2026-12-08T15:49:25.4956815Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4758: test	UNKNOWN STEP	2026-12-08T15:49:25.5227749Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4759: test	UNKNOWN STEP	2026-12-08T15:49:25.5230210Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4760: test	UNKNOWN STEP	2026-12-08T15:49:25.5231791Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4761: test	UNKNOWN STEP	2026-12-08T15:49:25.5233897Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4762: test	UNKNOWN STEP	2026-12-08T15:49:25.5236601Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4763: test	UNKNOWN STEP	2026-12-08T15:49:25.5239752Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4764: test	UNKNOWN STEP	2026-12-08T15:49:25.5242607Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4765: test	UNKNOWN STEP	2026-12-08T15:49:25.5244456Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4775: test	UNKNOWN STEP	2026-12-08T15:49:25.5266756Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4776: test	UNKNOWN STEP	2026-12-08T15:49:25.5268247Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4777: test	UNKNOWN STEP	2026-12-08T15:49:25.5269585Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4778: test	UNKNOWN STEP	2026-12-08T15:49:25.5270943Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4779: test	UNKNOWN STEP	2026-12-08T15:49:25.5272608Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4780: test	UNKNOWN STEP	2026-12-08T15:49:25.5274362Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4781: test	UNKNOWN STEP	2026-12-08T15:49:25.5277460Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4782: test	UNKNOWN STEP	2026-12-08T15:49:25.5281262Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4783: test	UNKNOWN STEP	2026-12-08T15:49:25.5285090Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4784: test	UNKNOWN STEP	2026-12-08T15:49:25.5288487Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4785: test	UNKNOWN STEP	2026-12-08T15:49:25.5292114Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4795: test	UNKNOWN STEP	2026-12-08T15:49:25.5325008Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4796: test	UNKNOWN STEP	2026-12-08T15:49:25.5327997Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4797: test	UNKNOWN STEP	2026-12-08T15:49:25.5330628Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4798: test	UNKNOWN STEP	2026-12-08T15:49:25.5333505Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4799: test	UNKNOWN STEP	2026-12-08T15:49:25.5336512Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4800: test	UNKNOWN STEP	2026-12-08T15:49:25.5339502Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4801: test	UNKNOWN STEP	2026-12-08T15:49:25.5342856Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4802: test	UNKNOWN STEP	2026-12-08T15:49:25.5346272Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4803: test	UNKNOWN STEP	2026-12-08T15:49:25.5349394Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4804: test	UNKNOWN STEP	2026-12-08T15:49:25.5352912Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4805: test	UNKNOWN STEP	2026-12-08T15:49:25.5355818Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4815: test	UNKNOWN STEP	2026-12-08T15:49:25.5387261Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4816: test	UNKNOWN STEP	2026-12-08T15:49:25.5390019Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4817: test	UNKNOWN STEP	2026-12-08T15:49:25.5392694Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4818: test	UNKNOWN STEP	2026-12-08T15:49:25.5395078Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4819: test	UNKNOWN STEP	2026-12-08T15:49:25.5397713Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4820: test	UNKNOWN STEP	2026-12-08T15:49:25.5400418Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4821: test	UNKNOWN STEP	2026-12-08T15:49:25.5403541Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4822: test	UNKNOWN STEP	2026-12-08T15:49:25.5406551Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4823: test	UNKNOWN STEP	2026-12-08T15:49:25.5409367Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4824: test	UNKNOWN STEP	2026-12-08T15:49:25.5412849Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4825: test	UNKNOWN STEP	2026-12-08T15:49:25.5416031Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4835: test	UNKNOWN STEP	2026-12-08T15:49:25.5448184Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4836: test	UNKNOWN STEP	2026-12-08T15:49:25.5450975Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4837: test	UNKNOWN STEP	2026-12-08T15:49:25.5453473Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4838: test	UNKNOWN STEP	2026-12-08T15:49:25.5455803Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4839: test	UNKNOWN STEP	2026-12-08T15:49:25.5458619Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4840: test	UNKNOWN STEP	2026-12-08T15:49:25.5461222Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4841: test	UNKNOWN STEP	2026-12-08T15:49:25.5464287Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4842: test	UNKNOWN STEP	2026-12-08T15:49:25.5467496Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4843: test	UNKNOWN STEP	2026-12-08T15:49:25.5470930Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4844: test	UNKNOWN STEP	2026-12-08T15:49:25.5474321Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4845: test	UNKNOWN STEP	2026-12-08T15:49:25.5477601Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4855: test	UNKNOWN STEP	2026-12-08T15:49:25.5506001Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4856: test	UNKNOWN STEP	2026-12-08T15:49:25.5507458Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4857: test	UNKNOWN STEP	2026-12-08T15:49:25.5508715Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4858: test	UNKNOWN STEP	2026-12-08T15:49:25.5509949Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4859: test	UNKNOWN STEP	2026-12-08T15:49:25.5511474Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4860: test	UNKNOWN STEP	2026-12-08T15:49:25.5513147Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4861: test	UNKNOWN STEP	2026-12-08T15:49:25.5514595Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4862: test	UNKNOWN STEP	2026-12-08T15:49:25.5516105Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4863: test	UNKNOWN STEP	2026-12-08T15:49:25.5517684Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4864: test	UNKNOWN STEP	2026-12-08T15:49:25.5519255Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4865: test	UNKNOWN STEP	2026-12-08T15:49:25.5520997Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4875: test	UNKNOWN STEP	2026-12-08T15:49:25.5538467Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4876: test	UNKNOWN STEP	2026-12-08T15:49:25.5539917Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4877: test	UNKNOWN STEP	2026-12-08T15:49:25.5541722Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4878: test	UNKNOWN STEP	2026-12-08T15:49:25.5543337Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4879: test	UNKNOWN STEP	2026-12-08T15:49:25.5544684Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4880: test	UNKNOWN STEP	2026-12-08T15:49:25.5546116Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4881: test	UNKNOWN STEP	2026-12-08T15:49:25.5547691Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4882: test	UNKNOWN STEP	2026-12-08T15:49:25.5549222Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4883: test	UNKNOWN STEP	2026-12-08T15:49:25.5550782Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4884: test	UNKNOWN STEP	2026-12-08T15:49:25.5552565Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4885: test	UNKNOWN STEP	2026-12-08T15:49:25.5554205Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4965: test	UNKNOWN STEP	2026-12-08T15:49:25.5683062Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4966: test	UNKNOWN STEP	2026-12-08T15:49:25.5685079Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4967: test	UNKNOWN STEP	2026-12-08T15:49:25.5686376Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+4968: test	UNKNOWN STEP	2026-12-08T15:49:25.5687601Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4969: test	UNKNOWN STEP	2026-12-08T15:49:25.5688937Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4970: test	UNKNOWN STEP	2026-12-08T15:49:25.5690350Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4971: test	UNKNOWN STEP	2026-12-08T15:49:25.5691804Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4972: test	UNKNOWN STEP	2026-12-08T15:49:25.5693550Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4973: test	UNKNOWN STEP	2026-12-08T15:49:25.5695120Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4974: test	UNKNOWN STEP	2026-12-08T15:49:25.5696841Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4975: test	UNKNOWN STEP	2026-12-08T15:49:25.5698832Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4984: test	UNKNOWN STEP	2026-12-08T15:49:25.5714238Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4985: test	UNKNOWN STEP	2026-12-08T15:49:25.5715755Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4986: test	UNKNOWN STEP	2026-12-08T15:49:25.5717202Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4987: test	UNKNOWN STEP	2026-12-08T15:49:25.5718653Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+4988: test	UNKNOWN STEP	2026-12-08T15:49:25.5720344Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+4989: test	UNKNOWN STEP	2026-12-08T15:49:25.5721743Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4990: test	UNKNOWN STEP	2026-12-08T15:49:25.5723453Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4991: test	UNKNOWN STEP	2026-12-08T15:49:25.5724977Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4992: test	UNKNOWN STEP	2026-12-08T15:49:25.5727046Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4993: test	UNKNOWN STEP	2026-12-08T15:49:25.5728640Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+4994: test	UNKNOWN STEP	2026-12-08T15:49:25.5730300Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5003: test	UNKNOWN STEP	2026-12-08T15:49:25.5744566Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5004: test	UNKNOWN STEP	2026-12-08T15:49:25.5746101Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5005: test	UNKNOWN STEP	2026-12-08T15:49:25.5747555Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5006: test	UNKNOWN STEP	2026-12-08T15:49:25.5748933Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+5007: test	UNKNOWN STEP	2026-12-08T15:49:25.5750263Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+5008: test	UNKNOWN STEP	2026-12-08T15:49:25.5751683Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5009: test	UNKNOWN STEP	2026-12-08T15:49:25.5753303Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5010: test	UNKNOWN STEP	2026-12-08T15:49:25.5754830Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5011: test	UNKNOWN STEP	2026-12-08T15:49:25.5756410Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5012: test	UNKNOWN STEP	2026-12-08T15:49:25.5758063Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5013: test	UNKNOWN STEP	2026-12-08T15:49:25.5759685Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5023: test	UNKNOWN STEP	2026-12-08T15:49:25.5777764Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5024: test	UNKNOWN STEP	2026-12-08T15:49:25.5779237Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5025: test	UNKNOWN STEP	2026-12-08T15:49:25.5780502Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+5026: test	UNKNOWN STEP	2026-12-08T15:49:25.5781742Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+5027: test	UNKNOWN STEP	2026-12-08T15:49:25.5783169Z [Nest] 7630  - 12/08/2026, 3:49:25 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+5028: test	UNKNOWN STEP	2026-12-08T15:49:25.5784585Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5029: test	UNKNOWN STEP	2026-12-08T15:49:25.5786101Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5030: test	UNKNOWN STEP	2026-12-08T15:49:25.5787895Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5031: test	UNKNOWN STEP	2026-12-08T15:49:25.5789714Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5032: test	UNKNOWN STEP	2026-12-08T15:49:25.5791309Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5033: test	UNKNOWN STEP	2026-12-08T15:49:25.5793163Z [Nest] 7630  - 12/08/2026, 3:49:25 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+5541: test	UNKNOWN STEP	2026-12-08T15:50:22.5427914Z  ✓ src/database/prisma/organizations/organization.service.spec.ts (16 tests) 15ms
+5542: test	UNKNOWN STEP	2026-12-08T15:50:22.8555384Z [Nest] 7630  - 12/08/2026, 3:50:22 PM   DEBUG Skipping integration/refresh-token event for integration-1 — Inngest is disabled
+5543: test	UNKNOWN STEP	2026-12-08T15:50:22.8619226Z  ✓ src/integrations/refresh.integration.service.spec.ts (16 tests) 14ms
+5544: test	UNKNOWN STEP	2026-12-08T15:50:23.1635695Z [Nest] 7630  - 12/08/2026, 3:50:23 PM    WARN [SemanticCacheService] Semantic cache embedding store degraded (skipped): this._modelProvider.resolveConfigForScope is not a function
+5545: test	UNKNOWN STEP	2026-12-08T15:50:23.1679899Z  ✓ src/ai/governance/semantic-cache.service.spec.ts (21 tests) 14ms
+5546: test	UNKNOWN STEP	2026-12-08T15:50:23.1683115Z [Nest] 7630  - 12/08/2026, 3:50:23 PM    WARN [SemanticCacheService] Semantic cache similarity lookup degraded to miss: this._modelProvider.resolveConfigForScope is not a function
+5547: test	UNKNOWN STEP	2026-12-08T15:50:23.1686122Z [Nest] 7630  - 12/08/2026, 3:50:23 PM    WARN [SemanticCacheService] Semantic cache get (exact) failed: redis down
+5548: test	UNKNOWN STEP	2026-12-08T15:50:23.1688113Z [Nest] 7630  - 12/08/2026, 3:50:23 PM    WARN [SemanticCacheService] Semantic cache set (exact) failed: redis down
+5549: test	UNKNOWN STEP	2026-12-08T15:50:23.5345571Z  ✓ src/ai/vision-image-url.spec.ts (20 tests) 48ms
+5550: test	UNKNOWN STEP	2026-12-08T15:50:23.8513004Z  ✓ src/media/design-render/frame-page.spec.ts (22 tests) 10ms
+5551: test	UNKNOWN STEP	2026-12-08T15:50:24.0831273Z  ✓ src/ai-designer/conductor/brief-values.spec.ts (26 tests) 13ms
+5552: test	UNKNOWN STEP	2026-12-08T15:50:25.3522722Z  ✓ src/media/replicate-studio/video-merge.spec.ts (11 tests) 1047ms
+5553: test	UNKNOWN STEP	2026-12-08T15:50:25.3523981Z      ✓ enforces the per-clip 500 MB limit  346ms
+6092: test	UNKNOWN STEP	2026-12-08T15:53:05.6912714Z  ✓ src/upload/file-type.compat.spec.ts (1 test) 6ms
+6093: test	UNKNOWN STEP	2026-12-08T15:53:06.6454765Z  ✓ src/ai/defaults/languages.sync.spec.ts (1 test) 3ms
+6094: test	UNKNOWN STEP	2026-12-08T15:53:06.6607724Z 
+6095: test	UNKNOWN STEP	2026-12-08T15:53:06.6608694Z ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+6096: test	UNKNOWN STEP	2026-12-08T15:53:06.6609108Z 
+6097: test	UNKNOWN STEP	2026-12-08T15:53:06.6613059Z  FAIL  src/ai/defaults/i18n-guard.spec.ts > i18n guard > every UI locale has full key parity with en and no empty values
+6098: test	UNKNOWN STEP	2026-12-08T15:53:06.6619258Z AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', …(241) ] to deeply equal []
+6099: test	UNKNOWN STEP	2026-12-08T15:53:06.6620566Z 
+6100: test	UNKNOWN STEP	2026-12-08T15:53:06.6620733Z - Expected
+6101: test	UNKNOWN STEP	2026-12-08T15:53:06.6620987Z + Received
+6102: test	UNKNOWN STEP	2026-12-08T15:53:06.6621110Z 
+6103: test	UNKNOWN STEP	2026-12-08T15:53:06.6621218Z - []
+6104: test	UNKNOWN STEP	2026-12-08T15:53:06.6621429Z + [
+6105: test	UNKNOWN STEP	2026-12-08T15:53:06.6621682Z +   "competitors",
+6357: test	UNKNOWN STEP	2026-12-08T15:53:06.6744281Z 
+6358: test	UNKNOWN STEP	2026-12-08T15:53:06.6744683Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+6359: test	UNKNOWN STEP	2026-12-08T15:53:06.6745038Z 
+6360: test	UNKNOWN STEP	2026-12-08T15:53:06.6745821Z  FAIL  src/inngest/activities/post.activity.spec.ts > PostActivity.claimForPublish (0.7) > delegates to the repository and returns the count
+6361: test	UNKNOWN STEP	2026-12-08T15:53:06.6746727Z TypeError: this._postService.getApprovalPolicy is not a function
+6362: test	UNKNOWN STEP	2026-12-08T15:53:06.6747511Z  ❯ PostActivity.claimForPublish src/inngest/activities/post.activity.ts:105:44
+6363: test	UNKNOWN STEP	2026-12-08T15:53:06.6748199Z     103|   // unapproved post and demote it back to a pending draft.
+6364: test	UNKNOWN STEP	2026-12-08T15:53:06.6748898Z     104|   async claimForPublish(id: string, orgId: string) {
+6365: test	UNKNOWN STEP	2026-12-08T15:53:06.6749878Z     105|     const policy = await this._postService.getApprovalPolicy(orgId);
+6366: test	UNKNOWN STEP	2026-12-08T15:53:06.6751108Z        |                                            ^
+6367: test	UNKNOWN STEP	2026-12-08T15:53:06.6751809Z     106|     if (policy.requirePostApproval) {
+6368: test	UNKNOWN STEP	2026-12-08T15:53:06.6753133Z     107|       const fresh = await this._postService.getPostById(id, orgId);
+6370: test	UNKNOWN STEP	2026-12-08T15:53:06.6754867Z 
+6371: test	UNKNOWN STEP	2026-12-08T15:53:06.6755234Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+6372: test	UNKNOWN STEP	2026-12-08T15:53:06.6755563Z 
+6373: test	UNKNOWN STEP	2026-12-08T15:53:06.6757164Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > forwards poll.options to the adapter for a poll-capable provider (x)
+6374: test	UNKNOWN STEP	2026-12-08T15:53:06.6759050Z TypeError: this._postService.getApprovalPolicy is not a function
+6375: test	UNKNOWN STEP	2026-12-08T15:53:06.6760448Z  ❯ PostActivity.postSocial src/inngest/activities/post.activity.ts:486:46
+6376: test	UNKNOWN STEP	2026-12-08T15:53:06.6761864Z     484|     const firstPostId = posts?.[0]?.id;
+6377: test	UNKNOWN STEP	2026-12-08T15:53:06.6763030Z     485|     if (firstPostId) {
+6378: test	UNKNOWN STEP	2026-12-08T15:53:06.6764216Z     486|       const policy = await this._postService.getApprovalPolicy(
+6379: test	UNKNOWN STEP	2026-12-08T15:53:06.6764888Z        |                                              ^
+6380: test	UNKNOWN STEP	2026-12-08T15:53:06.6765349Z     487|         integration.organizationId,
+6381: test	UNKNOWN STEP	2026-12-08T15:53:06.6765743Z     488|       );
+6383: test	UNKNOWN STEP	2026-12-08T15:53:06.6766715Z 
+6384: test	UNKNOWN STEP	2026-12-08T15:53:06.6766959Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+6385: test	UNKNOWN STEP	2026-12-08T15:53:06.6767159Z 
+6386: test	UNKNOWN STEP	2026-12-08T15:53:06.6768066Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > throws (never publishes plain) when a poll is set on a non-poll provider
+6387: test	UNKNOWN STEP	2026-12-08T15:53:06.6769398Z AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i…'
+6388: test	UNKNOWN STEP	2026-12-08T15:53:06.6769975Z 
+6389: test	UNKNOWN STEP	2026-12-08T15:53:06.6770115Z - Expected:
+6390: test	UNKNOWN STEP	2026-12-08T15:53:06.6770356Z /does not support polls/
+6391: test	UNKNOWN STEP	2026-12-08T15:53:06.6770506Z 
+6392: test	UNKNOWN STEP	2026-12-08T15:53:06.6770622Z + Received:
+6393: test	UNKNOWN STEP	2026-12-08T15:53:06.6770948Z "this._postService.getApprovalPolicy is not a function"
+6394: test	UNKNOWN STEP	2026-12-08T15:53:06.6771184Z 
+6395: test	UNKNOWN STEP	2026-12-08T15:53:06.6771528Z  ❯ src/inngest/activities/post.activity.spec.ts:262:5
+6396: test	UNKNOWN STEP	2026-12-08T15:53:06.6791875Z     260|         [post as any]
+6397: test	UNKNOWN STEP	2026-12-08T15:53:06.6792759Z     261|       )
+6398: test	UNKNOWN STEP	2026-12-08T15:53:06.6793552Z     262|     ).rejects.toThrow(/does not support polls/);
+6399: test	UNKNOWN STEP	2026-12-08T15:53:06.6794063Z        |     ^
+6400: test	UNKNOWN STEP	2026-12-08T15:53:06.6794597Z     263|     expect(postSpy).not.toHaveBeenCalled();
+6402: test	UNKNOWN STEP	2026-12-08T15:53:06.6795319Z 
+6403: test	UNKNOWN STEP	2026-12-08T15:53:06.6795724Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+6404: test	UNKNOWN STEP	2026-12-08T15:53:06.6796068Z 
+6405: test	UNKNOWN STEP	2026-12-08T15:53:06.6798053Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks promoting or rescheduling an unapproved draft when requirePostApproval is true
+6406: test	UNKNOWN STEP	2026-12-08T15:53:06.6800616Z AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException
+6407: test	UNKNOWN STEP	2026-12-08T15:53:06.6802369Z  ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:83:5
+6408: test	UNKNOWN STEP	2026-12-08T15:53:06.6828026Z      81|     await expect(
+6409: test	UNKNOWN STEP	2026-12-08T15:53:06.6831085Z      82|       service.changePostStatus('org_1', 'post_1', 'schedule'),
+6410: test	UNKNOWN STEP	2026-12-08T15:53:06.6835341Z      83|     ).rejects.toBeInstanceOf(ForbiddenException);
+6411: test	UNKNOWN STEP	2026-12-08T15:53:06.6837309Z        |     ^
+6412: test	UNKNOWN STEP	2026-12-08T15:53:06.6838786Z      84|
+6413: test	UNKNOWN STEP	2026-12-08T15:53:06.6840345Z      85|     await expect(
+6414: test	UNKNOWN STEP	2026-12-08T15:53:06.6840715Z 
+6415: test	UNKNOWN STEP	2026-12-08T15:53:06.6843265Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+6416: test	UNKNOWN STEP	2026-12-08T15:53:06.6843654Z 
+6417: test	UNKNOWN STEP	2026-12-08T15:53:06.6845879Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks self-approval when allowSelfApproval is false, allows a distinct approver, and promotes approved draft
+6418: test	UNKNOWN STEP	2026-12-08T15:53:06.6847926Z ReferenceError: action is not defined
+6419: test	UNKNOWN STEP	2026-12-08T15:53:06.6849343Z  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+6420: test	UNKNOWN STEP	2026-12-08T15:53:06.6993252Z     1499|     }
+6421: test	UNKNOWN STEP	2026-12-08T15:53:06.6994183Z     1500|
+6422: test	UNKNOWN STEP	2026-12-08T15:53:06.6996073Z     1501|     if (action === 'schedule' && getPostById.state === 'DRAFT') {
+6423: test	UNKNOWN STEP	2026-12-08T15:53:06.6997235Z        |     ^
+6424: test	UNKNOWN STEP	2026-12-08T15:53:06.6998854Z     1502|       const policy = await this.getApprovalPolicy(orgId);
+6425: test	UNKNOWN STEP	2026-12-08T15:53:06.7000207Z     1503|       if (
+6428: test	UNKNOWN STEP	2026-12-08T15:53:06.7005129Z 
+6429: test	UNKNOWN STEP	2026-12-08T15:53:06.7005661Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+6430: test	UNKNOWN STEP	2026-12-08T15:53:06.7006133Z 
+6431: test	UNKNOWN STEP	2026-12-08T15:53:06.7008155Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 — changePostStatus approval gate > rejects promoting a pending campaign draft to schedule
+6432: test	UNKNOWN STEP	2026-12-08T15:53:06.7010838Z AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'
+6433: test	UNKNOWN STEP	2026-12-08T15:53:06.7011897Z 
+6434: test	UNKNOWN STEP	2026-12-08T15:53:06.7012493Z Expected: "Draft not approved"
+6435: test	UNKNOWN STEP	2026-12-08T15:53:06.7013404Z Received: "action is not defined"
+6436: test	UNKNOWN STEP	2026-12-08T15:53:06.7013948Z 
+6437: test	UNKNOWN STEP	2026-12-08T15:53:06.7014767Z  ❯ src/database/prisma/posts/posts.service.spec.ts:815:69
+6438: test	UNKNOWN STEP	2026-12-08T15:53:06.7093003Z     813|     });
+6439: test	UNKNOWN STEP	2026-12-08T15:53:06.7093327Z 
+6440: test	UNKNOWN STEP	2026-12-08T15:53:06.7093645Z     814|
+6441: test	UNKNOWN STEP	2026-12-08T15:53:06.7123276Z     815|     await expect(service.changePostStatus('org-1', 'p1', 'schedule')).…
+6442: test	UNKNOWN STEP	2026-12-08T15:53:06.7146178Z        |                                                                     ^
+6443: test	UNKNOWN STEP	2026-12-08T15:53:06.7147802Z  Test Files  4 failed | 463 passed | 1 skipped (468)
+6444: test	UNKNOWN STEP	2026-12-08T15:53:06.7157456Z     816|       'Draft not approved',
+6445: test	UNKNOWN STEP	2026-12-08T15:53:06.7158199Z     817|     );
+6446: test	UNKNOWN STEP	2026-12-08T15:53:06.7158529Z 
+6447: test	UNKNOWN STEP	2026-12-08T15:53:06.7159009Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+6448: test	UNKNOWN STEP	2026-12-08T15:53:06.7159407Z 
+6449: test	UNKNOWN STEP	2026-12-08T15:53:06.7160699Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 — changePostStatus approval gate > allows promoting an approved campaign draft
+6450: test	UNKNOWN STEP	2026-12-08T15:53:06.7162584Z AssertionError: promise rejected "ReferenceError: action is not defined" instead of resolving
+6451: test	UNKNOWN STEP	2026-12-08T15:53:06.7163998Z  ❯ src/database/prisma/posts/posts.service.spec.ts:830:69
+6452: test	UNKNOWN STEP	2026-12-08T15:53:06.7167310Z     828|     });
+6453: test	UNKNOWN STEP	2026-12-08T15:53:06.7167894Z     829|
+6454: test	UNKNOWN STEP	2026-12-08T15:53:06.7168681Z     830|     await expect(service.changePostStatus('org-1', 'p1', 'schedule')).…
+6455: test	UNKNOWN STEP	2026-12-08T15:53:06.7169629Z        |                                                                     ^
+6456: test	UNKNOWN STEP	2026-12-08T15:53:06.7170378Z     831|       id: 'p1',
+6457: test	UNKNOWN STEP	2026-12-08T15:53:06.7171158Z     832|       state: 'QUEUE',
+6458: test	UNKNOWN STEP	2026-12-08T15:53:06.7172212Z 
+6459: test	UNKNOWN STEP	2026-12-08T15:53:06.7173228Z Caused by: ReferenceError: action is not defined
+6460: test	UNKNOWN STEP	2026-12-08T15:53:06.7174749Z  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+6461: test	UNKNOWN STEP	2026-12-08T15:53:06.7175567Z 
+6462: test	UNKNOWN STEP	2026-12-08T15:53:06.7176013Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+6463: test	UNKNOWN STEP	2026-12-08T15:53:06.7176378Z 
+6464: test	UNKNOWN STEP	2026-12-08T15:53:06.7223744Z       Tests  8 failed | 8404 passed | 12 skipped (8424)
+6465: test	UNKNOWN STEP	2026-12-08T15:53:06.7233346Z    Start at  15:48:14
+6466: test	UNKNOWN STEP	2026-12-08T15:53:06.7234958Z    Duration  292.37s (transform 9.90s, setup 48.01s, import 141.90s, tests 52.01s, environment 44ms)
+6467: test	UNKNOWN STEP	2026-12-08T15:53:06.7235879Z 
+6468: test	UNKNOWN STEP	2026-12-08T15:53:06.7322626Z 
+6469: test	UNKNOWN STEP	2026-12-08T15:53:06.7399986Z ##[error]AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', …(241) ] to deeply equal []
+6470: test	UNKNOWN STEP	
+6471: test	UNKNOWN STEP	- Expected
+6472: test	UNKNOWN STEP	+ Received
+6473: test	UNKNOWN STEP	
+6474: test	UNKNOWN STEP	- []
+6475: test	UNKNOWN STEP	+ [
+6476: test	UNKNOWN STEP	+   "competitors",
+6602: test	UNKNOWN STEP	+   "pulse_upcoming_posts",
+6603: test	UNKNOWN STEP	+   
+6604: test	UNKNOWN STEP	2026-12-08T15:53:06.7418453Z 
+6605: test	UNKNOWN STEP	2026-12-08T15:53:06.7421079Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function
+6606: test	UNKNOWN STEP	 ❯ PostActivity.claimForPublish src/inngest/activities/post.activity.ts:105:44
+6607: test	UNKNOWN STEP	 ❯ src/inngest/activities/post.activity.spec.ts:67:35
+6608: test	UNKNOWN STEP	
+6609: test	UNKNOWN STEP	
+6610: test	UNKNOWN STEP	2026-12-08T15:53:06.7422755Z 
+6611: test	UNKNOWN STEP	2026-12-08T15:53:06.7424476Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function
+6612: test	UNKNOWN STEP	 ❯ PostActivity.postSocial src/inngest/activities/post.activity.ts:486:46
+6613: test	UNKNOWN STEP	 ❯ src/inngest/activities/post.activity.spec.ts:222:5
+6614: test	UNKNOWN STEP	
+6615: test	UNKNOWN STEP	
+6616: test	UNKNOWN STEP	2026-12-08T15:53:06.7425484Z 
+6617: test	UNKNOWN STEP	2026-12-08T15:53:06.7427922Z ##[error]AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i…'
+6618: test	UNKNOWN STEP	
+6619: test	UNKNOWN STEP	- Expected:
+6620: test	UNKNOWN STEP	/does not support polls/
+6621: test	UNKNOWN STEP	
+6622: test	UNKNOWN STEP	+ Received:
+6623: test	UNKNOWN STEP	"this._postService.getApprovalPolicy is not a function"
+6624: test	UNKNOWN STEP	
+6625: test	UNKNOWN STEP	 ❯ src/inngest/activities/post.activity.spec.ts:262:5
+6626: test	UNKNOWN STEP	
+6627: test	UNKNOWN STEP	
+6628: test	UNKNOWN STEP	2026-12-08T15:53:06.7429231Z 
+6629: test	UNKNOWN STEP	2026-12-08T15:53:06.7430737Z ##[error]AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException
+6630: test	UNKNOWN STEP	 ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:83:5
+6631: test	UNKNOWN STEP	
+6632: test	UNKNOWN STEP	
+6633: test	UNKNOWN STEP	2026-12-08T15:53:06.7431680Z 
+6634: test	UNKNOWN STEP	2026-12-08T15:53:06.7434855Z ##[error]ReferenceError: action is not defined
+6635: test	UNKNOWN STEP	 ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+6636: test	UNKNOWN STEP	 ❯ PostsService.promoteApprovedDraft src/database/prisma/posts/posts.service.ts:1669:20
+6637: test	UNKNOWN STEP	 ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:130:22
+6638: test	UNKNOWN STEP	
+6639: test	UNKNOWN STEP	
+6640: test	UNKNOWN STEP	2026-12-08T15:53:06.7436384Z 
+6641: test	UNKNOWN STEP	2026-12-08T15:53:06.7439023Z ##[error]AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'
+6642: test	UNKNOWN STEP	
+6643: test	UNKNOWN STEP	Expected: "Draft not approved"
+6644: test	UNKNOWN STEP	Received: "action is not defined"
+6645: test	UNKNOWN STEP	
+6646: test	UNKNOWN STEP	 ❯ src/database/prisma/posts/posts.service.spec.ts:815:69
+6647: test	UNKNOWN STEP	
+6648: test	UNKNOWN STEP	
+6649: test	UNKNOWN STEP	2026-12-08T15:53:06.7440484Z 
+6650: test	UNKNOWN STEP	2026-12-08T15:53:06.7443211Z ##[error]AssertionError: promise rejected "ReferenceError: action is not defined" instead of resolving
+6651: test	UNKNOWN STEP	 ❯ src/database/prisma/posts/posts.service.spec.ts:830:69
+6652: test	UNKNOWN STEP	
+6653: test	UNKNOWN STEP	Caused by: Caused by: ReferenceError: action is not defined
+6654: test	UNKNOWN STEP	 ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+6655: test	UNKNOWN STEP	
+6656: test	UNKNOWN STEP	
+6657: test	UNKNOWN STEP	2026-12-08T15:53:06.8449557Z  ELIFECYCLE  Test failed. See above for more details.
+6658: test	UNKNOWN STEP	2026-12-08T15:53:06.8618329Z ##[error]Process completed with exit code 1.
+6659: test	UNKNOWN STEP	2026-12-08T15:53:06.8731711Z Post job cleanup.
+6660: test	UNKNOWN STEP	2026-12-08T15:53:07.0280240Z Pruning is unnecessary.
+6661: test	UNKNOWN STEP	2026-12-08T15:53:07.0458427Z Post job cleanup.
+6662: test	UNKNOWN STEP	2026-12-08T15:53:07.1427316Z [command]/usr/bin/git version
+6663: test	UNKNOWN STEP	2026-12-08T15:53:07.1471832Z git version 2.56.1
+6664: test	UNKNOWN STEP	2026-12-08T15:53:07.1513747Z Temporarily overriding HOME='/home/runner/work/_temp/0460960b-bb35-4b61-9839-2caadad20977' before making global git config changes
+6665: test	UNKNOWN STEP	2026-12-08T15:53:07.1515048Z Adding repository directory to the temporary git global config as a safe directory

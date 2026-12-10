@@ -1,0 +1,38 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 106e36ed77ad7c48d1139325c4226f6a3ffd6752ecbe98fdb816048f687e2c30
+
+1180: 2026-12-08T15:52:51.7774916Z   Running next.config.js provided runAfterProductionCompile ...
+1181: 2026-12-08T15:52:52.0981374Z ✓ Completed runAfterProductionCompile in 328ms
+1182: 2026-12-08T15:52:52.1124514Z   Running TypeScript ...
+1183: 2026-12-08T15:53:18.7650704Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1184: 2026-12-08T15:53:18.7663531Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1185: 2026-12-08T15:53:18.7665006Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1186: 2026-12-08T15:53:18.7666245Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1187: 2026-12-08T15:53:18.7667466Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1188: 2026-12-08T15:53:18.7668593Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1189: 2026-12-08T15:53:18.7669724Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1190: 2026-12-08T15:53:18.7671261Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1191: 2026-12-08T15:53:18.7672456Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1192: 2026-12-08T15:53:18.7673784Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1193: 2026-12-08T15:53:18.7675034Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1194: 2026-12-08T15:53:18.7676382Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1195: 2026-12-08T15:53:18.7677634Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1196: 2026-12-08T15:53:18.7678815Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+1197: 2026-12-08T15:53:18.7680313Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.
+1198: 2026-12-08T15:53:18.7681380Z   Type '{ key: string; label: string; items: MenuItemInterface[]; }' is not assignable to type 'WorkspaceNavGroup'.
+1199: 2026-12-08T15:53:18.7682197Z     Types of property 'key' are incompatible.
+1200: 2026-12-08T15:53:18.7682679Z       Type 'string' is not assignable to type '"system" | "workspace" | "research" | "operations" | "performance"'.
+1201: 2026-12-08T15:53:18.8664364Z Failed to type check.
+1202: 2026-12-08T15:53:18.8664856Z 
+1203: 2026-12-08T15:53:18.9124877Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend:
+1204: 2026-12-08T15:53:18.9127327Z  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postmill-frontend@1.0.0 build: `next build`
+1205: 2026-12-08T15:53:18.9127767Z Exit status 1
+1206: 2026-12-08T15:53:18.9432262Z  ELIFECYCLE  Command failed with exit code 1.
+1207: 2026-12-08T15:53:18.9587019Z ##[error]Process completed with exit code 1.
+1208: 2026-12-08T15:53:18.9946412Z ##[group]Run actions/upload-artifact@v7
+1209: 2026-12-08T15:53:18.9946645Z with:
+1210: 2026-12-08T15:53:18.9946816Z   name: designer-video-browser-acceptance
+1211: 2026-12-08T15:53:18.9947036Z   path: e2e/test-results-designer-ci
+1212: 2026-12-08T15:53:18.9947241Z   if-no-files-found: ignore
+1213: 2026-12-08T15:53:18.9947419Z   compression-level: 6
+1214: 2026-12-08T15:53:18.9947581Z   overwrite: false

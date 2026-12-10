@@ -1,0 +1,276 @@
+﻿[
+    {
+        "id":  147587203691,
+        "name":  "lint",
+        "status":  "completed",
+        "conclusion":  "failure",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587203691",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  1,
+                          "started_at":  "2026-12-08T15:45:18Z",
+                          "completed_at":  "2026-12-08T15:45:19Z"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  2,
+                          "started_at":  "2026-12-08T15:45:19Z",
+                          "completed_at":  "2026-12-08T15:45:24Z"
+                      },
+                      {
+                          "name":  "Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  3,
+                          "started_at":  "2026-12-08T15:45:24Z",
+                          "completed_at":  "2026-12-08T15:45:28Z"
+                      },
+                      {
+                          "name":  "Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  4,
+                          "started_at":  "2026-12-08T15:45:28Z",
+                          "completed_at":  "2026-12-08T15:45:32Z"
+                      },
+                      {
+                          "name":  "Get pnpm store directory",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  5,
+                          "started_at":  "2026-12-08T15:45:32Z",
+                          "completed_at":  "2026-12-08T15:45:32Z"
+                      },
+                      {
+                          "name":  "Setup pnpm cache",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  6,
+                          "started_at":  "2026-12-08T15:45:32Z",
+                          "completed_at":  "2026-12-08T15:45:53Z"
+                      },
+                      {
+                          "name":  "Install native dependencies for node-canvas",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  7,
+                          "started_at":  "2026-12-08T15:45:53Z",
+                          "completed_at":  "2026-12-08T15:46:14Z"
+                      },
+                      {
+                          "name":  "Install dependencies",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  8,
+                          "started_at":  "2026-12-08T15:46:14Z",
+                          "completed_at":  "2026-12-08T15:46:37Z"
+                      },
+                      {
+                          "name":  "Lint",
+                          "status":  "completed",
+                          "conclusion":  "failure",
+                          "number":  9,
+                          "started_at":  "2026-12-08T15:46:37Z",
+                          "completed_at":  "2026-12-08T15:48:18Z"
+                      },
+                      {
+                          "name":  "Post Setup pnpm cache",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  15,
+                          "started_at":  "2026-12-08T15:48:18Z",
+                          "completed_at":  "2026-12-08T15:48:18Z"
+                      },
+                      {
+                          "name":  "Post Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  16,
+                          "started_at":  "2026-12-08T15:48:18Z",
+                          "completed_at":  "2026-12-08T15:48:19Z"
+                      },
+                      {
+                          "name":  "Post Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  17,
+                          "started_at":  "2026-12-08T15:48:19Z",
+                          "completed_at":  "2026-12-08T15:48:19Z"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  18,
+                          "started_at":  "2026-12-08T15:48:19Z",
+                          "completed_at":  "2026-12-08T15:48:19Z"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  19,
+                          "started_at":  "2026-12-08T15:48:19Z",
+                          "completed_at":  "2026-12-08T15:48:19Z"
+                      }
+                  ]
+    },
+    {
+        "id":  147587204394,
+        "name":  "test",
+        "status":  "completed",
+        "conclusion":  "failure",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411905/job/147587204394",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  1,
+                          "started_at":  "2026-12-08T15:45:18Z",
+                          "completed_at":  "2026-12-08T15:45:19Z"
+                      },
+                      {
+                          "name":  "Initialize containers",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  2,
+                          "started_at":  "2026-12-08T15:45:19Z",
+                          "completed_at":  "2026-12-08T15:45:37Z"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  3,
+                          "started_at":  "2026-12-08T15:45:37Z",
+                          "completed_at":  "2026-12-08T15:45:42Z"
+                      },
+                      {
+                          "name":  "Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  4,
+                          "started_at":  "2026-12-08T15:45:42Z",
+                          "completed_at":  "2026-12-08T15:45:47Z"
+                      },
+                      {
+                          "name":  "Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  5,
+                          "started_at":  "2026-12-08T15:45:47Z",
+                          "completed_at":  "2026-12-08T15:45:50Z"
+                      },
+                      {
+                          "name":  "Install native dependencies for node-canvas",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  6,
+                          "started_at":  "2026-12-08T15:45:50Z",
+                          "completed_at":  "2026-12-08T15:46:07Z"
+                      },
+                      {
+                          "name":  "Install dependencies",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  7,
+                          "started_at":  "2026-12-08T15:46:07Z",
+                          "completed_at":  "2026-12-08T15:46:53Z"
+                      },
+                      {
+                          "name":  "Run tests (Vitest)",
+                          "status":  "completed",
+                          "conclusion":  "failure",
+                          "number":  8,
+                          "started_at":  "2026-12-08T15:46:53Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Coverage gates (Vitest --coverage)",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  9,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Run integration tests (Vitest + Postgres)",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  10,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Migration drift check (committed migrations fully represent the schema)",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  11,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Destructive schema guard (vs origin/main)",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  12,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Studio descriptor metadata drift gate",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  13,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Post Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  23,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Post Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  24,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:43Z"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  25,
+                          "started_at":  "2026-12-08T15:53:43Z",
+                          "completed_at":  "2026-12-08T15:53:44Z"
+                      },
+                      {
+                          "name":  "Stop containers",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  26,
+                          "started_at":  "2026-12-08T15:53:44Z",
+                          "completed_at":  "2026-12-08T15:53:44Z"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  27,
+                          "started_at":  "2026-12-08T15:53:44Z",
+                          "completed_at":  "2026-12-08T15:53:44Z"
+                      }
+                  ]
+    }
+]

@@ -1,0 +1,454 @@
+{
+  "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+  "count": 37,
+  "tools": [
+    {
+      "symbol": "IntegrationListTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/integration.list.tool.ts",
+      "declaredToolNames": [
+        "integrationList"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "IntegrationValidationTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/integration.validation.tool.ts",
+      "declaredToolNames": [
+        "integrationSchema"
+      ],
+      "accessHelpers": [
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "IntegrationTriggerTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/integration.trigger.tool.ts",
+      "declaredToolNames": [
+        "triggerTool"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "IntegrationSchedulePostTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/integration.schedule.post.ts",
+      "declaredToolNames": [
+        "schedulePostTool"
+      ],
+      "accessHelpers": [
+        "guardOutbound",
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "GenerateVideoTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/generate.video.tool.ts",
+      "declaredToolNames": [
+        "generateVideoTool"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "GenerateImageTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/generate.image.tool.ts",
+      "declaredToolNames": [
+        "generateImageTool"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "UploadFromUrlTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/upload.from.url.tool.ts",
+      "declaredToolNames": [
+        "uploadFromUrlTool"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "DesignerDesignTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/designer.design.tool.ts",
+      "declaredToolNames": [
+        "designerDesign"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "AnalyticsOverviewTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/analytics.overview.tool.ts",
+      "declaredToolNames": [
+        "analyticsOverview"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "AnalyticsBestTimeTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/analytics.best-time.tool.ts",
+      "declaredToolNames": [
+        "bestTime"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "AnalyticsRecommendationsTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/analytics.recommendations.tool.ts",
+      "declaredToolNames": [
+        "recommendations"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "AnalyticsPostTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/analytics.post.tool.ts",
+      "declaredToolNames": [
+        "analyticsPost"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "AnalyticsWatchlistTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/analytics.watchlist.tool.ts",
+      "declaredToolNames": [
+        "watchlist"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "ListMediaProvidersTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/media.providers.tool.ts",
+      "declaredToolNames": [
+        "listMediaProviders"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "ListMediaModelsTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/media.models.tool.ts",
+      "declaredToolNames": [
+        "listMediaModels"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "MediaStudioGenerateTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/media.studio.generate.tool.ts",
+      "declaredToolNames": [
+        "mediaStudioGenerate"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "MediaJobStatusTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/media.job.status.tool.ts",
+      "declaredToolNames": [
+        "mediaJobStatus"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CampaignCreateTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/campaign.create.tool.ts",
+      "declaredToolNames": [],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CampaignUpdateTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/campaign.update.tool.ts",
+      "declaredToolNames": [],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CampaignDashboardTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/campaign.dashboard.tool.ts",
+      "declaredToolNames": [],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CampaignTagTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/campaign.tag.tool.ts",
+      "declaredToolNames": [],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CommentsInboxTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/comments.inbox.tool.ts",
+      "declaredToolNames": [
+        "commentsInbox"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "CommentReplyTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/comments.reply.tool.ts",
+      "declaredToolNames": [
+        "commentReply"
+      ],
+      "accessHelpers": [
+        "guardOutbound",
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "GenerateContentTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/generate.content.tool.ts",
+      "declaredToolNames": [
+        "generatePostContent"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "RunGeneratorTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/run.generator.tool.ts",
+      "declaredToolNames": [
+        "runGenerator"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "RunContentPipelineTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/run.content.pipeline.tool.ts",
+      "declaredToolNames": [
+        "runContentPipeline"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "RagSearchTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/rag.search.tool.ts",
+      "declaredToolNames": [
+        "ragSearch"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "BrandMemorySearchTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/brand.memory.search.tool.ts",
+      "declaredToolNames": [
+        "brandMemorySearch"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "BrandProfileTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/brand.profile.tool.ts",
+      "declaredToolNames": [
+        "brandProfile"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "BrandMemoryReindexTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/brand.memory.reindex.tool.ts",
+      "declaredToolNames": [
+        "brandMemoryReindex"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "PostsListTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/posts.list.tool.ts",
+      "declaredToolNames": [
+        "listPosts"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "PostsGetTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/posts.get.tool.ts",
+      "declaredToolNames": [
+        "getPost"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "PostsRescheduleTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/posts.reschedule.tool.ts",
+      "declaredToolNames": [
+        "reschedulePost"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "PostsDeleteTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/posts.delete.tool.ts",
+      "declaredToolNames": [
+        "deletePost"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "PostsApproveTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/posts.approve.tool.ts",
+      "declaredToolNames": [
+        "approveDraft"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "parseUser",
+        "requireWrite"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "FilesSearchTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/files.search.tool.ts",
+      "declaredToolNames": [
+        "filesSearch"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    },
+    {
+      "symbol": "StockSearchTool",
+      "source": "libraries/nestjs-libraries/src/chat/tools/stock.search.tool.ts",
+      "declaredToolNames": [
+        "stockSearch"
+      ],
+      "accessHelpers": [
+        "parseOrg",
+        "requireRead"
+      ],
+      "verification": "source only; helper calls do not prove complete RBAC or approval safety"
+    }
+  ]
+}

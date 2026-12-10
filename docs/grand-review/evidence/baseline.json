@@ -1,0 +1,51 @@
+{
+  "reviewDateUtc": "2026-12-09T17:04:22.9729156Z",
+  "repository": "https://github.com/phamdinhhai/AutoFab-Losa247.git",
+  "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+  "upstream": "21505377e1fdb4560b26856d86c9ab19465953c4",
+  "branch": "internal/pilot",
+  "startingWorktree": "clean",
+  "remoteHeads": {
+    "main": "56bac3870037a3e07788c02594c631090f5bd366",
+    "internal/pilot": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  "localMain": "21505377e1fdb4560b26856d86c9ab19465953c4",
+  "originTag": {
+    "baseline-upstream": "21505377e1fdb4560b26856d86c9ab19465953c4"
+  },
+  "runtime": "Not started; no affirmative prior runtime authorization located; conservative paused constraint applied",
+  "localEnvironment": {
+    "requiredNode": ">=24.0.0 <25.0.0",
+    "node": "v22.21.0",
+    "requiredPnpm": "10.34.4",
+    "pnpm": "9.14.2"
+  },
+  "history": [
+    "56bac3870037a3e07788c02594c631090f5bd366 feat(frontend): productize AI Marketing Workspace shell, design tokens, studio, inbox approvals, automation and integration centers",
+    "adc854a5482e61cca82327351e1fafa2b37ed2c2 chore(convergence): harden fb-collector security, state isolation, and source authorization gate",
+    "b9fe7f2dc03a278e211d401a8b966761268bfac9 feat(competitors): integrate facebook-gql-scraper collector sidecar/CLI and source verify",
+    "bf596a28ef158d82a9a50fe4a628a52c318f8357 feat(internal-pilot): upgrade Meta Graph API v25.0, close mandatory approval paths, add unified competitor intelligence, automation & clipper"
+  ],
+  "trackedFileCount": 5228,
+  "tree": "249ed92714ffbaa3dc82caec0ba955a1943da14d",
+  "localTags": [
+    "baseline-upstream 21505377e1fdb4560b26856d86c9ab19465953c4",
+    "sdk-v2.0.0 d78d0d7293e363720ec3a8d455d7218bb78c1f1b",
+    "sdk-v2.0.1 5c473792d4de79609ccb69c0513f74ece6f9227d",
+    "v1.0.0 7e5a54d69e6f4d7e0259fe477713b0d527d94a71",
+    "v1.1.0 5c473792d4de79609ccb69c0513f74ece6f9227d",
+    "v1.2.0 20b5b4aac03433cc1f036c71c27c522a5615ec52",
+    "v1.3.0 3ec3f9edc0cc89ee94252dcbd64facc6232c859d",
+    "v1.4.0 a5bff720ac938aac0a4b0492982c15164bae363b",
+    "v1.5.0 c2b6efcd94cf198875cb9e119a3b46f173751973",
+    "v1.6.0 7b19a7acadf7b4e388ceb1303516c8af9e3c7539"
+  ],
+  "finalExactShaCiQuery": {
+    "totalRuns": 13,
+    "pushRuns": 11,
+    "pushSuccess": 1,
+    "pushFailure": 10,
+    "scheduledSkipped": 2,
+    "query": "GET /repos/phamdinhhai/AutoFab-Losa247/actions/runs?head_sha=56bac3870037a3e07788c02594c631090f5bd366&per_page=100"
+  }
+}

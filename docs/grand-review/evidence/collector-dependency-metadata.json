@@ -1,0 +1,30 @@
+﻿{
+    "queriedAtUtc":  "2026-12-09T17:11:10.9736882Z",
+    "source":  "https://pypi.org/pypi/facebook-gql-scraper/0.13.0/json",
+    "name":  "facebook-gql-scraper",
+    "version":  "0.13.0",
+    "requires_python":  "\u003e=3.10",
+    "license":  null,
+    "license_expression":  "MIT",
+    "requires_dist":  [
+                          "iso4217parse\u003e=0.6.2",
+                          "mini-racer\u003e=0.14.1",
+                          "price-parser\u003e=0.5.1",
+                          "pydantic\u003e=2.14.3",
+                          "requests\u003e=2.31.0"
+                      ],
+    "artifacts":  [
+                      {
+                          "filename":  "facebook_gql_scraper-0.13.0-py3-none-any.whl",
+                          "size":  74653,
+                          "sha256":  "da9bbf6cece36bebc6bb851e3c6f67326b7661cbadd0650d0e27ec3352fa71e7",
+                          "url":  "https://files.pythonhosted.org/packages/c7/da/6f6f02ced370d5fe4090fe724c4209c683ba5d3155c1d993ab475311aa02/facebook_gql_scraper-0.13.0-py3-none-any.whl"
+                      },
+                      {
+                          "filename":  "facebook_gql_scraper-0.13.0.tar.gz",
+                          "size":  78070,
+                          "sha256":  "2c79fd1627b2257abbdea2579b9c6c70589d767317b53d7328410079c5792772",
+                          "url":  "https://files.pythonhosted.org/packages/66/47/71faae8732d7ac2e9a694e2e1bfa711dc9a860eb8f017758ce42e7f6a4d7/facebook_gql_scraper-0.13.0.tar.gz"
+                      }
+                  ]
+}

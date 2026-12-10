@@ -1,0 +1,986 @@
+[
+  {
+    "gapId": "GR-G01",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-21"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001",
+      "UI-006",
+      "UI-008",
+      "UI-010"
+    ],
+    "affectedWorkflow": "All browser workflows",
+    "currentBehavior": "Production frontend fails TS7006/TS2322",
+    "desiredBehavior": "Production frontend builds under declared toolchain",
+    "evidence": "09 CI-01/02; exact failed jobs/excerpts",
+    "rootCauseOrHypothesis": "Fetcher parameter and navigation contracts",
+    "businessImpact": "No usable candidate build",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX typed contracts; retain acceptance gates",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G02",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-09",
+      "REQ-21"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-008"
+    ],
+    "affectedWorkflow": "AI analysis/generation and startup",
+    "currentBehavior": "Backend compile fails RSS Item, missing media import, unknown structured fields",
+    "desiredBehavior": "Backend build and boot succeed with validated contracts",
+    "evidence": "09 CI-03/04/05; Boot Guard jobs",
+    "rootCauseOrHypothesis": "Custom code incompatible with existing service/types",
+    "businessImpact": "Backend candidate unavailable",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX existing contracts; no new engine",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G03",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-13",
+      "REQ-14"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-002",
+      "CONTENT-003"
+    ],
+    "affectedWorkflow": "Approve→schedule/status transition",
+    "currentBehavior": "Undefined action throws",
+    "desiredBehavior": "Correct guarded status transition",
+    "evidence": "08 PLAT-SEC-01;09 CI-06/10;posts.service.ts:1501",
+    "rootCauseOrHypothesis": "Custom guard identifier regression",
+    "businessImpact": "Approved drafts cannot promote",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX and test all transition callers",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G04",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-21"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001"
+    ],
+    "affectedWorkflow": "Build/lint quality",
+    "currentBehavior": "Hook effect violates lint; new keys missing in supported locales; worker fixtures stale",
+    "desiredBehavior": "Lint and all package tests pass without weaker checks",
+    "evidence": "09 CI-07/08/09; test job147587204113",
+    "rootCauseOrHypothesis": "Custom UI/locales and changed worker mock contract",
+    "businessImpact": "Release gates fail; later test roots not reached",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX implementation/locales and realistic fixtures",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G05",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-13"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-001",
+      "CONTENT-003",
+      "CONTENT-004"
+    ],
+    "affectedWorkflow": "Material revision→now/schedule",
+    "currentBehavior": "Approved IDs can be reused with changed material without invalidation",
+    "desiredBehavior": "Every material revision requires approval under policy",
+    "evidence": "08 PLAT-SEC-02;posts.service.ts:1208,1292;posts.repository.ts:814",
+    "rootCauseOrHypothesis": "Invalidation only update; root approved flag trusted",
+    "businessImpact": "Mandatory approval integrity violated by source logic",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX revision binding across every write path; regression before publishing",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G06",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-19",
+      "REQ-07"
+    ],
+    "relatedCapabilityIds": [
+      "PLAT-005"
+    ],
+    "affectedWorkflow": "Clipper key rotation",
+    "currentBehavior": "Rotating clip key creates default full scope",
+    "desiredBehavior": "Rotation preserves existing least scope",
+    "evidence": "08 PLAT-SEC-03;api-keys.service.ts:48",
+    "rootCauseOrHypothesis": "New scopes not carried by inherited rotate",
+    "businessImpact": "Restricted credential silently gains public API scope",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX scope-preserving atomic rotation",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G07",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-04",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "PLAT-004",
+      "PLAT-005",
+      "PLAT-009"
+    ],
+    "affectedWorkflow": "Issue key/remove member/use key",
+    "currentBehavior": "No issuance permission metadata; active-key read lacks membership predicate; team removal does not revoke keys",
+    "desiredBehavior": "Explicit issuance policy and membership revocation enforcement",
+    "evidence": "08 PLAT-SEC-04;api-keys.controller/repository;OrganizationRepository.deleteTeamMember",
+    "rootCauseOrHypothesis": "Inherited credential authorization posture",
+    "businessImpact": "Potential viewer privilege expansion or removed-member continued access; no request exploit executed",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX or gate public API issuance/use until authorization regressions pass",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G08",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-06",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-019"
+    ],
+    "affectedWorkflow": "Verify source",
+    "currentBehavior": "posts:read can invoke collector verification without source authorization guard",
+    "desiredBehavior": "Check operation permission and authorized source before any external call",
+    "evidence": "07 verify bypass;CompetitorsController.verifySource;CompetitorsService.verifySource",
+    "rootCauseOrHypothesis": "Sync-only authorization enforcement",
+    "businessImpact": "Unauthorized external credential use possible despite UI status",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX verify boundary; test pending/revoked/read-only denies",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G09",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-06",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-019"
+    ],
+    "affectedWorkflow": "Authenticated collector sessions",
+    "currentBehavior": "Auth cache keyed by org/auth-mode, not credential identity",
+    "desiredBehavior": "Separate org+credential/revision state and concurrency-safe lifecycle",
+    "evidence": "07 cache finding;collector.py:resolve_isolated_state_file",
+    "rootCauseOrHypothesis": "Isolation key incomplete",
+    "businessImpact": "Same-org sessions can mix; runtime effect not reproduced",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX before authenticated collection acceptance; keep anonymous mode separate",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G10",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-06",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-019"
+    ],
+    "affectedWorkflow": "Revoke during collection",
+    "currentBehavior": "Best-effort sidecar purge; CLI no purge; in-flight fetch can ingest/recreate state",
+    "desiredBehavior": "Revocation fences stale work and reports cleanup failure",
+    "evidence": "07 revocation;08 SEC-02;syncSource/revokeSourceCredentials/purgeOrgAuthState",
+    "rootCauseOrHypothesis": "No credential revision/final authorization check",
+    "businessImpact": "Revoked work/state may survive; no race execution",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX and run controlled interleaving tests before recurring/authenticated release",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G11",
+    "classification": "G2",
+    "relatedRequirementIds": [
+      "REQ-13"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-003",
+      "CONTENT-004",
+      "CONTENT-005"
+    ],
+    "affectedWorkflow": "Multi-channel/thread/repeat publication",
+    "currentBehavior": "Root checks and earlier snapshots; postComment lacks fresh approval; settings/campaign materiality incomplete",
+    "desiredBehavior": "Explicit material/group policy guarded across all external side effects",
+    "evidence": "08 PLAT-SEC-05/06;post-publish.ts;PostActivity.postComment",
+    "rootCauseOrHypothesis": "Partial root-centric approval and non-atomic checks",
+    "businessImpact": "Approval bypass/race risk across delayed replies; gate relevant modes",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M–L",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX mandatory invariant tests before live mode acceptance",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G12",
+    "classification": "G2",
+    "relatedRequirementIds": [
+      "REQ-12"
+    ],
+    "relatedCapabilityIds": [
+      "UI-008",
+      "CONTENT-001"
+    ],
+    "affectedWorkflow": "Generate/edit/save/submit",
+    "currentBehavior": "Generation saves draft; Save creates another; submit HTTP ignored",
+    "desiredBehavior": "One clear draft identity, durable edits, truthful submission",
+    "evidence": "05 UX findings;AiContentStudioComponent.handleSaveNativeDraft",
+    "rootCauseOrHypothesis": "Canvas state detached from persisted generated draft",
+    "businessImpact": "Duplicates and lost/incorrectly submitted edits",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "IMPROVE existing Studio/native post contract",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G13",
+    "classification": "G3",
+    "relatedRequirementIds": [
+      "REQ-09",
+      "REQ-20"
+    ],
+    "relatedCapabilityIds": [
+      "UI-008",
+      "UI-006"
+    ],
+    "affectedWorkflow": "Research deep link/quick refinement",
+    "currentBehavior": "itemId only resolves top25; presets regenerate reference rather than current edits",
+    "desiredBehavior": "Selected research resolves directly; rewrite semantics preserve canvas intent",
+    "evidence": "05;AiContentStudioComponent item lookup and generate handler",
+    "rootCauseOrHypothesis": "List-derived detail and ambiguous preset semantics",
+    "businessImpact": "Users lose context or edits",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX lookup; clarify or implement actual rewrite using existing utility",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G14",
+    "classification": "G3",
+    "relatedRequirementIds": [
+      "REQ-19",
+      "REQ-20"
+    ],
+    "relatedCapabilityIds": [
+      "UI-004",
+      "UI-019"
+    ],
+    "affectedWorkflow": "Dashboard/integrations/approval errors",
+    "currentBehavior": "HTTP failures become empty/healthy; key mint errors and broad settings links",
+    "desiredBehavior": "Visible error/retry states and exact existing settings destinations",
+    "evidence": "05;WorkspacePulse;IntegrationCenter;Approvals loader",
+    "rootCauseOrHypothesis": "Unchecked response/fallback arrays",
+    "businessImpact": "False success and configuration friction",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "IMPROVE honest feedback and deep links",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G15",
+    "classification": "G2",
+    "relatedRequirementIds": [
+      "REQ-05",
+      "REQ-09"
+    ],
+    "relatedCapabilityIds": [
+      "UI-005",
+      "UI-008"
+    ],
+    "affectedWorkflow": "Research→brand-knowledge-grounded copy",
+    "currentBehavior": "Brand voice passed, RagService not invoked in custom path",
+    "desiredBehavior": "Retrieved authorized brand knowledge informs intended generation",
+    "evidence": "06 brand retrieval;native strategist searchBrandMemory",
+    "rootCauseOrHypothesis": "Custom direct gateway path bypasses native pipeline retrieval",
+    "businessImpact": "Brand-grounded label overstates knowledge grounding",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "INTEGRATE existing RAG/content pipeline if owner prioritizes; not a new RAG engine",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G16",
+    "classification": "G2",
+    "relatedRequirementIds": [
+      "REQ-15",
+      "REQ-18"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-006",
+      "UI-008",
+      "UI-018"
+    ],
+    "affectedWorkflow": "Campaign→recurring production",
+    "currentBehavior": "Manual backend accepts campaign; Studio UI/rules lack full campaign continuity",
+    "desiredBehavior": "Campaign attribution and planning context preserved where required",
+    "evidence": "06 custom generation/automation;05 Studio",
+    "rootCauseOrHypothesis": "Workflow contracts not fully surfaced",
+    "businessImpact": "Attribution and planning context fragmented",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "INTEGRATE native campaign planner; confirm required scope",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G17",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-18"
+    ],
+    "relatedCapabilityIds": [
+      "UI-018",
+      "CONTENT-004"
+    ],
+    "affectedWorkflow": "Manual/scheduled automation overlap",
+    "currentBehavior": "Run Now bypasses job concurrency; cap accounting logs after work and writes swallowed",
+    "desiredBehavior": "Shared concurrency/quota reservation and durable progress",
+    "evidence": "06 recurring guarantees;runAutomationRule;competitor-automation.ts",
+    "rootCauseOrHypothesis": "Service call bulk step and after-run accounting",
+    "businessImpact": "Duplicate work/spend or draft cap excess under failure/overlap",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX bounded behavior before Beta; no exact-once claim",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G18",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-08",
+      "REQ-18"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-018"
+    ],
+    "affectedWorkflow": "Concurrent ingest/generation recovery",
+    "currentBehavior": "Dedup nonunique; read-before-write; stale generation claim recovery unproven",
+    "desiredBehavior": "Deterministic dedup and documented restart/retry recovery",
+    "evidence": "08 data table;06 generation claim",
+    "rootCauseOrHypothesis": "Concurrency not enforced by unique data invariant",
+    "businessImpact": "Duplicate items or stuck drafts possible",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Test interleavings and repair existing mechanism if demonstrated",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G19",
+    "classification": "G2",
+    "relatedRequirementIds": [
+      "REQ-16",
+      "REQ-13"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-008",
+      "UI-014"
+    ],
+    "affectedWorkflow": "Manual community distribution",
+    "currentBehavior": "Assignment can generate changed caption; status/caption update no fresh review; assignment UI incomplete",
+    "desiredBehavior": "Honest assisted queue and agreed caption approval boundary",
+    "evidence": "08 PLAT-SEC-07;04 workflow18;GroupDistributionService",
+    "rootCauseOrHypothesis": "Manual workflow has separate caption lifecycle",
+    "businessImpact": "Business approval and distribution continuity gap",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "IMPROVE manual flow; automatic Groups publisher is not existing capability",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G20",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-03",
+      "REQ-14",
+      "REQ-21"
+    ],
+    "relatedCapabilityIds": [
+      "OPS-009",
+      "OPS-010"
+    ],
+    "affectedWorkflow": "Deployment/rollback",
+    "currentBehavior": "Root compose uses upstream latest; internal overlay tail keeps idle container; DB state unknown",
+    "desiredBehavior": "Exact candidate image, safe migration and usable process startup",
+    "evidence": "evidence/DEPLOYMENT_OPERATIONS.md;Dockerfile/Compose",
+    "rootCauseOrHypothesis": "Inherited quick-start and custom dev overlay serve different purposes",
+    "businessImpact": "Wrong product image or container-up mistaken for product-ready",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Reuse packaging; document exact startup; validate on preserved data after authorization",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G21",
+    "classification": "G1",
+    "relatedRequirementIds": [
+      "REQ-02",
+      "REQ-05"
+    ],
+    "relatedCapabilityIds": [
+      "PLAT-003",
+      "UI-003"
+    ],
+    "affectedWorkflow": "Key-free preview onboarding",
+    "currentBehavior": "completeSetup and wizard completion require active AI provider",
+    "desiredBehavior": "Preview can reach agreed useful native workflow without external AI key, or owner explicitly accepts gate",
+    "evidence": "OrganizationService.completeSetup:266;SetupWizard canFinish",
+    "rootCauseOrHypothesis": "Inherited AI-first setup assumption",
+    "businessImpact": "Fresh key-free owner preview may be unusable despite successful boot",
+    "severity": "High",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Decide preview onboarding policy; record as gap, not startup dependency",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G22",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-03",
+      "REQ-21"
+    ],
+    "relatedCapabilityIds": [
+      "OPS-006",
+      "OPS-009",
+      "OPS-010"
+    ],
+    "affectedWorkflow": "Runtime and recovery acceptance",
+    "currentBehavior": "No current local runtime/live/restore evidence; local Vitest unavailable",
+    "desiredBehavior": "Authorized runtime, preserved data, smoke/recovery/restore proof",
+    "evidence": "09 local-focused-vitest.log;baseline.json;deployment review",
+    "rootCauseOrHypothesis": "Paused/unconfirmed runtime and incomplete local environment",
+    "businessImpact": "Release readiness unknown beyond proven CI failures",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Recover declared toolchain; obtain runtime authorization only when necessary",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G23",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-06",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "UI-006",
+      "UI-019"
+    ],
+    "affectedWorkflow": "Collector auth/session/supply chain",
+    "currentBehavior": "Optional supplied expired session may be used; CONNECTED can mean anonymous target success; transitive/image pins incomplete",
+    "desiredBehavior": "Separate transport/auth identity/access; reproducible dependency provenance",
+    "evidence": "07 optional expiry/verification and PyPI/license evidence",
+    "rootCauseOrHypothesis": "Optional credential flag reused for expiry; coarse auth result",
+    "businessImpact": "False confidence and nonrepeatable deployment",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "IMPROVE mode-specific verification and pinned-artifact license/dependency audit",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G24",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-04",
+      "REQ-10"
+    ],
+    "relatedCapabilityIds": [
+      "PLAT-007",
+      "UI-009"
+    ],
+    "affectedWorkflow": "AI/audit failure diagnostics",
+    "currentBehavior": "Structured parse logger can emit raw output fragment; approval audit stores content",
+    "desiredBehavior": "Logging/access/retention align with sensitive data policy",
+    "evidence": "06 AIModelProvider parse errors;08 audit concern",
+    "rootCauseOrHypothesis": "Inherited verbose diagnostics and content-bearing audit",
+    "businessImpact": "Potential sensitive content in logs; no actual leak observed",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Review/redact diagnostics and restrict audit; retain useful noncontent evidence",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G25",
+    "classification": "G3",
+    "relatedRequirementIds": [
+      "REQ-20"
+    ],
+    "relatedCapabilityIds": [
+      "UI-001",
+      "UI-008",
+      "UI-018"
+    ],
+    "affectedWorkflow": "Keyboard/mobile/localization",
+    "currentBehavior": "Palette no focus trap/restore; numeric placeholders; video img preview; multilingual quality unverified",
+    "desiredBehavior": "Usable keyboard/mobile/error/locale experiences",
+    "evidence": "05 UI review;09 missing locale keys",
+    "rootCauseOrHypothesis": "New shell uses bespoke interaction and partial localization",
+    "businessImpact": "Daily-use friction; actual impact unmeasured",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Targeted fixes and acceptance; no full redesign",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G26",
+    "classification": "G5",
+    "relatedRequirementIds": [
+      "REQ-09",
+      "REQ-15",
+      "REQ-18"
+    ],
+    "relatedCapabilityIds": [
+      "CONTENT-012",
+      "CONTENT-006",
+      "UI-008"
+    ],
+    "affectedWorkflow": "Performance-informed optimization",
+    "currentBehavior": "Analytics/agents exist but no automatic competitor→performance learning loop",
+    "desiredBehavior": "Owner-selected feedback workflow if valuable",
+    "evidence": "06 existing tools and no loop found;native analytics/campaigns",
+    "rootCauseOrHypothesis": "Unselected integration opportunity",
+    "businessImpact": "Potential differentiated business value; not a release defect",
+    "severity": "Opportunity; not mandatory",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "M–L",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "DEFER scope decision until Alpha; reuse analytics/tools",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G27",
+    "classification": "G6",
+    "relatedRequirementIds": [
+      "REQ-23"
+    ],
+    "relatedCapabilityIds": [
+      "OPS-007"
+    ],
+    "affectedWorkflow": "SDK consumer errors",
+    "currentBehavior": "SDK _request parses JSON without checking response.ok",
+    "desiredBehavior": "Typed consumer failures for non-2xx responses",
+    "evidence": "08 apps/sdk/src/index.ts:_request",
+    "rootCauseOrHypothesis": "Inherited thin request wrapper",
+    "businessImpact": "Auxiliary integrations may misinterpret API failures",
+    "severity": "Opportunity; not mandatory",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "IMPROVE when SDK used; independent SDK semver",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G28",
+    "classification": "G4",
+    "relatedRequirementIds": [
+      "REQ-24"
+    ],
+    "relatedCapabilityIds": [
+      "OPS-009",
+      "UI-001"
+    ],
+    "affectedWorkflow": "Documentation/metadata contracts",
+    "currentBehavior": "Stale Tailwind/NOT_SECURED prose and generated OpenAPI change risk",
+    "desiredBehavior": "Docs reflect actual conventions; generated artifacts checked",
+    "evidence": "08 doc drift;agents/testing.md;99-file diff lacks openapi.yml",
+    "rootCauseOrHypothesis": "Inherited docs plus custom endpoints not regenerated in diff",
+    "businessImpact": "Future agents/operators can follow wrong guidance; OpenAPI drift likely not run after build failure",
+    "severity": "Medium",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "Reconcile docs/generated artifact after build; never hand-edit OpenAPI",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  },
+  {
+    "gapId": "GR-G29",
+    "classification": "G0",
+    "relatedRequirementIds": [
+      "REQ-06",
+      "REQ-19"
+    ],
+    "relatedCapabilityIds": [
+      "INT-008"
+    ],
+    "affectedWorkflow": "Collector with proxy",
+    "currentBehavior": "Pinned upstream FacebookContext sets requests session.verify=False when proxy configured",
+    "desiredBehavior": "Authenticated proxied collection verifies TLS certificates",
+    "evidence": "07 exact-wheel finding;collector-wheel-inspection.json;facebookGraphql.py:104",
+    "rootCauseOrHypothesis": "Dependency proxy initialization disables verification; wrapper passes FB_COLLECTOR_PROXY",
+    "businessImpact": "Session credentials/content exposed to interception by untrusted TLS endpoint/proxy; no live interception performed",
+    "severity": "Critical release gate for applicable mode",
+    "dependencies": [
+      "Preserve baseline; remediate in separate candidate",
+      "Relevant domain source and regression/acceptance evidence"
+    ],
+    "implementationOptions": [
+      "Repair/reconnect existing implementation",
+      "Constrain affected mode until verification where appropriate"
+    ],
+    "nativeReuseOpportunities": "Use existing service/kernel/worker/UI primitives referenced in domain review; avoid duplicate engine",
+    "externalRepositoryReuseOpportunities": "No additional repository justified by this finding; collector already integrated where relevant",
+    "estimatedRelativeEffort": "S–M",
+    "risks": "Regression or data/security invariant weakening if patched narrowly; validate relevant negative paths",
+    "recommendation": "FIX dependency behavior or prohibit affected configuration until tested; retain permitted unofficial collector",
+    "status": "OPEN; no remediation performed",
+    "baseline": "56bac3870037a3e07788c02594c631090f5bd366"
+  }
+]

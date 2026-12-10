@@ -1,0 +1,42 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: f371555c70b0ca8accde524177bb5b7cd6a95c9ab4593e7f3f45b99278868ce3
+
+929: build	UNKNOWN STEP	2026-12-08T15:47:49.7298305Z ✓ Completed runAfterProductionCompile in 445ms
+930: build	UNKNOWN STEP	2026-12-08T15:47:49.7337558Z   Running TypeScript ...
+931: build	UNKNOWN STEP	2026-12-08T15:48:02.0905328Z ✓ Finished writing to filesystem cache in 12.8s
+932: build	UNKNOWN STEP	2026-12-08T15:48:27.8027818Z ##[error]src/components/approvals/approvals.component.tsx(64,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+933: build	UNKNOWN STEP	2026-12-08T15:48:27.8038661Z ##[error]src/components/competitors/use-competitors.ts(147,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+934: build	UNKNOWN STEP	2026-12-08T15:48:27.8040486Z ##[error]src/components/competitors/use-competitors.ts(153,66): error TS7006: Parameter 'url' implicitly has an 'any' type.
+935: build	UNKNOWN STEP	2026-12-08T15:48:27.8042054Z ##[error]src/components/competitors/use-competitors.ts(162,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+936: build	UNKNOWN STEP	2026-12-08T15:48:27.8043667Z ##[error]src/components/competitors/use-competitors.ts(168,75): error TS7006: Parameter 'url' implicitly has an 'any' type.
+937: build	UNKNOWN STEP	2026-12-08T15:48:27.8045217Z ##[error]src/components/competitors/use-competitors.ts(175,64): error TS7006: Parameter 'url' implicitly has an 'any' type.
+938: build	UNKNOWN STEP	2026-12-08T15:48:27.8047119Z ##[error]src/components/competitors/use-competitors.ts(182,70): error TS7006: Parameter 'url' implicitly has an 'any' type.
+939: build	UNKNOWN STEP	2026-12-08T15:48:27.8048845Z ##[error]src/components/competitors/use-competitors.ts(189,74): error TS7006: Parameter 'url' implicitly has an 'any' type.
+940: build	UNKNOWN STEP	2026-12-08T15:48:27.8050828Z ##[error]src/components/competitors/use-competitors.ts(198,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+941: build	UNKNOWN STEP	2026-12-08T15:48:27.8052399Z ##[error]src/components/competitors/use-competitors.ts(206,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+942: build	UNKNOWN STEP	2026-12-08T15:48:27.8054229Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(35,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+943: build	UNKNOWN STEP	2026-12-08T15:48:27.8055889Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(43,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+944: build	UNKNOWN STEP	2026-12-08T15:48:27.8058008Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(50,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+945: build	UNKNOWN STEP	2026-12-08T15:48:27.8059645Z ##[error]src/components/dashboard/widgets/workspace.pulse.tsx(55,6): error TS7006: Parameter 'url' implicitly has an 'any' type.
+946: build	UNKNOWN STEP	2026-12-08T15:48:27.8061726Z ##[error]src/components/layout/top.menu.tsx(293,9): error TS2322: Type '{ key: string; label: string; items: MenuItemInterface[]; }[]' is not assignable to type 'WorkspaceNavGroup[]'.
+947: build	UNKNOWN STEP	2026-12-08T15:48:27.8063200Z   Type '{ key: string; label: string; items: MenuItemInterface[]; }' is not assignable to type 'WorkspaceNavGroup'.
+948: build	UNKNOWN STEP	2026-12-08T15:48:27.8063867Z     Types of property 'key' are incompatible.
+949: build	UNKNOWN STEP	2026-12-08T15:48:27.8064478Z       Type 'string' is not assignable to type '"system" | "workspace" | "research" | "operations" | "performance"'.
+950: build	UNKNOWN STEP	2026-12-08T15:48:28.0590322Z Failed to type check.
+951: build	UNKNOWN STEP	2026-12-08T15:48:28.0590555Z 
+952: build	UNKNOWN STEP	2026-12-08T15:48:28.1406737Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend:
+953: build	UNKNOWN STEP	2026-12-08T15:48:28.1407841Z  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postmill-frontend@1.0.0 build: `next build`
+954: build	UNKNOWN STEP	2026-12-08T15:48:28.1408313Z Exit status 1
+955: build	UNKNOWN STEP	2026-12-08T15:48:28.1413199Z ##[group]postmill-backend@1.0.0 : build apps/backend
+956: build	UNKNOWN STEP	2026-12-08T15:48:28.1420561Z 
+958: build	UNKNOWN STEP	2026-12-08T15:48:28.1422250Z > cross-env NODE_ENV=production nest build
+959: build	UNKNOWN STEP	2026-12-08T15:48:28.1422476Z 
+960: build	UNKNOWN STEP	2026-12-08T15:48:28.1924356Z  ELIFECYCLE  Command failed with exit code 1.
+961: build	UNKNOWN STEP	2026-12-08T15:48:28.2148514Z ##[error]Process completed with exit code 1.
+962: build	UNKNOWN STEP	2026-12-08T15:48:28.2240558Z Post job cleanup.
+963: build	UNKNOWN STEP	2026-12-08T15:48:28.3790603Z Pruning is unnecessary.
+964: build	UNKNOWN STEP	2026-12-08T15:48:28.3941951Z Post job cleanup.
+965: build	UNKNOWN STEP	2026-12-08T15:48:28.5004168Z [command]/usr/bin/git version
+966: build	UNKNOWN STEP	2026-12-08T15:48:28.5055975Z git version 2.56.1
+967: build	UNKNOWN STEP	2026-12-08T15:48:28.5098147Z Temporarily overriding HOME='/home/runner/work/_temp/90f8eef6-c14f-4452-b30e-a11d6dc07069' before making global git config changes
+968: build	UNKNOWN STEP	2026-12-08T15:48:28.5104863Z Adding repository directory to the temporary git global config as a safe directory

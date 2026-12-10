@@ -1,0 +1,244 @@
+﻿[
+    {
+        "id":  147587203763,
+        "name":  "lockfile-drift",
+        "status":  "completed",
+        "conclusion":  "success",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587203763",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  1,
+                          "started_at":  "2026-12-08T15:45:17Z",
+                          "completed_at":  "2026-12-08T15:45:19Z"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  2,
+                          "started_at":  "2026-12-08T15:45:19Z",
+                          "completed_at":  "2026-12-08T15:45:23Z"
+                      },
+                      {
+                          "name":  "Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  3,
+                          "started_at":  "2026-12-08T15:45:23Z",
+                          "completed_at":  "2026-12-08T15:45:28Z"
+                      },
+                      {
+                          "name":  "Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  4,
+                          "started_at":  "2026-12-08T15:45:28Z",
+                          "completed_at":  "2026-12-08T15:45:31Z"
+                      },
+                      {
+                          "name":  "Install native dependencies for node-canvas",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  5,
+                          "started_at":  "2026-12-08T15:45:31Z",
+                          "completed_at":  "2026-12-08T15:45:47Z"
+                      },
+                      {
+                          "name":  "Assert lockfile matches package.json (frozen install)",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  6,
+                          "started_at":  "2026-12-08T15:45:47Z",
+                          "completed_at":  "2026-12-08T15:46:30Z"
+                      },
+                      {
+                          "name":  "Assert no drift after re-resolution",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  7,
+                          "started_at":  "2026-12-08T15:46:30Z",
+                          "completed_at":  "2026-12-08T15:46:31Z"
+                      },
+                      {
+                          "name":  "Post Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  12,
+                          "started_at":  "2026-12-08T15:46:31Z",
+                          "completed_at":  "2026-12-08T15:46:31Z"
+                      },
+                      {
+                          "name":  "Post Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  13,
+                          "started_at":  "2026-12-08T15:46:31Z",
+                          "completed_at":  "2026-12-08T15:46:31Z"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  14,
+                          "started_at":  "2026-12-08T15:46:31Z",
+                          "completed_at":  "2026-12-08T15:46:31Z"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  15,
+                          "started_at":  "2026-12-08T15:46:31Z",
+                          "completed_at":  "2026-12-08T15:46:31Z"
+                      }
+                  ]
+    },
+    {
+        "id":  147587204566,
+        "name":  "backend-boot",
+        "status":  "completed",
+        "conclusion":  "failure",
+        "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411929/job/147587204566",
+        "steps":  [
+                      {
+                          "name":  "Set up job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  1,
+                          "started_at":  "2026-12-08T15:45:18Z",
+                          "completed_at":  "2026-12-08T15:45:20Z"
+                      },
+                      {
+                          "name":  "Initialize containers",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  2,
+                          "started_at":  "2026-12-08T15:45:20Z",
+                          "completed_at":  "2026-12-08T15:45:43Z"
+                      },
+                      {
+                          "name":  "Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  3,
+                          "started_at":  "2026-12-08T15:45:43Z",
+                          "completed_at":  "2026-12-08T15:45:49Z"
+                      },
+                      {
+                          "name":  "Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  4,
+                          "started_at":  "2026-12-08T15:45:49Z",
+                          "completed_at":  "2026-12-08T15:45:53Z"
+                      },
+                      {
+                          "name":  "Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  5,
+                          "started_at":  "2026-12-08T15:45:53Z",
+                          "completed_at":  "2026-12-08T15:45:56Z"
+                      },
+                      {
+                          "name":  "Install native dependencies for node-canvas",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  6,
+                          "started_at":  "2026-12-08T15:45:56Z",
+                          "completed_at":  "2026-12-08T15:46:10Z"
+                      },
+                      {
+                          "name":  "Install dependencies",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  7,
+                          "started_at":  "2026-12-08T15:46:10Z",
+                          "completed_at":  "2026-12-08T15:46:57Z"
+                      },
+                      {
+                          "name":  "Apply migrations to the ephemeral DB",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  8,
+                          "started_at":  "2026-12-08T15:46:57Z",
+                          "completed_at":  "2026-12-08T15:46:59Z"
+                      },
+                      {
+                          "name":  "Build backend",
+                          "status":  "completed",
+                          "conclusion":  "failure",
+                          "number":  9,
+                          "started_at":  "2026-12-08T15:46:59Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "OpenAPI drift gate",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  10,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Boot backend and assert it answers (not a 502/crash-loop)",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  11,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Upload boot log on failure",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  12,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Post Install pnpm",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  21,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Post Use Node.js",
+                          "status":  "completed",
+                          "conclusion":  "skipped",
+                          "number":  22,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Post Run actions/checkout@v7",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  23,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:43Z"
+                      },
+                      {
+                          "name":  "Stop containers",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  24,
+                          "started_at":  "2026-12-08T15:47:43Z",
+                          "completed_at":  "2026-12-08T15:47:44Z"
+                      },
+                      {
+                          "name":  "Complete job",
+                          "status":  "completed",
+                          "conclusion":  "success",
+                          "number":  25,
+                          "started_at":  "2026-12-08T15:47:44Z",
+                          "completed_at":  "2026-12-08T15:47:44Z"
+                      }
+                  ]
+    }
+]

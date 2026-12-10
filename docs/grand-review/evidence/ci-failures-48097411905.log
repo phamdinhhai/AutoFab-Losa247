@@ -1,0 +1,4 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 92197edd2b9975d5942c1c1725760194b2e869999565c63ac470317478b02fd2
+
+1: failed to get run log: Get "https://results-receiver.actions.githubusercontent.com/rest/runs/a9409419-7bcd-89ee-acfb-4bd3bf9956e3/logs?filename=logs_130025543028.zip&signature=1796835878.2826f8bf59be59a83219a6aa1886dcdb77f570a868a072077b501e602cebd27b": net/http: TLS handshake timeout

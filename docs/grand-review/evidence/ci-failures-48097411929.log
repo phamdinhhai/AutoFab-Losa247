@@ -1,0 +1,113 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: d65f79616a535096c4416b6bac967fd59a37f664cccc868180a3602d7c661c71
+
+1291: backend-boot	UNKNOWN STEP	2026-12-08T15:47:00.3531328Z > postmill-backend@1.0.0 build /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/backend
+1292: backend-boot	UNKNOWN STEP	2026-12-08T15:47:00.3532207Z > cross-env NODE_ENV=production nest build
+1293: backend-boot	UNKNOWN STEP	2026-12-08T15:47:00.3532442Z 
+1294: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7211297Z ../../libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts:126:41 - error TS2339: Property 'id' does not exist on type '{ "media:content": any; } & { mediaContent: any; } & { "media:thumbnail": any; } & { mediaThumbnail: any; } & Item'.
+1295: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7212682Z 
+1296: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7213088Z 126         externalId: entry.guid || entry.id || entry.link || null,
+1297: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7213640Z                                             ~~
+1298: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7215250Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:22:32 - error TS2307: Cannot find module '@postmill-ai/nestjs-libraries/media/ai-media.service' or its corresponding type declarations.
+1299: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7215952Z 
+1300: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7216386Z 22 import { AiMediaService } from '@postmill-ai/nestjs-libraries/media/ai-media.service';
+1301: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7217129Z                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1302: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7218068Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:865:38 - error TS2339: Property 'overallScore' does not exist on type 'unknown'.
+1303: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7218588Z 
+1304: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7219278Z 865       aiOverallScore: clamp(analysis.overallScore),
+1305: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7219713Z                                          ~~~~~~~~~~~~
+1306: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7220615Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:866:40 - error TS2339: Property 'relevanceScore' does not exist on type 'unknown'.
+1307: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7221135Z 
+1308: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7221378Z 866       aiRelevanceScore: clamp(analysis.relevanceScore),
+1309: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7222251Z                                            ~~~~~~~~~~~~~~
+1310: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7223738Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:867:39 - error TS2339: Property 'brandFitScore' does not exist on type 'unknown'.
+1311: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7224320Z 
+1312: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7224581Z 867       aiBrandFitScore: clamp(analysis.brandFitScore),
+1313: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7225112Z                                           ~~~~~~~~~~~~~
+1314: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7226450Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:868:41 - error TS2339: Property 'engagementPotentialScore' does not exist on type 'unknown'.
+1315: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7227045Z 
+1316: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7227322Z 868       aiEngagementScore: clamp(analysis.engagementPotentialScore),
+1317: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7227782Z                                             ~~~~~~~~~~~~~~~~~~~~~~~~
+1318: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7228658Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:869:27 - error TS2339: Property 'summary' does not exist on type 'unknown'.
+1319: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7229166Z 
+1320: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7229330Z 869       aiSummary: analysis.summary,
+1321: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7229655Z                               ~~~~~~~
+1322: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7230542Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:870:32 - error TS2339: Property 'keyTakeaways' does not exist on type 'unknown'.
+1323: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7231163Z 
+1324: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7231379Z 870       aiKeyTakeaways: analysis.keyTakeaways as any,
+1325: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7232934Z                                    ~~~~~~~~~~~~
+1326: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7233975Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:871:26 - error TS2339: Property 'topics' does not exist on type 'unknown'.
+1327: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7234490Z 
+1328: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7234668Z 871       aiTopics: analysis.topics as any,
+1329: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7235016Z                              ~~~~~~
+1330: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7235869Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:872:32 - error TS2339: Property 'contentAngle' does not exist on type 'unknown'.
+1331: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7236404Z 
+1332: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7236592Z 872       aiContentAngle: analysis.contentAngle,
+1333: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7236937Z                                    ~~~~~~~~~~~~
+1334: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7237784Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:873:28 - error TS2339: Property 'hookIdea' does not exist on type 'unknown'.
+1335: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7238280Z 
+1336: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7238450Z 873       aiHookIdea: analysis.hookIdea,
+1337: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7238773Z                                ~~~~~~~~
+1338: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7239678Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:874:37 - error TS2339: Property 'recommendedFormat' does not exist on type 'unknown'.
+1339: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7240396Z 
+1340: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7240625Z 874       aiRecommendedFormat: analysis.recommendedFormat,
+1341: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7241023Z                                         ~~~~~~~~~~~~~~~~~
+1342: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7242090Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:875:29 - error TS2339: Property 'reasoning' does not exist on type 'unknown'.
+1343: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7242606Z 
+1344: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7242780Z 875       aiReasoning: analysis.reasoning,
+1345: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7243113Z                                 ~~~~~~~~~
+1346: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7243970Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:987:39 - error TS2339: Property 'hashtags' does not exist on type 'unknown'.
+1347: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7244470Z 
+1348: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7244684Z 987       const hashtagsText = (generated.hashtags || [])
+1349: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7245063Z                                           ~~~~~~~~
+1350: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7246052Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:992:19 - error TS2339: Property 'hook' does not exist on type 'unknown'.
+1351: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7246560Z 
+1352: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7246712Z 992         generated.hook.trim(),
+1353: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7246995Z                       ~~~~
+1354: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7247803Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:993:19 - error TS2339: Property 'body' does not exist on type 'unknown'.
+1355: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7248296Z 
+1356: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7248436Z 993         generated.body.trim(),
+1357: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7248717Z                       ~~~~
+1358: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7249554Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:994:19 - error TS2339: Property 'callToAction' does not exist on type 'unknown'.
+1359: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7250074Z 
+1360: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7250247Z 994         generated.callToAction.trim(),
+1361: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7250565Z                       ~~~~~~~~~~~~
+1362: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7251584Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1001:66 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.
+1363: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7252120Z 
+1364: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7252432Z 1001       if (dto.generateMedia && this._aiMediaService && generated.imagePrompt) {
+1365: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7252942Z                                                                       ~~~~~~~~~~~
+1366: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7253831Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1004:23 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.
+1367: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7254357Z 
+1368: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7254523Z 1004             generated.imagePrompt,
+1369: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7254855Z                            ~~~~~~~~~~~
+1370: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7255792Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1054:9 - error TS2345: Argument of type '"AI"' is not assignable to parameter of type 'CreationMethod'.
+1371: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7256359Z 
+1372: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7256469Z 1054         'AI',
+1373: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7256730Z              ~~~~
+1374: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7257452Z ../../libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts:1501:9 - error TS2304: Cannot find name 'action'.
+1375: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7257880Z 
+1376: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7258138Z 1501     if (action === 'schedule' && getPostById.state === 'DRAFT') {
+1377: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7258612Z              ~~~~~~
+1378: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7259382Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:573:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.
+1379: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7259843Z 
+1380: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7260010Z 573 export class CreateClipperKeyDto {
+1381: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7260343Z                  ~~~~~~~~~~~~~~~~~~~
+1382: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7261106Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:662:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.
+1383: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7261759Z 
+1384: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7261947Z 662 export class CreateClipperKeyDto {
+1385: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7262279Z                  ~~~~~~~~~~~~~~~~~~~
+1386: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7262439Z 
+1387: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7262574Z Found 23 error(s).
+1388: backend-boot	UNKNOWN STEP	2026-12-08T15:47:42.7262683Z 
+1389: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.0484170Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/backend:
+1390: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.0485794Z  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postmill-backend@1.0.0 build: `cross-env NODE_ENV=production nest build`
+1391: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.0486231Z Exit status 1
+1392: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.0853301Z  ELIFECYCLE  Command failed with exit code 1.
+1393: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1052167Z ##[error]Process completed with exit code 1.
+1394: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1116679Z ##[group]Run actions/upload-artifact@v7
+1395: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1116919Z with:
+1396: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1117090Z   name: backend-boot-log
+1397: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1117283Z   path: backend-boot.log
+1398: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1117472Z   if-no-files-found: warn
+1399: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1117672Z   compression-level: 6
+1400: backend-boot	UNKNOWN STEP	2026-12-08T15:47:43.1117853Z   overwrite: false

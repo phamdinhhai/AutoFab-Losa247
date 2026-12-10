@@ -1,0 +1,73 @@
+﻿{
+    "id":  147587214892,
+    "name":  "Analyze (javascript-typescript)",
+    "status":  "completed",
+    "conclusion":  "success",
+    "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097415891/job/147587214892",
+    "steps":  [
+                  {
+                      "name":  "Set up job",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  1,
+                      "started_at":  "2026-12-08T15:45:18Z",
+                      "completed_at":  "2026-12-08T15:45:19Z"
+                  },
+                  {
+                      "name":  "Checkout repository",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  2,
+                      "started_at":  "2026-12-08T15:45:19Z",
+                      "completed_at":  "2026-12-08T15:45:22Z"
+                  },
+                  {
+                      "name":  "Initialize CodeQL",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  3,
+                      "started_at":  "2026-12-08T15:45:22Z",
+                      "completed_at":  "2026-12-08T15:45:30Z"
+                  },
+                  {
+                      "name":  "Perform CodeQL Analysis",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  4,
+                      "started_at":  "2026-12-08T15:45:30Z",
+                      "completed_at":  "2026-12-08T15:48:58Z"
+                  },
+                  {
+                      "name":  "Post Perform CodeQL Analysis",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  6,
+                      "started_at":  "2026-12-08T15:48:58Z",
+                      "completed_at":  "2026-12-08T15:48:58Z"
+                  },
+                  {
+                      "name":  "Post Initialize CodeQL",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  7,
+                      "started_at":  "2026-12-08T15:48:58Z",
+                      "completed_at":  "2026-12-08T15:48:59Z"
+                  },
+                  {
+                      "name":  "Post Checkout repository",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  8,
+                      "started_at":  "2026-12-08T15:48:59Z",
+                      "completed_at":  "2026-12-08T15:48:59Z"
+                  },
+                  {
+                      "name":  "Complete job",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  9,
+                      "started_at":  "2026-12-08T15:48:59Z",
+                      "completed_at":  "2026-12-08T15:48:59Z"
+                  }
+              ]
+}

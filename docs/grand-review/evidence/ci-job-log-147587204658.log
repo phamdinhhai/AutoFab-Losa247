@@ -1,0 +1,113 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 6cbb7aa59777a6e66b78b6dcae12556b6ca54dca4ed3b875f91c0e792f6e37b9
+
+1292: 2026-12-08T15:47:03.2919622Z > postmill-backend@1.0.0 build /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/backend
+1293: 2026-12-08T15:47:03.2920673Z > cross-env NODE_ENV=production nest build
+1294: 2026-12-08T15:47:03.2921187Z 
+1295: 2026-12-08T15:47:46.0131204Z ../../libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts:126:41 - error TS2339: Property 'id' does not exist on type '{ "media:content": any; } & { mediaContent: any; } & { "media:thumbnail": any; } & { mediaThumbnail: any; } & Item'.
+1296: 2026-12-08T15:47:46.0132527Z 
+1297: 2026-12-08T15:47:46.0133094Z 126         externalId: entry.guid || entry.id || entry.link || null,
+1298: 2026-12-08T15:47:46.0134234Z                                             ~~
+1299: 2026-12-08T15:47:46.0136222Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:22:32 - error TS2307: Cannot find module '@postmill-ai/nestjs-libraries/media/ai-media.service' or its corresponding type declarations.
+1300: 2026-12-08T15:47:46.0137388Z 
+1301: 2026-12-08T15:47:46.0138137Z 22 import { AiMediaService } from '@postmill-ai/nestjs-libraries/media/ai-media.service';
+1302: 2026-12-08T15:47:46.0139242Z                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+1303: 2026-12-08T15:47:46.0140746Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:865:38 - error TS2339: Property 'overallScore' does not exist on type 'unknown'.
+1304: 2026-12-08T15:47:46.0141688Z 
+1305: 2026-12-08T15:47:46.0142055Z 865       aiOverallScore: clamp(analysis.overallScore),
+1306: 2026-12-08T15:47:46.0142599Z                                          ~~~~~~~~~~~~
+1307: 2026-12-08T15:47:46.0143694Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:866:40 - error TS2339: Property 'relevanceScore' does not exist on type 'unknown'.
+1308: 2026-12-08T15:47:46.0144287Z 
+1309: 2026-12-08T15:47:46.0144588Z 866       aiRelevanceScore: clamp(analysis.relevanceScore),
+1310: 2026-12-08T15:47:46.0145110Z                                            ~~~~~~~~~~~~~~
+1311: 2026-12-08T15:47:46.0146147Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:867:39 - error TS2339: Property 'brandFitScore' does not exist on type 'unknown'.
+1312: 2026-12-08T15:47:46.0146741Z 
+1313: 2026-12-08T15:47:46.0147026Z 867       aiBrandFitScore: clamp(analysis.brandFitScore),
+1314: 2026-12-08T15:47:46.0147538Z                                           ~~~~~~~~~~~~~
+1315: 2026-12-08T15:47:46.0149062Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:868:41 - error TS2339: Property 'engagementPotentialScore' does not exist on type 'unknown'.
+1316: 2026-12-08T15:47:46.0149717Z 
+1317: 2026-12-08T15:47:46.0150025Z 868       aiEngagementScore: clamp(analysis.engagementPotentialScore),
+1318: 2026-12-08T15:47:46.0150659Z                                             ~~~~~~~~~~~~~~~~~~~~~~~~
+1319: 2026-12-08T15:47:46.0151635Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:869:27 - error TS2339: Property 'summary' does not exist on type 'unknown'.
+1320: 2026-12-08T15:47:46.0152194Z 
+1321: 2026-12-08T15:47:46.0152428Z 869       aiSummary: analysis.summary,
+1322: 2026-12-08T15:47:46.0152885Z                               ~~~~~~~
+1323: 2026-12-08T15:47:46.0153880Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:870:32 - error TS2339: Property 'keyTakeaways' does not exist on type 'unknown'.
+1324: 2026-12-08T15:47:46.0154467Z 
+1325: 2026-12-08T15:47:46.0154758Z 870       aiKeyTakeaways: analysis.keyTakeaways as any,
+1326: 2026-12-08T15:47:46.0155221Z                                    ~~~~~~~~~~~~
+1327: 2026-12-08T15:47:46.0156186Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:871:26 - error TS2339: Property 'topics' does not exist on type 'unknown'.
+1328: 2026-12-08T15:47:46.0156795Z 
+1329: 2026-12-08T15:47:46.0157032Z 871       aiTopics: analysis.topics as any,
+1330: 2026-12-08T15:47:46.0157434Z                              ~~~~~~
+1331: 2026-12-08T15:47:46.0159173Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:872:32 - error TS2339: Property 'contentAngle' does not exist on type 'unknown'.
+1332: 2026-12-08T15:47:46.0159861Z 
+1333: 2026-12-08T15:47:46.0160106Z 872       aiContentAngle: analysis.contentAngle,
+1334: 2026-12-08T15:47:46.0160644Z                                    ~~~~~~~~~~~~
+1335: 2026-12-08T15:47:46.0161596Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:873:28 - error TS2339: Property 'hookIdea' does not exist on type 'unknown'.
+1336: 2026-12-08T15:47:46.0162210Z 
+1337: 2026-12-08T15:47:46.0162402Z 873       aiHookIdea: analysis.hookIdea,
+1338: 2026-12-08T15:47:46.0162737Z                                ~~~~~~~~
+1339: 2026-12-08T15:47:46.0163620Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:874:37 - error TS2339: Property 'recommendedFormat' does not exist on type 'unknown'.
+1340: 2026-12-08T15:47:46.0164320Z 
+1341: 2026-12-08T15:47:46.0164543Z 874       aiRecommendedFormat: analysis.recommendedFormat,
+1342: 2026-12-08T15:47:46.0164950Z                                         ~~~~~~~~~~~~~~~~~
+1343: 2026-12-08T15:47:46.0165813Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:875:29 - error TS2339: Property 'reasoning' does not exist on type 'unknown'.
+1344: 2026-12-08T15:47:46.0166353Z 
+1345: 2026-12-08T15:47:46.0166529Z 875       aiReasoning: analysis.reasoning,
+1346: 2026-12-08T15:47:46.0166855Z                                 ~~~~~~~~~
+1347: 2026-12-08T15:47:46.0167702Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:987:39 - error TS2339: Property 'hashtags' does not exist on type 'unknown'.
+1348: 2026-12-08T15:47:46.0168433Z 
+1349: 2026-12-08T15:47:46.0168654Z 987       const hashtagsText = (generated.hashtags || [])
+1350: 2026-12-08T15:47:46.0169044Z                                           ~~~~~~~~
+1351: 2026-12-08T15:47:46.0170083Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:992:19 - error TS2339: Property 'hook' does not exist on type 'unknown'.
+1352: 2026-12-08T15:47:46.0170596Z 
+1353: 2026-12-08T15:47:46.0170752Z 992         generated.hook.trim(),
+1354: 2026-12-08T15:47:46.0171033Z                       ~~~~
+1355: 2026-12-08T15:47:46.0171855Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:993:19 - error TS2339: Property 'body' does not exist on type 'unknown'.
+1356: 2026-12-08T15:47:46.0172358Z 
+1357: 2026-12-08T15:47:46.0172501Z 993         generated.body.trim(),
+1358: 2026-12-08T15:47:46.0172776Z                       ~~~~
+1359: 2026-12-08T15:47:46.0173621Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:994:19 - error TS2339: Property 'callToAction' does not exist on type 'unknown'.
+1360: 2026-12-08T15:47:46.0174158Z 
+1361: 2026-12-08T15:47:46.0174332Z 994         generated.callToAction.trim(),
+1362: 2026-12-08T15:47:46.0174649Z                       ~~~~~~~~~~~~
+1363: 2026-12-08T15:47:46.0175500Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1001:66 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.
+1364: 2026-12-08T15:47:46.0176017Z 
+1365: 2026-12-08T15:47:46.0176326Z 1001       if (dto.generateMedia && this._aiMediaService && generated.imagePrompt) {
+1366: 2026-12-08T15:47:46.0176828Z                                                                       ~~~~~~~~~~~
+1367: 2026-12-08T15:47:46.0177748Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1004:23 - error TS2339: Property 'imagePrompt' does not exist on type 'unknown'.
+1368: 2026-12-08T15:47:46.0178436Z 
+1369: 2026-12-08T15:47:46.0178603Z 1004             generated.imagePrompt,
+1370: 2026-12-08T15:47:46.0178934Z                            ~~~~~~~~~~~
+1371: 2026-12-08T15:47:46.0179875Z ../../libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts:1054:9 - error TS2345: Argument of type '"AI"' is not assignable to parameter of type 'CreationMethod'.
+1372: 2026-12-08T15:47:46.0180438Z 
+1373: 2026-12-08T15:47:46.0180553Z 1054         'AI',
+1374: 2026-12-08T15:47:46.0180793Z              ~~~~
+1375: 2026-12-08T15:47:46.0181485Z ../../libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts:1501:9 - error TS2304: Cannot find name 'action'.
+1376: 2026-12-08T15:47:46.0181909Z 
+1377: 2026-12-08T15:47:46.0182158Z 1501     if (action === 'schedule' && getPostById.state === 'DRAFT') {
+1378: 2026-12-08T15:47:46.0182654Z              ~~~~~~
+1379: 2026-12-08T15:47:46.0183411Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:573:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.
+1380: 2026-12-08T15:47:46.0183875Z 
+1381: 2026-12-08T15:47:46.0184038Z 573 export class CreateClipperKeyDto {
+1382: 2026-12-08T15:47:46.0184369Z                  ~~~~~~~~~~~~~~~~~~~
+1383: 2026-12-08T15:47:46.0185123Z ../../libraries/nestjs-libraries/src/dtos/competitors/competitors.dto.ts:662:14 - error TS2300: Duplicate identifier 'CreateClipperKeyDto'.
+1384: 2026-12-08T15:47:46.0185562Z 
+1385: 2026-12-08T15:47:46.0185733Z 662 export class CreateClipperKeyDto {
+1386: 2026-12-08T15:47:46.0186041Z                  ~~~~~~~~~~~~~~~~~~~
+1387: 2026-12-08T15:47:46.0186195Z 
+1388: 2026-12-08T15:47:46.0186313Z Found 23 error(s).
+1389: 2026-12-08T15:47:46.0186423Z 
+1390: 2026-12-08T15:47:46.3483074Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/backend:
+1391: 2026-12-08T15:47:46.3484529Z  ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL  postmill-backend@1.0.0 build: `cross-env NODE_ENV=production nest build`
+1392: 2026-12-08T15:47:46.3485137Z Exit status 1
+1393: 2026-12-08T15:47:46.3869288Z  ELIFECYCLE  Command failed with exit code 1.
+1394: 2026-12-08T15:47:46.4076140Z ##[error]Process completed with exit code 1.
+1395: 2026-12-08T15:47:46.4143044Z ##[group]Run actions/upload-artifact@v7
+1396: 2026-12-08T15:47:46.4143282Z with:
+1397: 2026-12-08T15:47:46.4143457Z   name: backend-boot-log
+1398: 2026-12-08T15:47:46.4143646Z   path: backend-boot.log
+1399: 2026-12-08T15:47:46.4143838Z   if-no-files-found: warn
+1400: 2026-12-08T15:47:46.4144033Z   compression-level: 6
+1401: 2026-12-08T15:47:46.4144206Z   overwrite: false

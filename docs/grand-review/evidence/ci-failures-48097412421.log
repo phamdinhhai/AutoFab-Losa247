@@ -1,0 +1,4 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 014a4d7b773716c9d4a6e9e879029edd85ba4d427afecf46d84b5966733550bb
+
+1: failed to get run: Get "https://api.github.com/repos/phamdinhhai/AutoFab-Losa247/actions/runs/48097412421?exclude_pull_requests=true": net/http: TLS handshake timeout

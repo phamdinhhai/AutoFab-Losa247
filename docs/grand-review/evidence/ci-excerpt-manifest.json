@@ -1,0 +1,126 @@
+[
+  {
+    "file": "ci-failures-48097411694.log",
+    "originalSha256": "f371555c70b0ca8accde524177bb5b7cd6a95c9ab4593e7f3f45b99278868ce3",
+    "originalLineCount": 996,
+    "excerptLineCount": 39,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097411849.log",
+    "originalSha256": "88274a498ff3bcb5c931ebeb274eb28b4939f26fbb7451ec1c1cdb9095d11dc2",
+    "originalLineCount": 6807,
+    "excerptLineCount": 397,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097411873.log",
+    "originalSha256": "bd881fefe55e28f4efff3c90d916c0d13d5c68b961c8231474f0016a63939ea1",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097411905.log",
+    "originalSha256": "92197edd2b9975d5942c1c1725760194b2e869999565c63ac470317478b02fd2",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097411929.log",
+    "originalSha256": "d65f79616a535096c4416b6bac967fd59a37f664cccc868180a3602d7c661c71",
+    "originalLineCount": 1530,
+    "excerptLineCount": 110,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097412106.log",
+    "originalSha256": "dcb12679fc8b853832731649b746c4db9a69109eed73db7d0690290e2400c22a",
+    "originalLineCount": 992,
+    "excerptLineCount": 39,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097412242.log",
+    "originalSha256": "1efc96ccbc3ea11d1127acd74e7c5d157a1361a8d8ef2bf47c2da2fe73bd712a",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097412310.log",
+    "originalSha256": "4c4f2bf82b3b563ed8f8c4d0dfb8a02797202b8096d9fe7db4b7aa2de4b8116f",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097412421.log",
+    "originalSha256": "014a4d7b773716c9d4a6e9e879029edd85ba4d427afecf46d84b5966733550bb",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097412525.log",
+    "originalSha256": "25ae2aacc10d2203dd72a0d43a8862ef9723a80ec64db7df085ebd9a79468884",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-failures-48097415891.log",
+    "originalSha256": "77bc176009d1369e0c696c5031aa561cc53d19443f75233c24f3c0f90ba60594",
+    "originalLineCount": 1,
+    "excerptLineCount": 1,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587203738.log",
+    "originalSha256": "e3eded4ce6d6574f967c63534588b8ec77192730c2dd39d5265637e333863218",
+    "originalLineCount": 1012,
+    "excerptLineCount": 35,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587204323.log",
+    "originalSha256": "e38d0c0e646980d5b17a5efa9668a1c2a3aaec2c075407f8e8df677a494920bc",
+    "originalLineCount": 1236,
+    "excerptLineCount": 35,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587204438.log",
+    "originalSha256": "fc778215fdaab2586eb8747a58681eddaeee1fdc0aa58176048d000e33cce996",
+    "originalLineCount": 959,
+    "excerptLineCount": 11,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587204658.log",
+    "originalSha256": "6cbb7aa59777a6e66b78b6dcae12556b6ca54dca4ed3b875f91c0e792f6e37b9",
+    "originalLineCount": 1531,
+    "excerptLineCount": 110,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587205235.log",
+    "originalSha256": "106e36ed77ad7c48d1139325c4226f6a3ffd6752ecbe98fdb816048f687e2c30",
+    "originalLineCount": 1255,
+    "excerptLineCount": 35,
+    "note": "Failure-focused excerpt; download errors remain explicitly recorded when applicable."
+  },
+  {
+    "file": "ci-job-log-147587204394.log",
+    "originalSha256": "6a2a986a782006244fe66786f95c9ab7a22e563fef5cba7611a3e19e3cf07e70",
+    "originalLineCount": 4760,
+    "excerptLineCount": 386
+  },
+  {
+    "file": "ci-job-log-147587203691.log",
+    "originalSha256": "7b21ed1354dba5da2621108f03b57bebddc4dfc52c3b5c15880b34a191a4c45c",
+    "originalLineCount": 2050,
+    "excerptLineCount": 36
+  }
+]

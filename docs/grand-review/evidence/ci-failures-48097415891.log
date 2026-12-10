@@ -1,0 +1,4 @@
+Failure excerpts only; original GitHub job/run link is in ci-job-matrix.json / ci-runs.json.
+Original download SHA256: 77bc176009d1369e0c696c5031aa561cc53d19443f75233c24f3c0f90ba60594
+
+1: failed to get run: Get "https://api.github.com/repos/phamdinhhai/AutoFab-Losa247/actions/runs/48097415891?exclude_pull_requests=true": read tcp 192.168.25.100:64778->20.205.243.168:443: wsarecv: A connection attempt failed because the connected party did not properly respond after a period of time, or established connection failed because connected host has failed to respond.

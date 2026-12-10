@@ -1,0 +1,59 @@
+# CI, tests and release readiness
+
+Review baseline: `56bac3870037a3e07788c02594c631090f5bd366`. Read-only GitHub API query on 2026-12-10. No workflow was triggered. This is the failing pre-fix baseline; no remediation is included.
+
+## Exact evidence and scope
+
+[`evidence/ci-runs.json`](evidence/ci-runs.json) records 13 runs at this SHA: **11 push runs, 1 success, 10 failures**, plus two scheduled inactive-issue runs with conclusion `skipped`. The Code Quality Analysis success is not a build or security acceptance. [`evidence/ci-job-matrix.json`](evidence/ci-job-matrix.json) records every job and failing step. Individual `ci-jobs-<run>.json` files retain step conclusions. Failure excerpts retain original line numbers and download hashes in [`ci-excerpt-manifest.json`](evidence/ci-excerpt-manifest.json). Excerpts are deliberately not full installation/environment logs. Initial `gh run view --log-failed` requests sometimes timed out; direct job-log requests recovered the material logs. Retrieval errors are not CI failures.
+
+All runs below target the exact baseline SHA. Duplicate workflow runs represent the same source candidate; do not count them as independent regressions. The structured [ci-failure-register.json](evidence/ci-failure-register.json) expands root causes into 27 exact-job diagnostic-family records with SHA, workflow/run/job/step, evidence, component/capability, origin, severity, remediation and required regression. A final SHA-filtered GitHub query independently returned exactly13 total runs and11 push runs.
+
+| Workflow / run | Job ID / failed step | Result and evidence |
+|---|---|---|
+| Build / 48097411694 | 147587203979 / Build | Frontend TS7006/TS2322; `ci-failures-48097411694.log` |
+| Build / 48097412106 | 147587203934 / Build | Same frontend diagnostics; `ci-failures-48097412106.log` |
+| Test / 48097411849 | 147587203412 / Lint; 147587204113 / Run tests (Vitest) | Hook violation and eight failed shared-server tests; `ci-failures-48097411849.log` |
+| Test / 48097411905 | 147587203691 / Lint; 147587204394 / Run tests (Vitest) | Same step failures; exact step JSON and direct job excerpts |
+| Designer Browser / 48097411873 | 147587203738 / Build production frontend | TS errors; production-editing 147588834509, production-brand-studio 147588834654 and production-export 147588835227 **skipped**; `ci-job-log-147587203738.log` |
+| Boot Guard / 48097411929 | 147587204566 / Build backend | TS2339, TS2307, TS2304; lockfile-drift job passed; `ci-failures-48097411929.log` |
+| Boot Guard / 48097412525 | 147587204658 / Build backend | Same backend errors; lockfile-drift passed; `ci-job-log-147587204658.log` |
+| Designer video acceptance / 48097412242 | 147587204323 / Build production frontend | Browser acceptance blocked; render job 147587203828 succeeded; `ci-job-log-147587204323.log` |
+| Designer video acceptance / 48097412310 | 147587205235 / Build production frontend | Browser acceptance blocked; render job 147587205344 succeeded; `ci-job-log-147587205235.log` |
+| ESLint / 48097412421 | 147587204438 / Run ESLint | Command exits 1; this workflow writes diagnostics to SARIF, so direct log does not identify its rule. The hook defect is independently established in Test/lint jobs; do not assume identical exhaustive diagnostics. `ci-job-log-147587204438.log` |
+| Code Quality Analysis / 48097415891 | 147587214892 / none failed | Analyze (javascript-typescript) succeeded; no product acceptance implied |
+
+Direct run URL pattern: `https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/<run>`; job links are retained in job JSON. Initial owner evidence [frontend job](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411873/job/147587203738), [backend job](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412525/job/147587204658), [lint job](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587203412), and [test job](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097411849/job/147587204113) independently agree with API and downloaded logs.
+
+## Root-cause register
+
+All entries are release defects (G0) unless stated. Capability names map to stable IDs in [the inventory](03_CAPABILITY_INVENTORY.md). First-introducing commits are determined by source history; historical tests were not rerun.
+
+| Failure ID | Source and exact error | Root cause / regression origin | Required remediation and regression evidence |
+|---|---|---|---|
+| CI-01 | `apps/frontend/src/components/approvals/approvals.component.tsx:64`, `competitors/use-competitors.ts:147,153,162,168,175,182,189,198,206`, `dashboard/widgets/workspace.pulse.tsx:35,43,50,55`: TS7006 `url` implicit any | Untyped SWR fetcher parameter; custom additions (`use-competitors` originated bf596a28, UI fetchers 56bac387). Native hook contract not reflected in callbacks | Type fetcher boundary properly; production frontend build plus HTTP failure/success hook/component verification. Do not scatter arbitrary assertions |
+| CI-02 | `apps/frontend/src/components/layout/top.menu.tsx:293`: TS2322 to `WorkspaceNavGroup[]` | Menu item optionality/type does not satisfy new sidebar item contract; 56bac387 | Reconcile actual navigation types and filtered values; compile and verify role/nav behavior |
+| CI-03 | `libraries/nestjs-libraries/src/competitors/adapters/rss-feed.adapter.ts:126`: TS2339 `entry.id` | rss-parser Item type has no declared `id`; bf596a28 | Model actual Atom/RSS extension shape with validation; fixtures for guid/id/link fallback and malformed values |
+| CI-04 | `.../database/prisma/competitors/competitors.service.ts:22`: TS2307 `media/ai-media.service` | Import path does not exist. Existing implementation is `src/ai/governance/media.service.ts`, class `AiMediaService`; bf596a28 | Use actual service contract and DI export, verify image generation call signature and backend boot. A path correction alone may expose further errors |
+| CI-05 | Same service lines 865–875, 987–1004: TS2339 `overallScore`, `relevanceScore`, `brandFitScore`, `engagementPotentialScore`, `summary`, `keyTakeaways`, `topics`, `contentAngle`, `hookIdea`, `recommendedFormat`, `reasoning`, `hashtags`, `hook`, `body`, `callToAction`, `imagePrompt` on `unknown` | `AIModelProvider.generateObject<T>` accepts schema as `any`; output generic cannot be inferred from custom Zod schemas; bf596a28 | Connect schema/output typing while retaining runtime parsing; test valid and malformed structured outputs, provider off, budget denial and no persistence on invalid output |
+| CI-06 | `.../database/prisma/posts/posts.service.ts:1501`: TS2304 / `ReferenceError: action is not defined` | New guard references `action` although `changePostStatus` parameter is `status`; bf596a28. Subsequent correct guard does not rescue execution | Correct transition guard without weakening policy; approve→promote and pending→deny regressions plus all callers (calendar/campaign/bulk) |
+| CI-07 | `apps/frontend/src/components/ui/command-palette.tsx:45`: `react-hooks/set-state-in-effect` | Direct `setQuery('')` inside open effect; 56bac387 | Correct state lifecycle under existing hook rules; verify open, close, reopen, keyboard navigation and focus behavior |
+| CI-08 | `src/ai/defaults/i18n-guard.spec.ts`: Arabic catalog first failure, 243 missing/empty keys | New English/Vietnamese keys without all supported catalogs; bf596a28 and 56bac387. Guard fails at first locale, so eight failures do not enumerate all translation omissions | Complete supported locale keys and review semantic quality. Preserve guard. Run all-locale comparison and Vietnamese UI acceptance |
+| CI-09 | `src/inngest/activities/post.activity.spec.ts`: three tests fail `this._postService.getApprovalPolicy is not a function` or expected poll guard masked by this error | Native mock fixture contract stale after custom worker guard bf596a28. This specific error is fixture debt, not proof real PostsService lacks the method | Update realistic mocks, add mandatory policy, fresh-state, revocation/race and poll capability tests. Never remove worker guard to satisfy mock |
+| CI-10 | `posts.approval-enforcement.spec.ts`: two failures; `posts.service.spec.ts`: two failures | Four assertions expose CI-06; not four separate root causes | Resolve CI-06 and verify reject/approve/reschedule transitions. Add material-edit and multi-channel tests from security review |
+
+Shared-server suite in run 48097411849: **463 files passed, 4 failed, 1 skipped; 8,404 tests passed, 8 failed, 12 skipped** (468 files, 8,424 tests). Root `pnpm run test` runs packages sequentially; failure in nestjs-libraries prevents later backend/frontend/commands/SDK/extension test roots from running in that step. Earlier helpers (10 files) and providers (215 passed, two skipped files) are visible. Existing passing tests and designer render jobs show reusable assets, not whole-candidate verification. Coverage/integration and subsequent drift gates cannot be assumed executed after the failed step; see exact step JSON.
+
+## Local verification and limits
+
+Read `agents/testing.md` and `agents/skills/write-tests/SKILL.md`. Attempted only service-free focused Vitest command over i18n, approval-enforcement, post.activity and posts.service specs. It exited before executing tests because `vitest` was not found; [`local-focused-vitest.log`](evidence/local-focused-vitest.log). Installed shell tools report Node v22.21.0 and pnpm 9.14.2 versus required Node >=24 <25 / pnpm 10.34.4. `node_modules` directory existence did not establish an installed workspace. No dependency install, app build, DB test, paid provider, browser acceptance or runtime startup was performed locally. This is **BLOCKED local verification**, not an additional product regression. Hosted CI already establishes actual candidate failures under the declared runner toolchain. Standalone ESLint SARIF content was not downloaded; its exact additional rule inventory remains a limitation despite independently established Test/lint diagnostics.
+
+## Release gates
+
+| Release | Minimum practical scope | Current conclusion / required gates |
+|---|---|---|
+| Release 00 — Local Product Preview | Local UI, auth, org, native draft/media; PostgreSQL + Redis + frontend/backend; optional subsystems off, no Meta/AI key needed for basic startup | **BLOCKED** by build failures. Require clean declared-toolchain build, safe migration on preserved copy, basic auth/workspace/draft runtime and explicit authorization to start services |
+| Release 01 — Internal Content Alpha | Human-controlled research/import, drafts, mandatory review, calendar; Facebook Page publishing only after explicit credentials/authorization | **BLOCKED** by CI, status transition and approval/security gates. Require material-edit invalidation, cross-org/role tests, draft→review→publish acceptance and key scope preservation |
+| Release 02 — Internal Operational Beta | Approved scheduled acquisition, bounded draft automation, logs, recovery, accepted collector mode | **BLOCKED** by authorization/cache/revocation and automation concurrency/cap concerns; require durable recovery, run overlap tests, backup/restore rehearsal and operational acceptance per mode |
+| Release 03 — Internal Stable | Repeated daily internal use with known support boundary | **UNKNOWN / NOT ACCEPTED**: no current operational acceptance, runtime, restore/rollback exercise or live evidence. All mandatory gates must pass independently of score |
+
+Do not install or duplicate engines to resolve these gates. See [deployment inspection](evidence/DEPLOYMENT_OPERATIONS.md), [security](08_ARCHITECTURE_DATA_SECURITY.md), [gaps](10_GAP_OPPORTUNITY_REGISTER.md) and [roadmap alternatives](12_NEXT_ROADMAP_OPTIONS.md). No CI suppression, acceptance weakening or production fixes were made during this review.

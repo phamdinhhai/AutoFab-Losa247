@@ -1,0 +1,37 @@
+Failure excerpts; original download SHA256 7b21ed1354dba5da2621108f03b57bebddc4dfc52c3b5c15880b34a191a4c45c
+1965: 2026-12-08T15:48:18.6757874Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend/src/components/studio/ai-content-studio.component.tsx
+1966: 2026-12-08T15:48:18.6761088Z ##[warning]  528:21  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+1967: 2026-12-08T15:48:18.6762957Z 
+1968: 2026-12-08T15:48:18.6763484Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/apps/frontend/src/components/ui/command-palette.tsx
+1969: 2026-12-08T15:48:18.6764448Z   45:5  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+1970: 2026-12-08T15:48:18.6764890Z 
+1971: 2026-12-08T15:48:18.6766021Z Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+1972: 2026-12-08T15:48:18.6790724Z * Update external systems with the latest state from React.
+1973: 2026-12-08T15:48:18.6791606Z * Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+1974: 2026-12-08T15:48:18.6792087Z 
+1975: 2026-12-08T15:48:18.6793006Z Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+1976: 2026-12-08T15:48:18.6793724Z 
+1980: 2026-12-08T15:48:18.6795281Z > 45 |     setQuery('');
+1981: 2026-12-08T15:48:18.6795838Z      |     ^^^^^^^^ Avoid calling setState() directly within an effect
+1982: 2026-12-08T15:48:18.6796202Z   46 |     setActiveIndex(0);
+1983: 2026-12-08T15:48:18.6796592Z   47 |     const timer = setTimeout(() => inputRef.current?.focus(), 10);
+1984: 2026-12-08T15:48:18.6797249Z   48 |     return () => clearTimeout(timer);  react-hooks/set-state-in-effect
+1985: 2026-12-08T15:48:18.6797543Z 
+1986: 2026-12-08T15:48:18.6797958Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/helpers/src/utils/use.wait.for.class.tsx
+1987: 2026-12-08T15:48:18.6799975Z ##[warning]  31:5  warning  React Hook useCallback has an unnecessary dependency: 'className'. Either exclude it or remove the dependency array  react-hooks/exhaustive-deps
+1988: 2026-12-08T15:48:18.6801167Z 
+1989: 2026-12-08T15:48:18.6801628Z /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/react-shared-libraries/src/form/canonical.tsx
+1990: 2026-12-08T15:48:18.6802430Z   43:38  warning  Compilation Skipped: Existing memoization could not be preserved
+1991: 2026-12-08T15:48:18.6802771Z 
+2011: 2026-12-08T15:48:18.6818320Z ##[warning]  59:6   warning  React Hook useCallback has a missing dependency: 'rest'. Either include it or remove the dependency array                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      react-hooks/exhaustive-deps
+2012: 2026-12-08T15:48:18.6821475Z 
+2013: 2026-12-08T15:48:18.6821918Z ✖ 270 problems (1 error, 269 warnings)
+2014: 2026-12-08T15:48:18.6822126Z 
+2015: 2026-12-08T15:48:18.9106057Z ##[error]Process completed with exit code 1.
+2016: 2026-12-08T15:48:18.9197526Z Post job cleanup.
+2017: 2026-12-08T15:48:19.0779951Z Pruning is unnecessary.
+2018: 2026-12-08T15:48:19.1003692Z Post job cleanup.
+2019: 2026-12-08T15:48:19.1977173Z [command]/usr/bin/git version
+2020: 2026-12-08T15:48:19.2025484Z git version 2.56.1
+2021: 2026-12-08T15:48:19.2063046Z Temporarily overriding HOME='/home/runner/work/_temp/364513e4-5cf8-4847-a2f0-d19db144613f' before making global git config changes
+2022: 2026-12-08T15:48:19.2064624Z Adding repository directory to the temporary git global config as a safe directory

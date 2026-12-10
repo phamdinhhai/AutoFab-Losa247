@@ -1,0 +1,15 @@
+﻿refs/heads/internal/pilot 56bac3870037a3e07788c02594c631090f5bd366 origin/main
+refs/heads/main 21505377e1fdb4560b26856d86c9ab19465953c4 upstream/main
+refs/heads/worktree-agent-a72b33df94e5eec6f 21505377e1fdb4560b26856d86c9ab19465953c4 
+refs/remotes/origin/internal/pilot 56bac3870037a3e07788c02594c631090f5bd366 
+refs/remotes/origin/main 56bac3870037a3e07788c02594c631090f5bd366 
+refs/tags/baseline-upstream 21505377e1fdb4560b26856d86c9ab19465953c4 
+refs/tags/sdk-v2.0.0 d78d0d7293e363720ec3a8d455d7218bb78c1f1b 
+refs/tags/sdk-v2.0.1 5c473792d4de79609ccb69c0513f74ece6f9227d 
+refs/tags/v1.0.0 7e5a54d69e6f4d7e0259fe477713b0d527d94a71 
+refs/tags/v1.1.0 5c473792d4de79609ccb69c0513f74ece6f9227d 
+refs/tags/v1.2.0 20b5b4aac03433cc1f036c71c27c522a5615ec52 
+refs/tags/v1.3.0 3ec3f9edc0cc89ee94252dcbd64facc6232c859d 
+refs/tags/v1.4.0 a5bff720ac938aac0a4b0492982c15164bae363b 
+refs/tags/v1.5.0 c2b6efcd94cf198875cb9e119a3b46f173751973 
+refs/tags/v1.6.0 7b19a7acadf7b4e388ceb1303516c8af9e3c7539 

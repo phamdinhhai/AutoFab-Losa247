@@ -1,0 +1,316 @@
+{
+  "baseline": "56bac3870037a3e07788c02594c631090f5bd366",
+  "result": "PASS",
+  "checks": {
+    "requiredMarkdownArtifacts": 14,
+    "uniqueCapabilityRecords": 289,
+    "providerModuleRecords": 193,
+    "gapRecords": 29,
+    "allCapabilitySourcePathsExist": true,
+    "allCapabilityAndGapRelationsResolve": true,
+    "allMarkdownFileLinksResolve": true,
+    "allEvidenceJsonParses": true,
+    "headUnchanged": true,
+    "trackedSourceUnchanged": true,
+    "onlyGrandReviewUntrackedFiles": true
+  },
+  "scope": "Documentation/schema/link/source-identity validation only; no app build, unit, browser, runtime or live operation executed",
+  "artifacts": [
+    {
+      "file": "00_GRAND_REVIEW_EXECUTIVE_SUMMARY.md",
+      "sha256": "f769a58f73155a81a701f6788fcd40c82d4b3cf968b0a4fca97a4e770663c774"
+    },
+    {
+      "file": "01_PRODUCT_DEFINITION.md",
+      "sha256": "96429cc8e0a975fcc916c267363d1216d011f3a0aa3306bece2e682a676a28e8"
+    },
+    {
+      "file": "02_REQUIREMENTS_TRACEABILITY.md",
+      "sha256": "dfce98a4c80f6fcdff9a0f59fb86cbfdaa80d8fdd87e3140694b7091ee1d3c6f"
+    },
+    {
+      "file": "03_CAPABILITY_INVENTORY.md",
+      "sha256": "9efd012e65bf9e4c59da629872bd51a81f9eead381c247ab8215d1cd6874e59c"
+    },
+    {
+      "file": "04_BUSINESS_WORKFLOW_MAP.md",
+      "sha256": "5064072e9655e52e6b72dfe2a85286070ba356c133147a2126ca2010bdca0907"
+    },
+    {
+      "file": "05_UI_UX_REVIEW.md",
+      "sha256": "1d671133f0f01c4dac5344a362c8933fe5ddac57e7bb3598e5cbbef4bcb73e11"
+    },
+    {
+      "file": "06_AI_AUTOMATION_REVIEW.md",
+      "sha256": "89adf03c534ef3a210036cb943cd15a0d4b3fc16aa7bac9616205d2aaa226f02"
+    },
+    {
+      "file": "07_EXTERNAL_INTEGRATIONS_REVIEW.md",
+      "sha256": "34f43bd0a29591190cd607460941a44ce0620e186d2eebe525dfd97aa0316d56"
+    },
+    {
+      "file": "08_ARCHITECTURE_DATA_SECURITY.md",
+      "sha256": "bb3b988170fe8e4d58dbb0f7e329d7363342160e694be42dc09a979482c64847"
+    },
+    {
+      "file": "09_CI_TEST_RELEASE_READINESS.md",
+      "sha256": "cba86851b59d71ce819be18292a8f5053ec3d62ac46688ee95db1837e64c0c4d"
+    },
+    {
+      "file": "10_GAP_OPPORTUNITY_REGISTER.md",
+      "sha256": "003dc84fc856ed0d42b4aff9713dfd9eaa951b4a988d9142c5158d77a9bf9a3b"
+    },
+    {
+      "file": "11_DECISION_REGISTER.md",
+      "sha256": "f91e60f8058bb86bf4a5e0cc4292f911739a2688a7401a58b63674564465cb27"
+    },
+    {
+      "file": "12_NEXT_ROADMAP_OPTIONS.md",
+      "sha256": "fb57fdeb81b6d064d9dc74a7c67033588aa5b0d8f4664426227fd138e9aba00a"
+    },
+    {
+      "file": "capability-inventory.csv",
+      "sha256": "82503f1c767507f810fa4c8d18e895aae6aa58822f395a1987e3e2a6c3925164"
+    },
+    {
+      "file": "capability-inventory.json",
+      "sha256": "777326babf90deff0ca220bc0ed2d750018f6735f3bb373b2633f6823a919cc8"
+    },
+    {
+      "file": "evidence\\agent-tools.json",
+      "sha256": "d0054288b7a04df63c2419ec0b3f6070427f609b56f05f4f202bec368dac8bbb"
+    },
+    {
+      "file": "evidence\\assemble-inventory.py",
+      "sha256": "34f2d4424f732e2ee0922ed99fb10348605ac8c8737385fe3e2a105f1aa6da9d"
+    },
+    {
+      "file": "evidence\\baseline.json",
+      "sha256": "92d740e7ef05719ed8d60c7bedcd0b5ccbdd87dce2b08dabf2f767212bd6ab99"
+    },
+    {
+      "file": "evidence\\BASELINE.md",
+      "sha256": "61ea6bd5af5cea3e462b379d03fe1dda8d2514ba7f895fcdf611f810de7c2340"
+    },
+    {
+      "file": "evidence\\build-ai-capabilities.py",
+      "sha256": "f9081082b5b6433e5f452822567b3a109224faf9081ca1ff4aa643cfa2533436"
+    },
+    {
+      "file": "evidence\\build-ci-register.py",
+      "sha256": "c48a84498687a5cc0fc388236d57b5699237dd736da7397bf33022a98f594733"
+    },
+    {
+      "file": "evidence\\build-gap-register.py",
+      "sha256": "389d279eeb392b69065e58b995c48a67cbae16676527635f57c266c5e61a2023"
+    },
+    {
+      "file": "evidence\\build-source-index.py",
+      "sha256": "f46af827ee35e83839f3e3f59e3d0630578d8b7105bcfb44c64b25369c9183dc"
+    },
+    {
+      "file": "evidence\\capabilities-ai-integrations.json",
+      "sha256": "0d04c8acc4a8058c70472cfd359cc02b38630c3f114cceab7e41c2ddc1d2a0ca"
+    },
+    {
+      "file": "evidence\\capabilities-platform.json",
+      "sha256": "1a9b2e95adaafa4b7c83f2b59eb32445e8afe0391c890facb5977ad42b25e16c"
+    },
+    {
+      "file": "evidence\\capabilities-ui.json",
+      "sha256": "0d9940cd96d0540ef5defac4195384eedb18cbf1e3a3f542402951ffa41d43d4"
+    },
+    {
+      "file": "evidence\\ci-excerpt-manifest.json",
+      "sha256": "86363c2d465e5bf3eea6a72fcfa2fa1d9b771d0f3f6175e2c1ded947da16aeab"
+    },
+    {
+      "file": "evidence\\ci-failure-register.json",
+      "sha256": "757048f8290e0bbe607401238a2609216bafc5f9206dacf254fa87a3d6c5374b"
+    },
+    {
+      "file": "evidence\\ci-failures-48097411694.log",
+      "sha256": "660b6fa2feb736c09b0e276586f7d38494bd43fb259a6be33ee2448fa28aa46a"
+    },
+    {
+      "file": "evidence\\ci-failures-48097411849.log",
+      "sha256": "29a363a55777f0a5aa39c9520a42d7446c66a794810a0380926056fe8e54a23b"
+    },
+    {
+      "file": "evidence\\ci-failures-48097411873.log",
+      "sha256": "a91dec1546b868e2a19c22ec4fcabd7784ee1b18d2303edb59f73d99afd786be"
+    },
+    {
+      "file": "evidence\\ci-failures-48097411905.log",
+      "sha256": "4a55834f356e3eee83016a2883bf97f80ec53d578f7447fe6ee7440145ff1ede"
+    },
+    {
+      "file": "evidence\\ci-failures-48097411929.log",
+      "sha256": "7d52753133c0c0fc8b9041b626d0b2c8b59e0247521744b4fa4edc95a6589fdc"
+    },
+    {
+      "file": "evidence\\ci-failures-48097412106.log",
+      "sha256": "478aa5ba700c7941aecbe0ae8bdf9a36a8c74304ec9c5f1791507f161b48b3de"
+    },
+    {
+      "file": "evidence\\ci-failures-48097412242.log",
+      "sha256": "e3782ac01007fd4bf768c93c34c335d2da2a2f816d9a5e585da4597ff903afb9"
+    },
+    {
+      "file": "evidence\\ci-failures-48097412310.log",
+      "sha256": "c529561ff968c42f6ef0ef17b96c005df526c427d140b3023e13ee46058b4ae9"
+    },
+    {
+      "file": "evidence\\ci-failures-48097412421.log",
+      "sha256": "12a248dc19be70b0af068598f34ae866eeb9592e1061a89b9e4e51a19206f656"
+    },
+    {
+      "file": "evidence\\ci-failures-48097412525.log",
+      "sha256": "972ce800e77b36965f493d4c6d6dd6ed676f92647035b13d77045053cd007a63"
+    },
+    {
+      "file": "evidence\\ci-failures-48097415891.log",
+      "sha256": "093c8cb27dff82a056775d60a6b5f056abb0ed10977749244af2dfdf02f34870"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587203691.log",
+      "sha256": "3150463ab8646530eb6b0d0b5eef8cd11096dfe33bebb2a0da924350ecdeac61"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587203738.log",
+      "sha256": "275f9afe9e4c5619ac8a8288ce649d5c7cda04b04fa0c1c9b272b4be94d440d7"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587204323.log",
+      "sha256": "09832263d8bfa5cc6fbc541b2fb98aa01e145ca182d9c74f87f28161968dfc17"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587204394.log",
+      "sha256": "b81fa5e40bd379514b0c71d524bb97079370a2377b448779baa41ac331f8ae2d"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587204438.log",
+      "sha256": "6842807eff2a0e7c23c2b8e8eb45189c7a87059b57498c9302604c35b672ac03"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587204658.log",
+      "sha256": "6e33510882d0b99dd672fef1ce7232fa513cbf7a1916dc18384701586ad4c057"
+    },
+    {
+      "file": "evidence\\ci-job-log-147587205235.log",
+      "sha256": "d4d6d18d3a62bb5d91cf3913582dfc9ac7d49192fef55dbe4919eb19c4f0aec7"
+    },
+    {
+      "file": "evidence\\ci-job-matrix.json",
+      "sha256": "e1c20884ed62209731339b9cbc4096a908cfedcb27886f481ab7bed9bc1c3a43"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097411694.json",
+      "sha256": "da12511902f78cf6e3b49045d188300d1c4b57713b002029120d0d289a5dec8a"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097411849.json",
+      "sha256": "dfce8644690a8dc0243a99f6e28079cccd80412789724e98efb48de5a2d7b430"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097411873.json",
+      "sha256": "f3c36160281e0fbeb7a8b5a677688a27c54da7933205d584b4efc2ddea525a49"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097411905.json",
+      "sha256": "1241afef0e86eee833f7954584c18751b0fdaaa397247acbc611506b2de616b9"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097411929.json",
+      "sha256": "5e2b14778bac5f81640e278ac616f107322b338d5bd9f7d31fb350b4a7d5ef3f"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097412106.json",
+      "sha256": "86a203ce33fa871353e201c22f3d26407024a269ac9e670f22e4aabecaa5c642"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097412242.json",
+      "sha256": "751514adc382333a9f0b14b096dc55f23520fa36bc18b65110e8a0927b6684b4"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097412310.json",
+      "sha256": "13558391b178e0cb15accd8fd635b1d87df68dde0c5a6ea59e49e87e2d4e9a86"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097412421.json",
+      "sha256": "6014312efaefcb02bae04e9237397d1c8e56639691434336802ca3b3339bf50e"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097412525.json",
+      "sha256": "7e68ecdcf366f3e9d2fcfade9ab9ca0122a7a1fb7de7e45ab0dd7064d793ac52"
+    },
+    {
+      "file": "evidence\\ci-jobs-48097415891.json",
+      "sha256": "a9c46d6748bbf675e2170fbafe76edfa4ccdae9d362b5575e499115ee47cf4ee"
+    },
+    {
+      "file": "evidence\\ci-runs.json",
+      "sha256": "38e16754e49f844409b5da6cf3d04a10acdc88e91059e77c478279dabf1dd729"
+    },
+    {
+      "file": "evidence\\collector-dependency-metadata.json",
+      "sha256": "b097c0c41f330ad507f5c500eb2e36e0c9d175f905c99df122b111210cc18ddc"
+    },
+    {
+      "file": "evidence\\collector-wheel-inspection.json",
+      "sha256": "d400dce4fe45f6718b421a276c47a6565693e42d915b9b9196b3d8131b038946"
+    },
+    {
+      "file": "evidence\\DEPLOYMENT_OPERATIONS.md",
+      "sha256": "849e1ea5977ed69a931589c23b226eabcea8bcdbf5a7caa39737f3418483a910"
+    },
+    {
+      "file": "evidence\\extract-provider-inventory.py",
+      "sha256": "647f3880a6c3ac6f08f64bfab107d3ea9933fe585d5c81eba03f78b9474b78f9"
+    },
+    {
+      "file": "evidence\\frontend-surface-manifest.md",
+      "sha256": "2d420e1aff31e86677397f662b90ee1034274a2c720690a9a618ba527506171c"
+    },
+    {
+      "file": "evidence\\git-ref-snapshot.txt",
+      "sha256": "ae867eb13193049e041ab0ceb9c896560048916db73e8ed89c09a73daecfd345"
+    },
+    {
+      "file": "evidence\\local-focused-vitest.log",
+      "sha256": "9a8eae003605e027b6ffd4ccf0e6fce76f0186b8b8b4ba420df4cb4c0300601b"
+    },
+    {
+      "file": "evidence\\PRODUCT_ASSESSMENT.md",
+      "sha256": "2682b3ff9f2dc65b6245bec3ff013eb492861de18f309d7dd4201529ebeda233"
+    },
+    {
+      "file": "evidence\\provider-registry.json",
+      "sha256": "1d1dc59e7353ca9fa932f7d8397402ae0ab34aebcc9b99316f989546a7b90527"
+    },
+    {
+      "file": "evidence\\REVIEW_QUALITY_GATES.md",
+      "sha256": "72d0cf4d2b1855ba0e8709060ed959fad413c06fdffeba714d1f90c94b5b5ca7"
+    },
+    {
+      "file": "evidence\\source-index.json",
+      "sha256": "75dc14d0161972e73b7d0a5535f2adce56fb08b04032c4745f5f13daf016443e"
+    },
+    {
+      "file": "evidence\\validate-pack.py",
+      "sha256": "598a5c480c55103b771c83dca06e884d510e3bdc7638e1b860b8f60d573aa9cc"
+    },
+    {
+      "file": "gap-opportunity-register.json",
+      "sha256": "200c6eae432a88ccdc48cc9f02f467655f727bdd79f16b2881cbe77550f2b919"
+    },
+    {
+      "file": "GRAND_REVIEW_HANDOFF.md",
+      "sha256": "1d3caa06afaaa5b5148f180b546ac441aa8ec67e139ae432a90105568c508b5c"
+    },
+    {
+      "file": "inventory-generator.cjs",
+      "sha256": "ad335482b0e7b0af647585fccb4569d26d4d61244bc55ad492998260d7ef771d"
+    }
+  ]
+}

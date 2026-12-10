@@ -1,0 +1,121 @@
+﻿{
+    "id":  147587203934,
+    "name":  "build",
+    "status":  "completed",
+    "conclusion":  "failure",
+    "html_url":  "https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48097412106/job/147587203934",
+    "steps":  [
+                  {
+                      "name":  "Set up job",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  1,
+                      "started_at":  "2026-12-08T15:45:17Z",
+                      "completed_at":  "2026-12-08T15:45:19Z"
+                  },
+                  {
+                      "name":  "Run actions/checkout@v7",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  2,
+                      "started_at":  "2026-12-08T15:45:19Z",
+                      "completed_at":  "2026-12-08T15:45:23Z"
+                  },
+                  {
+                      "name":  "Use Node.js",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  3,
+                      "started_at":  "2026-12-08T15:45:23Z",
+                      "completed_at":  "2026-12-08T15:45:27Z"
+                  },
+                  {
+                      "name":  "Install pnpm",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  4,
+                      "started_at":  "2026-12-08T15:45:27Z",
+                      "completed_at":  "2026-12-08T15:45:30Z"
+                  },
+                  {
+                      "name":  "Get pnpm store directory",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  5,
+                      "started_at":  "2026-12-08T15:45:30Z",
+                      "completed_at":  "2026-12-08T15:45:30Z"
+                  },
+                  {
+                      "name":  "Setup pnpm cache",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  6,
+                      "started_at":  "2026-12-08T15:45:30Z",
+                      "completed_at":  "2026-12-08T15:45:54Z"
+                  },
+                  {
+                      "name":  "Install native dependencies for node-canvas",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  7,
+                      "started_at":  "2026-12-08T15:45:54Z",
+                      "completed_at":  "2026-12-08T15:46:09Z"
+                  },
+                  {
+                      "name":  "Install dependencies",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  8,
+                      "started_at":  "2026-12-08T15:46:09Z",
+                      "completed_at":  "2026-12-08T15:46:29Z"
+                  },
+                  {
+                      "name":  "Build",
+                      "status":  "completed",
+                      "conclusion":  "failure",
+                      "number":  9,
+                      "started_at":  "2026-12-08T15:46:29Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  },
+                  {
+                      "name":  "Post Setup pnpm cache",
+                      "status":  "completed",
+                      "conclusion":  "skipped",
+                      "number":  15,
+                      "started_at":  "2026-12-08T15:47:45Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  },
+                  {
+                      "name":  "Post Install pnpm",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  16,
+                      "started_at":  "2026-12-08T15:47:45Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  },
+                  {
+                      "name":  "Post Use Node.js",
+                      "status":  "completed",
+                      "conclusion":  "skipped",
+                      "number":  17,
+                      "started_at":  "2026-12-08T15:47:45Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  },
+                  {
+                      "name":  "Post Run actions/checkout@v7",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  18,
+                      "started_at":  "2026-12-08T15:47:45Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  },
+                  {
+                      "name":  "Complete job",
+                      "status":  "completed",
+                      "conclusion":  "success",
+                      "number":  19,
+                      "started_at":  "2026-12-08T15:47:45Z",
+                      "completed_at":  "2026-12-08T15:47:45Z"
+                  }
+              ]
+}

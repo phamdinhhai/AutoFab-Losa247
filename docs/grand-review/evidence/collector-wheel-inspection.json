@@ -1,0 +1,155 @@
+{
+  "artifact": {
+    "filename": "facebook_gql_scraper-0.13.0-py3-none-any.whl",
+    "size": 74653,
+    "sha256": "da9bbf6cece36bebc6bb851e3c6f67326b7661cbadd0650d0e27ec3352fa71e7",
+    "url": "https://files.pythonhosted.org/packages/c7/da/6f6f02ced370d5fe4090fe724c4209c683ba5d3155c1d993ab475311aa02/facebook_gql_scraper-0.13.0-py3-none-any.whl"
+  },
+  "sha256Verified": true,
+  "execution": "No install, imports or package execution; read ZIP in memory only",
+  "licenseFiles": [
+    "facebook_gql_scraper-0.13.0.dist-info/licenses/LICENSE"
+  ],
+  "mitLicensePresent": true,
+  "stateSourceReferences": [
+    {
+      "file": "facebook_gql_scraper/exceptions.py",
+      "line": 77,
+      "text": "\"\"\"Facebook rejected the fb_dtsg token even after re-capturing.\"\"\""
+    },
+    {
+      "file": "facebook_gql_scraper/exceptions.py",
+      "line": 80,
+      "text": "\"\"\"Failed to obtain the fb_dtsg token from Facebook.\"\"\""
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 39,
+      "text": ":param state_file: Path to the saved Facebook request state."
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 50,
+      "text": "state_file: str = \"facebook_state.json\","
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 107,
+      "text": "self._state_file = state_file"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 120,
+      "text": "self._load_state()"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 147,
+      "text": "def _load_state(self):"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 148,
+      "text": "\"\"\"Attempt to load previously-saved state (operations + fb_dtsg).\"\"\""
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 150,
+      "text": "with open(self._state_file, \"r\", encoding=\"utf-8\") as f:"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 167,
+      "text": "self.csrf_token = state.get(\"fb_dtsg\")"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 169,
+      "text": "def _save_state(self):"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 172,
+      "text": "with open(self._state_file, \"w\", encoding=\"utf-8\") as f:"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 176,
+      "text": "\"fb_dtsg\": None,"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 180,
+      "text": "state[\"fb_dtsg\"] = self.csrf_token"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 269,
+      "text": "raise DtsgTokenFetchError(\"Could not find fb_dtsg\")"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 282,
+      "text": "self._save_state()"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 315,
+      "text": "self._save_state()"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 346,
+      "text": "self._save_state()"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 353,
+      "text": "self._save_state()"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 421,
+      "text": "payload[\"fb_dtsg\"] = csrf_token"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 492,
+      "text": "self.progress(\"Refreshing fb_dtsg token ...\")"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 493,
+      "text": "logger.info(\"Facebook rejected fb_dtsg, refreshing from error response\")"
+    },
+    {
+      "file": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 497,
+      "text": "raise DtsgTokenFetchError(\"Failed to refetch a new fb_dtsg token.\")"
+    }
+  ],
+  "securityFindings": [
+    {
+      "id": "collector-proxy-tls",
+      "source": "facebook_gql_scraper/facebookGraphql.py",
+      "line": 104,
+      "expression": "self.session.verify = False",
+      "condition": "proxy configured",
+      "wrapperConfiguration": "FB_COLLECTOR_PROXY",
+      "impact": "Disables server certificate verification for upstream requests; no live interception performed"
+    },
+    {
+      "id": "collector-state-identity",
+      "source": "facebook_gql_scraper/facebookGraphql.py",
+      "lines": [
+        165,
+        167,
+        169,
+        172,
+        179,
+        180
+      ],
+      "finding": "State loads/saves csrf token with version check but no credential fingerprint; plain file writes are not atomically replaced or locked"
+    }
+  ]
+}

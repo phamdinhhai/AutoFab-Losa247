@@ -1,0 +1,387 @@
+Failure excerpts; original download SHA256 6a2a986a782006244fe66786f95c9ab7a22e563fef5cba7611a3e19e3cf07e70
+1012: 2026-12-08T15:46:55.2537398Z  ✓ src/auth/auth.service.spec.ts (3 tests) 6ms
+1013: 2026-12-08T15:46:55.3885617Z  ✓ src/utils/strip.tags.spec.ts (4 tests) 5ms
+1014: 2026-12-08T15:46:55.8504386Z  ✓ src/utils/strip.html.validation.spec.ts (6 tests) 19ms
+1015: 2026-12-08T15:46:55.8532557Z 
+1016: 2026-12-08T15:46:55.8538333Z  Test Files  10 passed (10)
+1017: 2026-12-08T15:46:55.8539242Z       Tests  81 passed (81)
+1018: 2026-12-08T15:46:55.8539908Z    Start at  15:46:54
+1019: 2026-12-08T15:46:55.8540951Z    Duration  1.40s (transform 370ms, setup 0ms, import 1.29s, tests 94ms, environment 1ms)
+1020: 2026-12-08T15:46:55.8542436Z 
+1021: 2026-12-08T15:46:56.1525251Z 
+1022: 2026-12-08T15:46:56.1527397Z  RUN  v4.1.11 /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/providers
+1023: 2026-12-08T15:46:56.1528630Z 
+1024: 2026-12-08T15:46:58.4042439Z  ✓ medialocker/src/v1/__tests__/medialocker.storage.spec.ts (25 tests) 37ms
+1299: 2026-12-08T15:48:26.7066646Z  ✓ apple/src/v1/payments.conformance.spec.ts (1 test) 5ms
+1300: 2026-12-08T15:48:26.7912825Z  ✓ paypal/src/v1/__tests__/conformance.spec.ts (1 test) 4ms
+1301: 2026-12-08T15:48:27.3141429Z  ✓ stripe/src/v1/__tests__/conformance.spec.ts (1 test) 3ms
+1302: 2026-12-08T15:48:27.3241413Z 
+1303: 2026-12-08T15:48:27.3257331Z  Test Files  215 passed | 2 skipped (217)
+1304: 2026-12-08T15:48:27.3288017Z       Tests  3941 passed | 10 skipped (3951)
+1305: 2026-12-08T15:48:27.3288962Z    Start at  15:46:56
+1306: 2026-12-08T15:48:27.3292695Z    Duration  91.13s (transform 9.00s, setup 0ms, import 209.32s, tests 25.70s, environment 27ms)
+1307: 2026-12-08T15:48:27.3294312Z 
+1308: 2026-12-08T15:48:27.6965358Z 
+1309: 2026-12-08T15:48:27.6967511Z  RUN  v4.1.11 /home/runner/work/AutoFab-Losa247/AutoFab-Losa247/libraries/nestjs-libraries
+1310: 2026-12-08T15:48:27.6968856Z 
+1311: 2026-12-08T15:48:31.1690988Z [Nest] 7616  - 12/08/2026, 3:48:31 PM    WARN [AiDesignerConductorService] Revise target missing is not in session active designs; falling back to design-1.
+2647: 2026-12-08T15:49:29.2171997Z [Nest] 7616  - 12/08/2026, 3:49:29 PM    WARN [ShortLinkService] Failed to get link statistics: API error
+2648: 2026-12-08T15:49:29.2173742Z [Nest] 7616  - 12/08/2026, 3:49:29 PM    WARN [ShortLinkService] Failed to list links: API error
+2649: 2026-12-08T15:49:29.2177676Z  ✓ src/short-linking/short.link.service.spec.ts (35 tests) 27ms
+2650: 2026-12-08T15:49:29.6058976Z  ✓ src/database/prisma/social-comments/social.comments.repository.spec.ts (36 tests) 28ms
+2651: 2026-12-08T15:49:30.7786206Z [Nest] 7616  - 12/08/2026, 3:49:30 PM    WARN [DefaultsResolutionService] listModels failed for openai@v1 category low-reasoning: mod?.create is not a function
+2652: 2026-12-08T15:49:30.8017217Z [Nest] 7616  - 12/08/2026, 3:49:30 PM    WARN [DefaultsResolutionService] Stored ai default openai@v1 model "retired-model" (org org-1, category low-reasoning) is not in the provider catalog — auto-picking instead.
+2653: 2026-12-08T15:49:30.8020438Z [Nest] 7616  - 12/08/2026, 3:49:30 PM    WARN [DefaultsResolutionService] listModels failed for replicate@v1 category text-to-image: mod?.create is not a function
+2654: 2026-12-08T15:49:30.8023542Z  ✓ src/ai/defaults/defaults-resolution.service.spec.ts (29 tests) 19ms
+2655: 2026-12-08T15:49:31.3419879Z [Nest] 7616  - 12/08/2026, 3:49:31 PM     LOG [ChromiumFrameCaptureService] Captured 150 frames (100x100 @ 30fps, 1 page)
+2656: 2026-12-08T15:49:31.4080974Z [Nest] 7616  - 12/08/2026, 3:49:31 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 1 page)
+2657: 2026-12-08T15:49:31.4415027Z [Nest] 7616  - 12/08/2026, 3:49:31 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 3 pages)
+2658: 2026-12-08T15:49:31.4817907Z [Nest] 7616  - 12/08/2026, 3:49:31 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 2 pages)
+2659: 2026-12-08T15:49:31.5988387Z [Nest] 7616  - 12/08/2026, 3:49:31 PM     LOG [ChromiumFrameCaptureService] Captured 360 frames (100x100 @ 30fps, 2 pages)
+2660: 2026-12-08T15:49:31.6570061Z [Nest] 7616  - 12/08/2026, 3:49:31 PM    WARN [ChromiumFrameCaptureService] Frame 2 wedged its capture page (Frame 2 capture timed out after 50ms (VIDEO_RENDER_FRAME_TIMEOUT_MS)); retrying once on a fresh page
+2704: 2026-12-08T15:49:43.8271763Z  ✓ src/agent/agent.graph.service.spec.ts (27 tests) 23ms
+2705: 2026-12-08T15:49:45.8279026Z  ✓ src/ai-designer/conductor/ai-designer-conductor.attachments.spec.ts (14 tests) 18ms
+2706: 2026-12-08T15:49:46.0957663Z  ✓ src/media/designer-doc/video-reflow.spec.ts (21 tests) 16ms
+2707: 2026-12-08T15:49:46.6434096Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2708: 2026-12-08T15:49:46.6728545Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2709: 2026-12-08T15:49:46.6730397Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2710: 2026-12-08T15:49:46.6732089Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2711: 2026-12-08T15:49:46.6733796Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2712: 2026-12-08T15:49:46.6736126Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2713: 2026-12-08T15:49:46.6738902Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2714: 2026-12-08T15:49:46.6742131Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2715: 2026-12-08T15:49:46.6744822Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2724: 2026-12-08T15:49:46.6768150Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2725: 2026-12-08T15:49:46.6770804Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2726: 2026-12-08T15:49:46.6773482Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2727: 2026-12-08T15:49:46.6776108Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2728: 2026-12-08T15:49:46.6778506Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2729: 2026-12-08T15:49:46.6781441Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2730: 2026-12-08T15:49:46.6784374Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2731: 2026-12-08T15:49:46.6787199Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2732: 2026-12-08T15:49:46.6790594Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2733: 2026-12-08T15:49:46.6793547Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2734: 2026-12-08T15:49:46.6795847Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2735: 2026-12-08T15:49:46.6797591Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2744: 2026-12-08T15:49:46.6812938Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2745: 2026-12-08T15:49:46.6815937Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2746: 2026-12-08T15:49:46.6817613Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2747: 2026-12-08T15:49:46.6818950Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2748: 2026-12-08T15:49:46.6820314Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2749: 2026-12-08T15:49:46.6821961Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2750: 2026-12-08T15:49:46.6823519Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2751: 2026-12-08T15:49:46.6825299Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2752: 2026-12-08T15:49:46.6826901Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2753: 2026-12-08T15:49:46.6828544Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2754: 2026-12-08T15:49:46.6830210Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2755: 2026-12-08T15:49:46.6831932Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2764: 2026-12-08T15:49:46.6850559Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2765: 2026-12-08T15:49:46.6852363Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2766: 2026-12-08T15:49:46.6853895Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2767: 2026-12-08T15:49:46.6855531Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2768: 2026-12-08T15:49:46.6856925Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2769: 2026-12-08T15:49:46.6859315Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2770: 2026-12-08T15:49:46.6861019Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2771: 2026-12-08T15:49:46.6862553Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2772: 2026-12-08T15:49:46.6864315Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2773: 2026-12-08T15:49:46.6866039Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2774: 2026-12-08T15:49:46.6868132Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2775: 2026-12-08T15:49:46.6870050Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2784: 2026-12-08T15:49:46.6885328Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2785: 2026-12-08T15:49:46.6886963Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2786: 2026-12-08T15:49:46.6888485Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2787: 2026-12-08T15:49:46.6889824Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2788: 2026-12-08T15:49:46.6891134Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2789: 2026-12-08T15:49:46.6892908Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2790: 2026-12-08T15:49:46.6895694Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2791: 2026-12-08T15:49:46.6897754Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2792: 2026-12-08T15:49:46.6899375Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2793: 2026-12-08T15:49:46.6901009Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2794: 2026-12-08T15:49:46.6902659Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2795: 2026-12-08T15:49:46.6904618Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2804: 2026-12-08T15:49:46.6920329Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2805: 2026-12-08T15:49:46.6921927Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2806: 2026-12-08T15:49:46.6923445Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2807: 2026-12-08T15:49:46.6925216Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2808: 2026-12-08T15:49:46.6926545Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2809: 2026-12-08T15:49:46.6928081Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2810: 2026-12-08T15:49:46.6930262Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2811: 2026-12-08T15:49:46.6931809Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2812: 2026-12-08T15:49:46.6933427Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2813: 2026-12-08T15:49:46.6935320Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2814: 2026-12-08T15:49:46.6936998Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2815: 2026-12-08T15:49:46.6938930Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2824: 2026-12-08T15:49:46.6956400Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2825: 2026-12-08T15:49:46.6968126Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2826: 2026-12-08T15:49:46.6969822Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2827: 2026-12-08T15:49:46.6971260Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2828: 2026-12-08T15:49:46.6972696Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2829: 2026-12-08T15:49:46.6974343Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2830: 2026-12-08T15:49:46.6975949Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2831: 2026-12-08T15:49:46.6977847Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2832: 2026-12-08T15:49:46.6979481Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2833: 2026-12-08T15:49:46.6981159Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2834: 2026-12-08T15:49:46.6982832Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2835: 2026-12-08T15:49:46.6984864Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2914: 2026-12-08T15:49:46.7127566Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2915: 2026-12-08T15:49:46.7130005Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2916: 2026-12-08T15:49:46.7131550Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2917: 2026-12-08T15:49:46.7132931Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2918: 2026-12-08T15:49:46.7134498Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2919: 2026-12-08T15:49:46.7135950Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2920: 2026-12-08T15:49:46.7137837Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2921: 2026-12-08T15:49:46.7139454Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2922: 2026-12-08T15:49:46.7141288Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2923: 2026-12-08T15:49:46.7142933Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2924: 2026-12-08T15:49:46.7144896Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2925: 2026-12-08T15:49:46.7146659Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2933: 2026-12-08T15:49:46.7161055Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgVpnConfig.credentials — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2934: 2026-12-08T15:49:46.7162646Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2935: 2026-12-08T15:49:46.7164438Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2936: 2026-12-08T15:49:46.7165965Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2937: 2026-12-08T15:49:46.7167374Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2938: 2026-12-08T15:49:46.7168820Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2939: 2026-12-08T15:49:46.7170498Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2940: 2026-12-08T15:49:46.7172025Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2941: 2026-12-08T15:49:46.7173621Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2942: 2026-12-08T15:49:46.7175523Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2943: 2026-12-08T15:49:46.7177206Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2944: 2026-12-08T15:49:46.7178911Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2952: 2026-12-08T15:49:46.7192192Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgVpnConfig.credentials — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2953: 2026-12-08T15:49:46.7193765Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2954: 2026-12-08T15:49:46.7195631Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2955: 2026-12-08T15:49:46.7197678Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2956: 2026-12-08T15:49:46.7200028Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2957: 2026-12-08T15:49:46.7202051Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2958: 2026-12-08T15:49:46.7203753Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2959: 2026-12-08T15:49:46.7205515Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2960: 2026-12-08T15:49:46.7207125Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2961: 2026-12-08T15:49:46.7208777Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2962: 2026-12-08T15:49:46.7210623Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2963: 2026-12-08T15:49:46.7212376Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2972: 2026-12-08T15:49:46.7228692Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2973: 2026-12-08T15:49:46.7230309Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: authProviderConfig.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2974: 2026-12-08T15:49:46.7231863Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: usedCodes.code — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2975: 2026-12-08T15:49:46.7233238Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] DefaultsSeedService not available; skipping default-model backfill
+2976: 2026-12-08T15:49:46.7234791Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file metadata JSON object" skipped: tx.$queryRaw is not a function
+2977: 2026-12-08T15:49:46.7236244Z [Nest] 7616  - 12/08/2026, 3:49:46 PM    WARN [BackfillService] Backfill step "file size zero rows" skipped: Cannot read properties of undefined (reading 'findMany')
+2978: 2026-12-08T15:49:46.7237751Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.token — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2979: 2026-12-08T15:49:46.7239433Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.refreshToken — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2980: 2026-12-08T15:49:46.7241050Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: integration.customInstanceDetails — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2981: 2026-12-08T15:49:46.7243396Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientId — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2982: 2026-12-08T15:49:46.7245422Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.clientSecret — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+2983: 2026-12-08T15:49:46.7247156Z [Nest] 7616  - 12/08/2026, 3:49:46 PM     LOG [BackfillService] legacy secret re-encryption: orgProviderConfiguration.additionalConfig — 0 rewritten, 0 undecryptable (0 non-v2: rows scanned)
+3490: 2026-12-08T15:50:45.0756994Z  ✓ src/database/prisma/competitors/competitors.service.spec.ts (8 tests) 17ms
+3491: 2026-12-08T15:50:45.4496335Z  ✓ src/database/prisma/organizations/organization.service.spec.ts (16 tests) 17ms
+3492: 2026-12-08T15:50:45.7821205Z [Nest] 7616  - 12/08/2026, 3:50:45 PM   DEBUG Skipping integration/refresh-token event for integration-1 — Inngest is disabled
+3493: 2026-12-08T15:50:45.7885520Z  ✓ src/integrations/refresh.integration.service.spec.ts (16 tests) 15ms
+3494: 2026-12-08T15:50:46.1444863Z [Nest] 7616  - 12/08/2026, 3:50:46 PM    WARN [SemanticCacheService] Semantic cache embedding store degraded (skipped): this._modelProvider.resolveConfigForScope is not a function
+3495: 2026-12-08T15:50:46.1494982Z  ✓ src/ai/governance/semantic-cache.service.spec.ts (21 tests) 15ms
+3496: 2026-12-08T15:50:46.1497467Z [Nest] 7616  - 12/08/2026, 3:50:46 PM    WARN [SemanticCacheService] Semantic cache similarity lookup degraded to miss: this._modelProvider.resolveConfigForScope is not a function
+3497: 2026-12-08T15:50:46.1498994Z [Nest] 7616  - 12/08/2026, 3:50:46 PM    WARN [SemanticCacheService] Semantic cache get (exact) failed: redis down
+3498: 2026-12-08T15:50:46.1500149Z [Nest] 7616  - 12/08/2026, 3:50:46 PM    WARN [SemanticCacheService] Semantic cache set (exact) failed: redis down
+3499: 2026-12-08T15:50:46.5409634Z  ✓ src/ai/vision-image-url.spec.ts (20 tests) 47ms
+3500: 2026-12-08T15:50:46.8788221Z  ✓ src/media/design-render/frame-page.spec.ts (22 tests) 12ms
+3501: 2026-12-08T15:50:47.1481637Z  ✓ src/ai-designer/conductor/brief-values.spec.ts (26 tests) 14ms
+3502: 2026-12-08T15:50:48.5548831Z  ✓ src/media/replicate-studio/video-merge.spec.ts (11 tests) 1168ms
+3503: 2026-12-08T15:50:48.5550128Z      ✓ enforces the per-clip 500 MB limit  391ms
+4041: 2026-12-08T15:53:42.1677563Z  ✓ src/ai-designer/util/throw-if-aborted.spec.ts (2 tests) 4ms
+4042: 2026-12-08T15:53:42.4158263Z  ✓ src/upload/file-type.compat.spec.ts (1 test) 6ms
+4043: 2026-12-08T15:53:43.4657659Z  ✓ src/ai/defaults/languages.sync.spec.ts (1 test) 3ms
+4044: 2026-12-08T15:53:43.4832485Z 
+4045: 2026-12-08T15:53:43.4833794Z ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 8 ⎯⎯⎯⎯⎯⎯⎯
+4046: 2026-12-08T15:53:43.4834316Z 
+4047: 2026-12-08T15:53:43.4837670Z  FAIL  src/ai/defaults/i18n-guard.spec.ts > i18n guard > every UI locale has full key parity with en and no empty values
+4048: 2026-12-08T15:53:43.4844475Z AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', …(241) ] to deeply equal []
+4049: 2026-12-08T15:53:43.4845817Z 
+4050: 2026-12-08T15:53:43.4845990Z - Expected
+4051: 2026-12-08T15:53:43.4846282Z + Received
+4052: 2026-12-08T15:53:43.4846418Z 
+4053: 2026-12-08T15:53:43.4846544Z - []
+4054: 2026-12-08T15:53:43.4846780Z + [
+4055: 2026-12-08T15:53:43.4847057Z +   "competitors",
+4306: 2026-12-08T15:53:43.4963546Z      55|   });
+4307: 2026-12-08T15:53:43.4963715Z 
+4308: 2026-12-08T15:53:43.4963966Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯
+4309: 2026-12-08T15:53:43.4964359Z 
+4310: 2026-12-08T15:53:43.4965252Z  FAIL  src/inngest/activities/post.activity.spec.ts > PostActivity.claimForPublish (0.7) > delegates to the repository and returns the count
+4311: 2026-12-08T15:53:43.4966235Z TypeError: this._postService.getApprovalPolicy is not a function
+4312: 2026-12-08T15:53:43.4967060Z  ❯ PostActivity.claimForPublish src/inngest/activities/post.activity.ts:105:44
+4313: 2026-12-08T15:53:43.4968905Z     103|   // unapproved post and demote it back to a pending draft.
+4314: 2026-12-08T15:53:43.4969745Z     104|   async claimForPublish(id: string, orgId: string) {
+4315: 2026-12-08T15:53:43.4970786Z     105|     const policy = await this._postService.getApprovalPolicy(orgId);
+4316: 2026-12-08T15:53:43.4971538Z        |                                            ^
+4317: 2026-12-08T15:53:43.4972063Z     106|     if (policy.requirePostApproval) {
+4318: 2026-12-08T15:53:43.4972964Z     107|       const fresh = await this._postService.getPostById(id, orgId);
+4319: 2026-12-08T15:53:43.4974419Z  ❯ src/inngest/activities/post.activity.spec.ts:67:35
+4320: 2026-12-08T15:53:43.4974896Z 
+4321: 2026-12-08T15:53:43.4975200Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯
+4322: 2026-12-08T15:53:43.4975415Z 
+4323: 2026-12-08T15:53:43.4976726Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > forwards poll.options to the adapter for a poll-capable provider (x)
+4324: 2026-12-08T15:53:43.4978384Z TypeError: this._postService.getApprovalPolicy is not a function
+4325: 2026-12-08T15:53:43.4979646Z  ❯ PostActivity.postSocial src/inngest/activities/post.activity.ts:486:46
+4326: 2026-12-08T15:53:43.4981485Z     484|     const firstPostId = posts?.[0]?.id;
+4327: 2026-12-08T15:53:43.4982780Z     485|     if (firstPostId) {
+4328: 2026-12-08T15:53:43.4984451Z     486|       const policy = await this._postService.getApprovalPolicy(
+4329: 2026-12-08T15:53:43.4986211Z        |                                              ^
+4330: 2026-12-08T15:53:43.4987182Z     487|         integration.organizationId,
+4331: 2026-12-08T15:53:43.4987970Z     488|       );
+4332: 2026-12-08T15:53:43.4989046Z  ❯ src/inngest/activities/post.activity.spec.ts:222:5
+4333: 2026-12-08T15:53:43.4989684Z 
+4334: 2026-12-08T15:53:43.4990152Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯
+4335: 2026-12-08T15:53:43.4990530Z 
+4336: 2026-12-08T15:53:43.4992059Z  FAIL  src/inngest/activities/post.activity.spec.ts > postSocial poll mapping + capability guard (2.2) > throws (never publishes plain) when a poll is set on a non-poll provider
+4337: 2026-12-08T15:53:43.4994952Z AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i…'
+4338: 2026-12-08T15:53:43.4995682Z 
+4339: 2026-12-08T15:53:43.4995927Z - Expected:
+4340: 2026-12-08T15:53:43.4996292Z /does not support polls/
+4341: 2026-12-08T15:53:43.4996531Z 
+4342: 2026-12-08T15:53:43.4996741Z + Received:
+4343: 2026-12-08T15:53:43.4997187Z "this._postService.getApprovalPolicy is not a function"
+4344: 2026-12-08T15:53:43.4997519Z 
+4345: 2026-12-08T15:53:43.4997969Z  ❯ src/inngest/activities/post.activity.spec.ts:262:5
+4346: 2026-12-08T15:53:43.5015166Z     260|         [post as any]
+4347: 2026-12-08T15:53:43.5015716Z     261|       )
+4348: 2026-12-08T15:53:43.5016641Z     262|     ).rejects.toThrow(/does not support polls/);
+4349: 2026-12-08T15:53:43.5017498Z        |     ^
+4350: 2026-12-08T15:53:43.5018151Z     263|     expect(postSpy).not.toHaveBeenCalled();
+4351: 2026-12-08T15:53:43.5018657Z     264|   });
+4352: 2026-12-08T15:53:43.5018843Z 
+4353: 2026-12-08T15:53:43.5019095Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯
+4354: 2026-12-08T15:53:43.5019323Z 
+4355: 2026-12-08T15:53:43.5020444Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks promoting or rescheduling an unapproved draft when requirePostApproval is true
+4356: 2026-12-08T15:53:43.5022556Z AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException
+4357: 2026-12-08T15:53:43.5024099Z  ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:83:5
+4358: 2026-12-08T15:53:43.5045350Z      81|     await expect(
+4359: 2026-12-08T15:53:43.5047929Z      82|       service.changePostStatus('org_1', 'post_1', 'schedule'),
+4360: 2026-12-08T15:53:43.5049150Z      83|     ).rejects.toBeInstanceOf(ForbiddenException);
+4361: 2026-12-08T15:53:43.5050273Z        |     ^
+4362: 2026-12-08T15:53:43.5050899Z      84|
+4363: 2026-12-08T15:53:43.5051633Z      85|     await expect(
+4364: 2026-12-08T15:53:43.5052173Z 
+4365: 2026-12-08T15:53:43.5052765Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯
+4366: 2026-12-08T15:53:43.5053305Z 
+4367: 2026-12-08T15:53:43.5055871Z  FAIL  src/database/prisma/posts/posts.approval-enforcement.spec.ts > PostsService mandatory approval enforcement > blocks self-approval when allowSelfApproval is false, allows a distinct approver, and promotes approved draft
+4368: 2026-12-08T15:53:43.5058227Z ReferenceError: action is not defined
+4369: 2026-12-08T15:53:43.5059742Z  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+4370: 2026-12-08T15:53:43.5170885Z     1499|     }
+4371: 2026-12-08T15:53:43.5171325Z     1500|
+4372: 2026-12-08T15:53:43.5172199Z     1501|     if (action === 'schedule' && getPostById.state === 'DRAFT') {
+4373: 2026-12-08T15:53:43.5173472Z        |     ^
+4374: 2026-12-08T15:53:43.5174439Z     1502|       const policy = await this.getApprovalPolicy(orgId);
+4375: 2026-12-08T15:53:43.5175078Z     1503|       if (
+4377: 2026-12-08T15:53:43.5177795Z  ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:130:22
+4378: 2026-12-08T15:53:43.5178416Z 
+4379: 2026-12-08T15:53:43.5178817Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯
+4380: 2026-12-08T15:53:43.5179143Z 
+4381: 2026-12-08T15:53:43.5180956Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 — changePostStatus approval gate > rejects promoting a pending campaign draft to schedule
+4382: 2026-12-08T15:53:43.5183135Z AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'
+4383: 2026-12-08T15:53:43.5183972Z 
+4384: 2026-12-08T15:53:43.5184556Z Expected: "Draft not approved"
+4385: 2026-12-08T15:53:43.5185290Z Received: "action is not defined"
+4386: 2026-12-08T15:53:43.5185647Z 
+4387: 2026-12-08T15:53:43.5186309Z  ❯ src/database/prisma/posts/posts.service.spec.ts:815:69
+4388: 2026-12-08T15:53:43.5235954Z     813|     });
+4389: 2026-12-08T15:53:43.5238561Z     814|
+4390: 2026-12-08T15:53:43.5239670Z     815|     await expect(service.changePostStatus('org-1', 'p1', 'schedule')).…
+4391: 2026-12-08T15:53:43.5271136Z        |                                                                     ^
+4392: 2026-12-08T15:53:43.5272023Z     816|       'Draft not approved',
+4393: 2026-12-08T15:53:43.5272695Z     817|     );
+4394: 2026-12-08T15:53:43.5273139Z 
+4395: 2026-12-08T15:53:43.5273610Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯
+4396: 2026-12-08T15:53:43.5274052Z 
+4397: 2026-12-08T15:53:43.5275565Z  FAIL  src/database/prisma/posts/posts.service.spec.ts > 1.2 — changePostStatus approval gate > allows promoting an approved campaign draft
+4398: 2026-12-08T15:53:43.5276436Z 
+4399: 2026-12-08T15:53:43.5277375Z AssertionError: promise rejected "ReferenceError: action is not defined" instead of resolving
+4400: 2026-12-08T15:53:43.5278717Z  ❯ src/database/prisma/posts/posts.service.spec.ts:830:69
+4401: 2026-12-08T15:53:43.5279536Z     828|     });
+4402: 2026-12-08T15:53:43.5280092Z     829|
+4403: 2026-12-08T15:53:43.5288614Z     830|     await expect(service.changePostStatus('org-1', 'p1', 'schedule')).…
+4404: 2026-12-08T15:53:43.5289696Z        |                                                                     ^
+4405: 2026-12-08T15:53:43.5290922Z     831|       id: 'p1',
+4406: 2026-12-08T15:53:43.5291732Z     832|       state: 'QUEUE',
+4407: 2026-12-08T15:53:43.5292228Z 
+4408: 2026-12-08T15:53:43.5292781Z Caused by: ReferenceError: action is not defined
+4409: 2026-12-08T15:53:43.5294054Z  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+4410: 2026-12-08T15:53:43.5295017Z 
+4411: 2026-12-08T15:53:43.5295508Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯
+4412: 2026-12-08T15:53:43.5295922Z 
+4413: 2026-12-08T15:53:43.5312102Z  Test Files  4 failed | 463 passed | 1 skipped (468)
+4414: 2026-12-08T15:53:43.5383348Z       Tests  8 failed | 8404 passed | 12 skipped (8424)
+4415: 2026-12-08T15:53:43.5384826Z    Start at  15:48:27
+4416: 2026-12-08T15:53:43.5389702Z    Duration  315.73s (transform 10.23s, setup 51.85s, import 156.42s, tests 54.11s, environment 44ms)
+4417: 2026-12-08T15:53:43.5391437Z 
+4418: 2026-12-08T15:53:43.5475487Z 
+4419: 2026-12-08T15:53:43.5549632Z ##[error]AssertionError: ar: 243 keys missing/empty (e.g. competitors, approvals, competitors_title, competitors_description, competitors_import_action): expected [ 'competitors', 'approvals', …(241) ] to deeply equal []
+4420: 
+4421: - Expected
+4422: + Received
+4423: 
+4424: - []
+4425: + [
+4426: +   "competitors",
+4551: +   "pulse_open_intelligence",
+4552: +   "pulse_upcoming_posts",
+4553: +   
+4554: 2026-12-08T15:53:43.5583889Z 
+4555: 2026-12-08T15:53:43.5588045Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function
+4556:  ❯ PostActivity.claimForPublish src/inngest/activities/post.activity.ts:105:44
+4557:  ❯ src/inngest/activities/post.activity.spec.ts:67:35
+4558: 
+4559: 
+4560: 2026-12-08T15:53:43.5590095Z 
+4561: 2026-12-08T15:53:43.5593260Z ##[error]TypeError: this._postService.getApprovalPolicy is not a function
+4562:  ❯ PostActivity.postSocial src/inngest/activities/post.activity.ts:486:46
+4563:  ❯ src/inngest/activities/post.activity.spec.ts:222:5
+4564: 
+4565: 
+4566: 2026-12-08T15:53:43.5595425Z 
+4567: 2026-12-08T15:53:43.5600036Z ##[error]AssertionError: expected [Function] to throw error matching /does not support polls/ but got 'this._postService.getApprovalPolicy i…'
+4568: 
+4569: - Expected:
+4570: /does not support polls/
+4571: 
+4572: + Received:
+4573: "this._postService.getApprovalPolicy is not a function"
+4574: 
+4575:  ❯ src/inngest/activities/post.activity.spec.ts:262:5
+4576: 
+4577: 
+4578: 2026-12-08T15:53:43.5602595Z 
+4579: 2026-12-08T15:53:43.5605642Z ##[error]AssertionError: expected ReferenceError: action is not defined to be an instance of ForbiddenException
+4580:  ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:83:5
+4581: 
+4582: 
+4583: 2026-12-08T15:53:43.5607504Z 
+4584: 2026-12-08T15:53:43.5611760Z ##[error]ReferenceError: action is not defined
+4585:  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+4586:  ❯ PostsService.promoteApprovedDraft src/database/prisma/posts/posts.service.ts:1669:20
+4587:  ❯ src/database/prisma/posts/posts.approval-enforcement.spec.ts:130:22
+4588: 
+4589: 
+4590: 2026-12-08T15:53:43.5614604Z 
+4591: 2026-12-08T15:53:43.5618223Z ##[error]AssertionError: expected [Function] to throw error including 'Draft not approved' but got 'action is not defined'
+4592: 
+4593: Expected: "Draft not approved"
+4594: Received: "action is not defined"
+4595: 
+4596:  ❯ src/database/prisma/posts/posts.service.spec.ts:815:69
+4597: 
+4598: 
+4599: 2026-12-08T15:53:43.5619642Z 
+4600: 2026-12-08T15:53:43.5622221Z ##[error]AssertionError: promise rejected "ReferenceError: action is not defined" instead of resolving
+4601:  ❯ src/database/prisma/posts/posts.service.spec.ts:830:69
+4602: 
+4603: Caused by: Caused by: ReferenceError: action is not defined
+4604:  ❯ PostsService.changePostStatus src/database/prisma/posts/posts.service.ts:1501:5
+4605: 
+4606: 
+4607: 2026-12-08T15:53:43.7100241Z  ELIFECYCLE  Test failed. See above for more details.
+4608: 2026-12-08T15:53:43.7353960Z ##[error]Process completed with exit code 1.
+4609: 2026-12-08T15:53:43.7487306Z Post job cleanup.
+4610: 2026-12-08T15:53:43.9138043Z Pruning is unnecessary.
+4611: 2026-12-08T15:53:43.9374389Z Post job cleanup.
+4612: 2026-12-08T15:53:44.0402806Z [command]/usr/bin/git version
+4613: 2026-12-08T15:53:44.0458971Z git version 2.56.1
+4614: 2026-12-08T15:53:44.0507500Z Temporarily overriding HOME='/home/runner/work/_temp/05061640-6c5e-4793-9d8a-8a9117d01cdf' before making global git config changes
+4615: 2026-12-08T15:53:44.0509105Z Adding repository directory to the temporary git global config as a safe directory
