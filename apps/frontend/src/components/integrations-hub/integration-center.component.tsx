@@ -24,10 +24,21 @@ export const IntegrationCenterComponent: FC = () => {
   const aiActive = useAiActive();
   const addChannel = useAddProvider(() => mutate('/integrations/list'), false);
 
-  const { data: integrationsData } = useIntegrationsForCompetitors();
-  const { data: sources } = useCompetitorSources();
+  const {
+    data: integrationsData,
+    error: integrationsError,
+    isLoading: integrationsLoading,
+    mutate: mutateIntegrations,
+  } = useIntegrationsForCompetitors();
+  const {
+    data: sources,
+    error: sourcesError,
+    isLoading: sourcesLoading,
+    mutate: mutateSources,
+  } = useCompetitorSources();
 
   const [mintedKey, setMintedKey] = useState<string | null>(null);
+  const [clipperError, setClipperError] = useState<string | null>(null);
   const [busyClipper, setBusyClipper] = useState(false);
 
   const channels = useMemo(
@@ -39,6 +50,7 @@ export const IntegrationCenterComponent: FC = () => {
 
   const handleMintClipperKey = async () => {
     setBusyClipper(true);
+    setClipperError(null);
     try {
       const res = await fetch('/competitors/clipper-keys', {
         method: 'POST',
@@ -46,10 +58,24 @@ export const IntegrationCenterComponent: FC = () => {
           name: `Chrome Clipper (${new Date().toISOString().slice(0, 10)})`,
         }),
       });
-      const data = await res.json();
-      if (res.ok && data.plaintext) {
-        setMintedKey(data.plaintext);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(
+          data?.message ||
+            t('integ_clipper_key_failed', 'Could not generate Chrome Clipper key.'),
+        );
       }
+      if (!data.plaintext) {
+        throw new Error(
+          t('integ_clipper_key_failed', 'Could not generate Chrome Clipper key.'),
+        );
+      }
+      setMintedKey(data.plaintext);
+    } catch (err: any) {
+      setClipperError(
+        err?.message ||
+          t('integ_clipper_key_failed', 'Could not generate Chrome Clipper key.'),
+      );
     } finally {
       setBusyClipper(false);
     }
@@ -93,7 +119,19 @@ export const IntegrationCenterComponent: FC = () => {
           )}
         </div>
 
-        {channels.length === 0 ? (
+        {integrationsLoading ? (
+          <div className="h-[64px] animate-pulse rounded-[10px] border border-newTableBorder bg-newBgColor" />
+        ) : integrationsError ? (
+          <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[10px] border border-dangerText/40 bg-dangerText/10 p-[12px] text-[13px] text-dangerText">
+            <span>
+              {integrationsError.message ||
+                t('integ_channels_load_failed', 'Failed to load connected social channels.')}
+            </span>
+            <Button secondary onClick={() => mutateIntegrations()}>
+              {t('retry', 'Retry')}
+            </Button>
+          </div>
+        ) : channels.length === 0 ? (
           <div className="rounded-[10px] border border-dashed border-newTableBorder bg-newBgColor p-[16px] text-[13px] text-newTableText">
             {t(
               'integ_no_social',
@@ -148,7 +186,7 @@ export const IntegrationCenterComponent: FC = () => {
               {t('integ_secrets_hidden', 'API keys are encrypted and hidden by default.')}
             </span>
             <Link
-              href="/settings"
+              href="/settings/ai/llm-providers"
               className="inline-flex h-[34px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[12px] font-[600] text-btnPrimaryAccent hover:bg-boxHover"
             >
               {t('integ_manage_ai', 'Configure AI Providers →')}
@@ -171,6 +209,11 @@ export const IntegrationCenterComponent: FC = () => {
               )}
             </p>
           </div>
+          {clipperError && (
+            <div className="rounded-[8px] border border-dangerText/40 bg-dangerText/10 p-[8px] text-[12px] text-dangerText">
+              {clipperError}
+            </div>
+          )}
           {mintedKey && (
             <div className="rounded-[8px] border border-positive/40 bg-positive/10 p-[8px] text-[11px] font-mono break-all">
               {mintedKey}
@@ -206,7 +249,19 @@ export const IntegrationCenterComponent: FC = () => {
           </Link>
         </div>
 
-        {(sources || []).length === 0 ? (
+        {sourcesLoading ? (
+          <div className="h-[64px] animate-pulse rounded-[10px] border border-newTableBorder bg-newBgColor" />
+        ) : sourcesError ? (
+          <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[10px] border border-dangerText/40 bg-dangerText/10 p-[12px] text-[13px] text-dangerText">
+            <span>
+              {sourcesError.message ||
+                t('integ_sources_load_failed', 'Failed to load competitor data sources.')}
+            </span>
+            <Button secondary onClick={() => mutateSources()}>
+              {t('retry', 'Retry')}
+            </Button>
+          </div>
+        ) : (sources || []).length === 0 ? (
           <div className="rounded-[10px] border border-dashed border-newTableBorder bg-newBgColor p-[16px] text-[13px] text-newTableText">
             {t('integ_no_sources', 'No competitor sources configured yet.')}
           </div>
@@ -261,7 +316,7 @@ export const IntegrationCenterComponent: FC = () => {
             </p>
           </div>
           <Link
-            href="/media"
+            href="/settings/storage/providers"
             className="shrink-0 text-[12px] font-[600] text-btnPrimaryAccent underline"
           >
             {t('open', 'Open')} →
@@ -278,7 +333,7 @@ export const IntegrationCenterComponent: FC = () => {
             </p>
           </div>
           <Link
-            href="/settings"
+            href="/settings/developers"
             className="shrink-0 text-[12px] font-[600] text-btnPrimaryAccent underline"
           >
             {t('settings', 'Settings')} →

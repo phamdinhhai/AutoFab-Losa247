@@ -1,6 +1,6 @@
 'use client';
 
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -12,7 +12,9 @@ import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import { useMediaPicker } from '@postmill-ai/frontend/components/media-tools/use-media-picker';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import {
+  CompetitorContentItemRecord,
   useBrandsForCompetitors,
+  useCompetitorItem,
   useCompetitorItems,
   useIntegrationsForCompetitors,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
@@ -23,6 +25,36 @@ interface AttachedMedia {
   path: string;
 }
 
+interface ActionNotice {
+  tone: 'success' | 'error' | 'warning';
+  message: string;
+}
+
+function isVideoMedia(path: string): boolean {
+  return /\.(mp4|mov|webm|m4v|ogg)(\?|#|$)/i.test(path);
+}
+
+function parsePostImages(raw: unknown): AttachedMedia[] {
+  if (!raw) return [];
+  try {
+    const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .map((item: any, idx: number) => {
+        const path = typeof item === 'string' ? item : item?.path || item?.url;
+        if (!path || typeof path !== 'string') return null;
+        return {
+          id: item?.id || `media-${idx}`,
+          name: item?.name || path.split('/').pop() || 'media',
+          path,
+        };
+      })
+      .filter((x): x is AttachedMedia => x !== null);
+  } catch {
+    return [];
+  }
+}
+
 export const AiContentStudioComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
@@ -30,19 +62,18 @@ export const AiContentStudioComponent: FC = () => {
   const searchParams = useSearchParams();
   const aiActive = useAiActive();
 
-  const { data: brands } = useBrandsForCompetitors();
-  const { data: integrationsData } = useIntegrationsForCompetitors();
-  const { data: competitorData, mutate: mutateCompetitors } = useCompetitorItems(
-    'sortBy=score&limit=25',
-  );
+  const { data: brands, error: brandsError } = useBrandsForCompetitors();
+  const { data: integrationsData, error: integrationsError } =
+    useIntegrationsForCompetitors();
+  const {
+    data: competitorData,
+    error: competitorListError,
+    mutate: mutateCompetitors,
+  } = useCompetitorItems('sortBy=score&limit=25');
 
   const integrations = useMemo(
     () => (integrationsData?.integrations || []).filter((i) => !i.disabled),
     [integrationsData],
-  );
-  const researchItems = useMemo(
-    () => competitorData?.items || [],
-    [competitorData],
   );
 
   // Left Context Panel state
@@ -55,14 +86,37 @@ export const AiContentStudioComponent: FC = () => {
   const [objective, setObjective] = useState('');
   const [generateMedia, setGenerateMedia] = useState(false);
 
-  // Center Content Canvas state
+  // Direct lookup by itemId (GR-G13): resolves any authorized org item even outside top-25
+  const {
+    data: directResearchItem,
+    error: directItemError,
+    isLoading: directItemLoading,
+  } = useCompetitorItem(selectedItemId || null);
+
+  const researchItems = useMemo<CompetitorContentItemRecord[]>(() => {
+    const list = competitorData?.items || [];
+    if (directResearchItem && !list.some((i) => i.id === directResearchItem.id)) {
+      return [directResearchItem, ...list];
+    }
+    return list;
+  }, [competitorData, directResearchItem]);
+
+  // Center Content Canvas & persistent native draft identity (GR-G12)
   const [canvasContent, setCanvasContent] = useState('');
+  const [previousCanvasContent, setPreviousCanvasContent] = useState<string | null>(null);
   const [attachedMedia, setAttachedMedia] = useState<AttachedMedia[]>([]);
   const [previewMode, setPreviewMode] = useState(false);
 
-  // Action states
+  const [draftPostId, setDraftPostId] = useState<string | null>(null);
+  const [draftGroup, setDraftGroup] = useState<string | null>(null);
+  const [draftApprovalStatus, setDraftApprovalStatus] = useState<string | null>(null);
+  const [draftDirty, setDraftDirty] = useState(false);
+  const [loadingDraft, setLoadingDraft] = useState(false);
+
+  // Action states & truthful feedback (GR-G14)
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [lastSavedPostId, setLastSavedPostId] = useState<string | null>(null);
+  const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
+  const loadedPostIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const fromQuery = searchParams.get('itemId');
@@ -71,15 +125,79 @@ export const AiContentStudioComponent: FC = () => {
     }
   }, [searchParams]);
 
+  // Reopen existing native draft by ?postId=... (GR-G12)
+  useEffect(() => {
+    const queryPostId = searchParams.get('postId');
+    if (!queryPostId || loadedPostIdRef.current === queryPostId) return;
+    loadedPostIdRef.current = queryPostId;
+    let cancelled = false;
+
+    const loadDraft = async () => {
+      setLoadingDraft(true);
+      setActionNotice(null);
+      try {
+        const res = await fetch(`/posts/${encodeURIComponent(queryPostId)}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(
+            data?.message || t('studio_load_draft_failed', 'Could not load the requested draft.'),
+          );
+        }
+        const post = Array.isArray(data?.posts) ? data.posts[0] : data?.post || data;
+        if (cancelled || !post?.id) return;
+
+        setDraftPostId(post.id);
+        setDraftGroup(post.group || null);
+        setDraftApprovalStatus(post.approvalStatus || null);
+        setCanvasContent(post.content || '');
+        setAttachedMedia(parsePostImages(post.image));
+        if (post.integration?.id || post.integrationId) {
+          setIntegrationId(post.integration?.id || post.integrationId);
+        }
+        if (post.brandId) setBrandId(post.brandId);
+        if (post.competitorItemId) setSelectedItemId(post.competitorItemId);
+        setDraftDirty(false);
+      } catch (err: any) {
+        if (!cancelled) {
+          setActionNotice({
+            tone: 'error',
+            message:
+              err?.message || t('studio_load_draft_failed', 'Could not load the requested draft.'),
+          });
+        }
+      } finally {
+        if (!cancelled) setLoadingDraft(false);
+      }
+    };
+
+    void loadDraft();
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams, fetch, t]);
+
   const selectedResearchItem = useMemo(
-    () => researchItems.find((i) => i.id === selectedItemId) || null,
-    [researchItems, selectedItemId],
+    () =>
+      (directResearchItem && directResearchItem.id === selectedItemId
+        ? directResearchItem
+        : null) ||
+      researchItems.find((i) => i.id === selectedItemId) ||
+      null,
+    [directResearchItem, researchItems, selectedItemId],
   );
 
   const activeIntegration = useMemo(
     () => integrations.find((i) => i.id === integrationId) || integrations[0] || null,
     [integrations, integrationId],
   );
+
+  const markDirty = () => {
+    setDraftDirty(true);
+    if (draftApprovalStatus === 'approved') {
+      // Reflect backend approval invalidation transparently when material changes
+      setDraftApprovalStatus('pending');
+    }
+  };
 
   const mediaPicker = useMediaPicker({
     title: t('studio_pick_media', 'Select Media for Post'),
@@ -96,36 +214,179 @@ export const AiContentStudioComponent: FC = () => {
           path,
         },
       ]);
+      markDirty();
     },
   });
 
-  const handleGenerateFromResearch = async (extraInstructionOverride?: string) => {
-    if (!selectedResearchItem) {
-      toaster.show(
-        t(
-          'studio_select_research_first',
-          'Select a competitor research reference on the left panel first.',
-        ),
-        'warning',
+  const handleStartNewDraft = () => {
+    setDraftPostId(null);
+    setDraftGroup(null);
+    setDraftApprovalStatus(null);
+    setCanvasContent('');
+    setPreviousCanvasContent(null);
+    setAttachedMedia([]);
+    setDraftDirty(false);
+    setActionNotice(null);
+  };
+
+  /**
+   * Persist current working draft to native Postmill /posts.
+   * First create establishes draftPostId; every subsequent save updates that exact
+   * draft in place rather than creating duplicates (GR-G12).
+   */
+  const persistNativeDraft = async (): Promise<string | null> => {
+    if (!canvasContent.trim()) {
+      const msg = t('studio_empty_canvas', 'Write or generate content before saving.');
+      setActionNotice({ tone: 'warning', message: msg });
+      toaster.show(msg, 'warning');
+      return null;
+    }
+    if (!activeIntegration) {
+      const msg = t(
+        'competitor_select_channel',
+        'Connect and select at least one target channel first.',
       );
+      setActionNotice({ tone: 'warning', message: msg });
+      toaster.show(msg, 'warning');
+      return null;
+    }
+
+    const uid = () => Math.random().toString(36).slice(2, 12);
+    const groupKey = draftGroup || uid();
+    const res = await fetch('/posts', {
+      method: 'POST',
+      body: JSON.stringify({
+        type: 'draft',
+        date: new Date(Date.now() + 3_600_000).toISOString(),
+        order: uid(),
+        shortLink: false,
+        brandId: brandId || undefined,
+        competitorItemId: selectedResearchItem?.id || undefined,
+        tags: [],
+        posts: [
+          {
+            type: 'draft',
+            integration: { id: activeIntegration.id },
+            group: groupKey,
+            settings: { __type: activeIntegration.providerIdentifier },
+            value: [
+              {
+                id: draftPostId || uid(),
+                delay: 0,
+                content: canvasContent,
+                image: attachedMedia.map((m) => ({
+                  id: m.id,
+                  name: m.name,
+                  path: m.path,
+                })),
+              },
+            ],
+          },
+        ],
+      }),
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data?.message || `Could not save draft (HTTP ${res.status})`);
+    }
+    const savedId =
+      (Array.isArray(data) ? data[0]?.postId || data[0]?.id : data?.postId || data?.id) ||
+      draftPostId;
+    if (!savedId) {
+      throw new Error(t('studio_save_missing_id', 'Server did not return a saved draft identity.'));
+    }
+
+    setDraftPostId(savedId);
+    setDraftGroup(groupKey);
+    setDraftDirty(false);
+    return savedId;
+  };
+
+  const handleSaveDraft = async () => {
+    setBusyAction('save');
+    setActionNotice(null);
+    try {
+      const wasUpdate = Boolean(draftPostId);
+      const savedId = await persistNativeDraft();
+      if (!savedId) return;
+      const msg = wasUpdate
+        ? t('studio_draft_updated_ok', 'Updated existing native draft.')
+        : t('studio_draft_created_ok', 'Saved new native draft.');
+      setActionNotice({ tone: 'success', message: msg });
+      toaster.show(msg, 'success');
+    } catch (err: any) {
+      const msg = err?.message || t('studio_save_failed', 'Could not save draft.');
+      setActionNotice({ tone: 'error', message: msg });
+      toaster.show(msg, 'warning');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleSubmitForApproval = async () => {
+    setBusyAction('submit');
+    setActionNotice(null);
+    try {
+      // Always persist latest edits first so Approval Center reviews exact edited material
+      const savedId = !draftPostId || draftDirty ? await persistNativeDraft() : draftPostId;
+      if (!savedId) return;
+
+      const submitRes = await fetch(`/posts/${encodeURIComponent(savedId)}/submit-approval`, {
+        method: 'POST',
+      });
+      const submitData = await submitRes.json().catch(() => ({}));
+      if (!submitRes.ok) {
+        throw new Error(
+          submitData?.message ||
+            t(
+              'studio_submit_approval_failed',
+              'Draft was saved, but submitting for approval failed. Please retry.',
+            ),
+        );
+      }
+
+      setDraftApprovalStatus('pending');
+      const msg = t(
+        'studio_draft_submitted_ok',
+        'Saved latest draft and submitted to Approval Center.',
+      );
+      setActionNotice({ tone: 'success', message: msg });
+      toaster.show(msg, 'success');
+    } catch (err: any) {
+      const msg = err?.message || t('studio_submit_approval_failed', 'Submit for approval failed.');
+      setActionNotice({ tone: 'error', message: msg });
+      toaster.show(msg, 'warning');
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleGenerateFromResearch = async () => {
+    if (!selectedResearchItem) {
+      const msg = t(
+        'studio_select_research_first',
+        'Select a competitor research reference on the left panel first.',
+      );
+      setActionNotice({ tone: 'warning', message: msg });
+      toaster.show(msg, 'warning');
       return;
     }
     if (!activeIntegration) {
-      toaster.show(
-        t('competitor_select_channel', 'Connect and select at least one target channel first.'),
-        'warning',
+      const msg = t(
+        'competitor_select_channel',
+        'Connect and select at least one target channel first.',
       );
+      setActionNotice({ tone: 'warning', message: msg });
+      toaster.show(msg, 'warning');
       return;
     }
 
     setBusyAction('generate');
+    setActionNotice(null);
     try {
-      const combinedInstructions = [objective.trim(), extraInstructionOverride?.trim()]
-        .filter(Boolean)
-        .join('\n');
-
       const res = await fetch(
-        `/competitors/items/${selectedResearchItem.id}/generate-draft`,
+        `/competitors/items/${encodeURIComponent(selectedResearchItem.id)}/generate-draft`,
         {
           method: 'POST',
           body: JSON.stringify({
@@ -134,17 +395,21 @@ export const AiContentStudioComponent: FC = () => {
             language,
             format,
             tone: tone.trim() || undefined,
-            extraInstructions: combinedInstructions || undefined,
+            extraInstructions: objective.trim() || undefined,
             generateMedia,
-            forceRegenerate: Boolean(selectedResearchItem.generatedPostId),
+            forceRegenerate: Boolean(selectedResearchItem.generatedPostId || draftPostId),
+            existingPostId: draftPostId || undefined,
           }),
         },
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || 'AI draft generation failed');
+        throw new Error(data?.message || `AI draft generation failed (HTTP ${res.status})`);
       }
 
+      if (canvasContent.trim()) {
+        setPreviousCanvasContent(canvasContent);
+      }
       if (data.content) {
         setCanvasContent(data.content);
       }
@@ -155,94 +420,86 @@ export const AiContentStudioComponent: FC = () => {
         ]);
       }
       if (data.generatedPostId) {
-        setLastSavedPostId(data.generatedPostId);
+        setDraftPostId(data.generatedPostId);
+        setDraftApprovalStatus('pending');
+        setDraftDirty(false);
       }
       await mutateCompetitors();
-      toaster.show(
-        t(
-          'studio_generated_saved_ok',
-          'AI generated brand-aligned content and saved a native draft in Approval Center.',
-        ),
-        'success',
+      const msg = t(
+        'studio_generated_saved_ok',
+        'AI generated brand-aligned content and updated the native draft.',
       );
+      setActionNotice({ tone: 'success', message: msg });
+      toaster.show(msg, 'success');
     } catch (err: any) {
-      toaster.show(err?.message || 'AI generation failed', 'warning');
+      const msg = err?.message || 'AI generation failed';
+      setActionNotice({ tone: 'error', message: msg });
+      toaster.show(msg, 'warning');
     } finally {
       setBusyAction(null);
     }
   };
 
-  const handleSaveNativeDraft = async () => {
+  /**
+   * Refine the user's current working draft in place via native POST /ai/refine (GR-G13).
+   * Never discards edits by regenerating from competitor source; supports 1-click Undo.
+   */
+  const handleRefineCurrentDraft = async (instruction: string, actionKey: string) => {
     if (!canvasContent.trim()) {
-      toaster.show(t('studio_empty_canvas', 'Write or generate content before saving.'), 'warning');
-      return;
-    }
-    if (!activeIntegration) {
-      toaster.show(
-        t('competitor_select_channel', 'Connect and select at least one target channel first.'),
-        'warning',
+      const msg = t(
+        'studio_refine_needs_draft',
+        'Write or generate a draft in the Content Canvas before running AI refinements.',
       );
+      setActionNotice({ tone: 'warning', message: msg });
+      toaster.show(msg, 'warning');
       return;
     }
 
-    setBusyAction('save');
+    setBusyAction(`refine-${actionKey}`);
+    setActionNotice(null);
     try {
-      const uid = () => Math.random().toString(36).slice(2, 12);
-      const res = await fetch('/posts', {
+      const res = await fetch('/ai/refine', {
         method: 'POST',
         body: JSON.stringify({
-          type: 'draft',
-          date: new Date(Date.now() + 3_600_000).toISOString(),
-          order: uid(),
-          shortLink: false,
+          content: canvasContent,
+          instruction,
           brandId: brandId || undefined,
-          competitorItemId: selectedResearchItem?.id || undefined,
-          tags: [],
-          posts: [
-            {
-              type: 'draft',
-              integration: { id: activeIntegration.id },
-              group: uid(),
-              settings: { __type: activeIntegration.providerIdentifier },
-              value: [
-                {
-                  id: uid(),
-                  delay: 0,
-                  content: canvasContent,
-                  image: attachedMedia.map((m) => ({
-                    id: m.id,
-                    name: m.name,
-                    path: m.path,
-                  })),
-                },
-              ],
-            },
-          ],
+          platform: activeIntegration?.providerIdentifier || 'facebook',
+          language,
+          tone: tone.trim() || undefined,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || 'Could not save draft');
+        throw new Error(data?.message || `AI refinement failed (HTTP ${res.status})`);
       }
-      const createdId = Array.isArray(data) ? data[0]?.postId : data?.postId;
-      if (createdId) {
-        await fetch(`/posts/${createdId}/submit-approval`, { method: 'POST' }).catch(
-          () => {},
-        );
-        setLastSavedPostId(createdId);
+      if (!data?.content) {
+        throw new Error(t('studio_refine_empty', 'AI returned an empty refinement.'));
       }
-      toaster.show(
-        t(
-          'studio_draft_submitted_ok',
-          'Saved native draft and submitted to Approval Center.',
-        ),
-        'success',
+
+      setPreviousCanvasContent(canvasContent);
+      setCanvasContent(data.content);
+      markDirty();
+      const msg = t(
+        'studio_refined_ok',
+        'Refined your current draft. Review changes and save when ready.',
       );
+      setActionNotice({ tone: 'success', message: msg });
+      toaster.show(msg, 'success');
     } catch (err: any) {
-      toaster.show(err?.message || 'Save draft failed', 'warning');
+      const msg = err?.message || 'AI refinement failed';
+      setActionNotice({ tone: 'error', message: msg });
+      toaster.show(msg, 'warning');
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleUndoRefinement = () => {
+    if (previousCanvasContent === null) return;
+    setCanvasContent(previousCanvasContent);
+    setPreviousCanvasContent(null);
+    markDirty();
   };
 
   const quickAiPresets = [
@@ -250,27 +507,29 @@ export const AiContentStudioComponent: FC = () => {
       key: 'hooks',
       label: t('studio_preset_hooks', 'Create 3 Strong Hooks'),
       instruction:
-        'Start with a scroll-stopping hook tailored for Facebook feed readers and propose 2 alternate opening angles at the end.',
+        'Strengthen the opening hook for Facebook feed readers and propose 2 alternate opening angles at the end while preserving the core message of the draft.',
     },
     {
       key: 'shorten',
       label: t('studio_preset_shorten', 'Short & Punchy'),
       instruction:
-        'Keep the post concise (under 110 words), scannable bullet points, strong CTA.',
+        'Tighten this draft to under 110 words with scannable bullet points and a crisp CTA while preserving the key facts.',
     },
     {
       key: 'story',
       label: t('studio_preset_story', 'Storytelling Tone'),
       instruction:
-        'Use a relatable storytelling structure (problem -> insight -> actionable tip -> CTA).',
+        'Reframe this draft into a natural storytelling flow (problem -> insight -> actionable tip -> CTA) without losing the original offer.',
     },
     {
       key: 'cta',
       label: t('studio_preset_cta', 'High-Conversion CTA'),
       instruction:
-        'Emphasize a clear, natural Vietnamese call-to-action that invites comments and saves.',
+        'Upgrade the ending with a clear, natural call-to-action that invites comments and saves while keeping the rest of the draft intact.',
     },
   ];
+
+  const loadErrors = [brandsError, integrationsError, competitorListError].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
@@ -284,6 +543,11 @@ export const AiContentStudioComponent: FC = () => {
         )}
         action={
           <div className="flex flex-wrap items-center gap-[8px]">
+            {draftPostId && (
+              <Button secondary onClick={handleStartNewDraft} disabled={busyAction !== null}>
+                {t('studio_new_draft', 'New Draft')}
+              </Button>
+            )}
             <Link
               href="/media/designer"
               className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
@@ -291,10 +555,21 @@ export const AiContentStudioComponent: FC = () => {
               {t('designer', 'Creative Designer')}
             </Link>
             <Button
+              secondary
               loading={busyAction === 'save'}
-              onClick={handleSaveNativeDraft}
+              disabled={busyAction !== null && busyAction !== 'save'}
+              onClick={handleSaveDraft}
             >
-              {t('studio_save_submit_draft', 'Save Draft & Submit for Approval')}
+              {draftPostId
+                ? t('studio_update_draft', 'Save Changes')
+                : t('studio_save_draft', 'Save Draft')}
+            </Button>
+            <Button
+              loading={busyAction === 'submit'}
+              disabled={busyAction !== null && busyAction !== 'submit'}
+              onClick={handleSubmitForApproval}
+            >
+              {t('studio_submit_approval', 'Submit for Approval')}
             </Button>
           </div>
         }
@@ -309,11 +584,35 @@ export const AiContentStudioComponent: FC = () => {
             )}
           </span>
           <Link
-            href="/settings"
+            href="/settings/ai/llm-providers"
             className="font-[600] text-btnPrimaryAccent underline"
           >
             {t('studio_configure_ai', 'Configure AI Provider')}
           </Link>
+        </div>
+      )}
+
+      {loadErrors.length > 0 && (
+        <div className="rounded-[12px] border border-dangerText/40 bg-dangerText/10 px-[16px] py-[10px] text-[13px] text-dangerText">
+          {t(
+            'studio_context_load_error',
+            'Some workspace context failed to load (channels, brands, or research items). Check your connection or permissions before publishing.',
+          )}
+        </div>
+      )}
+
+      {actionNotice && (
+        <div
+          role="status"
+          className={`rounded-[12px] border px-[16px] py-[10px] text-[13px] ${
+            actionNotice.tone === 'error'
+              ? 'border-dangerText/40 bg-dangerText/10 text-dangerText'
+              : actionNotice.tone === 'warning'
+                ? 'border-priorityMedium/40 bg-priorityMedium/10 text-priorityMedium'
+                : 'border-positive/40 bg-positive/10 text-positive'
+          }`}
+        >
+          {actionNotice.message}
         </div>
       )}
 
@@ -334,7 +633,10 @@ export const AiContentStudioComponent: FC = () => {
               </span>
               <select
                 value={brandId}
-                onChange={(e) => setBrandId(e.target.value)}
+                onChange={(e) => {
+                  setBrandId(e.target.value);
+                  markDirty();
+                }}
                 className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               >
                 <option value="">{t('competitors_default_brand', 'Default Brand Voice')}</option>
@@ -352,7 +654,10 @@ export const AiContentStudioComponent: FC = () => {
               </span>
               <select
                 value={integrationId}
-                onChange={(e) => setIntegrationId(e.target.value)}
+                onChange={(e) => {
+                  setIntegrationId(e.target.value);
+                  markDirty();
+                }}
                 className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               >
                 {integrations.length === 0 ? (
@@ -386,6 +691,20 @@ export const AiContentStudioComponent: FC = () => {
                   </option>
                 ))}
               </select>
+              {selectedItemId && directItemLoading && !selectedResearchItem && (
+                <span className="text-[11px] text-newTableText">
+                  {t('studio_loading_research_item', 'Loading referenced research item...')}
+                </span>
+              )}
+              {selectedItemId && directItemError && !selectedResearchItem && (
+                <span className="text-[11px] text-dangerText">
+                  {directItemError.message ||
+                    t(
+                      'studio_research_item_not_found',
+                      'Referenced research item could not be found in this workspace.',
+                    )}
+                </span>
+              )}
             </label>
 
             <div className="grid grid-cols-2 gap-[8px]">
@@ -461,32 +780,43 @@ export const AiContentStudioComponent: FC = () => {
 
         {/* Panel 2: Content Canvas */}
         <section className="xl:col-span-5 flex flex-col gap-[12px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px]">
-          <div className="flex items-center justify-between gap-[8px]">
-            <h2 className="text-[14px] font-[600]">
-              {t('studio_content_canvas', '2. Content Canvas')}
-            </h2>
+          <div className="flex flex-wrap items-center justify-between gap-[8px]">
+            <div className="flex items-center gap-[8px]">
+              <h2 className="text-[14px] font-[600]">
+                {t('studio_content_canvas', '2. Content Canvas')}
+              </h2>
+              {draftPostId && (
+                <StatusPill
+                  status={draftDirty ? 'amber' : 'green'}
+                  label={
+                    draftDirty
+                      ? t('studio_unsaved_changes', 'Unsaved edits')
+                      : draftApprovalStatus || t('studio_draft_saved', 'Saved')
+                  }
+                />
+              )}
+            </div>
             <div className="flex items-center gap-[6px]">
-              <Button
-                secondary={previewMode}
-                onClick={() => setPreviewMode(false)}
-              >
+              <Button secondary={previewMode} onClick={() => setPreviewMode(false)}>
                 {t('studio_edit_mode', 'Editor')}
               </Button>
-              <Button
-                secondary={!previewMode}
-                onClick={() => setPreviewMode(true)}
-              >
+              <Button secondary={!previewMode} onClick={() => setPreviewMode(true)}>
                 {t('studio_preview_mode', 'Channel Preview')}
               </Button>
             </div>
           </div>
 
-          {!previewMode ? (
+          {loadingDraft ? (
+            <div className="h-[260px] animate-pulse rounded-[10px] border border-newTableBorder bg-newBgColor" />
+          ) : !previewMode ? (
             <>
               <textarea
                 rows={13}
                 value={canvasContent}
-                onChange={(e) => setCanvasContent(e.target.value)}
+                onChange={(e) => {
+                  setCanvasContent(e.target.value);
+                  markDirty();
+                }}
                 placeholder={t(
                   'studio_canvas_placeholder',
                   'Draft your post here, or use the AI Assistant panel on the right to generate brand-aligned copy...',
@@ -498,6 +828,11 @@ export const AiContentStudioComponent: FC = () => {
                   {canvasContent.length} {t('studio_characters', 'characters')}
                 </span>
                 <div className="flex items-center gap-[8px]">
+                  {previousCanvasContent !== null && (
+                    <Button secondary onClick={handleUndoRefinement}>
+                      {t('studio_undo_refinement', 'Undo AI Edit')}
+                    </Button>
+                  )}
                   <Button secondary onClick={mediaPicker.open}>
                     {t('studio_attach_media', 'Attach Media')}
                   </Button>
@@ -515,23 +850,35 @@ export const AiContentStudioComponent: FC = () => {
                     {activeIntegration?.name || t('studio_preview_page', 'Target Page')}
                   </div>
                   <div className="text-[11px] text-newTableText">
-                    {activeIntegration?.providerIdentifier || 'facebook'} · {t('studio_draft_preview', 'Draft Preview')}
+                    {activeIntegration?.providerIdentifier || 'facebook'} ·{' '}
+                    {t('studio_draft_preview', 'Draft Preview')}
                   </div>
                 </div>
               </div>
               <p className="text-[14px] leading-relaxed whitespace-pre-line text-textColor">
-                {canvasContent || t('studio_preview_empty', 'Your formatted social post preview will appear here.')}
+                {canvasContent ||
+                  t('studio_preview_empty', 'Your formatted social post preview will appear here.')}
               </p>
               {attachedMedia.length > 0 && (
                 <div className="grid grid-cols-2 gap-[8px]">
-                  {attachedMedia.map((m) => (
-                    <img
-                      key={m.id}
-                      src={m.path}
-                      alt={m.name}
-                      className="h-[140px] w-full rounded-[8px] border border-newTableBorder object-cover"
-                    />
-                  ))}
+                  {attachedMedia.map((m) =>
+                    isVideoMedia(m.path) ? (
+                      <video
+                        key={m.id}
+                        src={m.path}
+                        controls
+                        preload="metadata"
+                        className="h-[140px] w-full rounded-[8px] border border-newTableBorder bg-black/80 object-contain"
+                      />
+                    ) : (
+                      <img
+                        key={m.id}
+                        src={m.path}
+                        alt={m.name}
+                        className="h-[140px] w-full rounded-[8px] border border-newTableBorder object-cover"
+                      />
+                    ),
+                  )}
                 </div>
               )}
             </div>
@@ -547,9 +894,10 @@ export const AiContentStudioComponent: FC = () => {
                   <span className="max-w-[140px] truncate">{m.name}</span>
                   <button
                     type="button"
-                    onClick={() =>
-                      setAttachedMedia((prev) => prev.filter((x) => x.id !== m.id))
-                    }
+                    onClick={() => {
+                      setAttachedMedia((prev) => prev.filter((x) => x.id !== m.id));
+                      markDirty();
+                    }}
                     className="text-dangerText hover:underline"
                   >
                     ×
@@ -559,10 +907,15 @@ export const AiContentStudioComponent: FC = () => {
             </div>
           )}
 
-          {lastSavedPostId && (
+          {draftPostId && (
             <div className="flex flex-wrap items-center justify-between gap-[8px] rounded-[10px] border border-positive/35 bg-positive/10 px-[12px] py-[8px] text-[12px] text-positive">
               <span>
-                {t('studio_last_saved_draft', 'Native draft saved and queued for approval.')}
+                {draftDirty
+                  ? t(
+                      'studio_draft_dirty_notice',
+                      'Draft linked to native post — save or submit to sync your latest edits.',
+                    )
+                  : t('studio_last_saved_draft', 'Native draft persisted (updates in place on save).')}
               </span>
               <Link href="/approvals" className="font-[600] underline">
                 {t('studio_open_approvals', 'Open Approval Center →')}
@@ -578,32 +931,34 @@ export const AiContentStudioComponent: FC = () => {
               {t('studio_ai_panel', '3. AI Marketing Assistant')}
             </h2>
             <span className="rounded-[6px] bg-ai/15 px-[8px] py-[2px] text-[11px] font-[600] text-aiAccent">
-              {t('studio_brand_grounded', 'Brand-Grounded')}
+              {t('studio_brand_grounded', 'Brand-Voice Guided')}
             </span>
           </div>
 
           <Button
             loading={busyAction === 'generate'}
-            disabled={!selectedResearchItem}
+            disabled={!selectedResearchItem || aiActive === false || busyAction !== null}
             onClick={() => handleGenerateFromResearch()}
           >
-            {t('studio_generate_from_research', 'Generate Original Brand Draft')}
+            {canvasContent.trim()
+              ? t('studio_regenerate_from_research', 'Regenerate from Research (Replaces Draft)')
+              : t('studio_generate_from_research', 'Generate Original Brand Draft')}
           </Button>
 
           <div className="flex flex-col gap-[6px]">
             <div className="text-[11px] font-[600] uppercase tracking-wider text-newTableText">
-              {t('studio_quick_refinements', 'Quick AI Presets')}
+              {t('studio_refine_current_draft', 'Refine Current Draft')}
             </div>
             <div className="grid grid-cols-1 gap-[6px] sm:grid-cols-2">
               {quickAiPresets.map((preset) => (
                 <button
                   key={preset.key}
                   type="button"
-                  disabled={!selectedResearchItem || busyAction !== null}
-                  onClick={() => handleGenerateFromResearch(preset.instruction)}
+                  disabled={!canvasContent.trim() || aiActive === false || busyAction !== null}
+                  onClick={() => handleRefineCurrentDraft(preset.instruction, preset.key)}
                   className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-start text-[12px] font-[500] text-textColor hover:border-ai/50 hover:bg-ai/10 disabled:opacity-50 transition-colors"
                 >
-                  {preset.label}
+                  {busyAction === `refine-${preset.key}` ? '...' : preset.label}
                 </button>
               ))}
             </div>

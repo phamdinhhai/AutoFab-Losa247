@@ -581,4 +581,39 @@ describe('AiUserController', () => {
       ).resolves.toEqual({ suggestion: '' });
     });
   });
+
+  describe('POST /ai/refine (GR-G13)', () => {
+    it('refines the supplied working draft via AIModelProvider utility tier', async () => {
+      (aiModelProvider.generateText as any).mockResolvedValueOnce('Refined post copy');
+
+      const result = await controller.refineDraft(mockOrg, mockUser, {
+        content: 'Current edited draft',
+        instruction: 'Make it shorter and punchier',
+        brandId: 'brand-1',
+        platform: 'facebook',
+        language: 'vi',
+      } as any);
+
+      expect(result).toEqual({ content: 'Refined post copy' });
+      expect(aiModelProvider.generateText).toHaveBeenCalledWith(
+        'utility',
+        expect.stringContaining('Current edited draft'),
+        expect.objectContaining({
+          orgId: mockOrg.id,
+          userId: mockUser.id,
+          brandId: 'brand-1',
+          platform: 'facebook',
+        }),
+      );
+    });
+
+    it('rejects empty draft or instruction with 400', async () => {
+      await expect(
+        controller.refineDraft(mockOrg, mockUser, {
+          content: '   ',
+          instruction: 'Shorten',
+        } as any),
+      ).rejects.toMatchObject({ status: 400 });
+    });
+  });
 });

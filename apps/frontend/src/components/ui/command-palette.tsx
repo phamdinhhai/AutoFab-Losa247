@@ -30,6 +30,7 @@ const OpenCommandPalette: FC<CommandPaletteProps> = ({
 }) => {
   const t = useT();
   const router = useRouter();
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -47,13 +48,36 @@ const OpenCommandPalette: FC<CommandPaletteProps> = ({
 
   useEffect(() => {
     if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
     const timer = setTimeout(() => inputRef.current?.focus(), 10);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
+        previouslyFocused.focus();
+      }
+    };
   }, [open]);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Tab' && dialogRef.current) {
+        const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+          'input, button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length > 0) {
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          if (e.shiftKey && document.activeElement === first) {
+            e.preventDefault();
+            last.focus();
+          } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+        return;
+      }
       if (e.key === 'Escape') {
         e.preventDefault();
         onClose();
@@ -91,7 +115,10 @@ const OpenCommandPalette: FC<CommandPaletteProps> = ({
         onClick={onClose}
         className="fixed inset-0 bg-newBackdrop/45 backdrop-blur-[1px]"
       />
-      <div className="relative z-10 w-full max-w-[560px] overflow-hidden rounded-[14px] border border-newTableBorder bg-newBgColorInner shadow-menu">
+      <div
+        ref={dialogRef}
+        className="relative z-10 w-full max-w-[560px] overflow-hidden rounded-[14px] border border-newTableBorder bg-newBgColorInner shadow-menu"
+      >
         <div className="flex items-center gap-[10px] border-b border-newTableBorder px-[16px] py-[12px]">
           <svg
             width="18"

@@ -491,6 +491,10 @@ export class GenerateDraftFromCompetitorDto {
   @IsOptional()
   @IsBoolean()
   forceRegenerate?: boolean;
+
+  @IsOptional()
+  @IsString()
+  existingPostId?: string;
 }
 
 export class CreateAutomationRuleDto {

@@ -885,6 +885,9 @@ export class PostsRepository {
             id: orgId,
           },
         },
+        ...(type === 'update' && campaignId ? { campaign: { connect: { id: campaignId } } } : {}),
+        ...(type === 'update' && brandId ? { brand: { connect: { id: brandId } } } : {}),
+        ...(type === 'update' && competitorItemId ? { competitorItem: { connect: { id: competitorItemId } } } : {}),
       });
 
       const select = {

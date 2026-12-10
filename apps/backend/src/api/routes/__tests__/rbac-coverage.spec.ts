@@ -57,6 +57,8 @@ import { AiModerateController } from '../ai-moderate.controller';
 import { OrgPortabilityController } from '../org-portability.controller';
 import { OrgImportController } from '../org-import.controller';
 import { TemplateStoreController } from '../template-store.controller';
+import { CompetitorsController } from '../competitors.controller';
+import { GroupDistributionController } from '../group-distribution.controller';
 
 // ---------------------------------------------------------------------------
 // S-06 — RBAC coverage regression test.
@@ -184,6 +186,8 @@ const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'OrgPortabilityController', ctor: OrgPortabilityController },
   { name: 'OrgImportController', ctor: OrgImportController },
   { name: 'TemplateStoreController', ctor: TemplateStoreController },
+  { name: 'CompetitorsController', ctor: CompetitorsController },
+  { name: 'GroupDistributionController', ctor: GroupDistributionController },
 ];
 
 // Specific handlers that are intentionally NOT RBAC-gated, keyed `Controller.method`.

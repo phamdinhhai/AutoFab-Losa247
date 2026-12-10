@@ -289,6 +289,49 @@ describe('CompetitorsService', () => {
     ).rejects.toBeInstanceOf(ConflictException);
   });
 
+  it('resolves an authorized research item directly by id and throws 404 for missing/cross-org items (GR-G13)', async () => {
+    const { service, repo } = createHarness();
+    repo.findItemById.mockResolvedValueOnce({ id: 'item_deep', organizationId: 'org_1', content: 'Found' });
+
+    const found = await service.getItemById('org_1', 'item_deep');
+    expect(repo.findItemById).toHaveBeenCalledWith('org_1', 'item_deep');
+    expect(found.id).toBe('item_deep');
+
+    repo.findItemById.mockResolvedValueOnce(null);
+    await expect(service.getItemById('org_2', 'item_deep')).rejects.toThrow('not found');
+  });
+
+  it('passes existingPostId into native createPost when regenerating in Studio (GR-G12)', async () => {
+    const { service, repo, postsService, aiModelProvider } = createHarness();
+    repo.findItemById.mockResolvedValueOnce({
+      id: 'item_1',
+      platform: 'facebook',
+      content: 'Original competitor item',
+      generatedPostId: 'post_existing_1',
+    });
+    aiModelProvider.generateObject.mockResolvedValueOnce({
+      hook: 'Updated hook',
+      body: 'Updated body',
+      callToAction: 'Updated CTA',
+      hashtags: ['#Losa247'],
+    });
+    postsService.createPost.mockResolvedValueOnce([{ postId: 'post_existing_1' }]);
+
+    await service.generateDraftFromItem(
+      'org_1',
+      'item_1',
+      {
+        integrationIds: ['int_1'],
+        forceRegenerate: true,
+        existingPostId: 'post_existing_1',
+      },
+      'user_1',
+    );
+
+    const payload = postsService.createPost.mock.calls[0][1];
+    expect(payload.posts[0].value[0].id).toBe('post_existing_1');
+  });
+
   it('refreshes engagement metrics when a duplicate item is re-synced with updated counts', async () => {
     const { service, repo } = createHarness();
     repo.findDuplicateItem.mockResolvedValueOnce({

@@ -171,6 +171,15 @@ export class CompetitorsController {
     return this._competitorsService.listItems(org.id, query);
   }
 
+  @Get('/items/:id')
+  @RequirePermission('posts', 'read')
+  getItem(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.getItemById(org.id, id);
+  }
+
   @Post('/import')
   @RequirePermission('posts', 'create')
   importSingle(

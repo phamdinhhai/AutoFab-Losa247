@@ -140,18 +140,34 @@ export interface ExecutionLogRecord {
   completedAt?: string | null;
 }
 
+async function fetchJsonStrict<T>(
+  fetcher: (url: string, init?: RequestInit) => Promise<Response>,
+  url: string,
+): Promise<T> {
+  const res = await fetcher(url);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err: Error & { status?: number } = new Error(
+      (body as { message?: string })?.message || `Request failed (${res.status})`,
+    );
+    err.status = res.status;
+    throw err;
+  }
+  return body as T;
+}
+
 export const useCompetitorAdapters = () => {
   const fetch = useFetch();
   return useSWR<{ adapters: AdapterCapability[] }>(
     '/competitors/adapters',
-    (url: string) => fetch(url).then((r) => r.json()),
+    (url: string) => fetchJsonStrict<{ adapters: AdapterCapability[] }>(fetch, url),
   );
 };
 
 export const useCompetitorSources = () => {
   const fetch = useFetch();
   return useSWR<CompetitorSourceItem[]>('/competitors/sources', (url: string) =>
-    fetch(url).then((r) => r.json()),
+    fetchJsonStrict<CompetitorSourceItem[]>(fetch, url),
   );
 };
 
@@ -159,35 +175,44 @@ export const useCompetitorItems = (queryString: string) => {
   const fetch = useFetch();
   return useSWR<{ items: CompetitorContentItemRecord[]; total: number }>(
     `/competitors/items${queryString ? `?${queryString}` : ''}`,
-    (url: string) => fetch(url).then((r) => r.json()),
+    (url: string) =>
+      fetchJsonStrict<{ items: CompetitorContentItemRecord[]; total: number }>(fetch, url),
+  );
+};
+
+export const useCompetitorItem = (itemId?: string | null) => {
+  const fetch = useFetch();
+  return useSWR<CompetitorContentItemRecord>(
+    itemId ? `/competitors/items/${encodeURIComponent(itemId)}` : null,
+    (url: string) => fetchJsonStrict<CompetitorContentItemRecord>(fetch, url),
   );
 };
 
 export const useAutomationRules = () => {
   const fetch = useFetch();
   return useSWR<AutomationRuleRecord[]>('/competitors/automation-rules', (url: string) =>
-    fetch(url).then((r) => r.json()),
+    fetchJsonStrict<AutomationRuleRecord[]>(fetch, url),
   );
 };
 
 export const useCompetitorHistory = () => {
   const fetch = useFetch();
   return useSWR<ExecutionLogRecord[]>('/competitors/history', (url: string) =>
-    fetch(url).then((r) => r.json()),
+    fetchJsonStrict<ExecutionLogRecord[]>(fetch, url),
   );
 };
 
 export const useGroupTargets = () => {
   const fetch = useFetch();
   return useSWR<GroupTargetRecord[]>('/group-distribution/targets', (url: string) =>
-    fetch(url).then((r) => r.json()),
+    fetchJsonStrict<GroupTargetRecord[]>(fetch, url),
   );
 };
 
 export const useGroupDistributionQueue = () => {
   const fetch = useFetch();
   return useSWR<GroupDistributionRecord[]>('/group-distribution/queue', (url: string) =>
-    fetch(url).then((r) => r.json()),
+    fetchJsonStrict<GroupDistributionRecord[]>(fetch, url),
   );
 };
 
@@ -195,7 +220,11 @@ export const useIntegrationsForCompetitors = () => {
   const fetch = useFetch();
   return useSWR<{ integrations: Array<{ id: string; name: string; providerIdentifier: string; disabled?: boolean }> }>(
     '/integrations/list',
-    (url: string) => fetch(url).then((r) => r.json()),
+    (url: string) =>
+      fetchJsonStrict<{ integrations: Array<{ id: string; name: string; providerIdentifier: string; disabled?: boolean }> }>(
+        fetch,
+        url,
+      ),
   );
 };
 
@@ -203,6 +232,6 @@ export const useBrandsForCompetitors = () => {
   const fetch = useFetch();
   return useSWR<Array<{ id: string; name: string; isDefault?: boolean }>>(
     '/brands',
-    (url: string) => fetch(url).then((r) => r.json()),
+    (url: string) => fetchJsonStrict<Array<{ id: string; name: string; isDefault?: boolean }>>(fetch, url),
   );
 };

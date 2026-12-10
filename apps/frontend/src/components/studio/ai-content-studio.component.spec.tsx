@@ -1,0 +1,206 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import React from 'react';
+
+const mockFetch = vi.fn();
+const mockToast = vi.fn();
+let queryString = '';
+let mockAiActive: boolean | undefined = true;
+let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(queryString),
+}));
+
+vi.mock('next/link', () => ({
+  default: ({ href, children, ...rest }: any) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({
+  useFetch: () => mockFetch,
+}));
+
+vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
+  useT: () => (_key: string, fallback?: string) => fallback ?? _key,
+}));
+
+vi.mock('@postmill-ai/react/toaster/toaster', () => ({
+  useToaster: () => ({ show: mockToast }),
+}));
+
+vi.mock('@postmill-ai/react/form/button', () => ({
+  Button: ({ children, onClick, disabled, loading, secondary: _secondary, ...rest }: any) => (
+    <button type="button" onClick={onClick} disabled={disabled || loading} {...rest}>
+      {children}
+    </button>
+  ),
+}));
+
+vi.mock('@postmill-ai/frontend/components/ui/page-header', () => ({
+  PageHeader: ({ title, action }: any) => (
+    <div>
+      <h1>{title}</h1>
+      <div>{action}</div>
+    </div>
+  ),
+}));
+
+vi.mock('@postmill-ai/frontend/components/ui/data-table', () => ({
+  StatusPill: ({ label }: any) => <span>{label}</span>,
+}));
+
+vi.mock('@postmill-ai/frontend/components/media-tools/use-media-picker', () => ({
+  useMediaPicker: () => ({ element: null, open: vi.fn() }),
+}));
+
+vi.mock('@postmill-ai/frontend/components/layout/use-ai-active', () => ({
+  useAiActive: () => mockAiActive,
+}));
+
+vi.mock('@postmill-ai/frontend/components/competitors/use-competitors', () => ({
+  useBrandsForCompetitors: () => ({ data: [{ id: 'brand-1', name: 'Losa247' }], error: undefined }),
+  useIntegrationsForCompetitors: () => ({
+    data: {
+      integrations: [
+        { id: 'int-fb-1', name: 'Losa247 Page', providerIdentifier: 'facebook', disabled: false },
+      ],
+    },
+    error: undefined,
+  }),
+  useCompetitorItems: () => ({
+    data: {
+      items: [{ id: 'top-1', platform: 'facebook', title: 'Top item', content: 'Top item body' }],
+      total: 1,
+    },
+    error: undefined,
+    mutate: vi.fn(),
+  }),
+  useCompetitorItem: (id?: string | null) =>
+    id ? directItemState : { data: undefined, error: undefined, isLoading: false },
+}));
+
+import { AiContentStudioComponent } from './ai-content-studio.component';
+
+describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    queryString = '';
+    mockAiActive = true;
+    directItemState = {};
+  });
+
+  it('persists one native draft identity across repeated saves and fails honestly when submit-approval errors', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => [{ postId: 'post-native-1' }],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => [{ postId: 'post-native-1' }],
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => [{ postId: 'post-native-1' }],
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 500,
+        json: async () => ({ message: 'Approval service error' }),
+      });
+
+    render(<AiContentStudioComponent />);
+    const textarea = screen.getByPlaceholderText(/draft your post here/i);
+
+    // First save creates native draft and captures identity
+    fireEvent.change(textarea, { target: { value: 'First draft version' } });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+    const firstBody = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(firstBody.posts[0].value[0].content).toBe('First draft version');
+
+    // Second save updates the exact same draft ID rather than creating a duplicate
+    fireEvent.change(textarea, { target: { value: 'Edited draft version' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    });
+    const secondBody = JSON.parse(mockFetch.mock.calls[1][1].body);
+    expect(secondBody.posts[0].value[0].id).toBe('post-native-1');
+    expect(secondBody.posts[0].value[0].content).toBe('Edited draft version');
+
+    // Edit again and submit -> saves latest edit first, then fails honestly when submit-approval returns 500
+    fireEvent.change(textarea, { target: { value: 'Final edited version' } });
+    fireEvent.click(screen.getByRole('button', { name: /submit for approval/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledTimes(4);
+    });
+    const thirdBody = JSON.parse(mockFetch.mock.calls[2][1].body);
+    expect(thirdBody.posts[0].value[0].id).toBe('post-native-1');
+    expect(thirdBody.posts[0].value[0].content).toBe('Final edited version');
+    expect(mockFetch.mock.calls[3][0]).toBe('/posts/post-native-1/submit-approval');
+    expect(screen.getByRole('status').textContent).toContain('Approval service error');
+  });
+
+  it('resolves deep-linked research item outside top 25 and refines current working draft via /ai/refine with undo', async () => {
+    queryString = 'itemId=deep-item-99';
+    directItemState = {
+      data: {
+        id: 'deep-item-99',
+        platform: 'facebook',
+        authorName: 'Competitor X',
+        title: 'Deep Linked Insight',
+        content: 'Competitor source copy',
+        aiOverallScore: 84,
+      },
+    };
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({ content: 'Refined user copy with punchy hook' }),
+    });
+
+    render(<AiContentStudioComponent />);
+    expect(screen.getByText('Competitor X')).toBeDefined();
+
+    const textarea = screen.getByPlaceholderText(/draft your post here/i) as HTMLTextAreaElement;
+    fireEvent.change(textarea, { target: { value: 'User custom draft text' } });
+
+    fireEvent.click(screen.getByRole('button', { name: /short & punchy/i }));
+
+    await waitFor(() => {
+      expect(mockFetch).toHaveBeenCalledWith(
+        '/ai/refine',
+        expect.objectContaining({ method: 'POST' }),
+      );
+    });
+    const refinePayload = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(refinePayload.content).toBe('User custom draft text');
+    expect(textarea.value).toBe('Refined user copy with punchy hook');
+
+    fireEvent.click(screen.getByRole('button', { name: /undo ai edit/i }));
+    expect(textarea.value).toBe('User custom draft text');
+  });
+
+  it('shows direct LLM provider settings link and keeps manual drafting usable when AI is off', () => {
+    mockAiActive = false;
+    render(<AiContentStudioComponent />);
+
+    const link = screen.getByRole('link', { name: /configure ai provider/i });
+    expect(link.getAttribute('href')).toBe('/settings/ai/llm-providers');
+    const saveBtn = screen.getByRole('button', { name: /save draft/i }) as HTMLButtonElement;
+    expect(saveBtn.disabled).toBe(false);
+  });
+});

@@ -842,6 +842,14 @@ export class CompetitorsService {
     return this._repo.queryItems(orgId, query);
   }
 
+  async getItemById(orgId: string, itemId: string) {
+    const item = await this._repo.findItemById(orgId, itemId);
+    if (!item) {
+      throw new NotFoundException('Competitor content item not found');
+    }
+    return item;
+  }
+
   async updateItemStatus(
     orgId: string,
     id: string,
@@ -1063,7 +1071,7 @@ export class CompetitorsService {
           campaignId: dto.campaignId,
           competitorItemId: item.id,
           tags: [],
-          posts: activeIntegrations.map((integration) => ({
+          posts: activeIntegrations.map((integration, index) => ({
             type: 'draft',
             integration: { id: integration.id },
             group: makeId(10),
@@ -1072,7 +1080,10 @@ export class CompetitorsService {
             } as any,
             value: [
               {
-                id: makeId(10),
+                id:
+                  index === 0 && activeIntegrations.length === 1 && dto.existingPostId
+                    ? dto.existingPostId
+                    : makeId(10),
                 delay: 0,
                 content: finalContent,
                 image: generatedImageUrl

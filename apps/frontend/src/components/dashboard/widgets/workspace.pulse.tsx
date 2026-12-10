@@ -27,33 +27,44 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
     !permissions.isResolved || permissions.hasPermission('posts', 'manage');
   const isAdmin = permissions.isAdmin || permissions.isOwner || permissions.isSuperAdmin;
 
-  const { data: approvalsData, isLoading: approvalsLoading } = useSWR<{
+  const fetchJson = async (url: string) => {
+    const r = await fetch(url);
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      throw new Error((body as { message?: string })?.message || `HTTP ${r.status}`);
+    }
+    return body;
+  };
+
+  const {
+    data: approvalsData,
+    error: approvalsError,
+    isLoading: approvalsLoading,
+  } = useSWR<{
     items?: Array<{ id: string }>;
     policy?: { requirePostApproval: boolean };
-  }>(
-    canReadPosts ? '/posts/approvals?status=pending' : null,
-    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : { items: [] })),
-  );
+  }>(canReadPosts ? '/posts/approvals?status=pending' : null, fetchJson);
 
-  const { data: competitorItems, isLoading: itemsLoading } = useSWR<{
+  const {
+    data: competitorItems,
+    error: itemsError,
+    isLoading: itemsLoading,
+  } = useSWR<{
     total?: number;
     items?: Array<{ id: string; aiOverallScore?: number | null; status: string }>;
-  }>(
-    canReadPosts ? '/competitors/items?limit=10' : null,
-    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : { total: 0, items: [] })),
-  );
+  }>(canReadPosts ? '/competitors/items?limit=10' : null, fetchJson);
 
-  const { data: sourcesData, isLoading: sourcesLoading } = useSWR<
+  const {
+    data: sourcesData,
+    error: sourcesError,
+    isLoading: sourcesLoading,
+  } = useSWR<
     Array<{ id: string; authStatus: string; authorizationStatus?: string; lastSyncStatus?: string }>
-  >(
-    canReadPosts ? '/competitors/sources' : null,
-    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : [])),
-  );
+  >(canReadPosts ? '/competitors/sources' : null, fetchJson);
 
-  const { data: historyData } = useSWR<Array<{ id: string; status: string }>>(
-    canReadPosts ? '/competitors/history?limit=10' : null,
-    (url: string) => fetch(url).then((r) => (r.ok ? r.json() : [])),
-  );
+  const { data: historyData, error: historyError } = useSWR<
+    Array<{ id: string; status: string }>
+  >(canReadPosts ? '/competitors/history?limit=10' : null, fetchJson);
 
   const pendingApprovals = Array.isArray(approvalsData?.items)
     ? approvalsData.items.length
@@ -69,6 +80,7 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
     (h) => h.status === 'error',
   ).length;
   const totalOpsAlerts = sourceIssues + recentErrors;
+  const opsFetchError = sourcesError || historyError;
 
   const roleFocusHint = isAdmin
     ? t(
@@ -90,24 +102,28 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
       <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2 lg:grid-cols-4">
         <WorkspaceKpiCard
           label={t('pulse_pending_approvals', 'Pending Approvals')}
-          value={pendingApprovals}
-          tone={pendingApprovals > 0 ? 'warning' : 'success'}
+          value={approvalsError ? '—' : pendingApprovals}
+          tone={approvalsError ? 'danger' : pendingApprovals > 0 ? 'warning' : 'success'}
           hint={
-            approvalsData?.policy?.requirePostApproval
-              ? t('pulse_approval_enforced', 'Mandatory approval active')
-              : t('pulse_approval_queue_hint', 'Review drafts before publish')
+            approvalsError
+              ? t('pulse_load_failed', 'Failed to load data — open to retry')
+              : approvalsData?.policy?.requirePostApproval
+                ? t('pulse_approval_enforced', 'Mandatory approval active')
+                : t('pulse_approval_queue_hint', 'Review drafts before publish')
           }
           href="/approvals"
           loading={approvalsLoading}
         />
         <WorkspaceKpiCard
           label={t('pulse_market_insights', 'Competitor Insights')}
-          value={totalInsights}
-          tone="ai"
+          value={itemsError ? '—' : totalInsights}
+          tone={itemsError ? 'danger' : 'ai'}
           hint={
-            highScoreCount > 0
-              ? t('pulse_high_score_count', `${highScoreCount} high-potential item(s)`)
-              : t('pulse_open_intelligence', 'Explore research & ads')
+            itemsError
+              ? t('pulse_load_failed', 'Failed to load data — open to retry')
+              : highScoreCount > 0
+                ? t('pulse_high_score_count', `${highScoreCount} high-potential item(s)`)
+                : t('pulse_open_intelligence', 'Explore research & ads')
           }
           href="/competitors"
           loading={itemsLoading}
@@ -122,12 +138,14 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
         />
         <WorkspaceKpiCard
           label={t('pulse_ops_alerts', 'Source & Automation Alerts')}
-          value={totalOpsAlerts}
-          tone={totalOpsAlerts > 0 ? 'danger' : 'success'}
+          value={opsFetchError ? '—' : totalOpsAlerts}
+          tone={opsFetchError || totalOpsAlerts > 0 ? 'danger' : 'success'}
           hint={
-            totalOpsAlerts > 0
-              ? t('pulse_check_alerts', 'Inspect expired connections or errors')
-              : t('pulse_systems_healthy', 'All configured sources healthy')
+            opsFetchError
+              ? t('pulse_load_failed', 'Failed to load data — open to retry')
+              : totalOpsAlerts > 0
+                ? t('pulse_check_alerts', 'Inspect expired connections or errors')
+                : t('pulse_systems_healthy', 'All configured sources healthy')
           }
           href={sourceIssues > 0 ? '/integrations-hub' : '/automation'}
           loading={sourcesLoading}

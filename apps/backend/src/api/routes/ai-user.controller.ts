@@ -250,6 +250,36 @@ class VariantsDto {
   count?: number;
 }
 
+class RefineDraftDto {
+  @IsString()
+  @MaxLength(20000)
+  content!: string;
+
+  @IsString()
+  @MaxLength(2000)
+  instruction!: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  brandId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  platform?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  language?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  tone?: string;
+}
+
 @ApiTags('AI User')
 @Controller('/ai')
 export class AiUserController {
@@ -1046,6 +1076,69 @@ Rules:
         `suggest failed for org ${org.id}: ${(err as Error).message}`,
       );
       return { suggestion: '' };
+    }
+  }
+
+  /**
+   * Refine an existing working draft in place using the user's current edited text
+   * as input (GR-G13). Never regenerates from scratch or drops user edits silently.
+   */
+  @Post('/refine')
+  @RequirePermission('posts', 'create')
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  async refineDraft(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: RefineDraftDto,
+  ): Promise<{ content: string }> {
+    const draft = (body.content || '').trim();
+    const instruction = (body.instruction || '').trim();
+    if (!draft || !instruction) {
+      throw new HttpException(
+        'Both draft content and refinement instruction are required.',
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+
+    try {
+      const prompt = [
+        'Refine the working social media draft below according to the instruction.',
+        'Preserve the core facts, offer, and user intent unless the instruction explicitly asks to change them.',
+        'Output ONLY the refined post text without preamble or markdown fences.',
+        body.language ? `Target Language: ${body.language}` : '',
+        body.platform ? `Target Platform: ${body.platform}` : '',
+        body.tone ? `Tone of Voice: ${body.tone}` : '',
+        `Refinement Instruction: ${instruction}`,
+        '',
+        '--- Current Working Draft ---',
+        draft,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const refined = await this._aiModelProvider.generateText(
+        'utility',
+        prompt,
+        {
+          system:
+            'You are a brand-aware social media editor. Revise the supplied draft precisely according to the user instruction while keeping their core message intact.',
+          orgId: org.id,
+          userId: user.id,
+          platform: body.platform,
+          brandId: body.brandId,
+        },
+      );
+
+      return { content: (refined || '').trim() };
+    } catch (err) {
+      rethrowProviderError(err);
+      this._logger.error(
+        `refine failed for org ${org.id}: ${(err as Error).message}`,
+      );
+      throw new HttpException(
+        'Draft refinement is temporarily unavailable',
+        HttpStatus.INTERNAL_SERVER_ERROR,
+      );
     }
   }
 }

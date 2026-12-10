@@ -47,6 +47,10 @@ function parseMediaPreview(rawImage?: string | null): string[] {
   return [];
 }
 
+function isVideoUrl(url: string): boolean {
+  return /\.(mp4|mov|webm|m4v|ogg)(\?|#|$)/i.test(url);
+}
+
 export const ApprovalsComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
@@ -59,9 +63,18 @@ export const ApprovalsComponent: FC = () => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
-  const { data, isLoading, mutate } = useSWR<{ policy: ApprovalPolicy; items: ApprovalDraft[] }>(
+  const { data, error, isLoading, mutate } = useSWR<{ policy: ApprovalPolicy; items: ApprovalDraft[] }>(
     `/posts/approvals?status=${statusFilter}`,
-    (url: string) => fetch(url).then((r) => r.json()),
+    async (url: string) => {
+      const r = await fetch(url);
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        throw new Error(
+          (body as { message?: string })?.message || `Failed to load approvals (${r.status})`,
+        );
+      }
+      return body;
+    },
   );
 
   const canApprove = !permissions.isResolved || permissions.hasPermission('posts', 'manage');
@@ -259,6 +272,16 @@ export const ApprovalsComponent: FC = () => {
           <div className="lg:col-span-5 h-[280px] animate-pulse rounded-[12px] bg-newBgColorInner border border-newTableBorder" />
           <div className="lg:col-span-7 h-[280px] animate-pulse rounded-[12px] bg-newBgColorInner border border-newTableBorder" />
         </div>
+      ) : error ? (
+        <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[12px] border border-dangerText/40 bg-dangerText/10 p-[16px] text-[13px] text-dangerText">
+          <span>
+            {error.message ||
+              t('approvals_load_failed', 'Could not load approval queue. Please try again.')}
+          </span>
+          <Button secondary onClick={() => mutate()}>
+            {t('retry', 'Retry')}
+          </Button>
+        </div>
       ) : filteredItems.length === 0 ? (
         <EmptyState
           title={t('approvals_empty_title', 'No drafts in this queue')}
@@ -373,14 +396,24 @@ export const ApprovalsComponent: FC = () => {
                 </p>
                 {activeMedia.length > 0 && (
                   <div className="grid grid-cols-2 gap-[8px]">
-                    {activeMedia.map((url, idx) => (
-                      <img
-                        key={`${url}-${idx}`}
-                        src={url}
-                        alt={`Media ${idx + 1}`}
-                        className="h-[180px] w-full rounded-[8px] border border-newTableBorder object-cover"
-                      />
-                    ))}
+                    {activeMedia.map((url, idx) =>
+                      isVideoUrl(url) ? (
+                        <video
+                          key={`${url}-${idx}`}
+                          src={url}
+                          controls
+                          preload="metadata"
+                          className="h-[180px] w-full rounded-[8px] border border-newTableBorder bg-black/80 object-contain"
+                        />
+                      ) : (
+                        <img
+                          key={`${url}-${idx}`}
+                          src={url}
+                          alt={`Media ${idx + 1}`}
+                          className="h-[180px] w-full rounded-[8px] border border-newTableBorder object-cover"
+                        />
+                      ),
+                    )}
                   </div>
                 )}
               </div>
@@ -424,6 +457,12 @@ export const ApprovalsComponent: FC = () => {
                       >
                         {t('reject', 'Request Revision / Reject')}
                       </Button>
+                      <Link
+                        href={`/studio?postId=${encodeURIComponent(activeDraft.id)}`}
+                        className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[12px] font-[500] text-btnPrimaryAccent hover:bg-boxHover"
+                      >
+                        {t('approvals_edit_in_studio', 'Edit in Studio')}
+                      </Link>
                       <Link
                         href="/posts"
                         className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[12px] font-[500] text-textColor hover:bg-boxHover"
