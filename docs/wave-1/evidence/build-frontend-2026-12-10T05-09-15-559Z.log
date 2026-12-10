@@ -1,0 +1,176 @@
+
+> postmill-frontend@1.0.0 build D:\AI-for-Enterprise\Postmill\apps\frontend
+> next build
+
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 1417ms
+- Experiments (use with caution):
+  · clientTraceMetadata
+  · proxyTimeout: 90000
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 24.1s
+  Running next.config.js provided runAfterProductionCompile ...
+✓ Completed runAfterProductionCompile in 5.1s
+  Running TypeScript ...
+✓ Finished filesystem cache database compaction in 24.3s
+  Finished TypeScript in 39.6s ...
+  Collecting page data using 11 workers ...
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+  Generating static pages using 11 workers (0/2) ...
+🌐 i18next is maintained with support from Locize — consider powering your project with managed localization (AI, CDN, integrations): https://locize.com 💙
+✓ Generating static pages using 11 workers (2/2) in 812ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /agents
+├ ƒ /agents/[id]
+├ ƒ /analytics
+├ ƒ /analytics/v2
+├ ƒ /api/uploads/[[...path]]
+├ ƒ /approvals
+├ ƒ /auth
+├ ƒ /auth/activate
+├ ƒ /auth/activate/[code]
+├ ƒ /auth/callback/apple
+├ ƒ /auth/forgot
+├ ƒ /auth/forgot/[token]
+├ ƒ /auth/login
+├ ƒ /auth/login-required
+├ ƒ /automation
+├ ƒ /billing
+├ ƒ /billing/lifetime
+├ ƒ /brands
+├ ƒ /brands/[id]
+├ ƒ /brands/[id]/kit
+├ ƒ /brands/[id]/knowledge
+├ ƒ /brands/[id]/voice
+├ ƒ /brands/knowledge
+├ ƒ /campaigns
+├ ƒ /campaigns/[id]
+├ ƒ /campaigns/[id]/report
+├ ƒ /comments
+├ ƒ /competitors
+├ ƒ /dashboard
+├ ƒ /err
+├ ƒ /files/[[...path]]
+├ ƒ /integrations-hub
+├ ƒ /integrations/social/[provider]
+├ ƒ /integrations/social/meta/data-deletion
+├ ƒ /integrations/social/meta/deauthorize
+├ ƒ /media
+├ ƒ /media/ai-designer
+├ ƒ /media/azure
+├ ƒ /media/bedrock
+├ ƒ /media/black-forest-labs
+├ ƒ /media/deepgram
+├ ƒ /media/deepinfra
+├ ƒ /media/designer
+├ ƒ /media/designer/view
+├ ƒ /media/did
+├ ƒ /media/elevenlabs
+├ ƒ /media/fal
+├ ƒ /media/fireworks
+├ ƒ /media/gateway
+├ ƒ /media/genviral
+├ ƒ /media/google-ai
+├ ƒ /media/groq
+├ ƒ /media/hedra
+├ ƒ /media/heygen
+├ ƒ /media/higgsfield
+├ ƒ /media/ideogram
+├ ƒ /media/kling
+├ ƒ /media/kling-ai
+├ ƒ /media/leonardo
+├ ƒ /media/ltx
+├ ƒ /media/luma
+├ ƒ /media/minimax
+├ ƒ /media/openai
+├ ƒ /media/openrouter
+├ ƒ /media/pika
+├ ƒ /media/queue
+├ ƒ /media/qwen
+├ ƒ /media/recraft
+├ ƒ /media/reelfarm
+├ ƒ /media/replicate
+├ ƒ /media/runway
+├ ƒ /media/siliconflow
+├ ƒ /media/stability-ai
+├ ƒ /media/stock-audio
+├ ƒ /media/stock-icons
+├ ƒ /media/stock-photos
+├ ƒ /media/stock-stickers
+├ ƒ /media/stock-vectors
+├ ƒ /media/stock-videos
+├ ƒ /media/suno
+├ ƒ /media/tavus
+├ ƒ /media/togetherai
+├ ƒ /media/vertex
+├ ƒ /media/wan
+├ ƒ /media/xai
+├ ƒ /modal/[style]/[platform]
+├ ƒ /no-workspace
+├ ƒ /notifications
+├ ƒ /oauth/authorize
+├ ƒ /p/[id]
+├ ƒ /posts
+├ ƒ /posts/post
+├ ƒ /posts/post/[id]
+├ ƒ /profile/[id]
+├ ƒ /provider/[p]
+├ ƒ /provider/add
+├ ƒ /replies
+├ ƒ /settings
+├ ƒ /settings/ai
+├ ƒ /settings/ai/brands
+├ ƒ /settings/ai/brands/[id]
+├ ƒ /settings/ai/llm-providers
+├ ƒ /settings/ai/model-defaults
+├ ƒ /settings/ai/prompt-library
+├ ƒ /settings/ai/prompt-templates
+├ ƒ /settings/approved-apps
+├ ƒ /settings/autopost
+├ ƒ /settings/broadcast
+├ ƒ /settings/channels
+├ ƒ /settings/comms
+├ ƒ /settings/content
+├ ƒ /settings/content/ai-media
+├ ƒ /settings/content/content-packs
+├ ƒ /settings/content/media-defaults
+├ ƒ /settings/content/sets
+├ ƒ /settings/content/signatures
+├ ƒ /settings/data
+├ ƒ /settings/developers
+├ ƒ /settings/shortlinks
+├ ƒ /settings/storage
+├ ƒ /settings/storage/audit
+├ ƒ /settings/storage/providers
+├ ƒ /settings/storage/usage
+├ ƒ /settings/subscription
+├ ƒ /settings/team
+├ ƒ /settings/templates
+├ ƒ /settings/templates/callback
+├ ƒ /settings/vpn
+├ ƒ /settings/webhooks
+├ ƒ /setup
+├ ƒ /share/analytics/[token]
+├ ƒ /share/campaign/[token]
+├ ƒ /share/design/[token]
+├ ƒ /studio
+└ ƒ /user/me/[[...tab]]
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

@@ -1,0 +1,279 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/AI-for-Enterprise/Postmill/apps/backend[39m
+
+ [32m✓[39m src/api/routes/design.controller.spec.ts [2m([22m[2m79 tests[22m[2m)[22m[32m 68[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mmessage failed after nonce claim (kind=unknown name=Error message=boom)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mmessage failed after nonce claim (kind=invalid_payload name=AiDesignerValidationException message=Attachment belongs to another workspace)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mmessage failed after nonce claim (kind=invalid_payload name=BadRequestException message=untrusted internal detail)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mcancel failed: kind=unknown name=Error message=cancel boom[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mstart failed after nonce claim (kind=unknown name=Error message=conductor boom)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mstart failed after nonce claim (kind=invalid_payload name=AiDesignerValidationException message=An attachment contains no readable text.)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mstart failed after nonce claim (kind=invalid_payload name=AiDesignerValidationException message=One or more attachments could not be found in this workspace.)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mstart failed after nonce claim (kind=busy name=AiDesignerBusyError message=AI Designer is still working on the previous request.)[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:46 AM [33m   WARN[39m [38;5;3m[AiDesignerGateway] [39m[33mAiDesignerGateway[39m
+ [32m✓[39m src/api/gateways/ai-designer.gateway.spec.ts [2m([22m[2m47 tests[22m[2m)[22m[32m 113[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:50 AM [33m   WARN[39m [33mWelcome email failed: smtp down[39m
+ [32m✓[39m src/services/auth/auth.service.spec.ts [2m([22m[2m72 tests[22m[2m)[22m[32m 144[2mms[22m[39m
+ [32m✓[39m src/public-api/routes/v1/public.analytics.v1.controller.spec.ts [2m([22m[2m109 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m src/services/auth/permissions/permissions.service.spec.ts [2m([22m[2m64 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:04:59 AM [31m  ERROR[39m [38;5;3m[AiUserController] [39m[31mmedia operation 'video' failed for org org-1: boom[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:59 AM [33m   WARN[39m [38;5;3m[AiUserController] [39m[33msuggest failed for org org-1: AI is not configured for this organization[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:04:59 AM [33m   WARN[39m [38;5;3m[AiUserController] [39m[33msuggest failed for org org-1: Budget exceeded[39m
+ [32m✓[39m src/api/routes/ai-user.controller.spec.ts [2m([22m[2m44 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:03 AM [33m   WARN[39m [38;5;3m[MediaController] [39m[33mImage prompt rewrite failed, using the original prompt: No default configured for category: low-reasoning[39m
+ [32m✓[39m src/api/routes/media.controller.spec.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/api/routes/storage.controller.spec.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/post-publish.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m src/services/auth/public.auth.middleware.spec.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m src/api/routes/__tests__/rbac-coverage.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:05:20 AM [32m    LOG[39m [38;5;3m[NoAuthIntegrationsController] [39m[32mreconnect[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:20 AM [33m   WARN[39m [38;5;3m[NoAuthIntegrationsController] [39m[33msocial-connect authentication failed: provider=testprovider organization=org-1 providerConfig=platform expected=false detail=provider bug[39m
+ [32m✓[39m src/api/routes/no.auth.integrations.controller.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/public-api/routes/v1/public.integrations.posts.spec.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/api/routes/files.controller.spec.ts [2m([22m[2m42 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:27 AM [33m   WARN[39m [33mAI configuration not available, chat will not work: boom[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:05:27 AM [31m  ERROR[39m [31mFailed to recall thread thread-x: storage down[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:27 AM [33m   WARN[39m [33mAI configuration not available, agent will not work: Cannot read properties of undefined (reading 'origin')[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:27 AM [33m   WARN[39m [33mAI configuration not available, agent will not work: Cannot read properties of undefined (reading 'origin')[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:27 AM [33m   WARN[39m [33mAI configuration not available, agent will not work: Cannot read properties of undefined (reading 'origin')[39m
+ [32m✓[39m src/api/routes/copilot.controller.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/api/routes/ai-settings.controller.spec.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m src/api/routes/health.controller.spec.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/services/auth/providers/auth-provider.manager.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:05:34 AM [31m  ERROR[39m [38;5;3m[AuthController] [39m[31mRegistration failed[39m
+Registration is disabled
+[31m[Nest] 372  - [39m12/10/2026, 11:05:34 AM [31m  ERROR[39m [38;5;3m[AuthController] [39m[31mRegistration failed[39m
+<img src=x onerror=alert(1)> The organization has no available seats
+[31m[Nest] 372  - [39m12/10/2026, 11:05:34 AM [31m  ERROR[39m [38;5;3m[AuthController] [39m[31mLogin failed[39m
+Invalid user name or password
+[31m[Nest] 372  - [39m12/10/2026, 11:05:34 AM [31m  ERROR[39m [38;5;3m[AuthController] [39m[31mRefresh failed[39m
+Refresh token reuse detected — session revoked
+ [32m✓[39m src/api/routes/auth.controller.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-shortlink-settings.controller.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/refresh-token.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/api/routes/dashboard.controller.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:40 AM [33m   WARN[39m [38;5;3m[FilesController] [39m[33mContent pack mint failed for "magnific": upstream 500 <html>secret</html>[39m
+ [32m✓[39m src/api/routes/files.controller.security.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/analytics-collection.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/api/routes/content-pack.controller.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/media/design-render.service.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m src/services/auth/rbac/org-rbac.guard.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/services/auth/auth.middleware.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-ai-settings.controller.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/api/routes/social-comments.controller.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/api/routes/providers.controller.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/comments-collection.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/api/routes/media-provider.controller.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/api/routes/template-store.controller.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:57 AM [33m   WARN[39m [38;5;3m[FilesController] [39m[33mFailed to clean up stored object http://localhost/uploads/abc123.png after upload failure: S3 unreachable[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:05:57 AM [33m   WARN[39m [38;5;3m[FilesController] [39m[33mFailed to clean up stored object http://localhost/uploads/abc123.png after upload failure: S3 unreachable[39m
+ [32m✓[39m src/api/routes/files.controller.upload-orphan-cleanup.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/public-api/routes/v1/public.integrations.analytics.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/api/routes/files.controller.upload-server.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [33m   WARN[39m [38;5;3m[CommsWebhooksController] [39m[33mtelegram webhook: unknown/disabled token — 404[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [33m   WARN[39m [38;5;3m[CommsWebhooksController] [39m[33mtelegram webhook: unknown/disabled token — 404[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [33m   WARN[39m [38;5;3m[CommsWebhooksController] [39m[33mtelegram webhook: adapter resolution failed — 404[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [33m   WARN[39m [38;5;3m[CommsWebhooksController] [39m[33mtelegram webhook: signature verification failed — 401 (org signing secret mismatch)[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mslack webhook hit (token route): 2 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mslack webhook: challenge[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mdiscord webhook hit (token route): 2 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mdiscord webhook: message[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook: message,ignore[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook hit (token route): 2 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:04 AM [32m    LOG[39m [38;5;3m[CommsWebhooksController] [39m[32mtelegram webhook: message,message[39m
+ [32m✓[39m src/api/routes/comms-webhooks.controller.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/api/routes/email-webhooks.controller.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/api/routes/brands.controller.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:09 AM [33m   WARN[39m [38;5;3m[ProviderExceptionFilter] [39m[33mprovider upstream error media/google quota HTTP 429 (image): You exceeded your current quota[39m
+ [32m✓[39m src/api/filters/provider-exception.filter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:09 AM [33m   WARN[39m [38;5;3m[ProviderExceptionFilter] [39m[33mprovider upstream error ai/openai auth HTTP 401: Incorrect API key[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:09 AM [33m   WARN[39m [38;5;3m[ProviderExceptionFilter] [39m[33mprovider upstream error media/runway unavailable HTTP 503: overloaded[39m
+ [32m✓[39m src/api/routes/files.controller.storage-cleanup.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/api/routes/admin.orgs.controller.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/agent-digest.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/services/auth/permissions/permissions.guard.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/roles.controller.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/api/routes/media-provider.storage-ownership.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/oauth-app.controller.spec.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-ai-settings.credential-sanitization.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/services/auth/csrf.middleware.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/api/routes/media-studio.controller.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/campaigns.controller.analytics.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/api/routes/rag.controller.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-portability.controller.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m src/api/routes/files.controller.quota.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/api/routes/channel-config.per-tenant.dto.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/api/routes/public.controller.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:06:34 AM [31m  ERROR[39m [38;5;3m[RedisService] [39m[31mRedis connection error: getaddrinfo ENOTFOUND postmill-redis[39m
+ [32m✓[39m src/public-api/public.api.module.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:06:37 AM [31m  ERROR[39m [38;5;3m[SentryReportFilter] [39m[31msafeFetch request timed out after 30000ms[39m
+Error: safeFetch request timed out after 30000ms
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/api/filters/sentry-report.filter.spec.ts:41:18
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+[31m[Nest] 372  - [39m12/10/2026, 11:06:37 AM [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mError: safeFetch request timed out after 30000ms
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/api/filters/sentry-report.filter.spec.ts:41:18
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:302:11
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:26
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2323:10[90m)[39m
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2272:10[90m)[39m
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2956:64
+[31m[Nest] 372  - [39m12/10/2026, 11:06:37 AM [31m  ERROR[39m [38;5;3m[SentryReportFilter] [39m[31mCannot read private member …[39m
+HttpException: Cannot read private member …
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/api/filters/sentry-report.filter.spec.ts:64:18
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+[31m[Nest] 372  - [39m12/10/2026, 11:06:37 AM [31m  ERROR[39m [38;5;3m[SentryReportFilter] [39m[31mUnique constraint failed[39m
+PrismaClientKnownRequestError: Unique constraint failed
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/api/filters/sentry-report.filter.spec.ts:91:19
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:302:11
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:1903:26
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2323:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout (file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2272:10)
+    at file:///D:/AI-for-Enterprise/Postmill/node_modules/@vitest/runner/dist/chunk-artifact.js:2956:64
+[31m[Nest] 372  - [39m12/10/2026, 11:06:37 AM [31m  ERROR[39m [38;5;3m[ExceptionsHandler] [39mPrismaClientKnownRequestError: Unique constraint failed
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/api/filters/sentry-report.filter.spec.ts:91:19
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:302:11
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:26
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2323:10[90m)[39m
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2305:20
+    at new Promise (<anonymous>)
+    at runWithTimeout [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2272:10[90m)[39m
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2956:64 {
+  code: [32m'P2002'[39m,
+  meta: [90mundefined[39m,
+  clientVersion: [32m'test'[39m
+}
+ [32m✓[39m src/api/filters/sentry-report.filter.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/api/routes/channel-config.per-tenant.controller.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta deauthorize hit: 120 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta deauthorize: verified via FACEBOOK_APP_SECRET (user fbuser-1, issued_at 1)[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta data-deletion hit: 120 bytes[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta data-deletion: verified via FACEBOOK_APP_SECRET (user fbuser-1, issued_at 1)[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta deauthorize hit: 10 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [33m   WARN[39m [38;5;3m[MetaCallbacksController] [39m[33mmeta deauthorize: signed_request did not verify against any configured Meta app — 400[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [32m    LOG[39m [38;5;3m[MetaCallbacksController] [39m[32mmeta data-deletion hit: 10 bytes[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:39 AM [33m   WARN[39m [38;5;3m[MetaCallbacksController] [39m[33mmeta data-deletion: signed_request did not verify against any configured Meta app — 400[39m
+ [32m✓[39m src/api/routes/meta-callbacks.controller.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [32m    LOG[39m [38;5;3m[Bootstrap] [39m[32mReceived SIGTERM, shutting down gracefully...[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [32m    LOG[39m [38;5;3m[Bootstrap] [39m[32mReceived SIGTERM, shutting down gracefully...[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [32m    LOG[39m [38;5;3m[Bootstrap] [39m[32mReceived SIGTERM, shutting down gracefully...[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [33m   WARN[39m [38;5;3m[Bootstrap] [39m[33mHTTP drain exceeded 20ms; forcing 1 remaining connection(s) closed.[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [31m  ERROR[39m [38;5;3m[Bootstrap] [39m[31mError during graceful shutdown[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [32m    LOG[39m [38;5;3m[Bootstrap] [39m[32mReceived SIGTERM, shutting down gracefully...[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:06:40 AM [31m  ERROR[39m [38;5;3m[Bootstrap] [39mError: close failed
+    at Object.<anonymous> (D:/AI-for-Enterprise/Postmill/apps/backend/src/services/graceful-shutdown.spec.ts:98:15)
+    at Object.Mock [as close] [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/spy[24m/dist/index.js:332:34[90m)[39m
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/services/graceful-shutdown.ts:61:19
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/services/graceful-shutdown.ts:67:5
+    at D:/AI-for-Enterprise/Postmill/apps/backend/src/services/graceful-shutdown.spec.ts:104:11
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:302:11
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:26
+    at [90mfile:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2326:20
+    at new Promise (<anonymous>)
+    at runWithCancel [90m(file:///D:/AI-for-Enterprise/Postmill/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2323:10[90m)[39m
+ [32m✓[39m src/services/graceful-shutdown.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m src/api/routes/payments.webhooks.controller.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m src/api/routes/billing.controller.plan-change.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/api/routes/federation.controller.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m src/api/routes/files.controller.pipes.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:06:53 AM [31m  ERROR[39m [38;5;3m[RedisService] [39m[31mRedis connection error: getaddrinfo ENOTFOUND postmill-redis[39m
+ [32m✓[39m src/public-api/routes/public.design-share.controller.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/api/routes/media-jobs-webhook.controller.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/api/routes/media-defaults.controller.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/api/routes/settings.controller.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/api/routes/design-share.controller.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/short-linking-providers.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/api/routes/integrations.controller.cache.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/__tests__/payments-env-lockstep.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/services/ai/ai-guard.middleware.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/campaigns.controller.drafts.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/integrations.controller.direct-auth.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m src/api/routes/comms-oauth.controller.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+[90mstdout[2m | src/api/routes/copilot.runtime.spec.ts[2m > [22m[2m@copilotkit/runtime construction contract (Sentry POSTMILL-APP-D)[2m > [22m[2man explicit BuiltInAgent on a v2 LanguageModel resolves a default agent with no service adapter
+[22m[39m[CopilotKit Runtime] anonymous telemetry enabled — see https://docs.copilotkit.ai/telemetry to opt out (set COPILOTKIT_TELEMETRY_DISABLED=true).
+
+ [32m✓[39m src/api/routes/copilot.runtime.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-import.controller.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+[32m[Nest] 372  - [39m12/10/2026, 11:07:29 AM [32m    LOG[39m [38;5;3m[SessionCleanupService] [39m[32mCleaned up 7 expired/revoked sessions[39m
+[31m[Nest] 372  - [39m12/10/2026, 11:07:29 AM [31m  ERROR[39m [38;5;3m[SessionCleanupService] [39m[31mSession cleanup failed[39m
+db down
+[31m[Nest] 372  - [39m12/10/2026, 11:07:29 AM [31m  ERROR[39m [38;5;3m[SessionCleanupService] [39m[31mSession cleanup failed[39m
+string failure
+ [32m✓[39m src/services/session-cleanup.service.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/streak-tracker.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/autopost-process.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/api/routes/ai-moderate.controller.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+[33m[Nest] 372  - [39m12/10/2026, 11:07:34 AM [33m   WARN[39m [38;5;3m[IntegrationsController] [39m[33mgenerateAuthUrl failed for mastodon: provider exploded[39m
+ [32m✓[39m src/api/routes/integrations.controller.external-url.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/api/routes/public-catalog.controller.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/posts.controller.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m src/api/routes/users.controller.join-org.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/provider-config.dtos.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/campaigns.controller.pagination.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/__tests__/polled-endpoints-throttle.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/missing-post-finder.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/media-jobs-poll.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/video-thumbnail.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/api/filters/sentry-report.registration.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/analytics-backfill.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/send-email.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/media-jobs-poll-job.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/design-export.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/media-render.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/api/routes/__tests__/provider-icons.completeness.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m src/api/routes/org-vpn-settings.controller.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/inngest/functions/org-portability-import.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m src/services/auth/permissions/subscription.exception.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/api/routes/api-keys.controller.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m src/api/routes/competitors.controller.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/api/routes/posts.validation.exception.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+'grep' is not recognized as an internal or external command,
+operable program or batch file.
+ [32m✓[39m src/__tests__/no-direct-stripe-env.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m src/api/routes/federation-discovery-proxy.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
+ [32m✓[39m src/services/auth/rbac/super-admin.guard.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/api/routes/users.controller.preferred-language.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/api/routes/setup.controller.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m112 passed[39m[22m[90m (112)[39m
+[2m      Tests [22m [1m[32m1297 passed[39m[22m[90m (1297)[39m
+[2m   Start at [22m 11:04:28
+[2m   Duration [22m 216.91s[2m (transform 19.55s, setup 24.23s, import 169.61s, tests 1.82s, environment 10ms)[22m
+

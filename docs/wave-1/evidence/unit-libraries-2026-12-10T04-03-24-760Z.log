@@ -1,0 +1,866 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/AI-for-Enterprise/Postmill/libraries/nestjs-libraries[39m
+
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRevise target missing is not in session active designs; falling back to design-1.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not read design design-1 for the revise catalogue: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getDesign')[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAI Designer step failed for session session-1 (kind=unknown name=Error message=Agent conversationalist not found in registry)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mPlan-card copy edits failed the input policy (guardrail_blocked); executing the plans as presented.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mDropping invalid plan item missing variantId or skill.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAI Designer step failed for session session-1 (kind=unknown name=Error message=No valid output formats)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant v2 failed (kind=unknown name=Error message=copywriter failed)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned non-asset response (type=error); composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVision critique/auto-revise failed for v1: kind=unknown name=Error message=Invalid base64 image_url.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant v1 failed (kind=unknown name=Error message=parse color failed at CanvasGradient.cc)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAI Designer step failed for session session-1 (kind=unknown name=Error message=parse color failed at CanvasGradient.cc)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mTemplate creation failed: kind=unknown name=Error message=db down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mPlans requested 9 plan×slot assets; capping to 8.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVision critique/auto-revise failed for v1: kind=unknown name=Error message=fixes exploded[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant expansion failed for v1: kind=unknown name=Error message=fixes exploded[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRetrying the format expansion for v1 once.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant expansion failed for v1: kind=unknown name=Error message=fixes exploded[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant expansion failed for v1: kind=unknown name=Error message=fixes exploded[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRetrying the format expansion for v1 once.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "stock" already tried (2 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "stock" already tried (2 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "generate" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRefusing repeat asset regeneration for v1:hero — technique "stock" already tried (1 attempt(s) this run).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mIgnoring a regenerateAsset fix for slot "badge": it carries no image on this doc.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=stock).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mStock regeneration for v1:hero returned the same photo (photo-1) — keeping the original.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=stock).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mSkipping per-format quality passes for v1 — its primary render passed the first critique clean.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file f-hero: kind=unknown name=TypeError message=Cannot read properties of null (reading 'getFileById')[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated imagery for v1:hero (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mDropping duplicate output format "custom-1080x1080" — one format id addresses exactly one output.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mDropping duplicate output format "ig-post" — one format id addresses exactly one output.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRevision asked for format-only scope but named no known output (tiktok-vertical); applying it to every format.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRevision asked for format-only scope but named no known output (none); applying it to every format.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVariant v2 failed (kind=unknown name=Error message=composer blew up)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVision critique/auto-revise failed for v2: kind=unknown name=Error message=critic blew up[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:38 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 3 issues for v1; auto-revising (pass 2).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mBest-render restore for v1: pass score 3 beat the final 9.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 3 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 3 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mReference interpretation failed: kind=unknown name=Error message=vision provider down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mShip gate: rebuilt variant v1 after residual ship-blockers.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mRecompose to "poster-left" refused for v1 (unknown or unfit) — applying the remaining fixes instead.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mVision Critic found 1 issues for v1; auto-revising (pass 1).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mVision critique/auto-revise failed for v1: kind=unknown name=TypeError message=Cannot read properties of undefined (reading 'length')[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCould not delete replaced AI Designer asset file a: kind=unknown name=Error message=db down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAI Designer step failed for session session-1 (kind=unknown name=Error message=Design planning did not produce a usable concept. Please retry.)[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mCopywriter returned zero texts; composing without copy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mReplaced the background imagery for v1:image on user revise (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mReplaced the background imagery for v1:image on user revise (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAsset agent returned zero assets; composing without imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mBackground imagery revise failed for v1:image: kind=unknown name=Error message=no usable replacement asset[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [33m   WARN[39m [38;5;3m[AiDesignerConductorService] [39m[33mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mReplaced the background imagery for v1:image on user revise (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mReplaced the background imagery for v1:image on user revise (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mReplaced the background imagery for v1:image on user revise (source=generate).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mRegenerated the scene video on user revise (1 clip(s) swapped).[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:39 AM [32m    LOG[39m [38;5;3m[AiDesignerConductorService] [39m[32mAiDesignerConductorService[39m
+ [32m✓[39m src/ai-designer/conductor/ai-designer-conductor.service.spec.ts [2m([22m[2m198 tests[22m[2m)[22m[33m 539[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mSkipping unscoped geometry/style fix ("Everything is too low") — no targetSlots/slotId.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-post": text "cta" #000000 on #000000 (1.00:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-post": text "cta" #000000 on #000000 (1.00:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mSkipping unscoped geometry/style fix ("Spacing issue") — no targetSlots/slotId.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mSkipping unscoped geometry/style fix ("Spacing issue") — no targetSlots/slotId.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mLocked copy for slot "cta" kept over the critic's rewrite.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:47 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+couldn't load font "playfair display Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "playfair display Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "inter Medium Not-Rotated 100px", falling back to "Sans Medium Not-Rotated 100px", expect ugly output.couldn't load font "inter Medium 100px", falling back to "Sans Medium 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Medium Not-Rotated 100px", falling back to "Sans Medium Not-Rotated 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Medium 100px", falling back to "Sans Medium 100px", expect ugly output.couldn't load font "inter Bold Not-Rotated 100px", falling back to "Sans Bold Not-Rotated 100px", expect ugly output.couldn't load font "inter Bold 100px", falling back to "Sans Bold 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Bold Not-Rotated 100px", falling back to "Sans Bold Not-Rotated 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Bold 100px", falling back to "Sans Bold 100px", expect ugly output.[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-underline" on output "ig-square" into the title-safe area (434,1034 212x2 → 434,1024 212x2).[39m
+couldn't load font "anton Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "anton Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "inter Light Not-Rotated 100px", falling back to "Sans Light Not-Rotated 100px", expect ugly output.couldn't load font "inter Light 100px", falling back to "Sans Light 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Light Not-Rotated 100px", falling back to "Sans Light Not-Rotated 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Light 100px", falling back to "Sans Light 100px", expect ugly output.couldn't load font "inter Not-Rotated 100px", falling back to "Sans Not-Rotated 100px", expect ugly output.couldn't load font "inter 100px", falling back to "Sans 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ Not-Rotated 100px", falling back to "Sans Not-Rotated 100px", expect ugly output.couldn't load font "__postmill_no_such_face__ 100px", falling back to "Sans 100px", expect ugly output.couldn't load font "courier prime Bold Not-Rotated 100px", falling back to "Sans Bold Not-Rotated 100px", expect ugly output.couldn't load font "courier prime Bold 100px", falling back to "Sans Bold 100px", expect ugly output.couldn't load font "pacifico Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "pacifico Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "courier prime Medium Not-Rotated 100px", falling back to "Sans Medium Not-Rotated 100px", expect ugly output.couldn't load font "courier prime Medium 100px", falling back to "Sans Medium 100px", expect ugly output.couldn't load font "courier prime Not-Rotated 100px", falling back to "Sans Not-Rotated 100px", expect ugly output.couldn't load font "courier prime 100px", falling back to "Sans 100px", expect ugly output.couldn't load font "bebas neue Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "bebas neue Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "space mono Medium Not-Rotated 100px", falling back to "Sans Medium Not-Rotated 100px", expect ugly output.couldn't load font "space mono Medium 100px", falling back to "Sans Medium 100px", expect ugly output.couldn't load font "space mono Bold Not-Rotated 100px", falling back to "Sans Bold Not-Rotated 100px", expect ugly output.couldn't load font "space mono Bold 100px", falling back to "Sans Bold 100px", expect ugly output.couldn't load font "space mono Not-Rotated 100px", falling back to "Sans Not-Rotated 100px", expect ugly output.couldn't load font "space mono 100px", falling back to "Sans 100px", expect ugly output.couldn't load font "inter Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "inter Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "righteous Ultra-Bold Not-Rotated 100px", falling back to "Sans Ultra-Bold Not-Rotated 100px", expect ugly output.couldn't load font "righteous Ultra-Bold 100px", falling back to "Sans Ultra-Bold 100px", expect ugly output.couldn't load font "dancing script Medium Not-Rotated 100px", falling back to "Sans Medium Not-Rotated 100px", expect ugly output.couldn't load font "dancing script Medium 100px", falling back to "Sans Medium 100px", expect ugly output.couldn't load font "great vibes Not-Rotated 100px", falling back to "Sans Not-Rotated 100px", expect ugly output.couldn't load font "great vibes 100px", falling back to "Sans 100px", expect ugly output. [32m✓[39m src/ai-designer/agents/composer/ai-designer-composer.service.spec.ts [2m([22m[2m275 tests[22m[2m)[22m[33m 5237[2mms[22m[39m
+     [33m[2m✓[22m[39m resolves the preset: display font on the headline, body font on supporting text [33m 4232[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x48 → 434,972 212x48).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mUnknown formatTemplate "something-weird" — falling back to a gallery default.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "img" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "fb-post" into the title-safe area (524,554 152x45 → 524,553.5 152x45).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "fb-post": image element "img" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping image element "img" on output "ig-square" — same asset as the image background.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping image element "img" on output "ig-square" — same asset as the image background.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping image element "img" on output "fb-post" — same asset as the image background.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mRe-linked alignment for slot "headline" on output "fb-wide" to the primary output's (center → left).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mComposition failed, using fallback: kind=unknown name=Error message=Invalid DesignerDoc op — forced[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "img" (role=image); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "headline" (role=headline); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "sub" (role=subhead); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "cta" (role=cta); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "headline" (role=headline); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "sub" (role=subhead); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "cta" (role=cta); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "headline" (role=headline); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "sub" (role=subhead); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "cta" (role=cta); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mComposition failed, using fallback: kind=unknown name=Error message=Invalid DesignerDoc op — forced[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "img" (role=image); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mComposition failed, using fallback: kind=unknown name=Error message=Invalid DesignerDoc op — forced[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "img" (role=image); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mSkipping addElement fix ("x"): a text element needs text.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mSkipping addElement fix with an out-of-spec shape.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32maddElement fix ("headline") targets an existing slot — patching it instead of layering a duplicate.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "headline" on output "fb-wide" into the title-safe area (0,500 1200x167 → 0,474.25 1200x167).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mPlan requested image background (ref=asset:missing) but no asset resolved; using solid fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "headline" #000000 on #0B3D2E (1.72:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element e1 ("A very long headline that wraps across m") 400px → 57px (box 200px → 200px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping replaceClipMedia on clip "clip-bg" — imagery is protected; media swaps go through the regeneration path.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mRefusing to zero-out imagery clip "clip-bg" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping text patch on image clip "clip-bg" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping updateClip on unknown clip "clip-invented".[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mLocked copy for clip "headline" kept over the LLM rewrite.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping setOutputBackground for outputIndex 0 — the image background is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982.0000000000001 212x63 → 434,963.0000000000001 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "legal" #1A1A1A on #0A0A0A (1.14:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "sub" #1A1A1A on #0A0A0A (1.14:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "cta" #1A1A1A on #0A0A0A (1.14:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "legal" #1A1A1A on #0A0A0A (1.14:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "headline" #1A1A1A on #0A0A0A (1.14:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "sub" #1A1A1A on #0A0A0A (1.14:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "cta" #1A1A1A on #0A0A0A (1.14:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element el-7524d4a5-db97-46c4-aa7e-b4bf453f8e42 ("SUN • 3 PM • BY THE PIER • FREE ENTRY") 23px → 18px (box 52px → 52px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element e1 ("A very long line of copy that cannot pos") 35px → 10px (box 30px → 36px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element e2 ("A very long line of copy that cannot pos") 30px → 12px (box 20px → 58px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element e1 ("WWW.YOURPAGE.COM") 30px → 21px (box 120px → 120px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-shadow" on output "ig-square" into the title-safe area (439,986.9999999999999 212x63 → 439,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,957.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element el-2888ac55-6fb7-4c5a-8d93-c56ecf400f28 ("Big launch") 160px → 104px (box 400px → 400px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mFont-size clamp: element el-5e65e475-06e6-422c-923c-3a89d596ee8d ("Now brewing") 100px → 64px (box 180px → 180px) to fit its box[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Subhead colliding" overlapped "Headline" — nudged its group down by 40px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "NEW" spilled outside its shape badge-bg — clamped inside (16px → 16px).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Big sale headline" overlapped shape "badge-bg" — nudged its group down by 117px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Overflowing right" ran off the canvas edge — clamped x/width 900/400 → 680/400.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Shop now" overlapped "Headline" — nudged its group down by 40px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Note" overlapped "Big block" with no room below — moved its group above it.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Overlapping note" overlapped "Lower block" with no room below — moved its group above it.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Subhead" overlapped shape "cta-bg" — nudged its group down by 80px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: copy stack out of order (headline → sub → cta) — re-packed top-down from y=100.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: copy stack out of order (headline → sub → cta → legal) — re-packed top-down from y=100.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Promo note" overlapped "Wall of body copy" with no room below — moved its group above it.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Promo line" overlapped "Headline" — nudged its group down by 4px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: collision between text "Trapped subhead" and "Wall of text" has no canvas room — reordered the group behind it.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Two pixels below" overlapped "Headline" — nudged its group down by 8px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Three pixels below" overlapped "Headline" — nudged its group down by 6px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mRefusing removeElement fix on image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mStripping stray text from image slot "image" — imagery carries no copy.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mRefusing to hide/zero-out image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mLocked copy for slot "headline" kept over the critic's rewrite.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping an addElement fix's free-floating shape ("scrim"): backing plates are no longer a sanctioned remedy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping an addElement fix's shape ("headline-bg"): no resolvable fill, which the renderer paints as solid black.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping an addElement fix's shape ("headline-underline"): no resolvable fill, which the renderer paints as solid black.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping removeElement on image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mRefusing to hide/zero-out image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping text/src/fileId patch on image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping text/src/fileId patch on image slot "image" — imagery is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "headline" #000000 on #123456 (1.65:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping setOutputBackground for outputIndex 0 — the image background is protected.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "headline" #000000 on #0B3D2E (1.72:1, needs 4.5:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping revise op "removeOutput" — not a sanctioned revise op.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping revise op "placeImage" — not a sanctioned revise op.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mLocked copy for slot "headline" kept over the LLM rewrite.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDropping revise op updateElement for outputIndex 0 — outside the requested targetOutputs scope.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping an LLM-added free-floating shape ("accent-band"): backing plates are no longer a sanctioned remedy.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Degenerate output "ig-square": image element "image" has no resolvable src.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "(PHONE NUMBER NEEDED)" overlapped "Call today" — nudged its group down by 40px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "(PHONE NUMBER NEEDED)" overlapped "Call today" — nudged its group down by 40px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:51 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mNo copy for text slot "img" (role=image); using plan-derived fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,981.9999999999999 212x63 → 434,962.9999999999999 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (435,982 210x63 → 435,963 210x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-shadow" on output "ig-square" into the title-safe area (439,987 212x63 → 439,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,958 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-underline" on output "ig-square" into the title-safe area (434,1034 212x2 → 434,1024 212x2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x48 → 434,972 212x48).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-underline" on output "ig-square" into the title-safe area (434,1034 212x2 → 434,1024 212x2).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x48 → 434,972 212x48).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta-shadow" on output "ig-square" into the title-safe area (439,987 212x63 → 439,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,958 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "badge" #0A0A0A on #0A0A0A (1.00:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: text "Shop now" overlapped "Big launch" — nudged its group down by 134.2px.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mOverlap guard: copy stack out of order (headline → sub → cta) — re-packed top-down from y=195.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Capped the scrim "poster-left-scrim" on output "ig-square" at 0.55 opacity — it was washing out the imagery.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Low contrast on output "ig-square": text "badge" #0A0A0A on #0A0A0A (1.00:1, needs 3:1) — flipped the fill to #FFFFFF.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "x-post" into the title-safe area (512,589 177x53 → 512,588.25 177x53).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mPlan background ref "asset:image-bg-01" resolved nothing; using the variant's only image ("v1:image") instead of a flat fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mPlan requested image background (ref=asset:nope) but no asset resolved; using solid fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mPlan background ref "asset:image-bg-01" resolved nothing; using the variant's only image ("img") instead of a flat fallback.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mDropping image element "img" on output "ig-square" — same asset as the image background.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [32m    LOG[39m [38;5;3m[AiDesignerComposerService] [39m[32mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mformat-only fix carried no formatId; falling back to shared scope.[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "headline" on output "ig-square" into the title-safe area (0,200 100x40 → 54,200 100x40).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "headline" on output "fb-post" into the title-safe area (0,200 100x40 → 60,200 100x40).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mDoc validator: Clamped element "cta" on output "ig-square" into the title-safe area (434,982 212x63 → 434,963 212x63).[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:03:52 AM [33m   WARN[39m [38;5;3m[AiDesignerComposerService] [39m[33mAiDesignerComposerService[39m
+[31m[Nest] 23088  - [39m12/10/2026, 11:03:58 AM [31m  ERROR[39m [38;5;3m[AnalyticsOverviewService] [39m[31mgetPostDetail live-fallback failed for post post1: API down[39m
+ [32m✓[39m src/analytics/analytics.service.spec.ts [2m([22m[2m163 tests[22m[2m)[22m[33m 916[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:10 AM [33m   WARN[39m [38;5;3m[FacebookProvider] [39m[33mError fetching Facebook post analytics[39m
+[90mstderr[2m | src/integrations/social/providers.deep1.spec.ts[2m > [22m[2myoutube deep[2m > [22m[2mpostAnalytics returns empty on error
+[22m[39mError fetching YouTube post analytics: API error
+
+[90mstderr[2m | src/integrations/social/providers.deep1.spec.ts[2m > [22m[2mpinterest deep[2m > [22m[2mpostAnalytics returns empty on error
+[22m[39mError fetching Pinterest post analytics: API error
+
+ [32m✓[39m src/integrations/social/providers.deep1.spec.ts [2m([22m[2m182 tests[22m[2m)[22m[32m 139[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:10 AM [33m   WARN[39m [38;5;3m[_ThreadsProvider] [39m[33mError fetching Threads post analytics[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider fal image generation failed: fal down — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider heygen video failed: heygen down — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider luma video failed: down — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider openai TTS failed: safeFetch request timed out after 30000ms — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider openai TTS failed: safeFetch request timed out after 30000ms — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider elevenlabs TTS failed: elevenlabs down — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mTranscript storage failed (non-fatal): storage down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mUpscale not available — returning original[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mUpscale not available — returning original[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate upscale failed: boom — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mUpscale not available — returning original[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate bg-remove failed: Replicate rejected the request (HTTP 404): The requested resource could not be found — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate bg-remove failed: boom — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate bg-remove failed: boom — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mremoveBackground: failed to persist inline image: no storage[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate inpaint failed: Replicate is unavailable right now (HTTP 503): upstream 503 — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate outpaint failed: Replicate is unavailable right now (HTTP 503): upstream 503 — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate outpaint failed: boom — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mMedia provider replicate outpaint failed: boom — trying next[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mremoveBackground failed to inline local image: ENOENT: no such file or directory, realpath 'C:\Users\admin\AppData\Local\Temp\edit-uploads-puitRo\missing.png'[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mdetectFocalPoint failed to inline local image: ENOENT: no such file or directory, realpath 'C:\Users\admin\AppData\Local\Temp\focal-uploads-M1TYTp\missing.png'[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:16 AM [33m   WARN[39m [38;5;3m[AiMediaService] [39m[33mdetectFocalPoint failed to inline local image: upload path escapes storage root: http://localhost:4200/uploads/..%2F..%2Fetc%2Fpasswd[39m
+ [32m✓[39m src/ai/governance/media.service.spec.ts [2m([22m[2m116 tests[22m[2m)[22m[32m 155[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mFailed to resolve config for scope "utility": AI is not configured for this organization. Go to Settings → AI to configure a provider.[39m
+[31m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [31m  ERROR[39m [38;5;3m[AIModelProvider] [39m[31mgenerateObject: structured output failed JSON/schema validation[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mFailed to resolve config for scope "utility": AI is not configured for this organization. Go to Settings → AI to configure a provider.[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [32m    LOG[39m [38;5;3m[AIModelProvider] [39m[32mFalling back to provider "openai" for image generation[39m
+[32m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [32m    LOG[39m [38;5;3m[AIModelProvider] [39m[32mFalling back to provider "openai" for image generation[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for openai/gpt-4.1[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for openai/gpt-4.1[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:20 AM [33m   WARN[39m [38;5;3m[AIModelProvider] [39m[33mRepaired 1 malformed tool-result part(s) in the prompt for gateway/openai/gpt-4.1-mini[39m
+ [32m✓[39m src/ai/ai-model.provider.spec.ts [2m([22m[2m94 tests[22m[2m)[22m[32m 167[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="not-a-number", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_DAILY_RETENTION_DAYS="undefined", falling back to 548[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:23 AM [33m   WARN[39m [38;5;3m[AnalyticsAggregation] [39m[33mAnalyticsAggregation: invalid ANALYTICS_POST_RETENTION_DAYS="undefined", falling back to 90[39m
+ [32m✓[39m src/inngest/activities/analytics.activity.spec.ts [2m([22m[2m88 tests[22m[2m)[22m[32m 177[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mServer-side preview regen failed; preserving the stored preview: renderer unavailable[39m
+ [32m✓[39m src/database/prisma/design/design.service.spec.ts [2m([22m[2m93 tests[22m[2m)[22m[32m 148[2mms[22m[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mCould not update design open history[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mCould not delete replaced preview file old-file: storage down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mCould not delete replaced preview file old-thumb: storage down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mServer-side preview regen failed; preserving the stored preview: no canvas[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mServer-side preview regen failed; preserving the stored preview: render down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mPreview regen failed for d1: bad doc[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mPreview regen failed for d1: db down[39m
+[33m[Nest] 23088  - [39m12/10/2026, 11:04:24 AM [33m   WARN[39m [38;5;3m[DesignService] [39m[33mServer-side preview regen failed; preserving the stored preview: poster unresolved[39m

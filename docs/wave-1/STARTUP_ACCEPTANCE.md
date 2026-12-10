@@ -30,3 +30,11 @@ The existing OpenAPI generator constructs AppModule and requires database/Redis 
 ## Runtime authorization scope when it becomes the remaining blocker
 
 Required: isolated PostgreSQL17 (512MiB/1CPU), Redis7 (256MiB/0.5CPU), exact-candidate app (3GiB/2CPU), loopback4007 only; optional image build under a separately bounded builder. Expected data impact: a new preview database/uploads, additive migrations only, synthetic accounts/content; no owner database reset/move, no collector, no Inngest/recurrence, no external account access or paid AI. Verification: migration/boot/OpenAPI and Release00 browser/manual/API safety checks. Stop with volumes preserved. This is a prepared request, not granted authorization.
+
+## Read-only host resource preflight (observed 2026-12-10, Docker paused)
+
+- **Drive `C:\`:** `5.65 GB` free (`284.63 GB` used). **Risk:** Docker Desktop's default WSL2 `ext4.vhdx` lives on `C:\`; building the full monorepo container image + pulling `postgres:17-alpine` & `redis:7-alpine` typically needs `8–12 GB` free headroom. Recommend freeing space or confirming Docker storage location before starting container build.
+- **Drive `D:\`:** `1.60 GB` free (`183.64 GB` used). Sufficient for local source/git operations; tight for additional large build caches.
+- **Host RAM:** `15.73 GB` total; `3.96 GB` free at idle (observed dropping to `0.16 GB` free during parallel `next build`). Recommend closing heavy host apps or capping Docker Desktop memory to `<= 6 GB` during preview.
+- **Loopback port `127.0.0.1:4007`:** `Port4007InUse=False` (available).
+- **Existing owner volumes / DB:** Untouched; `docker/docker-compose.preview.yaml` uses distinct project `losa247-preview` and separate named volumes `preview-database` / `preview-uploads`.

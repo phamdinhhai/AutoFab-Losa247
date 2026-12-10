@@ -1,0 +1,26 @@
+{
+  "mode": "unit-frontend",
+  "node": "24.19.0",
+  "pnpm": "10.34.4",
+  "command": [
+    "node",
+    "<pnpm-entry>",
+    "exec",
+    "vitest",
+    "run",
+    "--root",
+    "apps/frontend"
+  ],
+  "startedAtUtc": "2026-12-10T04:08:06.315Z",
+  "endedAtUtc": "2026-12-10T04:13:20.484Z",
+  "headAtStart": "0dfef0913c13b6dfb0d750a99599d2157517286a",
+  "headAtEnd": "0dfef0913c13b6dfb0d750a99599d2157517286a",
+  "exitCode": 1,
+  "signal": null,
+  "changedSourceHashesAtStart": {},
+  "changedSourceHashesAtEnd": {},
+  "workingTreeAtEnd": "?? docs/wave-1/evidence/build-backend-2026-12-10T03-57-24-158Z.json\n?? docs/wave-1/evidence/build-backend-2026-12-10T03-57-24-158Z.log\n?? docs/wave-1/evidence/build-extension-2026-12-10T04-00-38-075Z.json\n?? docs/wave-1/evidence/build-extension-2026-12-10T04-00-38-075Z.log\n?? docs/wave-1/evidence/unit-backend-2026-12-10T04-04-27-088Z.json\n?? docs/wave-1/evidence/unit-backend-2026-12-10T04-04-27-088Z.log\n?? docs/wave-1/evidence/unit-frontend-2026-12-10T04-08-06-315Z.log\n?? docs/wave-1/evidence/unit-helpers-2026-12-10T04-00-41-421Z.json\n?? docs/wave-1/evidence/unit-helpers-2026-12-10T04-00-41-421Z.log\n?? docs/wave-1/evidence/unit-libraries-2026-12-10T04-03-24-760Z.json\n?? docs/wave-1/evidence/unit-libraries-2026-12-10T04-03-24-760Z.log\n?? docs/wave-1/evidence/unit-providers-2026-12-10T04-00-49-774Z.json\n?? docs/wave-1/evidence/unit-providers-2026-12-10T04-00-49-774Z.log",
+  "result": "FAIL",
+  "log": "docs/wave-1/evidence/unit-frontend-2026-12-10T04-08-06-315Z.log",
+  "scope": "Build/unit/static check only; no app server, database apply or external business operation."
+}

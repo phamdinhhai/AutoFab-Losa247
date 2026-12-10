@@ -1,0 +1,4 @@
+
+> postmill-backend@1.0.0 build D:\AI-for-Enterprise\Postmill\apps\backend
+> cross-env NODE_ENV=production nest build
+

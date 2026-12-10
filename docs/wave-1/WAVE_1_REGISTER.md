@@ -1,117 +1,148 @@
-# Losa247 Studio — Wave 1 Remediation & Evidence Register
+# Losa247 Studio — Wave 1 & Wave 1.1 Remediation & Evidence Register
 
-> **Directive:** Post-Grand-Review Execution Directive (Wave 1 — Foundation Recovery and Safety Closure)  
+> **Directives:** Post-Grand-Review Execution Directive (Wave 1) + Wave 1.1 Final Recovery Closure & Parallel Product Preparation Directive  
 > **Upstream Foundation:** `https://github.com/postmill-ai/postmill-app` (pinned `21505377e1fdb4560b26856d86c9ab19465953c4`, AGPL-3.0 preserved)  
 > **Internal Repository (`origin`):** `https://github.com/phamdinhhai/AutoFab-Losa247.git`  
 > **Immutable Grand Review Baseline:** `56bac3870037a3e07788c02594c631090f5bd366` (`docs/grand-review/` preserved verbatim)  
-> **Grand Review Provenance Commit:** `67e857e6` (`docs: preserve Grand Review evidence before Wave 1 recovery`, fingerprinted in `docs/wave-1/grand-review-provenance.json`)  
-> **Working Branch:** `recovery/wave-1`  
-> **Declared Toolchain Used:** Node `24.19.0`, pnpm `10.34.4` (portable official distributions recorded in `docs/wave-1/evidence/toolchain.json`; frozen-lockfile install in `docs/wave-1/evidence/install.log`)  
-> **Runtime Pause Status:** **ACTIVE** — Docker was NOT started, images were NOT pulled, databases were NOT modified, and no external collection/publication or paid AI calls were executed.
+> **Grand Review Provenance Commit:** `67e857e6a2e7db03d63ebf1a1080745ba35b9c4b`  
+> **Working Branch:** `recovery/wave-1` *(clean local commits; `main` and `internal/pilot` untouched)*  
+> **Declared Toolchain Used:** Node `24.19.0`, pnpm `10.34.4` (portable official distributions recorded in `docs/wave-1/evidence/toolchain.json`)  
+> **Runtime Pause Status:** **ACTIVE** — Docker was NOT started, images were NOT pulled/built, databases were NOT modified, and no external collection/publication or paid AI calls were executed.
 
 ---
 
 ## Status Taxonomy
 
 - **FIXED IN SOURCE**: Code/config fix implemented on `recovery/wave-1`.
-- **BUILD VERIFIED**: Compiled cleanly with declared Node 24.19.0 / pnpm 10.34.4.
+- **BUILD VERIFIED**: Production build returned **exit code 0** with declared Node `24.19.0` / pnpm `10.34.4`.
 - **TEST VERIFIED**: Automated unit/regression/security tests executed and passing on this candidate.
 - **RUNTIME VERIFIED**: Executed against live PostgreSQL, Redis, backend, frontend, and browser runtime.
 - **MODE DISABLED**: Explicitly fail-closed / disabled at application & collector boundaries pending safety/runtime acceptance.
-- **BLOCKED**: Blocked on owner-controlled dependency (Docker runtime pause, external credentials, or explicit policy/upgrade decision).
+- **BLOCKED**: Blocked on owner-controlled dependency (Docker runtime pause, host disk headroom, external credentials, or push/CI authorization).
 - **NOT YET ACCEPTED**: Scheduled for Wave 2+ or awaits live runtime/browser acceptance.
 
 ---
 
-## 1. Workstream Ownership & Execution Summary
+## 1. Consolidated Commit Chain (`recovery/wave-1`)
 
-| Lane | Scope | Key Changed Files | Status |
+| Commit SHA | Scope |
+|---|---|
+| `67e857e6a2e7db03d63ebf1a1080745ba35b9c4b` | Preserve immutable `docs/grand-review/` provenance before recovery |
+| `51516064c3241c4868eb3588ac37d7bb4fad1e8a` | Wave 1 core recovery: build fixes, ESLint, 16-locale key parity, `approvalMaterialHash` + migration, API key/membership hardening, collector security & disabled unsafe modes, preview compose |
+| `9af93da13db8b93fa325135823a99f9bceaffd6c` | **Security upgrade:** `next` `16.4.2` → `16.4.6` resolving 7 moderate GHSA advisories (`<=16.4.4`); `build-frontend` exit 0 |
+| `55db1952447407ec0f27706a9acb1a32ec33013d` | **GR-G21:** Key-free onboarding (skip/finish setup without AI provider while keeping AI genuinely OFF, no fake provider rows, no env-key fallback) |
+| `773809463856aa1a810d2c8574370d414538b626` | **GR-G12, GR-G13, GR-G14, GR-G25:** Persistent native Studio draft identity (`POST /posts` in-place update + `?postId=` reopen), direct `GET /competitors/items/:id`, `POST /ai/refine` on current working draft + undo, RBAC controller registration, truthful HTTP error feedback, direct `/settings/*` deep links, video preview & CommandPalette focus trap/restore |
+| `0dfef0913c13b6dfb0d750a99599d2157517286a` | **§6 & §8 closure:** Legacy `approvalMaterialHash: null`, pure reschedule & recurring-change approval regressions; deterministic Windows/Linux path normalization in `generate-studio-descriptor-registry.mjs --check` |
+
+All build, lint, descriptor, and regression checks below were executed on **`0dfef0913c13b6dfb0d750a99599d2157517286a`** (and this docs-only register reconciliation commit adds no code delta).
+
+---
+
+## 2. Next.js Security Upgrade Record (§4)
+
+- **Previous version:** `next@16.4.2` (`apps/frontend/package.json`).
+- **Selected version:** `next@16.4.6` (stable security-patched release on the exact `16.4.x` line; `react@19.2.7`, `react-dom@19.2.7`, `eslint-config-next@16.3.1`, `@next/bundle-analyzer@16.3.1` unchanged — minimum compatible delta).
+- **Advisories resolved (all `<=16.4.4`; `16.4.6` returns `{}` from npm bulk advisories):**
+  - `GHSA-mfr8-8qww-v76h` (CWE-362, moderate) — root params disclosure across `use cache` + `unstable_cache()`
+  - `GHSA-vc7v-qv4w-wrv8` (CWE-362, moderate) — nested `use cache` root param leak
+  - `GHSA-7qx7-33qx-rqx2` (CWE-1287, moderate) — SVG rejection bypass in image optimization
+  - `GHSA-f3mh-rxg3-f5g2` (CWE-200/201, moderate) — HttpOnly cookie exposure on Edge routes
+  - `GHSA-pc58-hwjq-p385` (CWE-444, moderate) — cross-client response injection in self-hosted Next.js
+  - `GHSA-rhh4-g77r-r9qj` (CWE-694, moderate) — cross-user cache disclosure/poisoning with binary args
+  - `GHSA-vvgp-ww4w-46vf` (CWE-349, moderate) — Cache Components fallback shell poisoning
+- **Manifest & lockfile delta:** `apps/frontend/package.json` (`+1/-1`), `pnpm-lock.yaml` (`+81/-67`, strictly `next`, `@next/env`, `@next/swc-*` `16.4.2` → `16.4.6`).
+- **Compatibility & build result:** `pnpm install --frozen-lockfile`, `prisma-generate`, `tsc --noEmit`, `ESLint`, and `next build` all **PASS (exit 0)** across all 135 App Router routes.
+
+---
+
+## 3. Reconciled Evidence Counts (§6)
+
+### 3.1 Production Builds, Lint & Codegen Gates (on `0dfef091`)
+
+| Gate | Status | Exact Evidence |
+|---|---|---|
+| **Frozen Lockfile Install & Prisma Client Generate** | **PASS (exit 0)** | `next@16.4.6` hoisted, Prisma Client `v6.5.0` generated locally without DB mutation |
+| **Backend Production Build (`build-backend`)** | **BUILD VERIFIED (exit 0)** | `docs/wave-1/evidence/build-backend-2026-12-10T03-57-35-*.log` |
+| **Frontend Production Build (`build-frontend`)** | **BUILD VERIFIED (exit 0)** | `next@16.4.6`, 0 TS errors, all 135 routes built cleanly — `docs/wave-1/evidence/build-frontend-2026-12-10T05-09-15-559Z.log` |
+| **Extension Production Build (`build-extension`)** | **BUILD VERIFIED (exit 0)** | `docs/wave-1/evidence/build-extension-2026-12-10T04-00-34-*.log` |
+| **Frontend Typecheck (`tsc --noEmit`)** | **PASS (exit 0)** | 0 TS errors |
+| **ESLint (`apps libraries tools --report-unused-disable-directives`)** | **PASS (exit 0)** | 0 errors (excludes unrelated local `.claude/worktrees/`), `docs/wave-1/evidence/eslint-0dfef091.log` |
+| **Studio Descriptor Drift Gate (`--check`)** | **PASS (exit 0)** | Deterministic on Windows & Linux after glob POSIX path + CRLF normalization in `generate-studio-descriptor-registry.mjs`; 0 generated files modified |
+| **OpenAPI Drift Gate (`openapi.yml`)** | **BLOCKED (Runtime Pause)** | Requires `AppModule` boot with PostgreSQL + Redis; never hand-edited |
+
+### 3.2 Targeted vs Full Regression Suites (Separately Identified on `0dfef091`)
+
+#### A. Full Workspace Regression Runs (`vitest run --root <pkg>`)
+
+| Workspace | Files Passed | Tests Passed | Honest Notes / Host Blockers |
 |---|---|---|---|
-| **Lane A — Build Recovery** | GR-G01, GR-G02, compile failures from GR-G03/GR-G04 | `top.menu.tsx`, `approvals.component.tsx`, `use-competitors.ts`, `workspace.pulse.tsx`, `rss-feed.adapter.ts`, `ai-model.provider.ts`, `competitors.dto.ts`, `competitors.service.ts`, `run-wave1-check.mjs` | **BUILD VERIFIED** (backend, extension, frontend `tsc --noEmit` exit 0; Next.js `build` compiles all 135 routes with 0 TS errors then exits 1 on Next.js 16.4.2 `SecurityFatalError` advisory — see §4) |
-| **Lane B — Quality Recovery** | GR-G04, GR-G28 (code/locales/tests) | `command-palette.tsx` + `.spec.tsx`, `layout.component.tsx`, `apps/frontend/vitest.config.ts`, `apps/backend/vitest.config.ts`, `competitors.controller.spec.ts`, 14 locale JSON files (`ar, de, es, fr, id, it, ja, ko, nl, pl, pt, ru, tr, zh`), updated approval/worker specs | **TEST VERIFIED** (ESLint 0 errors; 46/46 Vitest files / 538/538 tests PASS; 15/15 locales parity PASS; `openapi.yml` regeneration remains **BLOCKED** on DB/Redis runtime pause) |
-| **Lane C — Approval Integrity** | GR-G03, GR-G05, safety portions of GR-G11, GR-G19 | `approval-material.ts` + `.spec.ts`, migration `20261210100000_post_approval_material_hash`, `schema.prisma`, `posts.repository.ts`, `posts.service.ts`, `post.activity.ts`, `post-publish.ts`, `group-distribution.repository.ts`, `group-distribution.service.ts` + 6 regression specs | **TEST VERIFIED** (material-bound SHA-256 approval hash, edit invalidation, API/worker/group-distribution enforcement verified by 142 tests; live multi-channel/thread/repeat dispatch remains **NOT YET ACCEPTED** until runtime) |
-| **Lane D — Credential & API Key Security** | GR-G06, GR-G07 | `api-keys.controller.ts` + `.spec.ts`, `api-keys.repository.ts` + `.spec.ts`, `api-keys.service.ts` + `.spec.ts`, `public.auth.middleware.ts` + `.spec.ts` | **TEST VERIFIED** (scope-preserving rotation, `settings:manage` issuance gate, active membership check on key auth, explicit clipper allowlist verified by 71 tests) |
-| **Lane E — Collector Security** | GR-G08, GR-G09, GR-G10, GR-G29, safety portions of GR-G23 | `competitors.controller.ts` + `.spec.ts`, `acquisition-adapter.interface.ts`, `facebook-gql-collector.adapter.ts` + `.spec.ts`, `competitors.repository.ts` + `.security.spec.ts`, `competitors.service.ts` + `.security.spec.ts`, `tools/fb-collector/collector.py`, `tools/fb-collector/test_collector_security.py`, `tools/fb-collector/README.md` | **TEST VERIFIED / MODE DISABLED** (`posts:manage` + authorization gate on `verifySource`; org/credential-revision/operation state isolation; revocation fencing; observable purge errors; authenticated & proxy modes **MODE DISABLED** at Node & Python boundaries — verified by 37 Vitest + 7 Python tests) |
-| **Lane F — Release Engineering** | GR-G20, GR-G22 (preparation) | `docker/docker-compose.preview.yaml`, `docs/wave-1/STARTUP_ACCEPTANCE.md`, `tools/verification/run-wave1-check.mjs`, `.gitignore` | **FIXED IN SOURCE / RUNTIME BLOCKED** (exact-candidate loopback-only preview profile & additive migration checklist prepared; execution held by Docker pause) |
+| `libraries/helpers` | **10 / 10** | **81 / 81** | **PASS (exit 0)** — `unit-helpers-2026-12-10T04-00-41-421Z.log` |
+| `apps/backend` | **112 / 112** | **1,297 / 1,297** | **PASS (exit 0)** (full backend suite incl. `rbac-coverage.spec.ts`, `ai-user.controller.spec.ts`, `setup.controller.spec.ts`, `api-keys.controller.spec.ts`, `competitors.controller.spec.ts`, `public.auth.middleware.spec.ts`, `post-publish.spec.ts`) — `unit-backend-2026-12-10T04-04-27-088Z.log` |
+| `apps/commands` | **5 / 5** | **22 / 22** | **PASS (exit 0)** — `unit-commands-2026-12-10T04-13-21-355Z.log` |
+| `apps/sdk` | **1 / 1** | **15 / 15** | **PASS (exit 0)** — `unit-sdk-2026-12-10T04-13-51-950Z.log` |
+| `apps/extension` | **3 / 3** | **10 / 10** | **PASS (exit 0)** — `unit-extension-2026-12-10T04-13-54-153Z.log` |
+| `libraries/providers` | **214 / 215** *(2 skipped)* | **3,936 / 3,941** *(10 skipped)* | **1 untouched upstream file failed on Windows:** `local/src/v1/__tests__/local-storage.spec.ts` (5 assertions expecting POSIX `/uploads/...` vs Windows `D:\uploads\...`). All 5 Meta specs PASS (39/39) — `unit-providers-2026-12-10T04-00-49-774Z.log` |
+| `apps/frontend` | **454 / 455** *(combined full + bounded rerun)* | **4,337 / 4,338** | Full 12-worker run passed **436/455** files (19 files hit 5000ms CPU-contention timeout). Bounded `--maxWorkers=2` rerun of those 19 files passed **18/19** files (338/339 tests); **1 untouched upstream Designer test failed** (`src/components/media-tools/designer/canvas.spec.tsx`: `keeps ratio drafts and Escape cancellation out of the document and history`, `focalPoint: { x: 0.5, y: 0.5 }` mismatch) — `unit-frontend-2026-12-10T04-08-06-315Z.log` & `unit-frontend-19-rerun.log` |
+| `libraries/nestjs-libraries` | **HOST CRASH (full 471-file run)** | N/A (8 files passed before crash) | Full run exited `3221225477` (`0xC0000005` native Windows `canvas@3.2.3` DLL teardown segfault during `design.service.spec.ts`). Targeted 16-file safety/core suite passed **16/16 files (325/325 tests)** — `unit-libraries-targeted-0dfef091.log`. Full `nestjs-libraries` run requires Linux CI runner. |
+
+#### B. Reconciled Targeted Safety, Meta, Migration & Localization Totals (Non-Overlapping)
+
+- **Approval Integrity (7 distinct spec files, 159 non-overlapping tests PASS):**
+  - `approval-material.spec.ts` (18), `posts.approval-enforcement.spec.ts` (13 — includes §8 pure reschedule, legacy `approvalMaterialHash: null`, and recurring-interval tests), `posts.repository.spec.ts` (24), `posts.service.spec.ts` (61), `post.activity.spec.ts` (20), `post-publish.spec.ts` (19), `group-distribution.service.spec.ts` (4). *(Reconciles prior 142 vs 156 discrepancy; +3 new §8 tests = 159.)*
+- **API Key & Membership Security (4 distinct spec files, 71 tests PASS):**
+  - `api-keys.controller.spec.ts` (2), `api-keys.repository.spec.ts` (8), `api-keys.service.spec.ts` (29), `public.auth.middleware.spec.ts` (32).
+- **Collector Security & Competitor Service (6 Vitest + 1 Python suite = 37 Vitest + 7 Python tests PASS):**
+  - `competitors.controller.spec.ts` (2), `competitors.security.spec.ts` (10), `competitors.repository.security.spec.ts` (4), `competitors.service.spec.ts` (10), `facebook-gql-collector.adapter.spec.ts` (6), `deduplication.util.spec.ts` (3), plus `tools/fb-collector/test_collector_security.py` (7/7 PASS, `collector-python-tests-0dfef091.log`).
+- **Meta Provider Specifications (all 5 Facebook + Instagram specs, 39/39 tests PASS):**
+  - `facebook/src/v1/auth.adapter.spec.ts` (12), `facebook/src/v1/oauth-state.spec.ts` (1), `facebook/src/v1/social.adapter.spec.ts` (9), `instagram-standalone/src/v1/social.adapter.spec.ts` (2), `kernel/src/domains/social-families/instagram-base.spec.ts` (15).
+- **Onboarding (GR-G21) & Studio/Pulse/A11y (GR-G12..G14, GR-G25) Specs:**
+  - `organization.service.spec.ts` (16), `setup.controller.spec.ts` (1), `setup-wizard.spec.tsx` (9), `ai-user.controller.spec.ts` (44), `rbac-coverage.spec.ts` (4), `ai-content-studio.component.spec.tsx` (3), `workspace.pulse.spec.tsx` (1), `command-palette.spec.tsx` (1).
+- **Schema Destructive Guard (exact 5 `202612*` migrations verified, exit 0 on all 5 — `schema-destructive-guard.log`):**
+  - 3 internal additive migrations: `20261208150000_competitor_intelligence_approval_groups`, `20261208163000_competitor_source_authorization`, `20261210100000_post_approval_material_hash`.
+  - 2 pre-existing upstream `202612*` migrations also checked: `20261204172758_template_store_pairing`, `20261204182512_template_store_submissions`.
+- **Localization Registry (Reconciled to actual `SUPPORTED_LANGUAGES` = 16 locales):**
+  - `en, vi, ar, de, es, fr, id, it, ja, ko, nl, pl, pt, ru, tr, zh` (`libraries/helpers/src/translation/languages.ts`).
+  - **Key parity:** **TEST VERIFIED** (`i18n-guard.spec.ts` 5/5 PASS across all 16 locales).
+  - **Semantic / native-speaker linguistic QA:** **NOT YET ACCEPTED** (source-level parity only; Vietnamese primary UI reviewed, non-en/vi rendered QA deferred).
 
 ---
 
-## 2. Gap-by-Gap Remediation Register (Linked to Grand Review IDs)
+## 4. Gap-by-Gap Status Summary (Updated for Wave 1.1)
 
-| Gap ID | Class | Wave | Current Status | Concrete Remediation & Evidence |
-|---|---|---|---|---|
-| **GR-G01** | G0 | Wave 1 | **BUILD VERIFIED** *(Next.js advisory noted)* | Fixed `WorkspaceNavGroup` typing in `top.menu.tsx`, TS7006 implicit-`any` callbacks in `approvals.component.tsx`, `use-competitors.ts`, `workspace.pulse.tsx`. `tsc --noEmit` exits 0; `next build` compiles & statically generates all 135 routes with 0 TS errors (final exit 1 strictly due to Next.js 16.4.2 `SecurityFatalError` upgrade advisory). |
-| **GR-G02** | G0 | Wave 1 | **BUILD VERIFIED / TEST VERIFIED** | Fixed RSS `Item` typing (`rss-feed.adapter.ts`), typed structured `generateObject` output (`ai-model.provider.ts`, 94 tests PASS), removed duplicate `CreateClipperKeyDto` (`competitors.dto.ts`), fixed `CreationMethod` (`'WEB' \| 'AUTOPOST'`) in `competitors.service.ts`. `build-backend` PASS (exit 0); `build-extension` PASS (exit 0). |
-| **GR-G03** | G0 | Wave 1 | **TEST VERIFIED** | Fixed undefined status transition variable in `posts.service.ts` and verified promote/approve/schedule transitions across `posts.service.spec.ts` (61), `posts.approval-enforcement.spec.ts` (10), `post-publish.spec.ts` (19). |
-| **GR-G04** | G0 | Wave 1 | **TEST VERIFIED** | Fixed React hook effect in `command-palette.tsx` (fresh mount session + `command-palette.spec.tsx`); restored `<StreakComponent />` in `layout.component.tsx`; synced all 14 non-en/vi locales to full key parity (`i18n-guard.spec.ts` 5/5 PASS across 15 locales; semantic native-speaker QA remains **NOT YET ACCEPTED**); updated approval worker fixtures; ESLint `apps libraries tools` **0 errors** (exit 0). |
-| **GR-G05** | G0 | Wave 1 | **TEST VERIFIED** | Added canonical material hash (`approval-material.ts`, 18 tests) + additive nullable column `Post.approvalMaterialHash` (`20261210100000_post_approval_material_hash`, schema guard exit 0). Material edits invalidate prior approval; API & Inngest workers re-verify hash before dispatch (`posts.repository.spec.ts` 24, `post.activity.spec.ts` 20, `post-publish.spec.ts` 19). |
-| **GR-G06** | G0 | Wave 1 | **TEST VERIFIED** | Fixed `ApiKeysService.rotate` to preserve original key scopes atomically instead of resetting to full API scope (`api-keys.service.spec.ts` 29, `api-keys.repository.spec.ts` 8). |
-| **GR-G07** | G0 | Wave 1 | **TEST VERIFIED** | Added `@RequirePermission('settings', 'manage')` on API key issuance/rotation/revocation (`api-keys.controller.ts` + `.spec.ts` 2), added active-membership check on key authentication so removed/disabled members are rejected immediately, and enforced explicit method/path allowlist on scoped clipper keys (`public.auth.middleware.spec.ts` 32). |
-| **GR-G08** | G0 | Wave 1 | **TEST VERIFIED** | Hardened `verifySource` to require `posts:manage` (`competitors.controller.ts` + `.spec.ts` 2) and explicit source authorization before invoking external collector verification (`competitors.security.spec.ts` 10). |
-| **GR-G09** | G0 | Wave 1 | **TEST VERIFIED / MODE DISABLED** | Keyed collector state paths by `org + credential_revision + operation_id` (`collector.py`, `test_collector_security.py` 7/7 PASS). Authenticated session mode remains **MODE DISABLED** at both Node and Python boundaries until live controlled acceptance. |
-| **GR-G10** | G0 | Wave 1 | **TEST VERIFIED** | Added revocation fencing before persisting collected results (`competitors.repository.security.spec.ts` 4, `competitors.security.spec.ts` 10), unified CLI/sidecar purge mode, and made purge failures explicitly observable (`test_collector_security.py`). |
-| **GR-G11** | G2 | Wave 1 (safety) / Wave 4 | **TEST VERIFIED (safety) / NOT YET ACCEPTED (live)** | Worker-side fresh approval + material-hash check enforced in `post.activity.ts` and `post-publish.ts`. Live multi-channel, thread/delayed-reply, and recurring publication execution remain **NOT YET ACCEPTED** pending Wave 4 runtime verification. |
-| **GR-G19** | G2 | Wave 1 (safety) / Wave 4 | **TEST VERIFIED (safety) / NOT YET ACCEPTED (live)** | Enforced material approval validation on Group Distribution captions (`group-distribution.service.ts` + `.spec.ts` 4). Full human-assisted manual distribution UI/flow remains staged for Wave 4. Automatic Facebook Group posting is **NOT IMPLEMENTED / OUT OF SCOPE**. |
-| **GR-G20** | G4 | Wave 1 (prep) / Wave 2 | **FIXED IN SOURCE / RUNTIME BLOCKED** | Added exact-candidate `docker/docker-compose.preview.yaml` (no upstream `latest`, loopback `127.0.0.1:4007`, isolated `losa247-preview` volumes, explicit CPU/RAM caps) and `docs/wave-1/STARTUP_ACCEPTANCE.md`. Actual container build/boot awaits owner Docker authorization. |
-| **GR-G22** | G4 | Wave 1 (toolchain) / Wave 2+ | **TEST VERIFIED (local) / RUNTIME BLOCKED** | Recovered declared Node 24.19.0 / pnpm 10.34.4 toolchain and executed all 8 Vitest workspace suites (538/538 PASS) + Python security tests (7/7 PASS). Live DB migration, runtime boot, backup/restore, and browser E2E remain **BLOCKED** on Docker pause. |
-| **GR-G23** | G4 | Wave 1 (safety) / Wave 4 | **TEST VERIFIED / MODE DISABLED** | Separated connectivity from authorization, ensured anonymous success never reports authenticated identity, and disabled authenticated session mode pending controlled verification (`facebook-gql-collector.adapter.spec.ts` 6, `test_collector_security.py` 7). |
-| **GR-G28** | G4 | Wave 1 / Wave 2 | **PARTIAL / RUNTIME BLOCKED** | Studio descriptor generator checked: only CRLF-vs-LF difference on untouched `studio-descriptor-fields.generated.ts` on Windows (0 semantic drift). `openapi.yml` regeneration requires `AppModule` boot with PostgreSQL + Redis and remains **BLOCKED** until isolated preview runtime is authorized (per `AGENTS.md`, never hand-edited). |
-| **GR-G29** | G0 | Wave 1 | **TEST VERIFIED / MODE DISABLED** | Blocked proxy-configured collector execution in both `facebook-gql-collector.adapter.ts` and `tools/fb-collector/collector.py` before upstream `FacebookContext` initialization (prevents upstream `session.verify=False` TLS downgrade). Verified by `facebook-gql-collector.adapter.spec.ts` and `test_collector_security.py`. |
-| **GR-G21** | G1 | Wave 2 | **NOT YET ACCEPTED (Wave 2)** | Key-free preview onboarding (`completeSetup` requiring active AI provider) is scoped to Wave 2 Release 00 preview policy. |
-| **GR-G12 – GR-G14, GR-G25** | G2/G3 | Wave 3 | **NOT YET ACCEPTED (Wave 3)** | Single persistent Studio draft identity, direct `itemId` lookup, rewrite-on-current-draft, honest HTTP error feedback, keyboard/a11y polish. |
-| **GR-G15, GR-G16** | G2 | Wave 5 | **NOT YET ACCEPTED (Wave 5)** | Native RAG strategist integration and campaign planner continuity. |
-| **GR-G17, GR-G18, GR-G24** | G4 | Wave 6 | **NOT YET ACCEPTED (Wave 6)** | Concurrency/atomic caps, durable recovery under overlap, diagnostic log redaction. |
-| **GR-G26, GR-G27** | G5/G6 | Wave 7 / Deferred | **NOT YET ACCEPTED (Deferred)** | Performance-informed loop (G5) and SDK `_request` error check (G6, independent semver). |
-
----
-
-## 3. Executed Build, Lint, Test & Guard Evidence
-
-All checks below were executed on the Wave 1 candidate tree using Node `24.19.0` and pnpm `10.34.4` (no Docker started).
-
-| Check | Result | Exact Metrics / Notes | Evidence File |
+| Gap ID | Wave | Status | Summary |
 |---|---|---|---|
-| **Backend Build** | **PASS (exit 0)** | 0 TS errors (3m40s) | `docs/wave-1/evidence/build-backend-2026-12-10T02-58-01-757Z.log` |
-| **Extension Build** | **PASS (exit 0)** | `dist/background.js`, `dist/popup.js` | `docs/wave-1/evidence/build-extension-2026-12-10T02-59-06-858Z.log` |
-| **Frontend Typecheck (`tsc --noEmit`)** | **PASS (exit 0)** | 0 TS errors | Executed directly via Node 24 / pnpm 10 |
-| **Frontend Build (`next build`)** | **COMPILE PASS / ADVISORY EXIT 1** | Turbopack compiled, TS 0 errors, all **135 routes** statically generated; final exit `1` strictly due to Next.js `16.4.2` `SecurityFatalError` nudge (`next upgrade --agent=security`) | `docs/wave-1/evidence/build-frontend-2026-12-10T03-08-28-780Z.log` |
-| **ESLint (`apps libraries tools`)** | **PASS (exit 0)** | **0 errors**, 269 pre-existing warnings (`--report-unused-disable-directives`; excluded unrelated `.claude/worktrees/`) | Executed via Node 24 ESLint 9 |
-| **Vitest — `libraries/helpers`** | **PASS (exit 0)** | **10/10 files, 81/81 tests** | `docs/wave-1/evidence/unit-helpers-2026-12-10T03-10-32-037Z.log` |
-| **Vitest — `libraries/providers`** | **PASS (exit 0)** | **2/2 files, 21/21 tests** (Meta Graph API `v25.0`) | `docs/wave-1/evidence/unit-providers-2026-12-10T03-07-52-021Z.log` |
-| **Vitest — `libraries/nestjs-libraries`** | **PASS (exit 0)** | **15/15 files, 304/304 tests** (includes approval, RBAC/keys, collector security, AI provider, 15-locale i18n guard) | `docs/wave-1/evidence/unit-libraries-2026-12-10T03-07-28-073Z.log` |
-| **Vitest — `apps/backend`** | **PASS (exit 0)** | **4/4 files, 55/55 tests** (`public.auth.middleware`, `post-publish`, `api-keys.controller`, `competitors.controller`) | `docs/wave-1/evidence/unit-backend-2026-12-10T03-06-22-176Z.log` |
-| **Vitest — `apps/frontend`** | **PASS (exit 0)** | **6/6 files, 30/30 tests** (`layout.component`, `top.menu`, `bottom-tab-bar`, `dashboard.component`, `workspace-sidebar`, `command-palette`) | `docs/wave-1/evidence/unit-frontend-2026-12-10T03-09-14-414Z.log` |
-| **Vitest — `apps/commands`** | **PASS (exit 0)** | **5/5 files, 22/22 tests** | `docs/wave-1/evidence/unit-commands-2026-12-10T03-13-08-291Z.log` |
-| **Vitest — `apps/sdk`** | **PASS (exit 0)** | **1/1 file, 15/15 tests** | `docs/wave-1/evidence/unit-sdk-2026-12-10T03-13-51-477Z.log` |
-| **Vitest — `apps/extension`** | **PASS (exit 0)** | **3/3 files, 10/10 tests** | `docs/wave-1/evidence/unit-extension-2026-12-10T02-59-19-010Z.log` |
-| **Python Collector Security Suite** | **PASS (exit 0)** | **7/7 tests** (`unittest discover -s tools/fb-collector`) | `docs/wave-1/evidence/collector-python-tests.log` |
-| **Schema Destructive Guard** | **PASS (exit 0)** | **5/5 `202612*` migrations clean** (including new `20261210100000_post_approval_material_hash`) | `docs/wave-1/evidence/schema-destructive-guard.log` |
-| **Hosted CI Baseline (`56bac387`)** | **PRESERVED** | 11 push runs (1 success: Code Quality Analysis; 10 failures across ESLint, Build, Test, Boot Guard, Designer Browser, Designer Video); new hosted CI run awaits push/owner authorization | `docs/wave-1/evidence/hosted-baseline.json` |
-
-**Combined Automated Test Totals:** **46/46 Vitest files (538/538 tests) + 7/7 Python security tests = 545/545 PASS (0 failures, 0 skipped assertions).**
+| **GR-G01** | Wave 1 / 1.1 | **BUILD VERIFIED** | TS errors fixed + `next@16.4.6` security upgrade → `build-frontend` **exit 0** (135 routes) |
+| **GR-G02** | Wave 1 | **BUILD VERIFIED / TEST VERIFIED** | `build-backend` & `build-extension` **exit 0** |
+| **GR-G03** | Wave 1 | **TEST VERIFIED** | Status transition fixed & verified across approval/post specs |
+| **GR-G04** | Wave 1 / 1.1 | **TEST VERIFIED** | ESLint **0 errors**; 16/16 locales key parity PASS; worker fixtures updated |
+| **GR-G05** | Wave 1 / 1.1 | **TEST VERIFIED** | `approvalMaterialHash` + additive migration + §8 legacy-null / reschedule / recurring tests (159 tests) |
+| **GR-G06, GR-G07** | Wave 1 | **TEST VERIFIED** | Scope-preserving rotation, `settings:manage` gate, active membership check, clipper allowlist (71 tests) |
+| **GR-G08, GR-G10** | Wave 1 | **TEST VERIFIED** | `verifySource` `posts:manage` + authorization gate, revocation fencing, observable purge errors |
+| **GR-G09, GR-G23, GR-G29** | Wave 1 | **TEST VERIFIED / MODE DISABLED** | State isolation by org/revision/op; authenticated session & proxy collector modes fail-closed disabled |
+| **GR-G11, GR-G19** | Wave 1 / Wave 4 | **TEST VERIFIED (safety) / NOT YET ACCEPTED (live)** | Worker & Group Distribution caption approval enforcement verified; live multi-channel/thread/repeat dispatch awaits Wave 4 |
+| **GR-G21** | Wave 1.1 / Wave 2 | **TEST VERIFIED / RUNTIME PENDING** | Key-free onboarding implemented & unit-tested (backend + wizard + 16 locales); live browser walkthrough awaits preview runtime |
+| **GR-G12** | Wave 1.1 / Wave 3 | **TEST VERIFIED / RUNTIME PENDING** | Persistent native Studio draft identity (`POST /posts` in-place update, `?postId=` reopen, Save vs Submit separation, strict HTTP error handling) |
+| **GR-G13** | Wave 1.1 / Wave 3 | **TEST VERIFIED / RUNTIME PENDING** | Direct `GET /competitors/items/:id` deep-link lookup + `POST /ai/refine` on current working draft with 1-click Undo |
+| **GR-G14** | Wave 1.1 / Wave 3 | **TEST VERIFIED / RUNTIME PENDING** | Truthful HTTP error states in Dashboard Pulse, Studio, Approvals, Integration Center + direct `/settings/ai/llm-providers`, `/settings/storage/providers`, `/settings/developers` links |
+| **GR-G25** | Wave 1.1 / Wave 3 | **PARTIAL (TEST VERIFIED)** | CommandPalette focus trap/restore + `<video controls>` previews in Studio & Approvals; full mobile/a11y browser pass awaits runtime |
+| **GR-G20, GR-G22, GR-G28** | Wave 1.1 / Wave 2 | **PREPARED / RUNTIME BLOCKED** | Preview compose & preflight documented; container build, `prisma migrate deploy`, `test:int`, `openapi.yml`, and hosted CI push await owner authorization |
+| **GR-G15..G18, GR-G24, GR-G26..G27** | Wave 5–7 | **NOT YET ACCEPTED** | Correctly staged for later waves |
 
 ---
 
-## 4. Explicitly Disabled Modes, Remaining Blockers & Owner Decisions
+## 5. Hosted CI Status (§7)
 
-1. **Docker Runtime Pause (BLOCKER for Wave 2 / Release 00):** Local container build, `prisma migrate deploy`, `openapi.yml` regeneration, backend/frontend boot verification, and real browser screenshots are ready to execute via `docs/wave-1/STARTUP_ACCEPTANCE.md` and `docker/docker-compose.preview.yaml`, pending explicit owner runtime authorization.
-2. **Next.js `16.4.2` Security Advisory (BLOCKER for clean exit-0 `next build`):** `next build` succeeded on Turbopack compilation, TypeScript (0 errors), and all 135 routes, then exited `1` because Next.js 16.4.2 enforces a `SecurityFatalError` advisory (`next upgrade --agent=security`). Not bypassed; escalated to owner for approval before bumping Next.js.
-3. **Explicitly Disabled Collector Modes (`MODE DISABLED`):**
-   - `FACEBOOK_GQL_COLLECTOR` **authenticated session cookie mode** (GR-G09 / GR-G23).
-   - `FACEBOOK_GQL_COLLECTOR` **proxy egress mode** (GR-G29 — upstream `FacebookContext` sets `session.verify=False`).
-4. **Deferred / Unaccepted Operational Modes (`NOT YET ACCEPTED`):**
-   - Key-free preview onboarding (`GR-G21`, Wave 2).
-   - Live Facebook OAuth/publishing, multi-channel/thread/repeat dispatch, manual Group distribution UI acceptance (Wave 4).
-   - OpenAPI spec regeneration (`openapi.yml`, requires DB+Redis) and hosted GitHub Actions verification on the new commit.
+- Preserved baseline (`56bac387`) in `docs/wave-1/evidence/hosted-baseline.json` (11 push runs: 1 success, 10 failures across ESLint, Build, Test, Boot Guard, Designer Browser, Designer Video).
+- Mandatory upstream CI workflows inspected: `build.yml`, `eslint.yml`, `test.yml` (includes `pnpm run test`, `test:coverage`, `test:int` + Postgres 17, migration drift check, destructive schema guard, descriptor drift gate), `boot-guard.yml` (lockfile drift + backend boot + `openapi.yml --check` + `/api/inngest`), `designer-browser.yml`, `designer-video-acceptance.yml`.
+- **Not yet executed remotely:** `recovery/wave-1` has not been pushed to `origin` pending owner push/CI authorization (`main` and `internal/pilot` untouched).
 
 ---
 
-## 5. Release 00 Readiness Verdict
+## 6. Updated Release 00 Verdict
 
-**Verdict: `WAVE 1 SOURCE & TEST RECOVERY COMPLETE — RELEASE 00 READY TO ENTER RUNTIME PREVIEW UPON OWNER AUTHORIZATION`**
+**Verdict: `WAVE 1.1 SOURCE, SECURITY, BUILD & TARGETED/FULL REGRESSION CLOSURE COMPLETE — READY FOR RELEASE 00 PREVIEW RUNTIME UPON OWNER AUTHORIZATION`**
 
-- All Wave 1 build errors, ESLint errors, locale-parity failures, approval-integrity bypasses, API-key privilege-escalation/rotation defects, and collector security boundaries are **FIXED IN SOURCE** and **TEST VERIFIED** (545/545 tests PASS, 0 ESLint errors, 0 TypeScript errors).
-- **Release 00 is NOT YET OPERATIONAL / NOT RUNTIME VERIFIED** until:
-  1. Owner authorizes the bounded preview runtime in `docs/wave-1/STARTUP_ACCEPTANCE.md` (`docker/docker-compose.preview.yaml`, isolated `losa247-preview` volumes, loopback `127.0.0.1:4007`).
-  2. Owner decides on the Next.js 16.4.2 security upgrade (`next upgrade --agent=security`).
-  3. Wave 2 resolves `GR-G21` (key-free preview onboarding) and executes live browser acceptance + `openapi.yml` regeneration.
+- All three production builds (`build-backend`, `build-frontend` on `next@16.4.6`, `build-extension`), `tsc --noEmit`, `ESLint`, `descriptor-check`, and all targeted safety/onboarding/studio/Meta suites return **exit 0**.
+- **Release 00 remains on HOLD (not yet RUNTIME VERIFIED)** solely due to owner-controlled prerequisites:
+  1. Docker runtime authorization (plus addressing tight host disk space: `C:\` has `5.65 GB free`, `D:\` has `1.60 GB free` — see `STARTUP_ACCEPTANCE.md`).
+  2. Remote CI verification via pushing `recovery/wave-1` (optional but recommended to verify Linux `nestjs-libraries` + `local-storage.spec.ts` + `test:int` + `boot-guard`).

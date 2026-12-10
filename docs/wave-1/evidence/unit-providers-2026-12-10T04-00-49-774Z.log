@@ -1,0 +1,439 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90mD:/AI-for-Enterprise/Postmill/libraries/providers[39m
+
+ [32m✓[39m ses/src/v1/__tests__/ses.adapter.spec.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 64[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/s3-storage-base.spec.ts [2m([22m[2m35 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/openai-compatible.adapter.spec.ts [2m([22m[2m45 tests[22m[2m)[22m[32m 115[2mms[22m[39m
+ [32m✓[39m fal/src/v1/media.int-spec.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 76[2mms[22m[39m
+ [32m✓[39m apple/src/v1/payments.adapter.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 121[2mms[22m[39m
+ [32m✓[39m paypal/src/v1/__tests__/paypal.payments.adapter.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 116[2mms[22m[39m
+ [32m✓[39m stripe/src/v1/__tests__/stripe.payments.adapter.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 108[2mms[22m[39m
+ [32m✓[39m google/src/v1/__tests__/payments.adapter.spec.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 141[2mms[22m[39m
+ [32m✓[39m replicate/src/v1/__tests__/media.adapter.spec.ts [2m([22m[2m51 tests[22m[2m)[22m[32m 137[2mms[22m[39m
+[90mstdout[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-4.1-mini store=true: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-4.1-mini store=true: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.chat / gpt-4.1-mini): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-4.1 store=true: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.chat / gpt-4.1): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-6-luna store=true: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.responses / gpt-6-luna): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-6.1-terra store=true: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.responses / gpt-6.1-terra): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-6-luna store=false: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.responses / gpt-6-luna): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+[90mstderr[2m | openai/src/v1/__tests__/api-routing.int-spec.ts[2m > [22m[2mOpenAI real SDK wire contracts[2m > [22m[2mgpt-6.1-terra store=false: two tool rounds through AI SDK agent loop
+[22m[39mAI SDK Warning (openai.responses / gpt-6.1-terra): The feature "specificationVersion" is used in a compatibility mode. Using v2 specification compatibility mode. Some features may not be available.
+
+ [32m✓[39m medialocker/src/v1/__tests__/medialocker.storage.spec.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 538[2mms[22m[39m
+       [33m[2m✓[22m[39m uploads from a disk path when there is no buffer (upload-server) [33m 470[2mms[22m[39m
+ [32m✓[39m replicate/src/v1/media.int-spec.ts [2m([22m[2m38 tests[22m[2m)[22m[33m 1138[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage polls a processing create response to completion [33m 513[2mms[22m[39m
+     [33m[2m✓[22m[39m upscaleImage returns a URL after polling a processing response (never "") [33m 519[2mms[22m[39m
+ [32m✓[39m lnkify/src/v1/__tests__/lnkify.adapter.spec.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 120[2mms[22m[39m
+ [32m✓[39m heygen/src/v1/media.int-spec.ts [2m([22m[2m28 tests[22m[2m)[22m[33m 1069[2mms[22m[39m
+     [33m[2m✓[22m[39m retries a transient speech submission failure instead of aborting the request [33m 1003[2mms[22m[39m
+ [32m✓[39m openai/src/v1/__tests__/api-routing.int-spec.ts [2m([22m[2m44 tests[22m[2m)[22m[33m 1459[2mms[22m[39m
+     [33m[2m✓[22m[39m gpt-4.1-mini: LangChain text uses the same API [33m 505[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/social-families/instagram-base.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m sendgrid/src/v1/__tests__/sendgrid.adapter.spec.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m tly/src/v1/__tests__/tly.adapter.spec.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m dub/src/v1/__tests__/dub.adapter.spec.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m x/src/v1/auth.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m rebrandly/src/v1/__tests__/rebrandly.adapter.spec.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 98[2mms[22m[39m
+ [32m✓[39m kernel/src/upstream-error.spec.ts [2m([22m[2m59 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m elevenlabs/src/v1/media.int-spec.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 6132[2mms[22m[39m
+     [33m[2m✓[22m[39m submits to /v1/flows/image with model_id in the body, whitelists per-model fields, and inline-polls to the completed content_url [33m 2020[2mms[22m[39m
+     [33m[2m✓[22m[39m forwards the gpt-image-1 field set (aspect_ratio/quality/background) and drops resolution [33m 2002[2mms[22m[39m
+     [33m[2m✓[22m[39m a generation that completes with failure_reason throws an attributed upstream error [33m 2007[2mms[22m[39m
+ [32m✓[39m shortio/src/v1/__tests__/shortio.adapter.spec.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m tiktok/src/v1/social.adapter.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 106[2mms[22m[39m
+ [32m✓[39m linkly/src/v1/__tests__/linkly.adapter.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 99[2mms[22m[39m
+ [32m✓[39m bitly/src/v1/__tests__/bitly.adapter.spec.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 80[2mms[22m[39m
+ [32m✓[39m misskey/src/v1/social.adapter.spec.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m mailgun/src/v1/__tests__/mailgun.adapter.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m t2m/src/v1/__tests__/t2m.adapter.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 125[2mms[22m[39m
+ [32m✓[39m tinycc/src/v1/__tests__/tinycc.adapter.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 84[2mms[22m[39m
+ [32m✓[39m pinterest/src/v1/social.adapter.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 65[2mms[22m[39m
+ [32m✓[39m odysee/src/v1/social.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 230[2mms[22m[39m
+ [32m✓[39m facebook/src/v1/auth.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m blink/src/v1/__tests__/blink.adapter.spec.ts [2m([22m[2m27 tests[22m[2m)[22m[32m 104[2mms[22m[39m
+ [32m✓[39m minimax/src/v1/media.int-spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m tinyurl/src/v1/__tests__/tinyurl.adapter.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m cuttly/src/v1/__tests__/cuttly.adapter.spec.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 79[2mms[22m[39m
+ [32m✓[39m google-ai/src/v1/media.int-spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m kling/src/v1/media.int-spec.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 4620[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage posts model_name to /v1/images/generations and bounded-polls to succeed [33m 1522[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage routes a source image into the native `image` field and drops negative_prompt (i2i contract) [33m 1517[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage throws the attributed failure on a terminal failed task [33m 1513[2mms[22m[39m
+[33m[Nest] 29056  - [39m12/10/2026, 11:01:36 AM [33m   WARN[39m [38;5;3m[BlueskyProvider] [39m[33mBluesky callback validation failed[39m
+[33m[Nest] 29056  - [39m12/10/2026, 11:01:36 AM [33m   WARN[39m [38;5;3m[BlueskyProvider] [39m[33mBluesky callback validation failed[39m
+[33m[Nest] 29056  - [39m12/10/2026, 11:01:36 AM [33m   WARN[39m [38;5;3m[BlueskyProvider] [39m[33mBluesky callback validation failed[39m
+[33m[Nest] 29056  - [39m12/10/2026, 11:01:36 AM [33m   WARN[39m [38;5;3m[BlueskyProvider] [39m[33mBluesky callback validation failed[39m
+ [32m✓[39m bluesky/src/v1/social.adapter.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m postmark/src/v1/__tests__/postmark.adapter.spec.ts [2m([22m[2m23 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/channel-setup-descriptors.spec.ts [2m([22m[2m31 tests[22m[2m)[22m[33m 1509[2mms[22m[39m
+     [33m[2m✓[22m[39m every social adapter declares a setupDescriptor [33m 1411[2mms[22m[39m
+ [32m✓[39m reelfarm/src/v1/media.int-spec.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 49[2mms[22m[39m
+ [32m✓[39m resend/src/v1/__tests__/resend.adapter.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m isgd/src/v1/__tests__/isgd.adapter.spec.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 85[2mms[22m[39m
+ [32m✓[39m apple/src/v1/auth.adapter.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m openrouter/src/v1/media.int-spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [2m[90m↓[39m[22m matrix/src/v1/live.int-spec.ts [2m([22m[2m3 tests[22m[2m | [22m[33m3 skipped[39m[2m)[22m
+ [32m✓[39m mewe/src/v1/social.adapter.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 91[2mms[22m[39m
+ [32m✓[39m facebook/src/v1/social.adapter.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 113[2mms[22m[39m
+ [32m✓[39m smtp/src/v1/__tests__/smtp.adapter.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m replug/src/v1/__tests__/replug.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m pixelme/src/v1/__tests__/pixelme.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 73[2mms[22m[39m
+ [32m✓[39m switchy/src/v1/__tests__/switchy.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 66[2mms[22m[39m
+ [32m✓[39m sniply/src/v1/__tests__/sniply.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 71[2mms[22m[39m
+ [32m✓[39m vertex/src/v1/__tests__/vertex.adapter.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m vertex/src/v1/media.int-spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [2m[90m↓[39m[22m gotosocial/src/v1/live.int-spec.ts [2m([22m[2m7 tests[22m[2m | [22m[33m7 skipped[39m[2m)[22m
+ [31m❯[39m local/src/v1/__tests__/local-storage.spec.ts [2m([22m[2m18 tests[22m[2m | [22m[31m5 failed[39m[2m)[22m[32m 72[2mms[22m[39m
+[31m       [31m×[31m reads a file from disk given a full URL[39m[32m 34[2mms[22m[39m
+[31m       [31m×[31m reads a file given a relative path[39m[32m 3[2mms[22m[39m
+       [32m✓[39m reads a file given a simple key[32m 3[2mms[22m[39m
+[31m       [31m×[31m maps a direct platform S3 URL to its copied-back local key after rollback[39m[32m 3[2mms[22m[39m
+[31m       [31m×[31m streams the same contained local key without buffering it[39m[32m 3[2mms[22m[39m
+       [32m✓[39m returns LOCAL as the provider type[32m 1[2mms[22m[39m
+       [32m✓[39m returns success when able to write and delete a test file[32m 2[2mms[22m[39m
+       [32m✓[39m returns error on write failure[32m 1[2mms[22m[39m
+       [32m✓[39m sums all file sizes recursively[32m 1[2mms[22m[39m
+       [32m✓[39m recurses into directories[32m 1[2mms[22m[39m
+       [32m✓[39m returns 0 when directory is empty or inaccessible files are skipped[32m 0[2mms[22m[39m
+       [32m✓[39m returns null on top-level exception[32m 2[2mms[22m[39m
+       [32m✓[39m constructs a public URL for a local file[32m 0[2mms[22m[39m
+       [32m✓[39m lists files with their metadata[32m 2[2mms[22m[39m
+       [32m✓[39m deletes a file by absolute path[32m 3[2mms[22m[39m
+       [32m✓[39m blocks a key containing ../ path traversal[32m 5[2mms[22m[39m
+       [32m✓[39m blocks a /uploads/ path escaping the upload directory[32m 1[2mms[22m[39m
+[31m       [31m×[31m deletes the copied-back local key for a direct platform S3 URL[39m[32m 2[2mms[22m[39m
+ [32m✓[39m line/src/v1/social.adapter.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m discourse/src/v1/social.adapter.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 53[2mms[22m[39m
+ [32m✓[39m higgsfield/src/v1/media.int-spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m vgd/src/v1/__tests__/vgd.adapter.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 90[2mms[22m[39m
+ [32m✓[39m gateway/src/v1/__tests__/gateway.adapter.spec.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m wan/src/v1/media.int-spec.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 3055[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage routes prompt into input and bounded-polls to completed (results[].url) [33m 1510[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage returns the full images array for an n>1 batch (multi: true) [33m 1514[2mms[22m[39m
+ [32m✓[39m openai/src/v1/__tests__/openai.adapter.spec.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 188[2mms[22m[39m
+ [32m✓[39m gateway/src/v1/media.int-spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 149[2mms[22m[39m
+ [32m✓[39m genviral/src/v1/media.int-spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/kernel.remediation.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m youtube/src/v1/social.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m matrix/src/v1/social.adapter.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m telegram/src/v1/social.adapter.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m cloudflare-r2/src/v1/__tests__/r2-multipart.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 89[2mms[22m[39m
+ [32m✓[39m cleanuri/src/v1/__tests__/cleanuri.adapter.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 65[2mms[22m[39m
+ [32m✓[39m bedrock/src/v1/__tests__/bedrock.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m owly/src/v1/__tests__/owly.adapter.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m openai/src/v1/__tests__/media.adapter.spec.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 44[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/live-model-list.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m mastodon/src/v1/external-url.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m sharkey/src/v1/social.adapter.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m suno/src/v1/media.int-spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m openrouter/src/v1/__tests__/openrouter.adapter.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m discord/src/v1/comms.adapter.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m ltx/src/v1/media.int-spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m runway/src/v1/media.int-spec.ts [2m([22m[2m8 tests[22m[2m)[22m[33m 2062[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage POSTs to /text_to_image and bounded-polls to completed [33m 2021[2mms[22m[39m
+ [32m✓[39m linkedin/src/v1/auth.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m slack/src/v1/comms.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m matrix/src/v1/comms.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m azure/src/v1/__tests__/azure.adapter.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m ideogram/src/v1/media.int-spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m openai-compatible/src/v1/__tests__/openai-compatible.adapter.spec.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/__tests__/social-bridge.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m anthropic/src/v1/__tests__/anthropic.adapter.spec.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m leonardo/src/v1/media.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m stability/src/v1/media.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m togetherai/src/v1/__tests__/togetherai.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m togetherai/src/v1/media.int-spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m nvidia/src/v1/__tests__/nvidia.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m fireworks/src/v1/__tests__/fireworks.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m apertus/src/v1/__tests__/apertus.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m azure/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m siliconflow/src/v1/media.int-spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m kimi/src/v1/__tests__/kimi.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m zai/src/v1/__tests__/zai.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m mistral/src/v1/__tests__/mistral.adapter.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m deepseek/src/v1/__tests__/deepseek.adapter.spec.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m adobe-stock/src/v1/contentpack.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m envato/src/v1/contentpack.int-spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m wrapcast/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m deepinfra/src/v1/media.int-spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m moltbook/src/v1/social.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m qwen/src/v1/media.int-spec.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 1521[2mms[22m[39m
+     [33m[2m✓[22m[39m generateImage routes prompt into input and bounded-polls to completed (results[].url) [33m 1503[2mms[22m[39m
+ [32m✓[39m perplexity/src/v1/__tests__/perplexity.adapter.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m skool/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m xai/src/v1/__tests__/xai.adapter.spec.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/kernel.spec.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m groq/src/v1/__tests__/groq.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+ [32m✓[39m cohere/src/v1/__tests__/cohere.adapter.spec.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m deepgram/src/v1/media.int-spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m tavus/src/v1/media.int-spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m black-forest-labs/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[33m 1537[2mms[22m[39m
+     [33m[2m✓[22m[39m POSTs to /v1/{model} with the x-key header, routes prompt + size-derived width/height + input, then polls get_result and parses result.sample [33m 1521[2mms[22m[39m
+ [32m✓[39m telegram/src/v1/comms.adapter.spec.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+[33m[Nest] 19760  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[XProvider] [39m[33mX loadAllTweets reached max page depth (3) for user user-1; stopping pagination.[39m
+[33m[Nest] 19760  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[XProvider] [39m[33mX loadAllTweets reached max page depth (10) for user user-1; stopping pagination.[39m
+ [32m✓[39m x/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32m✓[39m vecteezy/src/v1/contentpack.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m bedrock/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m replicate/src/v1/__tests__/metadata.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+[33m[Nest] 24368  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[_LemmyProvider] [39m[33mLemmy callback validation failed[39m
+[33m[Nest] 24368  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[_LemmyProvider] [39m[33mLemmy callback validation failed[39m
+[33m[Nest] 24368  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[_LemmyProvider] [39m[33mLemmy callback validation failed[39m
+[33m[Nest] 24368  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[_LemmyProvider] [39m[33mLemmy callback validation failed[39m
+[33m[Nest] 24368  - [39m12/10/2026, 11:02:27 AM [33m   WARN[39m [38;5;3m[_LemmyProvider] [39m[33mLemmy callback validation failed[39m
+ [32m✓[39m lemmy/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 34[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/media-helpers.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/payments-domain.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/oauth-state.guard.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[33m 934[2mms[22m[39m
+     [33m[2m✓[22m[39m derives every state/nonce from makeOauthState() or makeId(>=32) [33m 458[2mms[22m[39m
+     [33m[2m✓[22m[39m is not vacuous — the 128-bit helper is present across the adapters [33m 472[2mms[22m[39m
+[33m[Nest] 8348  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_ListmonkProvider] [39m[33mListmonk callback validation failed[39m
+[33m[Nest] 8348  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_ListmonkProvider] [39m[33mListmonk callback validation failed[39m
+[33m[Nest] 8348  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_ListmonkProvider] [39m[33mListmonk callback validation failed[39m
+[33m[Nest] 8348  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_ListmonkProvider] [39m[33mListmonk callback validation failed[39m
+[33m[Nest] 8348  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_ListmonkProvider] [39m[33mListmonk callback validation failed[39m
+ [32m✓[39m listmonk/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+[33m[Nest] 29124  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_WordpressProvider] [39m[33mWordPress callback validation failed[39m
+[33m[Nest] 29124  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_WordpressProvider] [39m[33mWordPress callback validation failed[39m
+[33m[Nest] 29124  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_WordpressProvider] [39m[33mWordPress callback validation failed[39m
+[33m[Nest] 29124  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_WordpressProvider] [39m[33mWordPress callback validation failed[39m
+[33m[Nest] 29124  - [39m12/10/2026, 11:02:30 AM [33m   WARN[39m [38;5;3m[_WordpressProvider] [39m[33mWordPress callback validation failed[39m
+ [32m✓[39m wordpress/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m demonroute/src/v1/__tests__/demonroute.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m peertube/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m google/src/v1/__tests__/google.adapter.spec.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/all-providers.conformance.spec.ts [2m([22m[2m394 tests[22m[2m)[22m[32m 146[2mms[22m[39m
+ [32m✓[39m linkedin/src/v1/linkedin.post.int-spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/kernel.metadata.spec.ts [2m([22m[2m1354 tests[22m[2m)[22m[33m 742[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/__tests__/poll-media-job.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m luma/src/v1/media.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m hashnode/src/v1/social.adapter.spec.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/media-guards.spec.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m generic/src/v1/auth.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m line/src/v1/comms.adapter.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m magnific/src/v1/contentpack.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m recraft/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m whop/src/v1/social.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m local/src/v1/__tests__/storage-stream.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m groq/src/v1/media.int-spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+[33m[Nest] 29144  - [39m12/10/2026, 11:02:40 AM [33m   WARN[39m [33mNostr auth error: Unexpected token '�', "��~m��" is not valid JSON[39m
+[33m[Nest] 29144  - [39m12/10/2026, 11:02:40 AM [33m   WARN[39m [33mNostr auth error: Invalid callback[39m
+[33m[Nest] 29144  - [39m12/10/2026, 11:02:40 AM [33m   WARN[39m [33mNostr auth error: Invalid callback[39m
+ [32m✓[39m nostr/src/v1/social.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m facebook/src/v1/facebook.post.int-spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m hedra/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m instagram-standalone/src/v1/social.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m did/src/v1/media.int-spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m medium/src/v1/social.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m fireworks/src/v1/media.int-spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m bluesky/src/v1/bluesky.post.int-spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m x/src/v1/x.post.int-spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m friendica/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m akkoma/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m devto/src/v1/social.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m gotosocial/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m custom-proxy/src/v1/vpn.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m kernel/src/__tests__/comment-fetch-failure-contract.spec.ts [2m([22m[2m1 test[22m[2m)[22m[33m 3118[2mms[22m[39m
+     [33m[2m✓[22m[39m never returns an authoritative empty result from a catch block [33m 3113[2mms[22m[39m
+ [32m✓[39m xai/src/v1/media.int-spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m reddit/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m threads/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m discord/src/v1/social.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m telegram/src/v1/telegram.post.int-spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m vecteezy/src/v1/contentpack.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m empty/src/v1/__tests__/empty.adapter.spec.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m mullvad/src/v1/mullvad.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/social-base.spec.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 52[2mms[22m[39m
+ [32m✓[39m magnific/src/v1/contentpack.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/__tests__/social-make-id.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m protonvpn/src/v1/protonvpn.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m surfshark/src/v1/surfshark.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m dribbble/src/v1/social.adapter.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m nordvpn/src/v1/__tests__/adapter.unit.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m twitch/src/v1/social.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m cyberghost/src/v1/cyberghost.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m expressvpn/src/v1/expressvpn.adapter.spec.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m adobe-stock/src/v1/contentpack.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m mozillavpn/src/v1/mozillavpn.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m pia/src/v1/pia.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m openai/src/v1/media.int-spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m hotspotshield/src/v1/hotspotshield.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m windscribe/src/v1/windscribe.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m tunnelbear/src/v1/tunnelbear.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m ipvanish/src/v1/ipvanish.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m vyprvpn/src/v1/vyprvpn.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m envato/src/v1/contentpack.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m hideme/src/v1/hideme.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m purevpn/src/v1/purevpn.adapter.spec.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m cloudflare-r2/src/v1/__tests__/r2-public-url.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/social-families/linkedin-base.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 81[2mms[22m[39m
+ [32m✓[39m kernel/src/domains/__tests__/social-capabilities.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m openai/src/v1/__tests__/openai.adapter.langchain.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m slack/src/v1/social.adapter.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m openai/src/v1/__tests__/conformance.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m minimax/src/v1/ai.adapter.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 27[2mms[22m[39m
+ [32m✓[39m facebook/src/v1/oauth-state.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m local/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m cloudflare-r2/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m demonroute/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m discord/src/v1/__tests__/mention-marker.spec.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m bitly/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m fal/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m x/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m nordvpn/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m adobe-stock/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m paypal/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m anthropic/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m resend/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m apple/src/v1/payments.conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m stripe/src/v1/__tests__/conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m google/src/v1/__tests__/payments.conformance.spec.ts [2m([22m[2m1 test[22m[2m)[22m[32m 3[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m local/src/v1/__tests__/local-storage.spec.ts[2m > [22mLocalStorage[2m > [22mreadFile[2m > [22mreads a file from disk given a full URL
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ StringContaining{…} ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[2m  [[22m
+[32m-   StringContaining "/uploads/2026/01/15/abc.png",[90m
+[31m+   "D:\\uploads\\2026\\01\\15\\abc.png",[90m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m local/src/v1/__tests__/local-storage.spec.ts:[2m51:28[22m[39m
+    [90m 49|[39m       )[33m;[39m
+    [90m 50|[39m
+    [90m 51|[39m       [34mexpect[39m(readFileSync)[33m.[39m[34mtoHaveBeenCalledWith[39m(
+    [90m   |[39m                            [31m^[39m
+    [90m 52|[39m         expect[33m.[39m[34mstringContaining[39m([32m'/uploads/2026/01/15/abc.png'[39m)[33m,[39m
+    [90m 53|[39m       )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m local/src/v1/__tests__/local-storage.spec.ts[2m > [22mLocalStorage[2m > [22mreadFile[2m > [22mreads a file given a relative path
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ StringContaining{…} ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[2m  [[22m
+[32m-   StringContaining "2026/01/15/abc.png",[90m
+[31m+   "D:\\uploads\\2026\\01\\15\\abc.png",[90m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m local/src/v1/__tests__/local-storage.spec.ts:[2m64:28[22m[39m
+    [90m 62|[39m       [35mawait[39m adapter[33m.[39m[34mreadFile[39m([32m'/uploads/2026/01/15/abc.png'[39m)[33m;[39m
+    [90m 63|[39m
+    [90m 64|[39m       [34mexpect[39m(readFileSync)[33m.[39m[34mtoHaveBeenCalledWith[39m(
+    [90m   |[39m                            [31m^[39m
+    [90m 65|[39m         expect[33m.[39m[34mstringContaining[39m([32m'2026/01/15/abc.png'[39m)[33m,[39m
+    [90m 66|[39m       )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m local/src/v1/__tests__/local-storage.spec.ts[2m > [22mLocalStorage[2m > [22mreadFile[2m > [22mmaps a direct platform S3 URL to its copied-back local key after rollback
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ Array(1) ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[2m  [[22m
+[32m-   "/uploads/org-1/2026/11/07/my file.png",[90m
+[31m+   "D:\\uploads\\org-1\\2026\\11\\07\\my file.png",[90m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m local/src/v1/__tests__/local-storage.spec.ts:[2m90:28[22m[39m
+    [90m 88|[39m       )[33m;[39m
+    [90m 89|[39m
+    [90m 90|[39m       [34mexpect[39m(readFileSync)[33m.[39m[34mtoHaveBeenCalledWith[39m(
+    [90m   |[39m                            [31m^[39m
+    [90m 91|[39m         [32m'/uploads/org-1/2026/11/07/my file.png'[39m[33m,[39m
+    [90m 92|[39m       )[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m local/src/v1/__tests__/local-storage.spec.ts[2m > [22mLocalStorage[2m > [22mreadFile[2m > [22mstreams the same contained local key without buffering it
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ '/uploads/2026/01/15/abc.mp4' ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[2m  [[22m
+[32m-   "/uploads/2026/01/15/abc.mp4",[90m
+[31m+   "D:\\uploads\\2026\\01\\15\\abc.mp4",[90m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m local/src/v1/__tests__/local-storage.spec.ts:[2m106:35[22m[39m
+    [90m104|[39m
+    [90m105|[39m       [34mexpect[39m(result)[33m.[39m[34mtoBe[39m(stream)[33m;[39m
+    [90m106|[39m       expect(fs.createReadStream).toHaveBeenCalledWith('/uploads/2026/…
+    [90m   |[39m                                   [31m^[39m
+    [90m107|[39m       [34mexpect[39m(readFileSync)[33m.[39mnot[33m.[39m[34mtoHaveBeenCalled[39m()[33m;[39m
+    [90m108|[39m     })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m local/src/v1/__tests__/local-storage.spec.ts[2m > [22mLocalStorage[2m > [22mremoveFile[2m > [22mdeletes the copied-back local key for a direct platform S3 URL
+[31m[1mAssertionError[22m: expected "vi.fn()" to be called with arguments: [ …(2) ][90m
+
+Received:
+
+[1m  1st vi.fn() call:
+
+[22m[2m  [[22m
+[32m-   "/uploads/org-1/2026/11/07/image.png",[90m
+[32m-   Any<Function>,[90m
+[31m+   "D:\\uploads\\org-1\\2026\\11\\07\\image.png",[90m
+[31m+   [Function anonymous],[90m
+[2m  ][22m
+[31m[90m
+
+Number of calls: [1m1[22m
+[31m[39m
+[36m [2m❯[22m local/src/v1/__tests__/local-storage.spec.ts:[2m248:25[22m[39m
+    [90m246|[39m       )[33m;[39m
+    [90m247|[39m
+    [90m248|[39m       [34mexpect[39m(fs[33m.[39munlink)[33m.[39m[34mtoHaveBeenCalledWith[39m(
+    [90m   |[39m                         [31m^[39m
+    [90m249|[39m         [32m'/uploads/org-1/2026/11/07/image.png'[39m[33m,[39m
+    [90m250|[39m         expect[33m.[39m[34many[39m([33mFunction[39m)[33m,[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m214 passed[39m[22m[2m | [22m[33m2 skipped[39m[90m (217)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m3936 passed[39m[22m[2m | [22m[33m10 skipped[39m[90m (3951)[39m
+[2m   Start at [22m 11:00:51
+[2m   Duration [22m 150.64s[2m (transform 83.42s, setup 0ms, import 1416.59s, tests 37.11s, environment 60ms)[22m
+
