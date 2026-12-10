@@ -1126,10 +1126,10 @@ test('cross-format Paste centers a complete group at the pointer through reload 
   await persist();
   expect((state.saveDocs.at(-1) as any).outputs[1].children).toHaveLength(1);
 
+  // The workspace panel overlays the pointer target at this viewport.
+  await page.getByRole('button', { name: 'Collapse panel', exact: true }).click();
   const stage = page.locator('.konva-stage').first();
-  // The canvas's own zoom buttons sit under the right-hand panel at this viewport.
-  await page.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Fit to Screen/ }).click();
+  await fitContextMenuCanvas(page);
   const box = await stage.boundingBox();
   if (!box) throw new Error('Canvas has no bounding box');
   const fitZoom = Math.min(box.width / 400, box.height / 400) * 0.85;
@@ -1311,8 +1311,8 @@ test('grouped mixed media survives Undo, independent clone, reload, and export',
   };
 
   await page.locator('[data-format-select="source-output"]').click();
-  await page.getByRole('menuitem', { name: 'View', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Fit to Screen/ }).click();
+  await page.getByRole('button', { name: 'Collapse panel', exact: true }).click();
+  await fitContextMenuCanvas(page);
   const stage = page.locator('.konva-stage').first();
   const box = await stage.boundingBox();
   if (!box) throw new Error('Canvas has no bounding box');
@@ -1323,7 +1323,7 @@ test('grouped mixed media survives Undo, independent clone, reload, and export',
   await page.mouse.down();
   await page.mouse.move(box.x + outputX + 300 * scale, box.y + outputY + 390 * scale, { steps: 12 });
   await page.mouse.up();
-  await page.keyboard.press('Control+g');
+  await page.getByRole('application', { name: 'Design canvas' }).press('Control+g');
   await persist();
 
   const grouped = (state.saveDocs.at(-1) as any).outputs[1];
@@ -1331,6 +1331,7 @@ test('grouped mixed media survives Undo, independent clone, reload, and export',
   expect(group).toBeTruthy();
   expect(grouped.children.filter((el: any) => el.parentId === group.id)).toHaveLength(4);
   expect((state.saveDocs.at(-1) as any).outputs[0].children.some((el: any) => el.parentId)).toBe(false);
+  await page.getByRole('button', { name: 'Expand properties panel', exact: true }).click();
   await page.getByRole('tab', { name: 'Inspector', exact: true }).click();
   await expect(page.getByRole('spinbutton', { name: 'W', exact: true })).toHaveValue('400');
   await expect(page.getByRole('spinbutton', { name: 'H', exact: true })).toHaveValue('400');
