@@ -1425,8 +1425,11 @@ test('text effects remain editable through Paint layers, preview, undo, reopen, 
   await page.waitForTimeout(2300);
   expect(state.doc.outputs[0].children[0].fontSize).toBe(32);
   const designName = page.getByRole('textbox', { name: 'Design name' });
-  // A rename dirties the real design without cancelling the render-only preview.
-  await designName.fill('Editing UX preview save');
+  // Rename via the keyboard while the pointer stays over the render-only preview.
+  await designName.evaluate((input) => input.focus({ preventScroll: true }));
+  await page.keyboard.press('Control+a');
+  await page.keyboard.insertText('Editing UX preview save');
+  await expect(designName).toHaveValue('Editing UX preview save');
   expect(await heading.evaluate((button) => button.matches(':hover'))).toBe(true);
   const savesBeforePreview = state.saveDocs.length;
   await page.keyboard.press('Control+s');
