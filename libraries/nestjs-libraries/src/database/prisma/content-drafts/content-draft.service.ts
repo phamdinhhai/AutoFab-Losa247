@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { ContentDraftRepository } from './content-draft.repository';
 
 interface DraftText {
@@ -15,6 +15,22 @@ function draftResponse(draft: DraftText & { id: string; revision: number }) {
 @Injectable()
 export class ContentDraftService {
   constructor(private readonly repository: ContentDraftRepository) {}
+
+  async list(organizationId: string, page: number) {
+    if (!Number.isInteger(page) || page < 0 || page > 100) {
+      throw new BadRequestException({ code: 'DRAFT_INVALID_PAGE' });
+    }
+    const pageSize = 50;
+    const rows = await this.repository.list(organizationId, page * pageSize, pageSize + 1);
+    return {
+      items: rows.slice(0, pageSize).map(({ id, content, updatedAt }) => ({
+        id,
+        content: content.slice(0, 1024),
+        updatedAt,
+      })),
+      hasMore: rows.length > pageSize,
+    };
+  }
 
   async read(organizationId: string, id: string) {
     const draft = await this.repository.findById(organizationId, id);

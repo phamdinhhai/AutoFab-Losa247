@@ -11,6 +11,7 @@ describe('ContentDraftsController', () => {
       createRequestHash: 'private', createCommandId: 'private', organizationId: 'org-1',
     };
     const repository = {
+      list: vi.fn().mockResolvedValue([{ ...saved, updatedAt: new Date(0) }]),
       create: vi.fn().mockResolvedValue(saved),
       save: vi.fn().mockResolvedValue({ ...saved, revision: 2 }),
       findById: vi.fn().mockResolvedValueOnce(saved).mockResolvedValueOnce(null),
@@ -19,6 +20,11 @@ describe('ContentDraftsController', () => {
     const org = { id: 'org-1' } as Organization;
     const user = { id: 'user-1' } as User;
 
+    await expect(controller.list(org, 1)).resolves.toEqual({
+      items: [{ id: 'draft-1', content: 'Text', updatedAt: new Date(0) }], hasMore: false,
+    });
+    expect(repository.list).toHaveBeenCalledWith('org-1', 50, 51);
+    await expect(controller.list(org, -1)).rejects.toMatchObject({ response: { code: 'DRAFT_INVALID_PAGE' } });
     await expect(controller.create(org, user, { content: 'Text', commandId: 'request-1' }))
       .resolves.toEqual({ id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null });
     expect(repository.create).toHaveBeenCalledWith('org-1', 'user-1', 'request-1', { content: 'Text' });

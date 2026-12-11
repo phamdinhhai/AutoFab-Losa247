@@ -775,6 +775,7 @@
   "no_signatures": "Chưa có chữ ký nào",
   "no_signatures_hint": "Tạo chữ ký tại Cài đặt → Mẫu bài đăng & Chữ ký.",
   "search_library": "Tìm kiếm...",
+  "library_text_drafts_unavailable": "Không thể tải bản nháp văn bản.",
   "library_load_failed": "Tải mục thư viện thất bại",
   "load": "Tải",
   "apply": "Áp dụng",

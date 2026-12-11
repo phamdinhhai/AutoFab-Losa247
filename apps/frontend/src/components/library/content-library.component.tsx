@@ -2,6 +2,7 @@
 
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { isMarketingCoreNavigation } from '../layout/top.menu';
 import useSWR from 'swr';
 import { expandPostsList } from '@postmill-ai/helpers/utils/posts.list.minify';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -19,6 +20,7 @@ import {
 import { LibraryWorkspaceShell } from '@postmill-ai/frontend/components/ui/workspace-shells';
 
 interface LibraryPostItem {
+  textDraftId?: string;
   id: string;
   content: string;
   group?: string | null;
@@ -88,6 +90,7 @@ function formatRelativeDate(
 
 export const ContentLibraryComponent: FC = () => {
   const t = useT();
+  const textDraftsEnabled = isMarketingCoreNavigation();
   const fetch = useFetch();
   const decision = useDecisionModal();
   const permissions = usePermissions();
@@ -101,10 +104,10 @@ export const ContentLibraryComponent: FC = () => {
   const [pageDepth, setPageDepth] = useState(1);
 
   const { data, error, isLoading, mutate } = useSWR<LibraryLoadResult>(
-    ['content-library-workspace', pageDepth],
+    ['content-library-workspace', pageDepth, textDraftsEnabled],
     async () => {
       const pageIndices = Array.from({ length: pageDepth }, (_, i) => i);
-      const [approvalsRes, upcomingPages, publishedPages] = await Promise.all([
+      const [approvalsRes, upcomingPages, publishedPages, textDraftPages] = await Promise.all([
         fetch('/posts/approvals?status=all'),
         Promise.all(
           pageIndices.map((p) => fetch(`/posts/list?state=all&page=${p}&limit=${PAGE_LIMIT}`)),
@@ -112,9 +115,12 @@ export const ContentLibraryComponent: FC = () => {
         Promise.all(
           pageIndices.map((p) => fetch(`/posts/list?state=published&page=${p}&limit=${PAGE_LIMIT}`)),
         ),
+        textDraftsEnabled
+          ? Promise.all(pageIndices.map((page) => fetch('/content-drafts?page=' + page)))
+          : [],
       ]);
 
-      const allResponses = [approvalsRes, ...upcomingPages, ...publishedPages];
+      const allResponses = [approvalsRes, ...upcomingPages, ...publishedPages, ...textDraftPages];
       const failedResponses = allResponses.filter((r) => !r.ok);
       if (failedResponses.length === allResponses.length) {
         const body = await failedResponses[0].json().catch(() => ({}));
@@ -142,6 +148,13 @@ export const ContentLibraryComponent: FC = () => {
           `${t('status_published', 'Published')} (HTTP ${bad?.status ?? 500})`,
         );
       }
+
+      if (textDraftPages.some((page) => !page.ok)) {
+        partialErrors.push(t('library_text_drafts_unavailable', 'Text drafts could not be loaded.'));
+      }
+      const textPages = await Promise.all(textDraftPages.map(async (page) =>
+        page.ok ? await page.json() : { items: [], hasMore: false },
+      ));
 
       const approvalsData = approvalsRes.ok
         ? await approvalsRes.json().catch(() => ({ items: [] }))
@@ -172,11 +185,23 @@ export const ContentLibraryComponent: FC = () => {
       for (const page of upcomingJsons) ingest(page?.posts || []);
       for (const page of publishedJsons) ingest(page?.posts || []);
       ingest(approvalsData?.items || []);
+      for (const page of textPages) {
+        for (const draft of page.items || []) {
+          if (typeof draft.id !== 'string' || typeof draft.content !== 'string') continue;
+          merged.set('text-draft:' + draft.id, {
+            id: 'text-draft:' + draft.id,
+            textDraftId: draft.id,
+            content: draft.content,
+            state: 'DRAFT',
+            updatedAt: draft.updatedAt,
+          });
+        }
+      }
 
       const upcomingTotal = Number(upcomingJsons[0]?.total || 0);
       const publishedTotal = Number(publishedJsons[0]?.total || 0);
       const loadedCapacity = pageDepth * PAGE_LIMIT;
-      const hasMore = upcomingTotal > loadedCapacity || publishedTotal > loadedCapacity;
+      const hasMore = upcomingTotal > loadedCapacity || publishedTotal > loadedCapacity || Boolean(textPages.at(-1)?.hasMore);
 
       const sorted = Array.from(merged.values()).sort((a, b) => {
         const timeA = new Date(a.updatedAt || a.publishDate || 0).getTime();
@@ -294,7 +319,7 @@ export const ContentLibraryComponent: FC = () => {
       </div>
 
       <div className="flex flex-col gap-[8px]">
-        {permissions.hasPermission('posts', 'create') && (
+        {!selectedItem.textDraftId && permissions.hasPermission('posts', 'create') && (
           <Link href={`/studio?copyPostId=${encodeURIComponent(selectedItem.id)}`}
             className="inline-flex h-[36px] items-center justify-center rounded-full border border-newTableBorder px-[16px] text-[13px]">
             {t('library_duplicate_to_draft', 'Duplicate as draft')}
@@ -307,13 +332,15 @@ export const ContentLibraryComponent: FC = () => {
         )}
         {selectedItem.state === 'DRAFT' && (
           <Link
-            href={`/studio?postId=${encodeURIComponent(selectedItem.id)}`}
+            href={selectedItem.textDraftId
+              ? '/studio?draftId=' + encodeURIComponent(selectedItem.textDraftId)
+              : '/studio?postId=' + encodeURIComponent(selectedItem.id)}
             className="inline-flex h-[38px] items-center justify-center rounded-full bg-btnPrimary px-[16px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
           >
             {t('library_open_in_studio', 'Open in AI Studio')}
           </Link>
         )}
-        {selectedItem.state === 'DRAFT' && (
+        {!selectedItem.textDraftId && selectedItem.state === 'DRAFT' && (
           <Link
             href="/approvals"
             className="inline-flex h-[36px] items-center justify-center rounded-full border border-newTableBorder bg-newBgColor px-[16px] text-[13px] font-[500] text-textColor hover:bg-boxHover"

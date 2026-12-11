@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, DefaultValuePipe, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { IsInt, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 import { Organization, User } from '@prisma/client';
@@ -41,6 +41,15 @@ class SaveContentDraftDto extends DraftTextDto {
 @UseGuards(OrgRbacGuard)
 export class ContentDraftsController {
   constructor(private readonly drafts: ContentDraftService) {}
+
+  @Get('/')
+  @RequirePermission('posts', 'read')
+  list(
+    @GetOrgFromRequest() org: Organization,
+    @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+  ) {
+    return this.drafts.list(org.id, page);
+  }
 
   @Get('/:id')
   @RequirePermission('posts', 'read')

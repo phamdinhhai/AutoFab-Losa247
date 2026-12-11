@@ -775,6 +775,7 @@
   "no_signatures": "No signatures yet",
   "no_signatures_hint": "Create signatures in Settings → Post Templates & Signatures.",
   "search_library": "Search...",
+  "library_text_drafts_unavailable": "Text drafts could not be loaded.",
   "library_load_failed": "Failed to load library items",
   "load": "Load",
   "apply": "Apply",

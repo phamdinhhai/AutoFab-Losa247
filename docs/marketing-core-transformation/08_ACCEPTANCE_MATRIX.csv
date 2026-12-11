@@ -11,13 +11,13 @@ A09,Versioned uploads,Versioned uploads satisfies directive acceptance contract,
 A10,Lite crop and resize,Lite crop and resize satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A11,Knowledge freshness and tenant scope,Knowledge freshness and tenant scope satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A12,Research injection handling,Research injection handling satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
-A13,Text output receipt,Text output receipt satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A13,Text output receipt,Text output receipt satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A14,Image output validation,Image output validation satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
 A15,Model switch,Model switch satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A16,Concurrent budget,Concurrent budget satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
-A17,Multi-source identity,Multi-source identity satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
-A18,Pagination and dedup,Pagination and dedup satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
-A19,Source revoke,Source revoke satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A17,Multi-source identity,Multi-source identity satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A18,Pagination and dedup,Pagination and dedup satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A19,Source revoke,Source revoke satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A20,Insight handoff,Insight handoff satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A21,Plan revisions,Plan revisions satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
 A22,Review and four-eyes,Review and four-eyes satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED

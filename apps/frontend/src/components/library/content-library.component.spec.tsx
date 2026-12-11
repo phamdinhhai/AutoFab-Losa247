@@ -1,5 +1,5 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { SWRConfig } from 'swr';
 import { ContentLibraryComponent } from './content-library.component';
 
@@ -23,6 +23,23 @@ const renderLibrary = () =>
 describe('ContentLibraryComponent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('opens a Marketing Core text draft from the same library as native posts', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    mockFetch.mockImplementation(async (url: string) => ({
+      ok: true,
+      json: async () => url.startsWith('/content-drafts')
+        ? { items: [{ id: 'draft-1', content: 'Untargeted text draft', updatedAt: new Date().toISOString() }], hasMore: false }
+        : { items: [], posts: [] },
+    }));
+    renderLibrary();
+    fireEvent.click(await screen.findByText('Untargeted text draft'));
+    expect(screen.getByRole('link', { name: 'Open in AI Studio' }).getAttribute('href')).toBe('/studio?draftId=draft-1');
+    expect(screen.queryByRole('link', { name: 'Duplicate as draft' })).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Approval Center' })).toBeNull();
   });
 
   it('renders merged real posts from approvals and posts/list with search, view toggle, and Studio handoff', async () => {

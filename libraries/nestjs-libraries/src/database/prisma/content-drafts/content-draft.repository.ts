@@ -17,6 +17,16 @@ export class ContentDraftRepository {
     return this.prisma.contentDraft.findUnique({ where: { id, organizationId } });
   }
 
+  list(organizationId: string, skip: number, take: number) {
+    return this.prisma.contentDraft.findMany({
+      where: { organizationId },
+      select: { id: true, content: true, updatedAt: true },
+      orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
+      skip,
+      take,
+    });
+  }
+
   async create(organizationId: string, actorId: string, commandId: string, input: DraftContent) {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(commandId)) {
       throw new BadRequestException({ code: 'DRAFT_INVALID_COMMAND' });

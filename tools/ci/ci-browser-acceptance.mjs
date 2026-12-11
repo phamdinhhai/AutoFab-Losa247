@@ -159,7 +159,11 @@ try {
     await draftPage.reload({ waitUntil: 'domcontentloaded' });
     await draftPage.waitForFunction(() =>
       document.querySelector('textarea[rows="13"]')?.value === 'First editor saved revision two');
-    record('studio-channel-free-draft-reopen-and-revision-conflict', conflict);
+    const libraryResponse = await draftPage.request.get(BASE_URL + '/api/content-drafts?page=0');
+    const library = libraryResponse.ok() ? await libraryResponse.json() : { items: [] };
+    const savedId = new URL(draftUrl).searchParams.get('draftId');
+    record('studio-channel-free-draft-reopen-and-revision-conflict',
+      conflict && library.items.some((item) => item.id === savedId && item.content === 'First editor saved revision two'));
     await snap(draftPage, '18-studio-channel-free-draft.png');
   } catch (error) {
     record('studio-channel-free-draft-reopen-and-revision-conflict', false, String(error));
