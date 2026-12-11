@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 
 const marketingCoreRestrictions = {
+  designer_bulk_create: 'Marketing Core đã tắt tạo thiết kế hàng loạt.',
   provider_studio_generate: 'Các studio của nhà cung cấp không nhận yêu cầu tạo mới trong Marketing Core.',
 } as const;
 

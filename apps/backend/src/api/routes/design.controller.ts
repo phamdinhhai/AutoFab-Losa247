@@ -22,6 +22,7 @@ import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.r
 import { GetUserFromRequest } from '@postmill-ai/nestjs-libraries/user/user.from.request';
 import { ApiOkResponse, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { DesignService } from '@postmill-ai/nestjs-libraries/database/prisma/design/design.service';
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { CheckPolicies } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import {
   AuthorizationActions,
@@ -548,6 +549,7 @@ export class DesignController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: BulkGenerateDesignDto,
   ) {
+    assertProductCapability('designer_bulk_create');
     const doc = this._designerDocService.validate(body.doc);
     for (const [index, row] of body.rows.entries()) {
       const transformedDoc = applyBulkRow(doc, row);

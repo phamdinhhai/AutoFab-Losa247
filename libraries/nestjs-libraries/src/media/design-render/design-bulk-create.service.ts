@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { assertProductCapability } from '../../feature-flags/product-profile';
 import { strToU8 } from 'fflate';
 import { mkdtemp, rm } from 'fs/promises';
 import { tmpdir } from 'os';
@@ -196,6 +197,7 @@ export class DesignBulkCreateService extends DesignBulkService {
       sourceName?: string;
     }
   ) {
+    assertProductCapability('designer_bulk_create');
     const doc = this._designerDocService.validate(input.doc);
     if (doc.mode !== 'image') {
       throw new BadRequestException('Bulk Create currently supports static image designs only.');

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CHECK_POLICIES_KEY } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import { REQUIRE_PERMISSION_KEY } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
@@ -717,6 +717,22 @@ describe('DesignController', () => {
   });
 
   describe('POST /media/designs/bulk-generate', () => {
+    beforeEach(() => vi.stubEnv('PRODUCT_PROFILE', undefined));
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('rejects Marketing Core bulk previews before validation or rendering', async () => {
+      vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+      const generateBatch = vi.fn();
+      (controller as any)._designBulkService = { generateBatch };
+
+      await expect(controller.bulkGenerate(org, { doc: {}, rows: [] } as any)).rejects.toMatchObject({
+        response: { statusCode: 403, code: 'PRODUCT_CAPABILITY_DISABLED', capability: 'designer_bulk_create' },
+      });
+
+      expect(designerDocService.validate).not.toHaveBeenCalled();
+      expect(generateBatch).not.toHaveBeenCalled();
+    });
+
     it('validates the doc and passes org context to the batch renderer', async () => {
       const doc = { mode: 'image', outputs: [] } as any;
       designerDocService.validate.mockReturnValue(doc);

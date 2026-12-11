@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFile as readDiskFile } from 'fs/promises';
 import { Readable } from 'stream';
 import { strFromU8, unzipSync } from 'fflate';
@@ -213,13 +213,34 @@ const PORTRAIT_BYTES = Buffer.from(
 );
 
 beforeEach(() => {
+  vi.stubEnv('PRODUCT_PROFILE', undefined);
   redis.clear();
   vi.clearAllMocks();
   mockSafeFetch.mockReset();
   mockSafeFetch.mockImplementation(async () => new Response(PNG_BYTES));
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 describe('DesignBulkCreateService enqueue and status', () => {
+  it('rejects new Marketing Core batches before validation or side effects', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    const { service, lifecycle, designerDocService, fileService, designService } = makeService();
+
+    await expect(service.enqueueBulkCreate('org-1', 'user-1', {
+      doc: makeDoc(), rows: [{ name: 'Ada' }],
+    })).rejects.toMatchObject({
+      response: { statusCode: 403, code: 'PRODUCT_CAPABILITY_DISABLED', capability: 'designer_bulk_create' },
+    });
+
+    expect(designerDocService.validate).not.toHaveBeenCalled();
+    expect(lifecycle.createPendingJob).not.toHaveBeenCalled();
+    expect(fileService.createFolder).not.toHaveBeenCalled();
+    expect(designService.createBatch).not.toHaveBeenCalled();
+    expect(inngest.send).not.toHaveBeenCalled();
+    expect(redis.size).toBe(0);
+  });
+
   it('validates and enqueues an org-owned static batch', async () => {
     const { service, lifecycle, designerDocService, fileService, designService } = makeService();
     const rows = [{ name: 'Ada' }];
@@ -521,6 +542,7 @@ describe('DesignBulkCreateService enqueue and status', () => {
   });
 
   it('returns only the matching operation and org, and tolerates malformed result state', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
     const { service, aiSettings, designService } = makeService();
     expect(await service.getJob('org-1', 'job-1')).toMatchObject({
       id: 'job-1', batchId: 'batch-1', results: undefined,
@@ -539,7 +561,8 @@ describe('DesignBulkCreateService enqueue and status', () => {
 });
 
 describe('DesignBulkCreateService processing', () => {
-  it('creates editable designs, imports row images and writes self-contained archives and source files into the ZIP', async () => {
+  it('drains an admitted Marketing Core batch with editable designs, images and self-contained archives', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
     const { service, designService, aiMediaService, fileService, aiSettings, writes, readFile, localAdapter, renderService } = makeService();
     seedPayload();
 
