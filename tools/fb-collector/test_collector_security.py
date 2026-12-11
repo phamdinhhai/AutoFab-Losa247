@@ -14,6 +14,7 @@ from unittest.mock import patch
 
 
 fake_scraper = types.ModuleType("facebook_gql_scraper")
+fake_scraper.ProfileNotFoundError = type("ProfileNotFoundError", (Exception,), {})
 with patch.dict(sys.modules, {"facebook_gql_scraper": fake_scraper}):
     spec = importlib.util.spec_from_file_location("collector_security_fixture", Path(__file__).with_name("collector.py"))
     collector = importlib.util.module_from_spec(spec)
@@ -70,6 +71,17 @@ class CollectorSecurityTests(unittest.TestCase):
         result = collector.run_collection(self.payload())
         self.assertEqual("anonymous_public", result["authMode"])
         self.assertTrue(self.contexts[0].session.verify)
+        self.assertEqual([], list(Path(self.directory.name).glob("state_*.json")))
+
+    def test_missing_public_page_returns_a_safe_actionable_reason(self):
+        def missing(*_args, **_kwargs):
+            raise fake_scraper.ProfileNotFoundError("private upstream detail")
+
+        fake_scraper.Profile.from_username = missing
+        result = collector.run_collection(self.payload())
+        self.assertFalse(result["ok"])
+        self.assertIn("numeric Page ID", result["error"])
+        self.assertNotIn("private upstream detail", result["error"])
         self.assertEqual([], list(Path(self.directory.name).glob("state_*.json")))
 
     def test_concurrent_operations_have_separate_state_and_clean_both(self):

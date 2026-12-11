@@ -1,5 +1,7 @@
 'use client';
 
+import { researchErrorMessage, researchSyncNotice, sourceAuthorizationLabel, sourceCredentialLabel } from '@postmill-ai/frontend/components/competitors/research-notices';
+
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
 
 import { FC, useEffect, useMemo, useState } from 'react';
@@ -201,33 +203,6 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
-  const humanizeAuthStatus = (status?: string | null) => {
-    switch (status) {
-      case 'NONE':
-        return t('competitors_auth_none', 'No auth needed');
-      case 'CONNECTED':
-        return t('competitors_auth_connected', 'Connected');
-      case 'EXPIRED':
-        return t('competitors_auth_expired', 'Expired');
-      case 'ERROR':
-        return t('competitors_auth_error', 'Needs attention');
-      default:
-        return status || t('competitors_auth_none', 'No auth needed');
-    }
-  };
-
-  const humanizeAuthzStatus = (status?: string | null) => {
-    switch (status) {
-      case 'AUTHORIZED':
-        return t('competitors_authz_authorized', 'Authorized');
-      case 'SUSPENDED':
-        return t('competitors_authz_suspended', 'Suspended');
-      default:
-        return t('competitors_authz_pending', 'Pending approval');
-    }
-  };
-
-  // New Facebook group target state
   const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const [groupName, setGroupName] = useState('');
   const [groupUrl, setGroupUrl] = useState('');
@@ -263,7 +238,7 @@ export const CompetitorsComponent: FC = () => {
         body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Import failed');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_import_failed', 'Import failed'));
       notify(
         'ok',
         t(
@@ -279,7 +254,7 @@ export const CompetitorsComponent: FC = () => {
       setShowImport(false);
       await mutateItems();
     } catch (err: any) {
-      notify('err', err?.message || 'Import failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_import_failed', 'Import failed'));
     } finally {
       setBusyId(null);
     }
@@ -294,7 +269,7 @@ export const CompetitorsComponent: FC = () => {
         method: 'PUT',
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Could not update status');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || t('research_update_status_failed', 'Could not update status'));
       if (selectedItem?.id === item.id) {
         setSelectedItem({ ...selectedItem, status: nextStatus });
       }
@@ -306,7 +281,7 @@ export const CompetitorsComponent: FC = () => {
       );
       await mutateItems();
     } catch (err: any) {
-      notify('err', err?.message || 'Update failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('workspace_update_failed', 'Update failed'));
     } finally {
       setBusyId(null);
     }
@@ -323,14 +298,17 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'AI analysis failed');
-      notify('ok', `AI scored "${item.title || item.id}": ${data.aiOverallScore}/100`);
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_analysis_failed', 'AI analysis failed'));
+      notify('ok', t('research_score_complete', 'AI scored "{{title}}": {{score}}/100.', {
+        title: item.title || item.id,
+        score: data.aiOverallScore,
+      }));
       if (selectedItem?.id === item.id) {
         setSelectedItem(data);
       }
       await mutateItems();
     } catch (err: any) {
-      notify('err', err?.message || 'AI analysis failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_analysis_failed', 'AI analysis failed'));
     } finally {
       setBusyId(null);
     }
@@ -354,14 +332,14 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Draft generation failed');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_draft_failed', 'Draft generation failed'));
       notify(
         'ok',
-        t('competitor_draft_created', `Created native draft (${data.generatedPostId}). Ready in Approval Center.`),
+        t('research_draft_ready', 'Draft created and ready in Approval Center.'),
       );
       await mutateItems();
     } catch (err: any) {
-      notify('err', err?.message || 'Draft generation failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_draft_failed', 'Draft generation failed'));
     } finally {
       setBusyId(null);
     }
@@ -418,7 +396,7 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Could not create source');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_create_source_failed', 'Could not create source'));
       setSourceName('');
       setSourceUrl('');
       setSourceExternalId('');
@@ -426,10 +404,10 @@ export const CompetitorsComponent: FC = () => {
       setCollectorSearchQuery('');
       setSourceAutoSync(false);
       setSourceWizardStep(1);
-      notify('ok', `Added competitor source "${data.name}"`);
+      notify('ok', t('research_source_added', 'Added competitor source "{{name}}".', { name: data.name }));
       await mutateSources();
     } catch (err: any) {
-      notify('err', err?.message || 'Could not create source');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_create_source_failed', 'Could not create source'));
     } finally {
       setBusyId(null);
     }
@@ -445,7 +423,7 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Could not create clipper key');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('integ_clipper_key_failed', 'Could not create clipper key'));
       setMintedClipperKey(data.plaintext);
       notify(
         'ok',
@@ -455,7 +433,7 @@ export const CompetitorsComponent: FC = () => {
         ),
       );
     } catch (err: any) {
-      notify('err', err?.message || 'Failed to mint clipper key');
+      notify('err', researchErrorMessage(t, err?.message) || t('integ_clipper_key_failed', 'Failed to mint clipper key'));
     } finally {
       setBusyId(null);
     }
@@ -508,12 +486,14 @@ export const CompetitorsComponent: FC = () => {
       const res = await fetch(`/competitors/sources/${id}/verify`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
-        throw new Error(data?.message || 'Verification failed');
+        throw new Error(data?.message || t('research_verify_failed', 'Verification failed'));
       }
-      notify('ok', data.message || 'Source connection verified.');
+      notify('ok', data.connectivityVerified === false
+        ? t('research_source_configured', 'Adapter configured. External connectivity has not been verified.')
+        : t('research_verified', 'Source connection verified.'));
       await mutateSources();
     } catch (err: any) {
-      notify('err', err?.message || 'Verification failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_verify_failed', 'Verification failed'));
       await mutateSources();
     } finally {
       setBusyId(null);
@@ -531,7 +511,7 @@ export const CompetitorsComponent: FC = () => {
         body: JSON.stringify({ authorizationStatus }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Authorization update failed');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_authorization_failed', 'Authorization update failed'));
       notify(
         'ok',
         authorizationStatus === 'AUTHORIZED'
@@ -540,7 +520,7 @@ export const CompetitorsComponent: FC = () => {
       );
       await mutateSources();
     } catch (err: any) {
-      notify('err', err?.message || 'Authorization update failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_authorization_failed', 'Authorization update failed'));
     } finally {
       setBusyId(null);
     }
@@ -551,16 +531,11 @@ export const CompetitorsComponent: FC = () => {
     try {
       const res = await fetch(`/competitors/sources/${id}/sync`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Sync failed');
-      notify(
-        'ok',
-        data.warning
-          ? `Sync finished with notice: ${data.warning}`
-          : `Synced +${data.inserted ?? 0} new item(s) (${data.duplicates ?? 0} duplicates skipped).`,
-      );
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_sync_failed', 'Sync failed'));
+      notify('ok', researchSyncNotice(t, data));
       await Promise.all([mutateSources(), mutateItems()]);
     } catch (err: any) {
-      notify('err', err?.message || 'Sync failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_sync_failed', 'Sync failed'));
     } finally {
       setBusyId(null);
     }
@@ -570,11 +545,11 @@ export const CompetitorsComponent: FC = () => {
     setBusyId(`revoke-${id}`);
     try {
       const res = await fetch(`/competitors/sources/${id}/revoke-credentials`, { method: 'POST' });
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Revoke failed');
-      notify('ok', 'Stored credentials revoked and cleared.');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || t('research_revoke_failed', 'Revoke failed'));
+      notify('ok', t('research_credentials_revoked', 'Stored credentials revoked and cleared.'));
       await mutateSources();
     } catch (err: any) {
-      notify('err', err?.message || 'Revoke failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_revoke_failed', 'Revoke failed'));
     } finally {
       setBusyId(null);
     }
@@ -621,7 +596,7 @@ export const CompetitorsComponent: FC = () => {
 
   const handleCreateGroupTarget = async () => {
     if (!groupName.trim() || !groupUrl.trim()) {
-      notify('err', 'Group name and Facebook Group URL are required.');
+      notify('err', t('group_dist_group_name_url_required', 'Group name and Facebook Group URL are required.'));
       return;
     }
     setBusyId('create-group');
@@ -638,12 +613,12 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Failed to add group');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('group_dist_save_failed', 'Failed to add group'));
       resetGroup();
       notify('ok', t('group_dist_saved', 'Saved Facebook Group "{{name}}".', { name: data.name }));
       await mutateTargets();
     } catch (err: any) {
-      notify('err', err?.message || 'Failed to add group');
+      notify('err', researchErrorMessage(t, err?.message) || t('group_dist_save_failed', 'Failed to add group'));
     } finally {
       setBusyId(null);
     }
@@ -674,11 +649,11 @@ export const CompetitorsComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Failed to assign post to group');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('group_dist_assign_failed', 'Failed to assign post to group'));
       notify('ok', t('group_dist_assigned_ok', 'Assigned approved post to Facebook Group queue.'));
       await mutateQueue();
     } catch (err: any) {
-      notify('err', err?.message || 'Assignment failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('group_dist_assign_failed', 'Assignment failed'));
     } finally {
       setBusyId(null);
     }
@@ -693,12 +668,12 @@ export const CompetitorsComponent: FC = () => {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || 'Update failed');
+        throw new Error(body.message || t('workspace_update_failed', 'Update failed'));
       }
       notify('ok', t('group_dist_status_updated', 'Distribution status updated.'));
       await mutateQueue();
     } catch (err: any) {
-      notify('err', err?.message || 'Update failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('workspace_update_failed', 'Update failed'));
     } finally {
       setBusyId(null);
     }
@@ -1540,7 +1515,7 @@ export const CompetitorsComponent: FC = () => {
                               ? 'red'
                               : 'amber'
                         }
-                        label={humanizeAuthzStatus(src.authorizationStatus)}
+                        label={sourceAuthorizationLabel(t, src.authorizationStatus)}
                       />
                       <StatusPill
                         status={
@@ -1550,7 +1525,7 @@ export const CompetitorsComponent: FC = () => {
                               ? 'amber'
                               : 'red'
                         }
-                        label={humanizeAuthStatus(src.authStatus)}
+                        label={sourceCredentialLabel(t, src.authStatus)}
                       />
                     </div>
                   </div>
@@ -1852,7 +1827,7 @@ export const CompetitorsComponent: FC = () => {
                         navigator.clipboard?.writeText(
                           entry.customCaption || entry.post.content,
                         );
-                        notify('ok', 'Copied caption to clipboard.');
+                        notify('ok', t('group_dist_caption_copied', 'Copied caption to clipboard.'));
                       }}
                     >
                       {t('group_dist_copy_caption', 'Copy Caption')}

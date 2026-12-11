@@ -676,13 +676,20 @@ def run_collection(payload: Dict[str, Any]) -> Dict[str, Any]:
                 "page/verify mode requires a Facebook Page URL, username, or numeric Page ID"
             )
 
-        if parsed.get("id"):
-            try:
-                profile = fgs.Profile.from_page_id(ctx, page_id=parsed["id"])
-            except Exception:
-                profile = fgs.Profile.from_user_id(ctx, user_id=parsed["id"])
-        else:
-            profile = fgs.Profile.from_username(ctx, username=parsed["username"])
+        try:
+            if parsed.get("id"):
+                try:
+                    profile = fgs.Profile.from_page_id(ctx, page_id=parsed["id"])
+                except fgs.ProfileNotFoundError:
+                    profile = fgs.Profile.from_user_id(ctx, user_id=parsed["id"])
+            else:
+                profile = fgs.Profile.from_username(ctx, username=parsed["username"])
+        except fgs.ProfileNotFoundError:
+            return {
+                "ok": False,
+                "error": "Public Facebook Page could not be resolved. Check its visibility or provide its numeric Page ID.",
+                "items": [],
+            }
 
         profile_meta = {
             "id": getattr(profile, "id", None),

@@ -328,7 +328,7 @@ export const AiContentStudioComponent: FC = () => {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(data?.message || `Could not save draft (HTTP ${res.status})`);
+      throw new Error(data?.message || t('studio_save_failed', 'Could not save draft.'));
     }
     const savedId =
       (Array.isArray(data) ? data[0]?.postId || data[0]?.id : data?.postId || data?.id) ||
@@ -453,7 +453,7 @@ export const AiContentStudioComponent: FC = () => {
       );
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || `AI draft generation failed (HTTP ${res.status})`);
+        throw new Error(data?.message || t('studio_generation_failed', 'AI generation failed'));
       }
 
       if (canvasContent.trim()) {
@@ -481,7 +481,7 @@ export const AiContentStudioComponent: FC = () => {
       setActionNotice({ tone: 'success', message: msg });
       toaster.show(msg, 'success');
     } catch (err: any) {
-      const msg = err?.message || 'AI generation failed';
+      const msg = err?.message || t('studio_generation_failed', 'AI generation failed');
       setActionNotice({ tone: 'error', message: msg });
       toaster.show(msg, 'warning');
     } finally {
@@ -520,7 +520,7 @@ export const AiContentStudioComponent: FC = () => {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        throw new Error(data?.message || `AI refinement failed (HTTP ${res.status})`);
+        throw new Error(data?.message || t('studio_refinement_failed', 'AI refinement failed'));
       }
       if (!data?.content) {
         throw new Error(t('studio_refine_empty', 'AI returned an empty refinement.'));
@@ -536,7 +536,7 @@ export const AiContentStudioComponent: FC = () => {
       setActionNotice({ tone: 'success', message: msg });
       toaster.show(msg, 'success');
     } catch (err: any) {
-      const msg = err?.message || 'AI refinement failed';
+      const msg = err?.message || t('studio_refinement_failed', 'AI refinement failed');
       setActionNotice({ tone: 'error', message: msg });
       toaster.show(msg, 'warning');
     } finally {

@@ -1,5 +1,7 @@
 'use client';
 
+import { researchErrorMessage, researchSyncNotice, sourceAuthorizationLabel, sourceCredentialLabel } from '@postmill-ai/frontend/components/competitors/research-notices';
+
 import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
@@ -85,11 +87,11 @@ export const AutomationCenterComponent: FC = () => {
         body: JSON.stringify({ autoSyncEnabled: nextEnabled }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Update failed');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('workspace_update_failed', 'Update failed'));
       notify('ok', t('auto_source_schedule_saved', 'Source schedule updated.'));
       await mutateSources();
     } catch (err: any) {
-      notify('err', err?.message || 'Update failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('workspace_update_failed', 'Update failed'));
     } finally {
       setBusyId(null);
     }
@@ -100,15 +102,11 @@ export const AutomationCenterComponent: FC = () => {
     try {
       const res = await fetch(`/competitors/sources/${id}/sync`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Sync failed');
-      notify(
-        'ok',
-        data.warning ||
-          `Synced +${data.inserted ?? 0} item(s), ${data.duplicates ?? 0} duplicates skipped.`,
-      );
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_sync_failed', 'Sync failed'));
+      notify('ok', researchSyncNotice(t, data));
       await Promise.all([mutateSources(), mutateHistory()]);
     } catch (err: any) {
-      notify('err', err?.message || 'Sync failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('research_sync_failed', 'Sync failed'));
     } finally {
       setBusyId(null);
     }
@@ -195,7 +193,7 @@ export const AutomationCenterComponent: FC = () => {
         }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Rule creation failed');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('auto_rule_save_failed', 'Rule creation failed'));
       resetRule();
       notify(
         'ok',
@@ -206,7 +204,7 @@ export const AutomationCenterComponent: FC = () => {
       );
       await mutateRules();
     } catch (err: any) {
-      notify('err', err?.message || 'Rule creation failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('auto_rule_save_failed', 'Rule creation failed'));
     } finally {
       setBusyId(null);
     }
@@ -221,11 +219,11 @@ export const AutomationCenterComponent: FC = () => {
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data?.message || 'Update failed');
+        throw new Error(data?.message || t('workspace_update_failed', 'Update failed'));
       }
       await mutateRules();
     } catch (err: any) {
-      notify('err', err?.message || 'Update failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('workspace_update_failed', 'Update failed'));
     } finally {
       setBusyId(null);
     }
@@ -236,11 +234,21 @@ export const AutomationCenterComponent: FC = () => {
     try {
       const res = await fetch(`/competitors/automation-rules/${id}/run`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.status === 'error') throw new Error(data?.message || data?.summary || 'Run failed');
-      notify('ok', data.summary || 'Automation rule executed.');
+      if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('auto_rule_run_failed', 'Run failed'));
+      if (data.status === 'error' || data.status === 'partial') {
+        notify('err', t('auto_rule_run_with_errors', 'The rule ran with errors. Check execution history for details.'));
+      } else if (data.status === 'skipped') {
+        notify('ok', t('auto_rule_run_skipped', 'The rule ran and found no new work.'));
+      } else {
+        notify('ok', t('auto_rule_run_complete', 'Synced {{items}} items, analyzed {{analyzed}}, and created {{drafts}} drafts.', {
+          items: data.newlyIngested ?? 0,
+          analyzed: data.analyzedCount ?? 0,
+          drafts: data.draftsCreated ?? 0,
+        }));
+      }
       await Promise.all([mutateRules(), mutateHistory()]);
     } catch (err: any) {
-      notify('err', err?.message || 'Run failed');
+      notify('err', researchErrorMessage(t, err?.message) || t('auto_rule_run_failed', 'Run failed'));
     } finally {
       setBusyId(null);
     }
@@ -517,7 +525,7 @@ export const AutomationCenterComponent: FC = () => {
                       <span className="font-[600]">{rule.name}</span>
                       <StatusPill
                         status={rule.active ? 'green' : 'amber'}
-                        label={rule.active ? 'ACTIVE' : 'PAUSED'}
+                        label={rule.active ? t('workspace_status_active', 'Active') : t('workspace_status_paused', 'Paused')}
                       />
                     </div>
                     <div className="text-[12px] text-newTableText">
@@ -583,7 +591,7 @@ export const AutomationCenterComponent: FC = () => {
                       <span className="font-[600]">{src.name}</span>
                       <StatusPill
                         status={isAuthorized ? 'green' : 'amber'}
-                        label={src.authorizationStatus || 'PENDING'}
+                        label={sourceAuthorizationLabel(t, src.authorizationStatus)}
                       />
                       <StatusPill
                         status={
@@ -591,13 +599,7 @@ export const AutomationCenterComponent: FC = () => {
                             ? 'blue'
                             : 'red'
                         }
-                        label={
-                          src.authStatus === 'NONE'
-                            ? t('competitors_auth_none', 'No auth needed')
-                            : src.authStatus === 'CONNECTED'
-                              ? t('competitors_auth_connected', 'Connected')
-                              : src.authStatus
-                        }
+                        label={sourceCredentialLabel(t, src.authStatus)}
                       />
                     </div>
                     <div className="text-[12px] text-newTableText">

@@ -403,6 +403,9 @@ export class CompetitorsService {
 
   private sourceFailureMessage(error: unknown) {
     const reason = error instanceof Error ? error.message : '';
+    if (reason === 'Public Facebook Page could not be resolved. Check its visibility or provide its numeric Page ID.') {
+      return reason;
+    }
     if (/spawn Python collector|collector script not found|FB_COLLECTOR_SECRET|Sidecar HTTP|fetch failed/i.test(reason)) {
       return 'The collector is unavailable. Ask an administrator to check the collector service and configuration.';
     }

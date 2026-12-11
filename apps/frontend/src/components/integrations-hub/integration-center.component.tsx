@@ -1,5 +1,7 @@
 'use client';
 
+import { sourceAuthorizationLabel, sourceCredentialLabel } from '@postmill-ai/frontend/components/competitors/research-notices';
+
 import { useApiKeys } from '@postmill-ai/frontend/components/api-keys/api-keys.component';
 import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
@@ -208,7 +210,7 @@ export const IntegrationCenterComponent: FC = () => {
                     <span className="text-[14px] font-[600] text-textColor">{p.name}</span>
                     <StatusPill
                       status={p.connected ? 'green' : 'amber'}
-                      label={p.connected ? 'CONNECTED' : 'SETUP'}
+                      label={p.connected ? t('workspace_status_connected', 'Connected') : t('workspace_status_setup', 'Set up')}
                     />
                   </div>
                   <span className="text-[12px] text-newTableText">{p.category}</span>
@@ -378,7 +380,7 @@ export const IntegrationCenterComponent: FC = () => {
                 </div>
                 <StatusPill
                   status={ch.disabled ? 'red' : 'green'}
-                  label={ch.disabled ? 'DISABLED' : 'CONNECTED'}
+                  label={ch.disabled ? t('workspace_status_disabled', 'Disabled') : t('workspace_status_connected', 'Connected')}
                 />
               </div>
             ))}
@@ -396,7 +398,7 @@ export const IntegrationCenterComponent: FC = () => {
               </h2>
               <StatusPill
                 status={aiActive ? 'green' : 'amber'}
-                label={aiActive ? 'CONNECTED' : 'NOT CONFIGURED'}
+                label={aiActive ? t('workspace_status_connected', 'Connected') : t('studio_not_configured', 'Not configured')}
               />
             </div>
             <p className="text-[12px] text-newTableText">
@@ -526,7 +528,7 @@ export const IntegrationCenterComponent: FC = () => {
                           ? 'red'
                           : 'amber'
                     }
-                    label={src.authorizationStatus || 'PENDING'}
+                    label={sourceAuthorizationLabel(t, src.authorizationStatus)}
                   />
                   <StatusPill
                     status={
@@ -534,13 +536,7 @@ export const IntegrationCenterComponent: FC = () => {
                         ? 'blue'
                         : 'red'
                     }
-                    label={
-                      src.authStatus === 'NONE'
-                        ? t('competitors_auth_none', 'No auth needed')
-                        : src.authStatus === 'CONNECTED'
-                          ? t('competitors_auth_connected', 'Connected')
-                          : src.authStatus
-                    }
+                    label={sourceCredentialLabel(t, src.authStatus)}
                   />
                 </div>
               </div>

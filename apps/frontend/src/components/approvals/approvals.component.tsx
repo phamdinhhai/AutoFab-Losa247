@@ -113,11 +113,11 @@ export const ApprovalsComponent: FC = () => {
         body: JSON.stringify(next),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.message || 'Could not update approval policy');
+      if (!res.ok) throw new Error(json?.message || t('approvals_update_policy_failed', 'Could not update approval policy'));
       setFeedback({ type: 'ok', text: t('approvals_policy_saved', 'Organization approval policy updated.') });
       await mutate();
     } catch (err: any) {
-      setFeedback({ type: 'err', text: err?.message || 'Update failed' });
+      setFeedback({ type: 'err', text: err?.message || t('workspace_update_failed', 'Update failed') });
     } finally {
       setBusyId(null);
     }
@@ -137,7 +137,7 @@ export const ApprovalsComponent: FC = () => {
             : undefined,
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json?.message || `Action ${action} failed`);
+      if (!res.ok) throw new Error(json?.message || t('approvals_action_failed', 'Action failed'));
       setFeedback({
         type: 'ok',
         text:
@@ -149,7 +149,7 @@ export const ApprovalsComponent: FC = () => {
       });
       await mutate();
     } catch (err: any) {
-      setFeedback({ type: 'err', text: err?.message || 'Action failed' });
+      setFeedback({ type: 'err', text: err?.message || t('approvals_action_failed', 'Action failed') });
     } finally {
       setBusyId(null);
     }

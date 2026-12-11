@@ -535,51 +535,6 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
 const CreateMenu = () => {
   const t = useT();
   const permissions = usePermissions();
-  const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapse(
-    'workspace-sidebar-collapsed',
-  );
-  const { groups: navGroups = [] } = useMenuItem();
-  const [paletteOpen, setPaletteOpen] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setPaletteOpen((prev) => !prev);
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, []);
-
-  const paletteItems = React.useMemo(
-    () => [
-      ...navGroups.flatMap((g) =>
-        g.items.map((item) => ({
-          id: `nav-${item.path}`,
-          label: item.name,
-          section: g.label,
-          href: item.path,
-          keywords: item.keywords,
-        })),
-      ),
-      {
-        id: 'quick-new-post',
-        label: t('new_post', 'New Post'),
-        section: t('quick_actions', 'Quick Actions'),
-        href: '/posts/post',
-        keywords: 'create compose draft bai viet moi',
-      },
-      {
-        id: 'quick-studio',
-        label: t('open_ai_studio', 'Open AI Content Studio'),
-        section: t('quick_actions', 'Quick Actions'),
-        href: '/studio',
-        keywords: 'ai writer generate content',
-      },
-    ],
-    [navGroups, t],
-  );
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 

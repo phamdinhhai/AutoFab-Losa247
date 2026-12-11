@@ -236,7 +236,10 @@ export class FacebookGqlCollectorAdapter
     };
 
     const mode = overrideMode || meta.collectorMode || 'page';
-    const target = (context.sourceUrl || context.externalSourceId || '').trim();
+    const externalId = context.externalSourceId?.trim();
+    const target = (meta.collectorMode ?? 'page') === 'page' && /^\d+$/.test(externalId || '')
+      ? externalId
+      : (context.sourceUrl || externalId || '').trim();
 
     return {
       organizationId: context.organizationId,

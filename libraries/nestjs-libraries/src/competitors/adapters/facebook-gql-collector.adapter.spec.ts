@@ -107,6 +107,28 @@ describe('FacebookGqlCollectorAdapter', () => {
     expect(res.items[0].publishedAt).toBeInstanceOf(Date);
   });
 
+  it('uses an explicitly configured numeric Page ID when a vanity URL also exists', async () => {
+    process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
+    process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ ok: true, items: [] }),
+    });
+    global.fetch = mockFetch;
+
+    await new FacebookGqlCollectorAdapter().verifyConnection({
+      sourceId: 'page',
+      organizationId: 'org-1',
+      sourceUrl: 'https://www.facebook.com/example',
+      externalSourceId: '123456789',
+      platform: 'facebook',
+      decryptedAccessToken: null,
+      metadata: { collectorMode: 'page' },
+    });
+
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body).target).toBe('123456789');
+  });
+
   it('disables authenticated sessions before any upstream request', async () => {
     process.env.FB_COLLECTOR_URL = 'http://postmill-fb-collector:8091';
     process.env.FB_COLLECTOR_SECRET = TEST_SECRET;
