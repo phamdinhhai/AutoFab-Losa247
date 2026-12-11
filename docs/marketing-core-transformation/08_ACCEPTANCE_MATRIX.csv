@@ -1,53 +1,53 @@
-id,scenario,expected,class,status,observed,evidence
-A01,Manual workspace,Manual workspace satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A02,Desktop and mobile shell,Nine ordered and permission-filtered workspaces,BROWSER_OR_PG,NOT_RUN,Navigation preview implemented; viewport checks pending,
-A03,Disabled Creative entry points,Disabled Creative entry points satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A04,Scheduler and legacy reconciliation,Scheduler and legacy reconciliation satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A05,Entitlement and RBAC,Entitlement and RBAC satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A06,Channel-free draft,Channel-free draft satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A07,Concurrent draft writes,Concurrent saves cannot duplicate or silently overwrite,BROWSER_OR_PG,NOT_RUN,Single editor save and submit share a synchronous guard; server behavior pending,
-A08,Late AI response,Late AI response satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A09,Versioned uploads,Versioned uploads satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A10,Lite crop and resize,Lite crop and resize satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A11,Knowledge freshness and tenant scope,Knowledge freshness and tenant scope satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A12,Research injection handling,Research injection handling satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A13,Text output receipt,Text output receipt satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A14,Image output validation,Image output validation satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A15,Model switch,Model switch satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A16,Concurrent budget,Concurrent budget satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A17,Multi-source identity,Multi-source identity satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A18,Pagination and dedup,Pagination and dedup satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A19,Source revoke,Source revoke satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A20,Insight handoff,Insight handoff satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A21,Plan revisions,Plan revisions satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A22,Review and four-eyes,Review and four-eyes satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A23,Asset bytes changed,Asset bytes changed satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A24,Meta scopes and first sync,Meta scopes and first sync satisfies directive acceptance contract,LIVE_PROVIDER,BLOCKED_LIVE,,
-A25,Live publish,Authorized target and external verified receipt,LIVE_PROVIDER,BLOCKED_LIVE,Live publish authorization and target not available,
-A26,UNKNOWN and multi-target,UNKNOWN and multi-target satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A27,Manual groups,Manual groups satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A28,Analytics snapshots,Analytics snapshots satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A29,UTC+7 and replay,UTC+7 and replay satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A30,Worker restart,Worker restart satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A31,Storage admission,Storage admission satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A32,Cleanup races,Cleanup races satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A33,Compaction replay,Compaction replay satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A34,DB and media restore,DB and media restore satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A35,Upgrade rollback,Upgrade rollback satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,
-A36,Vietnamese UX,Vietnamese accessible controls; no dead ends,BROWSER_OR_PG,NOT_RUN,B0 fixture locale mismatch identified; candidate rerun pending,10_RELEASE_EVIDENCE.md
-A37,Production smoke,Working authenticated journey and durable worker receipt,LIVE_PRODUCTION,NOT_RUN,Public readiness 200; registration false; worker and user journey unverified,10_RELEASE_EVIDENCE.md
-C01,Layout regression / A02 A36,Existing tests and real profile logic pass,UNIT,PASS,21 focused tests in C2; full Test CI tracked separately,10_RELEASE_EVIDENCE.md
-C02,Designer retained scope / A03 A09 A36,Retained browser and true theme transition pass,BROWSER,NOT_RUN,C1 Brand and Export pass; C2 rerun in progress,10_RELEASE_EVIDENCE.md
-C03,CI database identity / A35,Health probe targets initialized PostgreSQL database,PG_INTEGRATION,PASS,Isolated PostgreSQL 17 accepted connection and current_database matched,10_RELEASE_EVIDENCE.md
-C04,Product profile enforcement / A03 A04,Direct API tools and jobs deny when capability is disabled,UNIT,PARTIAL,Provider studio admission denied before writes; general profile not complete,02_PRUNING_REGISTER.csv
-C05,Legacy data / A03 A09,Existing data remains readable and exportable,BROWSER,NOT_RUN,Scoped empty job read tested; populated read and export acceptance pending,02_PRUNING_REGISTER.csv
-C06,Entitlements and tenant scope / A05,Internal tier retained and cross-tenant access denied,BROWSER_OR_PG,NOT_RUN,,
-C07,Persist channel-independent draft / A01 A06,Persist and reopen with authenticated browser and PostgreSQL,BROWSER_OR_PG,NOT_RUN,,
-C08,Idempotent draft creation / A07,Same command creates one draft after lost response,PG_INTEGRATION,PARTIAL,Concurrent create and same/different payload replay pass in repository; HTTP response-loss pending,10_RELEASE_EVIDENCE.md
-C09,Concurrent edits / A07,One writer wins and the other receives revision conflict,BROWSER_OR_PG,PARTIAL,Two PG writes at the same revision yield one winner and one conflict; browser handling pending,10_RELEASE_EVIDENCE.md
-C10,Review integrity / A22 A23,Review binds exact revision and bytes and invalidates on material edit,BROWSER_OR_PG,NOT_RUN,,
-C11,Manual handoff / A27,Manual reported and provider verified remain distinct,BROWSER_OR_PG,NOT_RUN,,
-C12,Schema upgrade / A34 A35,Isolated upgrade and rollback retain representative records,PG_INTEGRATION,NOT_RUN,,
-C13,Budget and uncertain outcome / A15 A16,Atomic reserve and UNKNOWN receipt reconciliation,PG_INTEGRATION,NOT_RUN,Read-only contract prepared,03_ARCHITECTURE_AND_DECISIONS.md
-C14,Source idempotency / A18 A19 A29,Durable claim protects concurrent schedule/manual/restart,PG_INTEGRATION,NOT_RUN,Read-only contract prepared,03_ARCHITECTURE_AND_DECISIONS.md
-C15,Bizfly evidence / A34 A35 A37,Restore and rollback demonstrated with adequate headroom,LIVE_PRODUCTION,BLOCKED,SSH and runtime verified; disk 100%; restore pending,10_RELEASE_EVIDENCE.md
+id,scenario,expected,class,status,observed,evidence,delivery_state
+A01,Manual workspace,Manual workspace satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A02,Desktop and mobile shell,Nine ordered and permission-filtered workspaces,BROWSER_OR_PG,NOT_RUN,Navigation preview implemented; viewport checks pending,,IMPLEMENTED
+A03,Disabled Creative entry points,Disabled Creative entry points satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A04,Scheduler and legacy reconciliation,Scheduler and legacy reconciliation satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A05,Entitlement and RBAC,Entitlement and RBAC satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A06,Channel-free draft,Channel-free draft satisfies directive acceptance contract,BROWSER_OR_PG,PARTIAL,"Studio text route and API wired; PostgreSQL repository and component tests passed; exact browser CI pending. Media, approval, handoff and retry across reload remain open.",10_RELEASE_EVIDENCE.md,INTEGRATED
+A07,Concurrent draft writes,Concurrent saves cannot duplicate or silently overwrite,BROWSER_OR_PG,PARTIAL,"Studio text route and API wired; PostgreSQL repository and component tests passed; exact browser CI pending. Media, approval, handoff and retry across reload remain open.",10_RELEASE_EVIDENCE.md,INTEGRATED
+A08,Late AI response,Late AI response satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A09,Versioned uploads,Versioned uploads satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A10,Lite crop and resize,Lite crop and resize satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A11,Knowledge freshness and tenant scope,Knowledge freshness and tenant scope satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A12,Research injection handling,Research injection handling satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A13,Text output receipt,Text output receipt satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A14,Image output validation,Image output validation satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A15,Model switch,Model switch satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A16,Concurrent budget,Concurrent budget satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A17,Multi-source identity,Multi-source identity satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A18,Pagination and dedup,Pagination and dedup satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A19,Source revoke,Source revoke satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A20,Insight handoff,Insight handoff satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A21,Plan revisions,Plan revisions satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A22,Review and four-eyes,Review and four-eyes satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A23,Asset bytes changed,Asset bytes changed satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A24,Meta scopes and first sync,Meta scopes and first sync satisfies directive acceptance contract,LIVE_PROVIDER,BLOCKED_LIVE,,,AUDITED
+A25,Live publish,Authorized target and external verified receipt,LIVE_PROVIDER,BLOCKED_LIVE,Live publish authorization and target not available,,NOT STARTED
+A26,UNKNOWN and multi-target,UNKNOWN and multi-target satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A27,Manual groups,Manual groups satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A28,Analytics snapshots,Analytics snapshots satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A29,UTC+7 and replay,UTC+7 and replay satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,IMPLEMENTED
+A30,Worker restart,Worker restart satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A31,Storage admission,Storage admission satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A32,Cleanup races,Cleanup races satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,NOT STARTED
+A33,Compaction replay,Compaction replay satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,NOT STARTED
+A34,DB and media restore,DB and media restore satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A35,Upgrade rollback,Upgrade rollback satisfies directive acceptance contract,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+A36,Vietnamese UX,Vietnamese accessible controls; no dead ends,BROWSER_OR_PG,NOT_RUN,B0 fixture locale mismatch identified; candidate rerun pending,10_RELEASE_EVIDENCE.md,IMPLEMENTED
+A37,Production smoke,Working authenticated journey and durable worker receipt,LIVE_PRODUCTION,NOT_RUN,Public readiness 200; registration false; worker and user journey unverified,10_RELEASE_EVIDENCE.md,AUDITED
+C01,Layout regression / A02 A36,Existing tests and real profile logic pass,UNIT,PASS,21 focused tests in C2; full Test CI tracked separately,10_RELEASE_EVIDENCE.md,IMPLEMENTED
+C02,Designer retained scope / A03 A09 A36,Retained browser and true theme transition pass,BROWSER,NOT_RUN,C1 Brand and Export pass; C2 rerun in progress,10_RELEASE_EVIDENCE.md,IMPLEMENTED
+C03,CI database identity / A35,Health probe targets initialized PostgreSQL database,PG_INTEGRATION,PASS,Isolated PostgreSQL 17 accepted connection and current_database matched,10_RELEASE_EVIDENCE.md,IMPLEMENTED
+C04,Product profile enforcement / A03 A04,Direct API tools and jobs deny when capability is disabled,UNIT,PARTIAL,Branded studio generation and Designer Bulk Create/preview admission denied; other entries and retained paths remain open.,02_PRUNING_REGISTER.csv,IMPLEMENTED
+C05,Legacy data / A03 A09,Existing data remains readable and exportable,BROWSER,NOT_RUN,Scoped empty job read tested; populated read and export acceptance pending,02_PRUNING_REGISTER.csv,AUDITED
+C06,Entitlements and tenant scope / A05,Internal tier retained and cross-tenant access denied,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+C07,Persist channel-independent draft / A01 A06,Persist and reopen with authenticated browser and PostgreSQL,BROWSER_OR_PG,PARTIAL,"Studio text route and API wired; PostgreSQL repository and component tests passed; exact browser CI pending. Media, approval, handoff and retry across reload remain open.",10_RELEASE_EVIDENCE.md,INTEGRATED
+C08,Idempotent draft creation / A07,Same command creates one draft after lost response,PG_INTEGRATION,PARTIAL,"Studio text route and API wired; PostgreSQL repository and component tests passed; exact browser CI pending. Media, approval, handoff and retry across reload remain open.",10_RELEASE_EVIDENCE.md,INTEGRATED
+C09,Concurrent edits / A07,One writer wins and the other receives revision conflict,BROWSER_OR_PG,PARTIAL,"Studio text route and API wired; PostgreSQL repository and component tests passed; exact browser CI pending. Media, approval, handoff and retry across reload remain open.",10_RELEASE_EVIDENCE.md,INTEGRATED
+C10,Review integrity / A22 A23,Review binds exact revision and bytes and invalidates on material edit,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+C11,Manual handoff / A27,Manual reported and provider verified remain distinct,BROWSER_OR_PG,NOT_RUN,,,AUDITED
+C12,Schema upgrade / A34 A35,Isolated upgrade and rollback retain representative records,PG_INTEGRATION,NOT_RUN,,,AUDITED
+C13,Budget and uncertain outcome / A15 A16,Atomic reserve and UNKNOWN receipt reconciliation,PG_INTEGRATION,NOT_RUN,Read-only contract prepared,03_ARCHITECTURE_AND_DECISIONS.md,AUDITED
+C14,Source idempotency / A18 A19 A29,Durable claim protects concurrent schedule/manual/restart,PG_INTEGRATION,NOT_RUN,Read-only contract prepared,03_ARCHITECTURE_AND_DECISIONS.md,IMPLEMENTED
+C15,Bizfly evidence / A34 A35 A37,Restore and rollback demonstrated with adequate headroom,LIVE_PRODUCTION,BLOCKED,SSH and runtime verified; disk 100%; restore pending,10_RELEASE_EVIDENCE.md,AUDITED
