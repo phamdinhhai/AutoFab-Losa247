@@ -1,0 +1,37 @@
+# Add this override to docker-compose.production.yaml to enable Facebook collection.
+services:
+  app:
+    environment:
+      FB_COLLECTOR_URL: http://fb-collector:8091
+      FB_COLLECTOR_SECRET: ${FB_COLLECTOR_SECRET:?Set a dedicated Facebook collector secret}
+    depends_on:
+      fb-collector:
+        condition: service_healthy
+
+  fb-collector:
+    build:
+      context: ../tools/fb-collector
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 512m
+    cpus: 1.0
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    environment:
+      FB_COLLECTOR_SECRET: ${FB_COLLECTOR_SECRET:?Set a dedicated Facebook collector secret}
+    volumes:
+      - prod-fb-collector-state:/state
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os, urllib.request; req = urllib.request.Request('http://127.0.0.1:8091/health', headers={'Authorization': 'Bearer ' + os.environ['FB_COLLECTOR_SECRET'].strip()}); urllib.request.urlopen(req, timeout=3).close()"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  prod-fb-collector-state:

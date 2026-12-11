@@ -51,10 +51,12 @@ jobs:
           db=$(openssl rand -hex 24)
           inngest_ev=$(openssl rand -hex 32)
           inngest_sig=$(openssl rand -hex 32)
+          collector_secret=$(openssl rand -hex 32)
           echo "::add-mask::$jwt"
           echo "::add-mask::$db"
           echo "::add-mask::$inngest_ev"
           echo "::add-mask::$inngest_sig"
+          echo "::add-mask::$collector_secret"
           cat > "$RUNNER_TEMP/.env.ci-prod" <<EOF
           LOSA247_PRODUCTION_IMAGE=$LOSA247_PRODUCTION_IMAGE
           LOSA247_PORT=4007
@@ -70,19 +72,26 @@ jobs:
           USE_INNGEST=true
           INNGEST_EVENT_KEY=$inngest_ev
           INNGEST_SIGNING_KEY=$inngest_sig
+          FB_COLLECTOR_SECRET=$collector_secret
           EOF
           chmod 600 "$RUNNER_TEMP/.env.ci-prod"
 
-      - name: Migrate, start production stack (Postgres + Redis + App + Production Inngest) and verify health
+      - name: Migrate and verify app, Inngest, and collector health
         run: |
           mkdir -p "$RUNNER_TEMP/losa-browser-evidence"
-          compose=(docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml)
+          compose=(docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml)
           "${compose[@]}" up -d --wait --wait-timeout 100 postgres redis
           "${compose[@]}" run --rm --no-deps --entrypoint /bin/sh app -ec 'test -w /uploads && test -x node_modules/.bin/prisma'
           "${compose[@]}" run --rm --no-deps --entrypoint /app/node_modules/.bin/prisma app \
             migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma \
             | tee "$RUNNER_TEMP/losa-browser-evidence/migrations.log"
+          "${compose[@]}" build fb-collector
           "${compose[@]}" up -d --wait --wait-timeout 150 app inngest
+          "${compose[@]}" exec -T app sh -ec '
+            status=$(curl -sS --max-time 5 -o /dev/null -w "%{http_code}" "$FB_COLLECTOR_URL/health")
+            test "$status" = "401"
+            curl -fsS --max-time 5 -H "Authorization: Bearer $FB_COLLECTOR_SECRET" "$FB_COLLECTOR_URL/health"
+          ' | tee "$RUNNER_TEMP/losa-browser-evidence/collector-health.json"
           sleep 6
           curl -fsS http://localhost:4007/api/health/live
           echo ""
@@ -149,10 +158,10 @@ jobs:
       - name: Report failed candidate logs
         if: ${{ failure() }}
         run: |
-          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml logs --no-color --tail=120 app inngest || true
+          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml logs --no-color --tail=120 app inngest fb-collector || true
 
       - name: Stop ephemeral CI stack
         if: always()
         run: |
           rm -f .env
-          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml down -v || true
+          docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml down -v || true

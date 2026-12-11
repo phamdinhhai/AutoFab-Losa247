@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
@@ -22,6 +23,7 @@ interface ApprovalDraft {
   id: string;
   content: string;
   publishDate: string;
+  createdById?: string | null;
   approvalStatus?: string | null;
   approvalRejectionReason?: string | null;
   approvedAt?: string | null;
@@ -38,8 +40,14 @@ function parseMediaPreview(rawImage?: string | null): string[] {
     const parsed = JSON.parse(rawImage);
     if (Array.isArray(parsed)) {
       return parsed
-        .map((m) => (typeof m === 'string' ? m : m?.path || m?.url))
-        .filter((u): u is string => typeof u === 'string' && /^https?:\/\/|^\//.test(u));
+        .map((m) => (typeof m === 'string' ? m : m?.url || m?.path))
+        .filter((path): path is string => typeof path === 'string' && Boolean(path.trim()))
+        .map((path) => {
+          if (/^https?:\/\//i.test(path)) return path;
+          const directory = process.env.NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY || 'uploads';
+          const relative = path.replace(/^\/+/, '');
+          return relative.startsWith(`${directory}/`) ? `/${relative}` : `/${directory}/${relative}`;
+        });
     }
   } catch {
     /* ignore malformed JSON */
@@ -55,6 +63,7 @@ export const ApprovalsComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
   const permissions = usePermissions();
+  const user = useUser();
 
   const [statusFilter, setStatusFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [search, setSearch] = useState('');
@@ -77,8 +86,8 @@ export const ApprovalsComponent: FC = () => {
     },
   );
 
-  const canApprove = !permissions.isResolved || permissions.hasPermission('posts', 'manage');
-  const canEditPolicy = !permissions.isResolved || permissions.hasPermission('organization', 'update');
+  const canApprove = permissions.isResolved && permissions.hasPermission('posts', 'manage');
+  const canEditPolicy = permissions.isResolved && permissions.hasPermission('organization', 'update');
 
   const filteredItems = useMemo(() => {
     const raw = data?.items || [];
@@ -103,7 +112,7 @@ export const ApprovalsComponent: FC = () => {
         method: 'PUT',
         body: JSON.stringify(next),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json?.message || 'Could not update approval policy');
       setFeedback({ type: 'ok', text: t('approvals_policy_saved', 'Organization approval policy updated.') });
       await mutate();
@@ -437,6 +446,7 @@ export const ApprovalsComponent: FC = () => {
                   <div className="flex flex-col gap-[8px]">
                     <textarea
                       rows={2}
+                      maxLength={1000}
                       value={rejectReasons[activeDraft.id] || ''}
                       onChange={(e) =>
                         setRejectReasons((prev) => ({
@@ -452,6 +462,8 @@ export const ApprovalsComponent: FC = () => {
                     />
                     <div className="flex flex-wrap items-center gap-[8px]">
                       <Button
+                        disabled={Boolean(policy?.requirePostApproval && !policy.allowSelfApproval &&
+                          activeDraft.createdById && activeDraft.createdById === user?.id)}
                         loading={busyId === `approve-${activeDraft.id}`}
                         onClick={() => handleAction(activeDraft.id, 'approve')}
                       >
@@ -483,6 +495,7 @@ export const ApprovalsComponent: FC = () => {
                 {activeDraft.approvalStatus === 'approved' && (
                   <div className="flex flex-wrap items-center gap-[8px]">
                     <Button
+                      disabled={!permissions.isResolved || !permissions.hasPermission('posts', 'update')}
                       loading={busyId === `promote-${activeDraft.id}`}
                       onClick={() => handleAction(activeDraft.id, 'promote')}
                     >

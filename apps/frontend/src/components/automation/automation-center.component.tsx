@@ -1,9 +1,14 @@
 'use client';
 
+import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
+
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
+import { Input } from '@postmill-ai/react/form/input';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
@@ -16,7 +21,8 @@ import {
   useBrandsForCompetitors,
   useCompetitorHistory,
   useCompetitorSources,
-  useIntegrationsForCompetitors,
+  canAccessCompetitorSource,
+  type AutomationRuleRecord,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
 
 type AutoTab = 'sources' | 'content' | 'history';
@@ -24,6 +30,13 @@ type AutoTab = 'sources' | 'content' | 'history';
 export const AutomationCenterComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
+  const decision = useDecisionModal();
+  const permissions = usePermissions();
+  const canCreateRule = permissions.hasPermission('autopost', 'create');
+  const canUpdateRule = permissions.hasPermission('autopost', 'update');
+  const canDeleteRule = permissions.hasPermission('autopost', 'delete');
+  const canUpdateSource = permissions.hasPermission('posts', 'update');
+  const canSyncSource = permissions.hasPermission('posts', 'create');
 
   const [tab, setTab] = useState<AutoTab>('content');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -33,14 +46,17 @@ export const AutomationCenterComponent: FC = () => {
   const { data: rules, error: rulesError, mutate: mutateRules } = useAutomationRules();
   const { data: historyLogs, error: historyError, mutate: mutateHistory } = useCompetitorHistory();
   const { data: brands } = useBrandsForCompetitors();
-  const { data: integrationsData } = useIntegrationsForCompetitors();
+  const { data: integrationsData } = useIntegrationList<ConnectedIntegration[]>();
 
   const integrations = useMemo(
-    () => (integrationsData?.integrations || []).filter((i) => !i.disabled),
+    () => (integrationsData || []).filter((i) => !i.disabled),
     [integrationsData],
   );
 
   // New AI Content Rule form
+  const [editingRule, setEditingRule] = useState<AutomationRuleRecord | null>(null);
+  const [ruleSourceIds, setRuleSourceIds] = useState<string[]>([]);
+  const [ruleSchedule, setRuleSchedule] = useState('0 */6 * * *');
   const [ruleName, setRuleName] = useState('');
   const [selectedBrandId, setSelectedBrandId] = useState('');
   const [selectedIntegrationId, setSelectedIntegrationId] = useState('');
@@ -98,6 +114,59 @@ export const AutomationCenterComponent: FC = () => {
     }
   };
 
+  const editRule = (rule: AutomationRuleRecord) => {
+    setEditingRule(rule);
+    setRuleName(rule.name);
+    setSelectedBrandId(rule.brandId || '');
+    setSelectedIntegrationId(rule.integrationIds[0] || '');
+    setRuleMinScore(String(rule.minScoreThreshold));
+    setRuleMaxDrafts(String(rule.maxDraftsPerRun));
+    setRuleDailyCap(String(rule.dailyDraftCap ?? 5));
+    setRuleFreshDays(String(rule.maxItemAgeDays ?? 14));
+    setRuleLang(rule.language);
+    setRuleGenMedia(rule.generateMedia);
+    setRuleSourceIds(rule.sourceIds || []);
+    setRuleSchedule(rule.scheduleCron);
+  };
+
+  const resetRule = () => {
+    setEditingRule(null);
+    setRuleName('');
+    setSelectedBrandId('');
+    setSelectedIntegrationId('');
+    setRuleMinScore('70');
+    setRuleMaxDrafts('2');
+    setRuleDailyCap('5');
+    setRuleFreshDays('14');
+    setRuleLang('vi');
+    setRuleGenMedia(false);
+    setRuleSourceIds([]);
+    setRuleSchedule('0 */6 * * *');
+  };
+
+  const handleDeleteRule = async (rule: AutomationRuleRecord) => {
+    if (!await decision.open({
+      title: t('auto_delete_rule', 'Delete automation rule'),
+      description: t('auto_delete_rule_confirm', 'Delete the automation rule "{{name}}"?', { name: rule.name }),
+      approveLabel: t('delete', 'Delete'),
+      cancelLabel: t('cancel', 'Cancel'),
+    })) return;
+    setBusyId(`delete-rule-${rule.id}`);
+    try {
+      const response = await fetch(`/competitors/automation-rules/${encodeURIComponent(rule.id)}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.message || t('auto_delete_rule_failed', 'Could not delete automation rule.'));
+      }
+      if (editingRule?.id === rule.id) resetRule();
+      await mutateRules();
+    } catch (error) {
+      notify('err', error instanceof Error ? error.message : t('auto_delete_rule_failed', 'Could not delete automation rule.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleCreateRule = async () => {
     const targetId = selectedIntegrationId || integrations[0]?.id;
     if (!ruleName.trim() || !targetId) {
@@ -106,14 +175,18 @@ export const AutomationCenterComponent: FC = () => {
     }
     setBusyId('create-rule');
     try {
-      const res = await fetch('/competitors/automation-rules', {
-        method: 'POST',
+      const res = await fetch(editingRule
+        ? `/competitors/automation-rules/${encodeURIComponent(editingRule.id)}`
+        : '/competitors/automation-rules', {
+        method: editingRule ? 'PUT' : 'POST',
         body: JSON.stringify({
           name: ruleName,
-          active: false,
-          brandId: selectedBrandId || undefined,
-          integrationIds: [targetId],
-          minScoreThreshold: Number(ruleMinScore) || 70,
+          active: editingRule ? undefined : false,
+          brandId: selectedBrandId || (editingRule ? null : undefined),
+          integrationIds: [...new Set([targetId, ...(editingRule?.integrationIds.slice(1) || [])])],
+          sourceIds: ruleSourceIds,
+          scheduleCron: ruleSchedule.trim(),
+          minScoreThreshold: ruleMinScore.trim() === '' ? 70 : Number(ruleMinScore),
           maxDraftsPerRun: Number(ruleMaxDrafts) || 2,
           dailyDraftCap: Number(ruleDailyCap) || 5,
           maxItemAgeDays: Number(ruleFreshDays) || 14,
@@ -121,12 +194,12 @@ export const AutomationCenterComponent: FC = () => {
           generateMedia: ruleGenMedia,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Rule creation failed');
-      setRuleName('');
+      resetRule();
       notify(
         'ok',
-        `${data.name}: ${t(
+        editingRule ? t('auto_rule_updated', 'Automation rule updated.') : `${data.name}: ${t(
           'auto_rule_created_paused',
           'Created automation rule in PAUSED state. Review settings and enable when ready.',
         )}`,
@@ -146,7 +219,10 @@ export const AutomationCenterComponent: FC = () => {
         method: 'PUT',
         body: JSON.stringify({ active }),
       });
-      if (!res.ok) throw new Error('Update failed');
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data?.message || 'Update failed');
+      }
       await mutateRules();
     } catch (err: any) {
       notify('err', err?.message || 'Update failed');
@@ -160,7 +236,7 @@ export const AutomationCenterComponent: FC = () => {
     try {
       const res = await fetch(`/competitors/automation-rules/${id}/run`, { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.message || 'Run failed');
+      if (!res.ok || data.status === 'error') throw new Error(data?.message || data?.summary || 'Run failed');
       notify('ok', data.summary || 'Automation rule executed.');
       await Promise.all([mutateRules(), mutateHistory()]);
     } catch (err: any) {
@@ -291,18 +367,14 @@ export const AutomationCenterComponent: FC = () => {
                     {t('auto_label_channel', 'Target Channel')} *
                   </span>
                   <select
-                    value={selectedIntegrationId}
+                    value={selectedIntegrationId || integrations[0]?.id || ''}
                     onChange={(e) => setSelectedIntegrationId(e.target.value)}
                     className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
                   >
-                    <option value="">
-                      {integrations[0]
-                        ? integrations[0].name
-                        : t('competitors_no_channels', 'No connected channel')}
-                    </option>
+                    {!integrations.length && <option value="">{t('competitors_no_channels', 'No connected channel')}</option>}
                     {integrations.map((i) => (
                       <option key={i.id} value={i.id}>
-                        {i.name} ({i.providerIdentifier})
+                        {i.name} ({i.identifier})
                       </option>
                     ))}
                   </select>
@@ -396,9 +468,32 @@ export const AutomationCenterComponent: FC = () => {
                   {t('competitors_generate_ai_image', 'Auto-generate AI image')}
                 </label>
               </div>
-              <Button loading={busyId === 'create-rule'} onClick={handleCreateRule}>
-                {t('competitors_save_rule', 'Save Rule (Paused)')}
+              <label className="flex flex-col gap-[4px] text-[13px]">
+                {t('auto_rule_sources', 'Sources (leave empty to include all sources)')}
+                <select multiple value={ruleSourceIds}
+                  onChange={(event) => setRuleSourceIds(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}
+                  className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px]">
+                  {(sources || []).map((source) => <option key={source.id} value={source.id}>{source.name}</option>)}
+                </select>
+              </label>
+              <Input
+                disableForm
+                name="scheduleCron"
+                label={t('auto_rule_schedule_cron', 'Schedule (cron, UTC)')}
+                aria-label={t('auto_rule_schedule_cron', 'Schedule (cron, UTC)')}
+                aria-describedby="automation-schedule-help"
+                value={ruleSchedule}
+                onChange={(event) => setRuleSchedule(event.target.value)}
+                maxLength={100}
+              />
+              <p id="automation-schedule-help" className="text-[12px] text-newTableText">
+                {t('auto_rule_schedule_help', 'Use five cron fields. For example, 0 2 * * * runs every day at 02:00 UTC.')}
+              </p>
+              <Button disabled={editingRule ? !canUpdateRule : !canCreateRule}
+                loading={busyId === 'create-rule'} onClick={handleCreateRule}>
+                {editingRule ? t('save_changes', 'Save changes') : t('competitors_save_rule', 'Save Rule (Paused)')}
               </Button>
+              {editingRule && <Button secondary onClick={resetRule}>{t('cancel', 'Cancel')}</Button>}
             </div>
           </div>
 
@@ -433,21 +528,30 @@ export const AutomationCenterComponent: FC = () => {
                         {t('auto_last_run', 'Last run')}: {rule.lastRunSummary}
                       </div>
                     )}
+                    <div className="text-[12px] text-newTableText">
+                      {t('auto_rule_schedule_cron', 'Schedule (cron, UTC)')}{' '}
+                      <code>{rule.scheduleCron}</code>
+                    </div>
                   </div>
                   <div className="flex flex-wrap items-center gap-[8px]">
                     <Button
                       secondary
+                      disabled={!canUpdateRule}
                       loading={busyId === `rule-toggle-${rule.id}`}
                       onClick={() => handleToggleRule(rule.id, !rule.active)}
                     >
                       {rule.active ? t('auto_pause', 'Pause') : t('auto_enable', 'Enable')}
                     </Button>
                     <Button
+                      disabled={!canCreateRule}
                       loading={busyId === `rule-run-${rule.id}`}
                       onClick={() => handleRunRuleNow(rule.id)}
                     >
                       {t('competitors_run_now', 'Run Now')}
                     </Button>
+                    {canUpdateRule && <Button secondary onClick={() => editRule(rule)}>{t('edit', 'Edit')}</Button>}
+                    {canDeleteRule && <Button danger loading={busyId === `delete-rule-${rule.id}`}
+                      onClick={() => handleDeleteRule(rule)}>{t('delete', 'Delete')}</Button>}
                   </div>
                 </div>
               ))}
@@ -509,7 +613,7 @@ export const AutomationCenterComponent: FC = () => {
                   <div className="flex flex-wrap items-center gap-[8px]">
                     <Button
                       secondary
-                      disabled={!isAuthorized}
+                      disabled={!canUpdateSource || (!src.autoSyncEnabled && !canAccessCompetitorSource(src))}
                       loading={busyId === `src-toggle-${src.id}`}
                       onClick={() => handleToggleSourceAutoSync(src.id, !src.autoSyncEnabled)}
                     >
@@ -518,7 +622,7 @@ export const AutomationCenterComponent: FC = () => {
                         : t('auto_enable_schedule', 'Enable Auto-Sync')}
                     </Button>
                     <Button
-                      disabled={!isAuthorized}
+                      disabled={!canSyncSource || !canAccessCompetitorSource(src)}
                       loading={busyId === `src-sync-${src.id}`}
                       onClick={() => handleSyncSourceNow(src.id)}
                     >

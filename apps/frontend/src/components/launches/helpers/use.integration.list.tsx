@@ -4,7 +4,14 @@ import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useCallback } from 'react';
 import useSWR from 'swr';
 
-export const useIntegrationList = () => {
+export interface ConnectedIntegration {
+  id: string;
+  name: string;
+  identifier: string;
+  disabled?: boolean;
+}
+
+export const useIntegrationList = <Data = any,>() => {
   const fetch = useFetch();
 
   // Return type stays `any` (not `any[]`) so the inferred SWR `data`/`mutate`
@@ -20,13 +27,13 @@ export const useIntegrationList = () => {
     return Array.isArray(list) ? list : [];
   }, [fetch]);
 
-  return useSWR('/integrations/list', load, {
+  return useSWR<Data>('/integrations/list', load, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
     revalidateOnMount: true,
     refreshWhenHidden: false,
     refreshWhenOffline: false,
-    fallbackData: [],
+    fallbackData: [] as Data,
   });
 };

@@ -358,6 +358,11 @@ export class BrowserClipDto {
 }
 
 export class QueryCompetitorItemsDto {
+  /** Limit results to Ad Library items. */
+  @IsOptional()
+  @IsIn(['true'])
+  adsOnly?: 'true';
+
   @IsOptional()
   @IsString()
   sourceId?: string;

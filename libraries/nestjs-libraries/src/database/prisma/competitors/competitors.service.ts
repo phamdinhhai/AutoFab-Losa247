@@ -26,6 +26,11 @@ import { IntegrationService } from '@postmill-ai/nestjs-libraries/database/prism
 import { NotificationService } from '@postmill-ai/nestjs-libraries/database/prisma/notifications/notification.service';
 import { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
 import { ApiKeysService } from '@postmill-ai/nestjs-libraries/database/prisma/api-keys/api-keys.service';
+import {
+  DEFAULT_AUTOMATION_SCHEDULE,
+  matchesAutomationSchedule,
+  normalizeAutomationSchedule,
+} from '@postmill-ai/nestjs-libraries/competitors/automation-schedule';
 import { BudgetExceeded } from '@postmill-ai/nestjs-libraries/ai/governance/errors';
 import { makeId } from '@postmill-ai/nestjs-libraries/services/make.is';
 import type {
@@ -371,7 +376,11 @@ export class CompetitorsService {
         platform: source.platform as CompetitorPlatform,
         decryptedAccessToken,
         metadata: (source.metadata as Record<string, unknown> | null) ?? null,
-      });
+      }).catch((error: unknown) => ({
+        ok: false as const,
+        authStatus: 'ERROR' as const,
+        message: this.sourceFailureMessage(error),
+      }));
 
       const updated = await this._repo.updateCurrentSource(orgId, source, {
         authStatus: check.authStatus,
@@ -390,6 +399,20 @@ export class CompetitorsService {
       message: `Adapter ${source.adapterType} configured; external connectivity and account identity have not been verified.`,
       connectivityVerified: false,
     };
+  }
+
+  private sourceFailureMessage(error: unknown) {
+    const reason = error instanceof Error ? error.message : '';
+    if (/spawn Python collector|collector script not found|FB_COLLECTOR_SECRET|Sidecar HTTP|fetch failed/i.test(reason)) {
+      return 'The collector is unavailable. Ask an administrator to check the collector service and configuration.';
+    }
+    if (/metadata.searchTerms/.test(reason)) {
+      return 'Enter a Meta Ad Library search keyword or Facebook Page ID.';
+    }
+    if (/timeout|timed out/i.test(reason)) {
+      return 'The source did not respond in time. Try again later.';
+    }
+    return 'Could not access the source. Check its URL, visibility, and credentials.';
   }
 
   private assertSourceAccess(source: CompetitorSource) {
@@ -603,7 +626,7 @@ export class CompetitorsService {
       };
     } catch (err: unknown) {
       if (err instanceof ConflictException) throw err;
-      const errorMessage = 'Source synchronization failed. Check source access and collector configuration.';
+      const errorMessage = this.sourceFailureMessage(err);
       await this._repo.updateCurrentSource(orgId, source, {
         lastSyncedAt: new Date(),
         lastSyncStatus: 'error',
@@ -1154,8 +1177,17 @@ export class CompetitorsService {
     return this._repo.listRules(orgId);
   }
 
-  getAllActiveAutomationRules() {
-    return this._repo.findAllActiveRules();
+  async getDueAutomationRules(minute: Date) {
+    const activeRules = await this._repo.findAllActiveRules();
+    return activeRules.filter((rule) => matchesAutomationSchedule(rule.scheduleCron, minute));
+  }
+
+  private validateAutomationSchedule(expression: string) {
+    try {
+      return normalizeAutomationSchedule(expression);
+    } catch {
+      throw new BadRequestException('Enter a valid five-field cron schedule in UTC.');
+    }
   }
 
   createAutomationRule(orgId: string, dto: CreateAutomationRuleDto) {
@@ -1165,7 +1197,7 @@ export class CompetitorsService {
       brandId: dto.brandId ?? null,
       sourceIds: dto.sourceIds ? (dto.sourceIds as any) : undefined,
       integrationIds: dto.integrationIds as any,
-      scheduleCron: dto.scheduleCron ?? '0 */6 * * *',
+      scheduleCron: this.validateAutomationSchedule(dto.scheduleCron ?? DEFAULT_AUTOMATION_SCHEDULE),
       minScoreThreshold: dto.minScoreThreshold ?? 70,
       maxDraftsPerRun: dto.maxDraftsPerRun ?? 2,
       dailyDraftCap: dto.dailyDraftCap ?? 5,
@@ -1195,7 +1227,7 @@ export class CompetitorsService {
       ...(dto.integrationIds !== undefined
         ? { integrationIds: dto.integrationIds as any }
         : {}),
-      ...(dto.scheduleCron !== undefined ? { scheduleCron: dto.scheduleCron } : {}),
+      ...(dto.scheduleCron != null ? { scheduleCron: this.validateAutomationSchedule(dto.scheduleCron) } : {}),
       ...(dto.minScoreThreshold !== undefined
         ? { minScoreThreshold: dto.minScoreThreshold }
         : {}),
@@ -1228,8 +1260,12 @@ export class CompetitorsService {
     return { deleted: true, id };
   }
 
-  async runAutomationRule(orgId: string, ruleId: string) {
+  async runAutomationRule(orgId: string, ruleId: string, scheduledAt?: string | null) {
     const rule = await this._repo.findRuleById(orgId, ruleId);
+    if (scheduledAt !== undefined &&
+      (!rule?.active || (scheduledAt && !matchesAutomationSchedule(rule.scheduleCron, new Date(scheduledAt))))) {
+      return { status: 'skipped', summary: 'Rule was removed, paused, or rescheduled.' };
+    }
     if (!rule) {
       throw new NotFoundException('Automation rule not found');
     }

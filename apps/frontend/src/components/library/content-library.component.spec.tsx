@@ -48,16 +48,17 @@ describe('ContentLibraryComponent', () => {
         return {
           ok: true,
           json: async () => ({
-            posts: [
+            p: [
               {
-                id: 'post_2',
-                content: 'Câu chuyện thương hiệu Losa247',
-                state: 'PUBLISHED',
-                publishDate: new Date().toISOString(),
-                releaseURL: 'https://facebook.com/losa247/posts/1',
-                integration: { id: 'fb1', name: 'Losa247 Page', providerIdentifier: 'facebook' },
+                i: 'post_2',
+                c: 'Câu chuyện thương hiệu Losa247',
+                s: 'PUBLISHED',
+                d: new Date().toISOString(),
+                u: 'https://facebook.com/losa247/posts/1',
+                n: { i: 'fb1', n: 'Losa247 Page', pi: 'facebook' },
               },
             ],
+            t: 1,
           }),
         };
       }
@@ -83,8 +84,12 @@ describe('ContentLibraryComponent', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cards' }));
     fireEvent.click(screen.getByText(/Câu chuyện thương hiệu Losa247/));
 
+    expect(screen.queryByRole('link', { name: 'Open in AI Studio' })).toBeNull();
+
+    fireEvent.change(screen.getByPlaceholderText('Search content...'), { target: { value: '' } });
+    fireEvent.click(screen.getByText(/Chiến dịch tháng 12/));
     const studioLink = await screen.findByRole('link', { name: 'Open in AI Studio' });
-    expect(studioLink.getAttribute('href')).toBe('/studio?postId=post_2');
+    expect(studioLink.getAttribute('href')).toBe('/studio?postId=post_1');
   });
 
   it('surfaces a truthful error banner with retry when all library requests fail', async () => {

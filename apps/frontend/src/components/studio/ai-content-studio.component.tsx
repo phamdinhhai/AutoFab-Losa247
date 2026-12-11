@@ -1,8 +1,11 @@
 'use client';
 
-import { FC, useEffect, useMemo, useRef, useState } from 'react';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
+
+import { FC, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -16,18 +19,26 @@ import {
   useBrandsForCompetitors,
   useCompetitorItem,
   useCompetitorItems,
-  useIntegrationsForCompetitors,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
 
 interface AttachedMedia {
   id: string;
   name: string;
   path: string;
+  alt?: string;
+  thumbnail?: string;
 }
 
 interface ActionNotice {
   tone: 'success' | 'error' | 'warning';
   message: string;
+}
+
+interface LoadedPostContext {
+  integrationId: string;
+  settings?: Record<string, unknown>;
+  publishDate?: string;
+  tags: Array<{ value: string; label: string }>;
 }
 
 function isVideoMedia(path: string): boolean {
@@ -40,13 +51,16 @@ function parsePostImages(raw: unknown): AttachedMedia[] {
     const arr = typeof raw === 'string' ? JSON.parse(raw) : raw;
     if (!Array.isArray(arr)) return [];
     return arr
-      .map((item: any, idx: number) => {
-        const path = typeof item === 'string' ? item : item?.path || item?.url;
+      .map((item: any, idx: number): AttachedMedia | null => {
+        const path = typeof item === 'string' ? item : item?.url || item?.path;
         if (!path || typeof path !== 'string') return null;
         return {
           id: item?.id || `media-${idx}`,
           name: item?.name || path.split('/').pop() || 'media',
           path,
+          alt: typeof item?.alt === 'string' ? item.alt : undefined,
+          thumbnail: typeof item?.thumbnail === 'string' && /^https?:\/\//i.test(item.thumbnail)
+            ? item.thumbnail : undefined,
         };
       })
       .filter((x): x is AttachedMedia => x !== null);
@@ -60,11 +74,17 @@ export const AiContentStudioComponent: FC = () => {
   const fetch = useFetch();
   const toaster = useToaster();
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const requestedPostId = searchParams.get('postId');
+  const copyPostId = requestedPostId ? null : searchParams.get('copyPostId');
+  const [loadedCopyId, setLoadedCopyId] = useState<string | null>(null);
+  const [loadedPostContext, setLoadedPostContext] = useState<LoadedPostContext | null>(null);
   const aiActive = useAiActive();
+  const permissions = usePermissions();
 
   const { data: brands, error: brandsError } = useBrandsForCompetitors();
   const { data: integrationsData, error: integrationsError } =
-    useIntegrationsForCompetitors();
+    useIntegrationList<ConnectedIntegration[]>();
   const {
     data: competitorData,
     error: competitorListError,
@@ -72,7 +92,7 @@ export const AiContentStudioComponent: FC = () => {
   } = useCompetitorItems('sortBy=score&limit=25');
 
   const integrations = useMemo(
-    () => (integrationsData?.integrations || []).filter((i) => !i.disabled),
+    () => (integrationsData || []).filter((i) => !i.disabled),
     [integrationsData],
   );
 
@@ -91,6 +111,7 @@ export const AiContentStudioComponent: FC = () => {
     data: directResearchItem,
     error: directItemError,
     isLoading: directItemLoading,
+    mutate: mutateDirectItem,
   } = useCompetitorItem(selectedItemId || null);
 
   const researchItems = useMemo<CompetitorContentItemRecord[]>(() => {
@@ -114,7 +135,6 @@ export const AiContentStudioComponent: FC = () => {
   );
 
   const [draftPostId, setDraftPostId] = useState<string | null>(null);
-  const [draftGroup, setDraftGroup] = useState<string | null>(null);
   const [draftApprovalStatus, setDraftApprovalStatus] = useState<string | null>(null);
   const [draftDirty, setDraftDirty] = useState(false);
   const [loadingDraft, setLoadingDraft] = useState(false);
@@ -122,7 +142,6 @@ export const AiContentStudioComponent: FC = () => {
   // Action states & truthful feedback (GR-G14)
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [actionNotice, setActionNotice] = useState<ActionNotice | null>(null);
-  const loadedPostIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     const fromQuery = searchParams.get('itemId');
@@ -133,9 +152,8 @@ export const AiContentStudioComponent: FC = () => {
 
   // Reopen existing native draft by ?postId=... (GR-G12)
   useEffect(() => {
-    const queryPostId = searchParams.get('postId');
-    if (!queryPostId || loadedPostIdRef.current === queryPostId) return;
-    loadedPostIdRef.current = queryPostId;
+    const queryPostId = requestedPostId || copyPostId;
+    if (!queryPostId) return;
     let cancelled = false;
 
     const loadDraft = async () => {
@@ -150,16 +168,27 @@ export const AiContentStudioComponent: FC = () => {
           );
         }
         const post = Array.isArray(data?.posts) ? data.posts[0] : data?.post || data;
-        if (cancelled || !post?.id) return;
+        if (cancelled) return;
+        if (!post?.id || (!copyPostId && post.state !== 'DRAFT') || post.parentPostId || data.posts?.length > 1) {
+          throw new Error(t('studio_single_draft_only', 'Open a single draft to edit it in AI Studio.'));
+        }
 
-        setDraftPostId(post.id);
-        setDraftGroup(post.group || null);
-        setDraftApprovalStatus(post.approvalStatus || null);
+        setDraftPostId(copyPostId ? null : post.id);
+        setLoadedCopyId(copyPostId);
+        setDraftApprovalStatus(copyPostId ? null : post.approvalStatus || null);
         setCanvasContent(post.content || '');
         setAttachedMedia(parsePostImages(post.image));
-        if (post.integration?.id || post.integrationId) {
-          setIntegrationId(post.integration?.id || post.integrationId);
-        }
+        const postIntegrationId = post.integration?.id || post.integrationId || '';
+        setIntegrationId(postIntegrationId);
+        setLoadedPostContext({
+          integrationId: postIntegrationId,
+          settings: data.settings,
+          publishDate: copyPostId ? undefined : post.publishDate,
+          tags: Array.isArray(post.tags)
+            ? post.tags.flatMap(({ tag }: { tag?: { id: string; name: string } }) =>
+                tag ? [{ value: tag.id, label: tag.name }] : [])
+            : [],
+        });
         if (post.brandId) setBrandId(post.brandId);
         if (post.competitorItemId) setSelectedItemId(post.competitorItemId);
         setDraftDirty(false);
@@ -180,7 +209,7 @@ export const AiContentStudioComponent: FC = () => {
     return () => {
       cancelled = true;
     };
-  }, [searchParams, fetch, t]);
+  }, [requestedPostId, copyPostId, fetch, t]);
 
   const selectedResearchItem = useMemo(
     () =>
@@ -193,7 +222,7 @@ export const AiContentStudioComponent: FC = () => {
   );
 
   const activeIntegration = useMemo(
-    () => integrations.find((i) => i.id === integrationId) || integrations[0] || null,
+    () => integrationId ? integrations.find((i) => i.id === integrationId) || null : integrations[0] || null,
     [integrations, integrationId],
   );
 
@@ -210,7 +239,7 @@ export const AiContentStudioComponent: FC = () => {
     kinds: ['image', 'video'],
     requireFile: true,
     onSelect: (item: any) => {
-      const path = item?.path || item?.url;
+      const path = item?.url || item?.path;
       if (!path) return;
       setAttachedMedia((prev) => [
         ...prev,
@@ -225,8 +254,9 @@ export const AiContentStudioComponent: FC = () => {
   });
 
   const handleStartNewDraft = () => {
+    if (requestedPostId || copyPostId) router.replace('/studio');
     setDraftPostId(null);
-    setDraftGroup(null);
+    setLoadedPostContext(null);
     setDraftApprovalStatus(null);
     setCanvasContent('');
     setPreviousCanvasContent(null);
@@ -257,33 +287,37 @@ export const AiContentStudioComponent: FC = () => {
       return null;
     }
 
-    const uid = () => Math.random().toString(36).slice(2, 12);
-    const groupKey = draftGroup || uid();
+    const unsupported = attachedMedia.find((media) => !/\.(png|jpe?g|gif|webp|mp4)([?#]|$)/i.test(media.path));
+    if (unsupported) {
+      throw new Error(t('studio_unsupported_attachment', 'Use PNG, JPEG, GIF, WebP, or MP4 for {{name}}.', { name: unsupported.name }));
+    }
     const res = await fetch('/posts', {
       method: 'POST',
       body: JSON.stringify({
         type: 'draft',
-        date: new Date(Date.now() + 3_600_000).toISOString(),
-        order: uid(),
+        date: loadedPostContext?.publishDate || new Date(Date.now() + 3_600_000).toISOString(),
         shortLink: false,
         brandId: brandId || undefined,
         competitorItemId: selectedResearchItem?.id || undefined,
-        tags: [],
+        tags: loadedPostContext?.tags || [],
         posts: [
           {
             type: 'draft',
             integration: { id: activeIntegration.id },
-            group: groupKey,
-            settings: { __type: activeIntegration.providerIdentifier },
+            settings: {
+              ...(activeIntegration.id === loadedPostContext?.integrationId ? loadedPostContext.settings : {}),
+              __type: activeIntegration.identifier,
+            },
             value: [
               {
-                id: draftPostId || uid(),
+                id: draftPostId || undefined,
                 delay: 0,
                 content: canvasContent,
                 image: attachedMedia.map((m) => ({
                   id: m.id,
-                  name: m.name,
                   path: m.path,
+                  alt: m.alt,
+                  thumbnail: m.thumbnail,
                 })),
               },
             ],
@@ -304,12 +338,19 @@ export const AiContentStudioComponent: FC = () => {
     }
 
     setDraftPostId(savedId);
-    setDraftGroup(groupKey);
     setDraftDirty(false);
     return savedId;
   };
 
+  const canSaveDraft = permissions.hasPermission('posts', 'create');
+  const canSubmitDraft = permissions.hasPermission('posts', 'update') &&
+    (Boolean(draftPostId && !draftDirty) || canSaveDraft);
+  const draftUnavailable = Boolean(
+    (requestedPostId && draftPostId !== requestedPostId) || (copyPostId && loadedCopyId !== copyPostId),
+  );
+
   const handleSaveDraft = async () => {
+    if (!canSaveDraft || draftUnavailable) return;
     setBusyAction('save');
     setActionNotice(null);
     try {
@@ -331,6 +372,7 @@ export const AiContentStudioComponent: FC = () => {
   };
 
   const handleSubmitForApproval = async () => {
+    if (!canSubmitDraft || draftUnavailable) return;
     setBusyAction('submit');
     setActionNotice(null);
     try {
@@ -369,6 +411,7 @@ export const AiContentStudioComponent: FC = () => {
   };
 
   const handleGenerateFromResearch = async () => {
+    if (!canSaveDraft || draftUnavailable) return;
     if (!selectedResearchItem) {
       const msg = t(
         'studio_select_research_first',
@@ -430,7 +473,7 @@ export const AiContentStudioComponent: FC = () => {
         setDraftApprovalStatus('pending');
         setDraftDirty(false);
       }
-      await mutateCompetitors();
+      await Promise.all([mutateCompetitors(), mutateDirectItem?.()]);
       const msg = t(
         'studio_generated_saved_ok',
         'AI generated brand-aligned content and updated the native draft.',
@@ -470,7 +513,7 @@ export const AiContentStudioComponent: FC = () => {
           content: canvasContent,
           instruction,
           brandId: brandId || undefined,
-          platform: activeIntegration?.providerIdentifier || 'facebook',
+          platform: activeIntegration?.identifier || 'facebook',
           language,
           tone: tone.trim() || undefined,
         }),
@@ -563,7 +606,7 @@ export const AiContentStudioComponent: FC = () => {
             <Button
               secondary
               loading={busyAction === 'save'}
-              disabled={busyAction !== null && busyAction !== 'save'}
+              disabled={!canSaveDraft || draftUnavailable || (busyAction !== null && busyAction !== 'save')}
               onClick={handleSaveDraft}
             >
               {draftPostId
@@ -572,7 +615,7 @@ export const AiContentStudioComponent: FC = () => {
             </Button>
             <Button
               loading={busyAction === 'submit'}
-              disabled={busyAction !== null && busyAction !== 'submit'}
+              disabled={!canSubmitDraft || draftUnavailable || (busyAction !== null && busyAction !== 'submit')}
               onClick={handleSubmitForApproval}
             >
               {t('studio_submit_approval', 'Submit for Approval')}
@@ -678,7 +721,7 @@ export const AiContentStudioComponent: FC = () => {
                 ) : (
                   integrations.map((i) => (
                     <option key={i.id} value={i.id}>
-                      {i.name} ({i.providerIdentifier})
+                      {i.name} ({i.identifier})
                     </option>
                   ))
                 )}
@@ -877,7 +920,7 @@ export const AiContentStudioComponent: FC = () => {
                     {activeIntegration?.name || t('studio_preview_page', 'Target Page')}
                   </div>
                   <div className="text-[11px] text-newTableText">
-                    {activeIntegration?.providerIdentifier || 'facebook'} ·{' '}
+                    {activeIntegration?.identifier || 'facebook'} ·{' '}
                     {t('studio_draft_preview', 'Draft Preview')}
                   </div>
                 </div>
@@ -970,7 +1013,7 @@ export const AiContentStudioComponent: FC = () => {
 
           <Button
             loading={busyAction === 'generate'}
-            disabled={!selectedResearchItem || aiActive === false || busyAction !== null}
+            disabled={!canSaveDraft || draftUnavailable || !selectedResearchItem || aiActive === false || busyAction !== null}
             onClick={() => handleGenerateFromResearch()}
           >
             {canvasContent.trim()

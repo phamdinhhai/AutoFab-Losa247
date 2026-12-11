@@ -45,6 +45,8 @@ All ids below are copied verbatim from `inngest.createFunction({ id: ... })` cal
 | `analytics-collection` | `TZ=UTC 0 2 * * *` | 1 | Daily sweep: fans out `analytics/sync-org` per org, then prunes email logs. |
 | `analytics-sync-org`* | event | 5 | *(event-triggered, listed below)* |
 | `comments-collection` | `TZ=UTC * * * * *` (minutely) | 1 | Fans out `comments/sync-org` per org; function-wide `rateLimit: { limit: 1, period: '${intervalMinutes}m' }` discards redundant cron runs. Sleeping does not hold a concurrency slot and must not be used as a sweep throttle. |
+| `competitor-automation-sweep` | `TZ=UTC * * * * *` | 1 | Fans out one `competitor/run-rule` per active rule due in the trigger minute. The event ID includes the rule, org, and UTC minute so replaying a tick deduplicates it. |
+| `competitor-source-sync-sweep` | `TZ=UTC */30 * * * *` | 1 | Fans out `competitor/sync-source` for authorized sources that have reached their sync interval. |
 | `missing-post-finder` | `TZ=UTC 0 * * * *` (hourly) | 1 | Finds posts stuck in QUEUE and re-emits publish events. |
 | `media-jobs-poll` | `TZ=UTC * * * * *` (minutely) | 1 | Polls pending media-generation jobs; fans out `media/poll-job` per job. Also drives template-store submission recovery by re-dispatching `template-store/submit`. Selling requires working Inngest (`USE_INNGEST=true` and an engine that can reach `/api/inngest`); there is no Nest inline cron fallback. |
 | `digest-email-daily` | `TZ=America/New_York 0 9 * * *` | — | Fans out `digest/send-one` per opted-in user (id `digest:daily:{userId}:{orgId}:{today}`). |
@@ -84,6 +86,13 @@ All ids below are copied verbatim from `inngest.createFunction({ id: ... })` cal
 ## 3. Patterns
 
 ### 3.1 Cron fan-out
+
+Competitor rules use their stored five-field `scheduleCron` in UTC. The saved
+default, `0 */6 * * *`, runs four times a day. The worker rechecks scheduled rules
+for deletion, pausing, or a schedule change before acquiring data or generating
+drafts. Invalid legacy expressions are skipped until corrected in Automation
+Center. The sweep evaluates its own trigger minute and has no historical backfill.
+Manual Run Now works for paused rules.
 
 Cron does **no per-org work**. It reads org ids in one `step.run('get-org-ids', ...)`, then
 `step.sendEvent('fan-out-*', orgIds.map(organizationId => ({ name: '<domain>/sync-org', data: { organizationId } })))`.

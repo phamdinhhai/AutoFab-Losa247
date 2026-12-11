@@ -8,7 +8,12 @@ let queryString = '';
 let mockAiActive: boolean | undefined = true;
 let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
 
+vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({
+  usePermissions: () => ({ hasPermission: () => true }),
+}));
+
 vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(queryString),
 }));
 
@@ -24,9 +29,10 @@ vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({
   useFetch: () => mockFetch,
 }));
 
-vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
-  useT: () => (_key: string, fallback?: string) => fallback ?? _key,
-}));
+vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => {
+  const translate = (key: string, fallback?: string) => fallback ?? key;
+  return { useT: () => translate };
+});
 
 vi.mock('@postmill-ai/react/toaster/toaster', () => ({
   useToaster: () => ({ show: mockToast }),
@@ -61,16 +67,14 @@ vi.mock('@postmill-ai/frontend/components/layout/use-ai-active', () => ({
   useAiActive: () => mockAiActive,
 }));
 
+vi.mock('@postmill-ai/frontend/components/launches/helpers/use.integration.list', () => ({
+  useIntegrationList: () => ({
+    data: [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }],
+  }),
+}));
+
 vi.mock('@postmill-ai/frontend/components/competitors/use-competitors', () => ({
   useBrandsForCompetitors: () => ({ data: [{ id: 'brand-1', name: 'Losa247' }], error: undefined }),
-  useIntegrationsForCompetitors: () => ({
-    data: {
-      integrations: [
-        { id: 'int-fb-1', name: 'Losa247 Page', providerIdentifier: 'facebook', disabled: false },
-      ],
-    },
-    error: undefined,
-  }),
   useCompetitorItems: () => ({
     data: {
       items: [{ id: 'top-1', platform: 'facebook', title: 'Top item', content: 'Top item body' }],
@@ -152,6 +156,45 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     expect(thirdBody.posts[0].value[0].content).toBe('Final edited version');
     expect(mockFetch.mock.calls[3][0]).toBe('/posts/post-native-1/submit-approval');
     expect(screen.getByRole('status').textContent).toContain('Approval service error');
+  });
+
+  it('reopens media with its public URL and saves only fields allowed by the media DTO', async () => {
+    queryString = 'postId=existing-draft';
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({
+        posts: [{
+          id: 'existing-draft',
+          state: 'DRAFT',
+          content: 'Original draft',
+          group: 'original-group',
+          image: [{ id: 'file-1', name: 'photo.JPG', path: '/uploads/photo.JPG', url: 'https://example.com/uploads/photo.JPG', alt: 'Photo' }],
+        }],
+      }),
+    }).mockResolvedValueOnce({
+      ok: true,
+      json: async () => [{ postId: 'existing-draft' }],
+    });
+    render(<AiContentStudioComponent />);
+    fireEvent.click(await screen.findByRole('button', { name: /save changes/i }));
+    const payload = JSON.parse(mockFetch.mock.calls[1][1].body);
+    expect(payload.posts[0].group).toBeUndefined();
+    expect(payload.posts[0].value[0].image).toEqual([
+      { id: 'file-1', path: 'https://example.com/uploads/photo.JPG', alt: 'Photo' },
+    ]);
+  });
+
+  it.each(['PUBLISHED', 'QUEUE'])('blocks saving or submitting a linked %s post', async (state) => {
+    queryString = 'postId=other-post';
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ posts: [{ id: 'other-post', state, content: 'Existing post' }] }),
+    });
+    render(<AiContentStudioComponent />);
+    await screen.findByText('Open a single draft to edit it in AI Studio.');
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    fireEvent.click(screen.getByRole('button', { name: /submit for approval/i }));
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 
   it('resolves deep-linked research item outside top 25 and refines current working draft via /ai/refine with undo', async () => {

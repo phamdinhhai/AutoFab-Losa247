@@ -64,7 +64,7 @@ export const createCompetitorSyncSource = (
   );
 
 /**
- * Hourly cron sweep for recurring content generation rules (`ContentAutomationRule`).
+ * Check active content rules against the minute that triggered the sweep.
  * Separate from source synchronization so operators can run acquisition without
  * generating drafts, or generate drafts from clipped/imported + synced content.
  */
@@ -76,23 +76,25 @@ export const createCompetitorAutomationSweep = (
     {
       id: 'competitor-automation-sweep',
       concurrency: 1,
-      triggers: [{ cron: 'TZ=UTC 0 * * * *' }],
+      triggers: [{ cron: 'TZ=UTC * * * * *' }],
     },
-    async ({ step }) =>
+    async ({ event, step }) =>
       trackRun(step, runRepo, 'competitor-automation-sweep', async () => {
-        const rules = await step.run('get-active-rules', () =>
-          activity.getActiveRules(),
-        );
+        const { rules, scheduledAt } = await step.run('get-due-rules', async () => {
+          const minute = new Date(event.ts ?? Date.now());
+          minute.setUTCSeconds(0, 0);
+          return { rules: await activity.getDueRules(minute), scheduledAt: minute.toISOString() };
+        });
         if (rules.length > 0) {
-          const runBucket = new Date().toISOString().slice(0, 13);
           await step.sendEvent(
             'fan-out-competitor-rules',
             rules.map((rule) => ({
-              id: `competitor-rule:${rule.organizationId}:${rule.id}:${runBucket}:${randomUUID()}`,
+              id: `competitor-rule:${rule.organizationId}:${rule.id}:${scheduledAt}`,
               name: 'competitor/run-rule' as const,
               data: {
                 organizationId: rule.organizationId,
                 ruleId: rule.id,
+                scheduledAt,
               },
             })),
           );
@@ -111,9 +113,9 @@ export const createCompetitorRunRule = (
       triggers: [competitorRunRuleEvent],
     },
     async ({ event, step }) => {
-      const { organizationId, ruleId } = event.data;
+      const { organizationId, ruleId, scheduledAt } = event.data;
       return step.run(`run-competitor-rule-${ruleId}`, () =>
-        activity.runRule(organizationId, ruleId),
+        activity.runRule(organizationId, ruleId, scheduledAt ?? null),
       );
     },
   );

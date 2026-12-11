@@ -36,6 +36,12 @@ export interface CompetitorSourceItem {
   _count?: { items: number };
 }
 
+export function canAccessCompetitorSource(source: CompetitorSourceItem) {
+  return source.active && source.authorizationStatus === 'AUTHORIZED' &&
+    source.authStatus !== 'REVOKED' && source.authStatus !== 'EXPIRED' &&
+    !(source.hasCredentials && source.tokenExpiresAt && Date.parse(source.tokenExpiresAt) <= Date.now());
+}
+
 export interface CompetitorContentItemRecord {
   id: string;
   sourceId?: string | null;
@@ -213,18 +219,6 @@ export const useGroupDistributionQueue = () => {
   const fetch = useFetch();
   return useSWR<GroupDistributionRecord[]>('/group-distribution/queue', (url: string) =>
     fetchJsonStrict<GroupDistributionRecord[]>(fetch, url),
-  );
-};
-
-export const useIntegrationsForCompetitors = () => {
-  const fetch = useFetch();
-  return useSWR<{ integrations: Array<{ id: string; name: string; providerIdentifier: string; disabled?: boolean }> }>(
-    '/integrations/list',
-    (url: string) =>
-      fetchJsonStrict<{ integrations: Array<{ id: string; name: string; providerIdentifier: string; disabled?: boolean }> }>(
-        fetch,
-        url,
-      ),
   );
 };
 

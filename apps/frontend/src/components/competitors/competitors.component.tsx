@@ -1,5 +1,7 @@
 'use client';
 
+import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
+
 import { FC, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -14,15 +16,22 @@ import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import { DetailDrawer } from '@postmill-ai/frontend/components/ui/drawer';
 import {
   CompetitorContentItemRecord,
+  type CompetitorSourceItem,
+  type GroupTargetRecord,
   useBrandsForCompetitors,
   useCompetitorAdapters,
   useCompetitorHistory,
   useCompetitorItems,
   useCompetitorSources,
+  canAccessCompetitorSource,
   useGroupDistributionQueue,
   useGroupTargets,
-  useIntegrationsForCompetitors,
 } from './use-competitors';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { SourceEditForm } from './source-edit.form';
+import { useDecisionModal, useModals } from '@postmill-ai/frontend/components/layout/new-modal';
+
+const RESEARCH_PAGE_SIZE = 30;
 
 type ActiveTab = 'inbox' | 'ads' | 'saved' | 'sources' | 'history' | 'groups';
 
@@ -46,6 +55,13 @@ function formatMetric(value?: number | null): string {
 export const CompetitorsComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
+  const permissions = usePermissions();
+  const modal = useModals();
+  const decision = useDecisionModal();
+  const canCreate = permissions.hasPermission('posts', 'create');
+  const canManage = permissions.hasPermission('posts', 'manage');
+  const canUpdate = permissions.hasPermission('posts', 'update');
+  const canDelete = permissions.hasPermission('posts', 'delete');
   const searchParams = useSearchParams();
 
   const [tab, setTab] = useState<ActiveTab>('inbox');
@@ -72,8 +88,10 @@ export const CompetitorsComponent: FC = () => {
   const [dateTo, setDateTo] = useState('');
   const [sortBy, setSortBy] = useState<'recent' | 'score' | 'published'>('score');
 
-  const queryString = useMemo(() => {
+  const baseQuery = useMemo(() => {
     const p = new URLSearchParams();
+    p.set('limit', String(RESEARCH_PAGE_SIZE));
+    if (tab === 'ads') p.set('adsOnly', 'true');
     if (search.trim()) p.set('search', search.trim());
     if (tab === 'saved') {
       p.set('status', 'SELECTED');
@@ -89,12 +107,16 @@ export const CompetitorsComponent: FC = () => {
     return p.toString();
   }, [tab, search, statusFilter, platformFilter, sourceFilter, minScore, dateFrom, dateTo, sortBy]);
 
+  const [page, setPage] = useState({ query: '', offset: 0 });
+  const offset = page.query === baseQuery ? page.offset : 0;
+  const queryString = `${baseQuery}&offset=${offset}`;
+
   const { data: adaptersData } = useCompetitorAdapters();
-  const { data: sources, mutate: mutateSources } = useCompetitorSources();
-  const { data: itemsData, mutate: mutateItems } = useCompetitorItems(queryString);
-  const { data: historyLogs } = useCompetitorHistory();
-  const { data: groupTargets, mutate: mutateTargets } = useGroupTargets();
-  const { data: groupQueue, mutate: mutateQueue } = useGroupDistributionQueue();
+  const { data: sources, error: sourcesError, mutate: mutateSources } = useCompetitorSources();
+  const { data: itemsData, error: itemsError, mutate: mutateItems } = useCompetitorItems(queryString);
+  const { data: historyLogs, error: historyError, mutate: mutateHistory } = useCompetitorHistory();
+  const { data: groupTargets, error: targetsError, mutate: mutateTargets } = useGroupTargets();
+  const { data: groupQueue, error: queueError, mutate: mutateQueue } = useGroupDistributionQueue();
   const { data: approvedPostsData } = useSWR<{
     items?: Array<{ id: string; content: string; integration?: { name: string } }>;
   }>(tab === 'groups' ? '/posts/approvals?status=approved' : null, async (url: string) => {
@@ -103,29 +125,26 @@ export const CompetitorsComponent: FC = () => {
     if (!r.ok) throw new Error(body?.message || `HTTP ${r.status}`);
     return body;
   });
+  const loadError = tab === 'sources' ? sourcesError : tab === 'history' ? historyError :
+    tab === 'groups' ? targetsError || queueError : itemsError;
+  const retryLoad = () => {
+    if (tab === 'sources') return mutateSources();
+    if (tab === 'history') return mutateHistory();
+    if (tab === 'groups') return Promise.all([mutateTargets(), mutateQueue()]);
+    return mutateItems();
+  };
+
   const [assignPostId, setAssignPostId] = useState('');
   const [assignTargetId, setAssignTargetId] = useState('');
-  const { data: integrationsData } = useIntegrationsForCompetitors();
+  const { data: integrationsData } = useIntegrationList<ConnectedIntegration[]>();
   const { data: brands } = useBrandsForCompetitors();
 
   const integrations = useMemo(
-    () => (integrationsData?.integrations || []).filter((i) => !i.disabled),
+    () => (integrationsData || []).filter((i) => !i.disabled),
     [integrationsData],
   );
 
-  const visibleItems = useMemo(() => {
-    const raw = itemsData?.items || [];
-    if (tab === 'ads') {
-      return raw.filter(
-        (item) =>
-          item.adapterType === 'META_AD_LIBRARY' ||
-          (item.canonicalUrl || '').includes('/ads/library') ||
-          (item.source?.adapterType === 'FACEBOOK_GQL_COLLECTOR' &&
-            (item.canonicalUrl || '').includes('ads/library')),
-      );
-    }
-    return raw;
-  }, [itemsData, tab]);
+  const visibleItems = itemsData?.items || [];
 
   // Quick manual import state
   const [showImport, setShowImport] = useState(false);
@@ -209,6 +228,7 @@ export const CompetitorsComponent: FC = () => {
   };
 
   // New Facebook group target state
+  const [editingGroup, setEditingGroup] = useState<string | null>(null);
   const [groupName, setGroupName] = useState('');
   const [groupUrl, setGroupUrl] = useState('');
   const [groupCategory, setGroupCategory] = useState('');
@@ -217,6 +237,10 @@ export const CompetitorsComponent: FC = () => {
   const notify = (type: 'ok' | 'err', text: string) => setFeedback({ type, text });
 
   const handleManualImport = async () => {
+    if (importMode === 'single' && !importContent.trim()) {
+      notify('err', t('competitors_content_required', 'Enter content to import.'));
+      return;
+    }
     setBusyId('import');
     try {
       const endpoint = importMode === 'single' ? '/competitors/import' : '/competitors/import/bulk';
@@ -227,7 +251,7 @@ export const CompetitorsComponent: FC = () => {
               authorName: importAuthor || undefined,
               url: importUrl || undefined,
               title: importTitle || undefined,
-              content: importContent,
+              content: importContent.trim(),
             }
           : {
               defaultPlatform: importPlatform,
@@ -238,13 +262,14 @@ export const CompetitorsComponent: FC = () => {
         method: 'POST',
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Import failed');
       notify(
         'ok',
         t(
           'competitor_import_result',
-          `Imported ${data.inserted ?? 0} item(s), ${data.duplicates ?? 0} duplicate(s) skipped.`,
+          'Imported {{inserted}} item(s), {{duplicates}} duplicate(s) skipped.',
+          { inserted: data.inserted ?? 0, duplicates: data.duplicates ?? 0 },
         ),
       );
       setImportContent('');
@@ -260,21 +285,22 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
-  const handleToggleSaveItem = async (item: CompetitorContentItemRecord) => {
-    const nextStatus = item.status === 'SELECTED' ? 'ANALYZED' : 'SELECTED';
+  const handleToggleSaveItem = async (item: CompetitorContentItemRecord, dismiss = false) => {
+    const nextStatus = dismiss ? 'DISMISSED' : item.status !== 'SELECTED' ? 'SELECTED'
+      : item.generatedPostId ? 'GENERATED' : item.aiOverallScore != null ? 'ANALYZED' : 'NEW';
     setBusyId(`save-${item.id}`);
     try {
       const res = await fetch(`/competitors/items/${item.id}/status`, {
         method: 'PUT',
         body: JSON.stringify({ status: nextStatus }),
       });
-      if (!res.ok) throw new Error('Could not update status');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Could not update status');
       if (selectedItem?.id === item.id) {
         setSelectedItem({ ...selectedItem, status: nextStatus });
       }
       notify(
         'ok',
-        nextStatus === 'SELECTED'
+        dismiss ? t('competitors_item_dismissed', 'Content dismissed.') : nextStatus === 'SELECTED'
           ? t('intel_saved_item_ok', 'Saved to Saved Content.')
           : t('intel_unsaved_item_ok', 'Removed from Saved Content.'),
       );
@@ -296,7 +322,7 @@ export const CompetitorsComponent: FC = () => {
           language: draftLanguage,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'AI analysis failed');
       notify('ok', `AI scored "${item.title || item.id}": ${data.aiOverallScore}/100`);
       if (selectedItem?.id === item.id) {
@@ -327,7 +353,7 @@ export const CompetitorsComponent: FC = () => {
           generateMedia,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Draft generation failed');
       notify(
         'ok',
@@ -341,11 +367,26 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
-  const handleCreateSource = async () => {
+  const validateSource = () => {
     if (!sourceName.trim()) {
-      notify('err', 'Source name is required');
-      return;
+      notify('err', t('competitors_source_name_required', 'Enter a source name.'));
+      return false;
     }
+    if ((sourceWizardCategory === 'web_rss' ||
+        (sourceWizardCategory === 'facebook_page' && !sourceExternalId.trim())) &&
+        !/^https?:\/\/[^\s]+$/i.test(sourceUrl.trim())) {
+      notify('err', t('competitors_source_url_required', 'Enter a valid HTTP or HTTPS source URL.'));
+      return false;
+    }
+    if (sourceWizardCategory === 'ad_library' && !collectorSearchQuery.trim()) {
+      notify('err', t('competitors_ad_query_required', 'Enter an Ad Library keyword.'));
+      return false;
+    }
+    return true;
+  };
+
+  const handleCreateSource = async () => {
+    if (!validateSource()) return;
     setBusyId('create-source');
     try {
       const metadata: Record<string, unknown> = {};
@@ -358,10 +399,8 @@ export const CompetitorsComponent: FC = () => {
           }
         }
       } else if (sourceAdapter === 'META_AD_LIBRARY') {
-        metadata.country = collectorCountry.trim().toUpperCase() || 'VN';
-        if (collectorSearchQuery.trim()) {
-          metadata.searchQuery = collectorSearchQuery.trim();
-        }
+        metadata.countries = [collectorCountry.trim().toUpperCase() || 'VN'];
+        metadata.searchTerms = collectorSearchQuery.trim();
       }
 
       const res = await fetch('/competitors/sources', {
@@ -370,15 +409,15 @@ export const CompetitorsComponent: FC = () => {
           name: sourceName,
           adapterType: sourceAdapter,
           platform: sourcePlatform,
-          sourceUrl: sourceUrl || undefined,
-          externalSourceId: sourceExternalId || undefined,
+          sourceUrl: sourceUrl.trim() || undefined,
+          externalSourceId: sourceExternalId.trim() || undefined,
           accessToken: sourceToken || undefined,
           autoSyncEnabled: sourceAutoSync,
           syncIntervalMinutes: Number(sourceIntervalMins) || 360,
           metadata: Object.keys(metadata).length > 0 ? metadata : undefined,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Could not create source');
       setSourceName('');
       setSourceUrl('');
@@ -405,7 +444,7 @@ export const CompetitorsComponent: FC = () => {
           name: `Chrome Clipper (${new Date().toISOString().slice(0, 10)})`,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Could not create clipper key');
       setMintedClipperKey(data.plaintext);
       notify(
@@ -422,11 +461,52 @@ export const CompetitorsComponent: FC = () => {
     }
   };
 
+  const openEditSource = (source: CompetitorSourceItem) => {
+    modal.openModal({
+      title: t('competitors_edit_source', 'Edit source'),
+      withCloseButton: true,
+      children: (close) => (
+        <SourceEditForm source={source} onSaved={async () => {
+          await mutateSources();
+          close();
+          notify('ok', t('competitors_source_updated', 'Source updated.'));
+        }} />
+      ),
+    });
+  };
+
+  const confirmDeleteSource = async (source: CompetitorSourceItem) => {
+    const confirmed = await decision.open({
+      title: t('competitors_delete_source', 'Delete source'),
+      description: t('competitors_delete_source_confirm', 'Delete the collection source "{{name}}"?', { name: source.name }),
+      approveLabel: t('delete', 'Delete'),
+      cancelLabel: t('cancel', 'Cancel'),
+    });
+    if (confirmed) await deleteSource(source.id);
+  };
+
+  const deleteSource = async (id: string) => {
+    setBusyId(`delete-${id}`);
+    try {
+      const res = await fetch(`/competitors/sources/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || t('competitors_delete_source_failed', 'Could not delete source.'));
+      }
+      await Promise.all([mutateSources(), mutateItems()]);
+      notify('ok', t('competitors_source_deleted', 'Source deleted.'));
+    } catch (error) {
+      notify('err', error instanceof Error ? error.message : t('competitors_delete_source_failed', 'Could not delete source.'));
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleVerifySource = async (id: string) => {
     setBusyId(`verify-${id}`);
     try {
       const res = await fetch(`/competitors/sources/${id}/verify`, { method: 'POST' });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok || data.ok === false) {
         throw new Error(data?.message || 'Verification failed');
       }
@@ -450,7 +530,7 @@ export const CompetitorsComponent: FC = () => {
         method: 'PUT',
         body: JSON.stringify({ authorizationStatus }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Authorization update failed');
       notify(
         'ok',
@@ -470,7 +550,7 @@ export const CompetitorsComponent: FC = () => {
     setBusyId(`sync-${id}`);
     try {
       const res = await fetch(`/competitors/sources/${id}/sync`, { method: 'POST' });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Sync failed');
       notify(
         'ok',
@@ -490,11 +570,50 @@ export const CompetitorsComponent: FC = () => {
     setBusyId(`revoke-${id}`);
     try {
       const res = await fetch(`/competitors/sources/${id}/revoke-credentials`, { method: 'POST' });
-      if (!res.ok) throw new Error('Revoke failed');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).message || 'Revoke failed');
       notify('ok', 'Stored credentials revoked and cleared.');
       await mutateSources();
     } catch (err: any) {
       notify('err', err?.message || 'Revoke failed');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const editGroup = (group: GroupTargetRecord) => {
+    setEditingGroup(group.id);
+    setGroupName(group.name);
+    setGroupUrl(group.groupUrl);
+    setGroupCategory(group.category || '');
+    setGroupNotes(group.notes || '');
+  };
+
+  const resetGroup = () => {
+    setEditingGroup(null);
+    setGroupName('');
+    setGroupUrl('');
+    setGroupCategory('');
+    setGroupNotes('');
+  };
+
+  const deleteGroup = async (group: GroupTargetRecord) => {
+    if (!await decision.open({
+      title: t('group_dist_delete', 'Delete group target'),
+      description: t('group_dist_delete_confirm', 'Delete the target "{{name}}" from community distribution?', { name: group.name }),
+      approveLabel: t('delete', 'Delete'),
+      cancelLabel: t('cancel', 'Cancel'),
+    })) return;
+    setBusyId(`delete-group-${group.id}`);
+    try {
+      const response = await fetch(`/group-distribution/targets/${encodeURIComponent(group.id)}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.message || t('group_dist_delete_failed', 'Could not delete group target.'));
+      }
+      if (editingGroup === group.id) resetGroup();
+      await Promise.all([mutateTargets(), mutateQueue()]);
+    } catch (error) {
+      notify('err', error instanceof Error ? error.message : t('group_dist_delete_failed', 'Could not delete group target.'));
     } finally {
       setBusyId(null);
     }
@@ -507,22 +626,21 @@ export const CompetitorsComponent: FC = () => {
     }
     setBusyId('create-group');
     try {
-      const res = await fetch('/group-distribution/targets', {
-        method: 'POST',
+      const res = await fetch(editingGroup
+        ? `/group-distribution/targets/${encodeURIComponent(editingGroup)}`
+        : '/group-distribution/targets', {
+        method: editingGroup ? 'PUT' : 'POST',
         body: JSON.stringify({
           name: groupName,
           groupUrl,
-          category: groupCategory || undefined,
-          notes: groupNotes || undefined,
+          category: groupCategory.trim(),
+          notes: groupNotes.trim(),
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data?.message || 'Failed to add group');
-      setGroupName('');
-      setGroupUrl('');
-      setGroupCategory('');
-      setGroupNotes('');
-      notify('ok', `Added Facebook Group "${data.name}"`);
+      resetGroup();
+      notify('ok', t('group_dist_saved', 'Saved Facebook Group "{{name}}".', { name: data.name }));
       await mutateTargets();
     } catch (err: any) {
       notify('err', err?.message || 'Failed to add group');
@@ -573,8 +691,11 @@ export const CompetitorsComponent: FC = () => {
         method: 'PUT',
         body: JSON.stringify({ status }),
       });
-      if (!res.ok) throw new Error('Update failed');
-      notify('ok', `Marked distribution as ${status}.`);
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.message || 'Update failed');
+      }
+      notify('ok', t('group_dist_status_updated', 'Distribution status updated.'));
       await mutateQueue();
     } catch (err: any) {
       notify('err', err?.message || 'Update failed');
@@ -619,6 +740,12 @@ export const CompetitorsComponent: FC = () => {
         }
       />
 
+      {loadError && (
+        <div role="alert" className="flex items-center gap-[12px] text-dangerText">
+          {loadError.message || t('competitors_load_failed', 'Could not load competitor research.')}
+          <Button secondary onClick={retryLoad}>{t('retry', 'Retry')}</Button>
+        </div>
+      )}
       {feedback && (
         <div
           className={`rounded-[12px] border px-[16px] py-[12px] text-[13px] ${
@@ -740,6 +867,7 @@ export const CompetitorsComponent: FC = () => {
               className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
             >
               <option value="">{t('all_platforms', 'All platforms')}</option>
+              <option value="tiktok">TikTok</option>
               <option value="facebook">Facebook</option>
               <option value="web">Web / RSS</option>
               <option value="instagram">Instagram</option>
@@ -752,10 +880,11 @@ export const CompetitorsComponent: FC = () => {
                 className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
               >
                 <option value="">{t('all_statuses', 'All statuses')}</option>
-                <option value="NEW">NEW</option>
-                <option value="ANALYZED">ANALYZED</option>
-                <option value="SELECTED">SAVED</option>
-                <option value="GENERATED">GENERATED</option>
+                <option value="NEW">{t('competitors_status_new', 'New')}</option>
+                <option value="ANALYZED">{t('competitors_status_analyzed', 'Analyzed')}</option>
+                <option value="SELECTED">{t('competitors_status_saved', 'Saved')}</option>
+                <option value="DISMISSED">{t('competitors_status_dismissed', 'Dismissed')}</option>
+                <option value="GENERATED">{t('competitors_status_generated', 'Generated')}</option>
               </select>
             )}
             <input
@@ -808,18 +937,14 @@ export const CompetitorsComponent: FC = () => {
                 ))}
               </select>
               <select
-                value={selectedIntegrationId}
+                value={selectedIntegrationId || integrations[0]?.id || ''}
                 onChange={(e) => setSelectedIntegrationId(e.target.value)}
                 className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[5px] text-[12px] text-textColor"
               >
-                <option value="">
-                  {integrations[0]
-                    ? `Channel: ${integrations[0].name}`
-                    : t('competitors_no_channels', 'No connected channel')}
-                </option>
+                {!integrations.length && <option value="">{t('competitors_no_channels', 'No connected channel')}</option>}
                 {integrations.map((i) => (
                   <option key={i.id} value={i.id}>
-                    {i.name} ({i.providerIdentifier})
+                    {i.name} ({i.identifier})
                   </option>
                 ))}
               </select>
@@ -1004,6 +1129,19 @@ export const CompetitorsComponent: FC = () => {
         </div>
       )}
 
+      {isResearchListTab && (offset > 0 || offset + RESEARCH_PAGE_SIZE < (itemsData?.total ?? 0)) && (
+        <nav aria-label={t('competitors_pagination', 'Research pages')} className="flex justify-end gap-[8px]">
+          <Button secondary disabled={offset === 0}
+            onClick={() => setPage({ query: baseQuery, offset: offset - RESEARCH_PAGE_SIZE })}>
+            {t('previous', 'Previous')}
+          </Button>
+          <Button secondary disabled={offset + RESEARCH_PAGE_SIZE >= (itemsData?.total ?? 0)}
+            onClick={() => setPage({ query: baseQuery, offset: offset + RESEARCH_PAGE_SIZE })}>
+            {t('next', 'Next')}
+          </Button>
+        </nav>
+      )}
+
       {tab === 'sources' && (
         <div className="flex flex-col gap-[16px]">
           <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] flex flex-col gap-[16px]">
@@ -1148,6 +1286,7 @@ export const CompetitorsComponent: FC = () => {
                       onChange={(e) => {
                         setSourceAdapter(e.target.value);
                         setSourceToken('');
+                        if (sourceWizardCategory === 'facebook_page') setCollectorMode('page');
                       }}
                       className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
                     >
@@ -1190,11 +1329,25 @@ export const CompetitorsComponent: FC = () => {
                     </select>
                   </label>
 
+                  {sourceWizardCategory === 'facebook_page' && sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && (
+                    <label className="flex flex-col gap-[4px] text-[13px]">
+                      {t('competitors_fb_target_type', 'Facebook source type')}
+                      <select value={collectorMode}
+                        onChange={(event) => setCollectorMode(event.target.value === 'group' ? 'group' : 'page')}
+                        className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px]">
+                        <option value="page">{t('competitors_fb_page', 'Facebook Page')}</option>
+                        <option value="group">{t('competitors_fb_group', 'Public Facebook Group')}</option>
+                      </select>
+                    </label>
+                  )}
+
                   {(sourceWizardCategory === 'facebook_page' || sourceWizardCategory === 'web_rss') && (
                     <label className="flex flex-col gap-[4px]">
                       <span className="text-[12px] font-[500] text-newTableText">
                         {sourceWizardCategory === 'facebook_page'
-                          ? t('competitors_fb_page_url', 'Facebook Page URL')
+                          ? collectorMode === 'group'
+                            ? t('competitors_fb_group_url', 'Facebook Group URL')
+                            : t('competitors_fb_page_url', 'Facebook Page URL')
                           : t('competitors_source_url', 'Feed / Website URL')}
                       </span>
                       <input
@@ -1202,7 +1355,7 @@ export const CompetitorsComponent: FC = () => {
                         onChange={(e) => setSourceUrl(e.target.value)}
                         placeholder={
                           sourceWizardCategory === 'facebook_page'
-                            ? 'https://www.facebook.com/pagename'
+                            ? collectorMode === 'group' ? 'https://www.facebook.com/groups/groupname' : 'https://www.facebook.com/pagename'
                             : 'https://example.com/feed.xml'
                         }
                         className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
@@ -1275,7 +1428,7 @@ export const CompetitorsComponent: FC = () => {
                   <Button secondary onClick={() => setSourceWizardStep(1)}>
                     {t('back', 'Back')}
                   </Button>
-                  <Button onClick={() => setSourceWizardStep(3)}>
+                  <Button onClick={() => { if (validateSource()) setSourceWizardStep(3); }}>
                     {t('next', 'Next')}
                   </Button>
                 </div>
@@ -1405,9 +1558,15 @@ export const CompetitorsComponent: FC = () => {
                     <p className="text-[12px] text-dangerText">{src.lastSyncError}</p>
                   )}
                   <div className="flex flex-wrap gap-[8px]">
-                    {!isManualOrClip && (
+                    {!isManualOrClip && src.authorizationStatus !== 'AUTHORIZED' && (
+                      <p className="basis-full text-[12px] text-newTableText">
+                        {t('competitors_authorize_before_verify', 'Authorize collection before verifying or syncing.')}
+                      </p>
+                    )}
+                    {canManage && !isManualOrClip && (
                       <Button
                         secondary
+                        disabled={!canAccessCompetitorSource(src)}
                         loading={busyId === `verify-${src.id}`}
                         onClick={() => handleVerifySource(src.id)}
                       >
@@ -1428,40 +1587,52 @@ export const CompetitorsComponent: FC = () => {
                         {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
                       </Button>
                     )}
-                    {src.authorizationStatus !== 'AUTHORIZED' ? (
+                    {canManage && src.authorizationStatus !== 'AUTHORIZED' && (
                       <Button
                         loading={busyId === `authz-${src.id}`}
                         onClick={() => handleSetSourceAuthorization(src.id, 'AUTHORIZED')}
                       >
                         {t('competitors_authorize_source', 'Authorize Collection')}
                       </Button>
-                    ) : (
+                    )}
+                    {src.authorizationStatus === 'AUTHORIZED' && (
                       <>
-                        {!isManualOrClip && (
+                        {canCreate && !isManualOrClip && (
                           <Button
                             secondary
+                            disabled={!canAccessCompetitorSource(src)}
                             loading={busyId === `sync-${src.id}`}
                             onClick={() => handleSyncSource(src.id)}
                           >
                             {t('competitors_sync_now', 'Sync Now')}
                           </Button>
                         )}
-                        <Button
-                          danger
-                          loading={busyId === `authz-${src.id}`}
-                          onClick={() => handleSetSourceAuthorization(src.id, 'SUSPENDED')}
-                        >
-                          {t('competitors_suspend_source', 'Suspend')}
-                        </Button>
+                        {canManage && (
+                          <Button danger loading={busyId === `authz-${src.id}`}
+                            onClick={() => handleSetSourceAuthorization(src.id, 'SUSPENDED')}>
+                            {t('competitors_suspend_source', 'Suspend')}
+                          </Button>
+                        )}
                       </>
                     )}
-                    {src.hasCredentials && (
+                    {canManage && src.hasCredentials && (
                       <Button
                         danger
                         loading={busyId === `revoke-${src.id}`}
                         onClick={() => handleRevokeSourceCreds(src.id)}
                       >
                         {t('competitors_revoke_token', 'Revoke Token')}
+                      </Button>
+                    )}
+                    {canUpdate && (
+                      <Button secondary onClick={() => openEditSource(src)}>
+                        {t('competitors_edit_source', 'Edit source')}
+                      </Button>
+                    )}
+                    {canDelete && (
+                      <Button danger loading={busyId === `delete-${src.id}`}
+                        onClick={() => confirmDeleteSource(src)}>
+                        {t('competitors_delete_source', 'Delete source')}
                       </Button>
                     )}
                   </div>
@@ -1559,9 +1730,11 @@ export const CompetitorsComponent: FC = () => {
               />
             </div>
             <div className="flex justify-end">
-              <Button loading={busyId === 'create-group'} onClick={handleCreateGroupTarget}>
-                {t('group_dist_add_btn', 'Add Group')}
+              <Button disabled={editingGroup ? !canUpdate : !canCreate}
+                loading={busyId === 'create-group'} onClick={handleCreateGroupTarget}>
+                {editingGroup ? t('save_changes', 'Save changes') : t('group_dist_add_btn', 'Add Group')}
               </Button>
+              {editingGroup && <Button secondary onClick={resetGroup}>{t('cancel', 'Cancel')}</Button>}
             </div>
           </div>
 
@@ -1583,6 +1756,9 @@ export const CompetitorsComponent: FC = () => {
                 >
                   {t('open', 'Open')}
                 </a>
+                {canUpdate && <Button secondary onClick={() => editGroup(g)}>{t('edit', 'Edit')}</Button>}
+                {canDelete && <Button danger loading={busyId === `delete-group-${g.id}`}
+                  onClick={() => deleteGroup(g)}>{t('delete', 'Delete')}</Button>}
               </div>
             ))}
           </div>
@@ -1599,15 +1775,11 @@ export const CompetitorsComponent: FC = () => {
             </p>
             <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
               <select
-                value={assignPostId}
+                value={assignPostId || approvedPostsData?.items?.[0]?.id || ''}
                 onChange={(e) => setAssignPostId(e.target.value)}
                 className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
               >
-                <option value="">
-                  {approvedPostsData?.items?.[0]
-                    ? `${approvedPostsData.items[0].content.slice(0, 60)}...`
-                    : t('group_dist_no_approved_posts', 'No approved posts available yet')}
-                </option>
+                {!approvedPostsData?.items?.length && <option value="">{t('group_dist_no_approved_posts', 'No approved posts available yet')}</option>}
                 {(approvedPostsData?.items || []).map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.integration?.name ? `[${p.integration.name}] ` : ''}
@@ -1616,15 +1788,11 @@ export const CompetitorsComponent: FC = () => {
                 ))}
               </select>
               <select
-                value={assignTargetId}
+                value={assignTargetId || groupTargets?.[0]?.id || ''}
                 onChange={(e) => setAssignTargetId(e.target.value)}
                 className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
               >
-                <option value="">
-                  {groupTargets?.[0]
-                    ? groupTargets[0].name
-                    : t('group_dist_no_targets', 'Add a target group above first')}
-                </option>
+                {!groupTargets?.length && <option value="">{t('group_dist_no_targets', 'Add a target group above first')}</option>}
                 {(groupTargets || []).map((g) => (
                   <option key={g.id} value={g.id}>
                     {g.name}
@@ -1634,7 +1802,7 @@ export const CompetitorsComponent: FC = () => {
               <div className="flex justify-end">
                 <Button
                   loading={busyId === 'assign-group'}
-                  disabled={!(approvedPostsData?.items?.length) || !(groupTargets?.length)}
+                  disabled={!canUpdate || !approvedPostsData?.items?.length || !groupTargets?.length}
                   onClick={handleAssignPostToGroup}
                 >
                   {t('group_dist_assign_btn', 'Add to Sharing Queue')}
@@ -1745,6 +1913,7 @@ export const CompetitorsComponent: FC = () => {
               <div className="flex flex-wrap gap-[8px]">
                 <Button
                   secondary
+                  disabled={!canUpdate}
                   loading={busyId === `save-${selectedItem.id}`}
                   onClick={() => handleToggleSaveItem(selectedItem)}
                 >
@@ -1752,6 +1921,11 @@ export const CompetitorsComponent: FC = () => {
                     ? t('intel_unsave_btn', 'Saved ✓')
                     : t('intel_save_btn', 'Save Content')}
                 </Button>
+                {canUpdate && selectedItem.status !== 'DISMISSED' && (
+                  <Button secondary onClick={() => handleToggleSaveItem(selectedItem, true)}>
+                    {t('competitors_dismiss_item', 'Dismiss')}
+                  </Button>
+                )}
                 <Button
                   secondary
                   loading={busyId === `analyze-${selectedItem.id}`}
@@ -1763,6 +1937,7 @@ export const CompetitorsComponent: FC = () => {
               <div className="flex flex-wrap gap-[8px]">
                 <Button
                   secondary
+                  disabled={Boolean(selectedItem.generatedPostId)}
                   loading={busyId === `gen-${selectedItem.id}`}
                   onClick={() => handleGenerateDraft(selectedItem)}
                 >

@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "croner": "10.0.1",
     "@ag-ui/mastra": "^1.1.2",
     "@ai-sdk/amazon-bedrock": "^2.0.0",
     "@ai-sdk/anthropic": "^2.0.0",

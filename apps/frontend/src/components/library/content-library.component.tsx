@@ -3,7 +3,11 @@
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
 import useSWR from 'swr';
+import { expandPostsList } from '@postmill-ai/helpers/utils/posts.list.minify';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
+import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
@@ -17,6 +21,7 @@ import { LibraryWorkspaceShell } from '@postmill-ai/frontend/components/ui/works
 interface LibraryPostItem {
   id: string;
   content: string;
+  group?: string | null;
   state: 'DRAFT' | 'QUEUE' | 'PUBLISHED' | 'ERROR';
   approvalStatus?: string | null;
   publishDate?: string | null;
@@ -36,7 +41,7 @@ interface LibraryLoadResult {
   totalEstimated: number;
 }
 
-type StatusFilter = 'all' | 'draft' | 'pending' | 'approved' | 'scheduled' | 'published' | 'failed';
+type StatusFilter = 'all' | 'draft' | 'pending' | 'approved' | 'rejected' | 'scheduled' | 'published' | 'failed';
 
 const PAGE_LIMIT = 50;
 
@@ -60,6 +65,7 @@ function classifyStatus(item: LibraryPostItem): Exclude<StatusFilter, 'all'> {
   if (item.state === 'QUEUE') return 'scheduled';
   if (item.approvalStatus === 'pending') return 'pending';
   if (item.approvalStatus === 'approved') return 'approved';
+  if (item.approvalStatus === 'rejected') return 'rejected';
   return 'draft';
 }
 
@@ -83,6 +89,10 @@ function formatRelativeDate(
 export const ContentLibraryComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
+  const decision = useDecisionModal();
+  const permissions = usePermissions();
+  const toaster = useToaster();
+  const [deleting, setDeleting] = useState(false);
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -136,11 +146,13 @@ export const ContentLibraryComponent: FC = () => {
       const approvalsData = approvalsRes.ok
         ? await approvalsRes.json().catch(() => ({ items: [] }))
         : { items: [] };
+      const loadPostPage = async (response: Response) =>
+        expandPostsList(response.ok ? await response.json() : {});
       const upcomingJsons = await Promise.all(
-        upcomingPages.map((r) => (r.ok ? r.json().catch(() => ({ posts: [], total: 0 })) : { posts: [], total: 0 })),
+        upcomingPages.map(loadPostPage),
       );
       const publishedJsons = await Promise.all(
-        publishedPages.map((r) => (r.ok ? r.json().catch(() => ({ posts: [], total: 0 })) : { posts: [], total: 0 })),
+        publishedPages.map(loadPostPage),
       );
 
       const merged = new Map<string, LibraryPostItem>();
@@ -182,6 +194,32 @@ export const ContentLibraryComponent: FC = () => {
     { revalidateOnFocus: false },
   );
 
+  const deleteGroup = async (group: string) => {
+    const confirmed = await decision.open({
+      title: t('library_delete_post_group', 'Delete post group?'),
+      description: t('library_delete_post_group_confirm', 'This removes all posts and replies in this group from Losa247.'),
+      approveLabel: t('delete', 'Delete'),
+      cancelLabel: t('cancel', 'Cancel'),
+    });
+    if (!confirmed) return;
+    setDeleting(true);
+    const fallback = t('library_delete_post_failed', 'Could not delete post group.');
+    try {
+      const response = await fetch(`/posts/${encodeURIComponent(group)}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.message || fallback);
+      }
+      setSelectedId(null);
+      await mutate();
+      toaster.show(t('library_post_group_deleted', 'Post group deleted.'), 'success');
+    } catch (error) {
+      toaster.show(error instanceof Error ? error.message : fallback, 'warning');
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const items = useMemo(() => data?.items || [], [data]);
   const partialErrors = data?.partialErrors || [];
   const hasMore = Boolean(data?.hasMore);
@@ -210,6 +248,8 @@ export const ContentLibraryComponent: FC = () => {
         return { tone: 'warning', label: t('status_pending_approval', 'Pending approval') };
       case 'approved':
         return { tone: 'success', label: t('status_approved', 'Approved') };
+      case 'rejected':
+        return { tone: 'danger', label: t('approval_rejected', 'Rejected') };
       case 'scheduled':
         return { tone: 'primary', label: t('status_scheduled', 'Scheduled') };
       case 'published':
@@ -254,12 +294,25 @@ export const ContentLibraryComponent: FC = () => {
       </div>
 
       <div className="flex flex-col gap-[8px]">
-        <Link
-          href={`/studio?postId=${encodeURIComponent(selectedItem.id)}`}
-          className="inline-flex h-[38px] items-center justify-center rounded-full bg-btnPrimary px-[16px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
-        >
-          {t('library_open_in_studio', 'Open in AI Studio')}
-        </Link>
+        {permissions.hasPermission('posts', 'create') && (
+          <Link href={`/studio?copyPostId=${encodeURIComponent(selectedItem.id)}`}
+            className="inline-flex h-[36px] items-center justify-center rounded-full border border-newTableBorder px-[16px] text-[13px]">
+            {t('library_duplicate_to_draft', 'Duplicate as draft')}
+          </Link>
+        )}
+        {selectedItem.group && permissions.hasPermission('posts', 'delete') && (
+          <Button danger loading={deleting} onClick={() => deleteGroup(selectedItem.group!)}>
+            {t('library_delete_post_group_action', 'Delete post group')}
+          </Button>
+        )}
+        {selectedItem.state === 'DRAFT' && (
+          <Link
+            href={`/studio?postId=${encodeURIComponent(selectedItem.id)}`}
+            className="inline-flex h-[38px] items-center justify-center rounded-full bg-btnPrimary px-[16px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+          >
+            {t('library_open_in_studio', 'Open in AI Studio')}
+          </Link>
+        )}
         {selectedItem.state === 'DRAFT' && (
           <Link
             href="/approvals"
@@ -317,6 +370,7 @@ export const ContentLibraryComponent: FC = () => {
               ['draft', t('status_draft', 'Draft')],
               ['pending', t('status_pending_approval', 'Pending approval')],
               ['approved', t('status_approved', 'Approved')],
+              ['rejected', t('approval_rejected', 'Rejected')],
               ['scheduled', t('status_scheduled', 'Scheduled')],
               ['published', t('status_published', 'Published')],
               ['failed', t('status_failed', 'Failed')],

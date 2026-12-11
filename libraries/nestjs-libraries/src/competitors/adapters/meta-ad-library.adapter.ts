@@ -39,12 +39,15 @@ export class MetaAdLibraryAdapter implements CompetitorAcquisitionAdapter {
 
     const meta = (context.metadata || {}) as {
       searchTerms?: string;
+      searchQuery?: string;
+      country?: string;
       countries?: string[];
       adType?: string;
     };
 
     const pageId = context.externalSourceId?.trim();
-    const searchTerms = meta.searchTerms?.trim();
+    const searchTerms = (typeof meta.searchTerms === 'string' ? meta.searchTerms :
+      typeof meta.searchQuery === 'string' ? meta.searchQuery : '').trim();
     if (!pageId && !searchTerms) {
       throw new Error(
         'META_AD_LIBRARY source requires either externalSourceId (Facebook Page ID) or metadata.searchTerms',
@@ -54,7 +57,7 @@ export class MetaAdLibraryAdapter implements CompetitorAcquisitionAdapter {
     const countries =
       Array.isArray(meta.countries) && meta.countries.length > 0
         ? meta.countries
-        : ['VN'];
+        : [typeof meta.country === 'string' && /^[a-z]{2}$/i.test(meta.country) ? meta.country.toUpperCase() : 'VN'];
 
     const url = new URL(
       `https://graph.facebook.com/${META_GRAPH_VERSION}/ads_archive`,

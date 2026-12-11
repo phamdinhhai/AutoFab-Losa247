@@ -597,9 +597,12 @@ export const AddProviderComponent: FC<{
             const response = await fetch(
               `/integrations/social/${identifier}${params ? `?${params}` : ''}`
             );
-            const data = await response.json();
-            url = data.url;
-            err = data.err;
+            const data = await response.json().catch(() => null);
+            url = typeof data?.url === 'string' ? data.url.trim() : '';
+            err = (typeof data?.err === 'string' && data.err) || (!response.ok || !url
+              ? [data?.message].flat().filter((message) => typeof message === 'string').join(' ') ||
+                t('could_not_connect_to_platform', 'Could not connect to the platform')
+              : '');
           } catch {
             toaster.show(
               t(
@@ -611,13 +614,7 @@ export const AddProviderComponent: FC<{
             return;
           }
           if (err) {
-            toaster.show(
-              t(
-                'could_not_connect_to_platform',
-                'Could not connect to the platform'
-              ),
-              'warning'
-            );
+            toaster.show(err, 'warning');
             return;
           }
 

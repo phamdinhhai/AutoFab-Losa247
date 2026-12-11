@@ -13,6 +13,7 @@ interface ApiKey {
   id: string;
   name: string;
   prefix: string;
+  scope: string;
   lastUsedAt: string | null;
   expiresAt: string | null;
   revokedAt: string | null;
@@ -25,16 +26,17 @@ export interface CreatedKey {
   name: string;
 }
 
-const useApiKeys = () => {
+export const useApiKeys = () => {
   const fetch = useFetch();
-  return useSWR('api-keys', async () => {
+  return useSWR<ApiKey[]>('api-keys', async () => {
     const res = await fetch('/user/api-keys');
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error('Could not load API keys');
     return res.json();
   }, {
     revalidateOnFocus: false,
     revalidateOnReconnect: false,
     revalidateIfStale: false,
+    revalidateOnMount: true,
   });
 };
 

@@ -1,5 +1,9 @@
 'use client';
 
+import { useApiKeys } from '@postmill-ai/frontend/components/api-keys/api-keys.component';
+import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
+import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
+
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSWRConfig } from 'swr';
@@ -13,7 +17,6 @@ import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import {
   useCompetitorSources,
-  useIntegrationsForCompetitors,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
 
 export const IntegrationCenterComponent: FC = () => {
@@ -21,6 +24,13 @@ export const IntegrationCenterComponent: FC = () => {
   const fetch = useFetch();
   const { mutate } = useSWRConfig();
   const permissions = usePermissions();
+  const decision = useDecisionModal();
+  const { data: keys, error: keysError, mutate: mutateKeys } = useApiKeys();
+  const canMintClipper = permissions.hasPermission('posts', 'create');
+  const clipperKeys = (keys || []).filter((key) =>
+    key.scope === 'competitors:clip' && !key.revokedAt &&
+    (!key.expiresAt || Date.parse(key.expiresAt) > Date.now()),
+  );
   const aiActive = useAiActive();
   const addChannel = useAddProvider(() => mutate('/integrations/list'), false);
 
@@ -29,7 +39,7 @@ export const IntegrationCenterComponent: FC = () => {
     error: integrationsError,
     isLoading: integrationsLoading,
     mutate: mutateIntegrations,
-  } = useIntegrationsForCompetitors();
+  } = useIntegrationList<ConnectedIntegration[]>();
   const {
     data: sources,
     error: sourcesError,
@@ -45,11 +55,11 @@ export const IntegrationCenterComponent: FC = () => {
   const [selectedIntent, setSelectedIntent] = useState<'publish' | 'research' | 'analytics'>('publish');
 
   const channels = useMemo(
-    () => integrationsData?.integrations || [],
+    () => integrationsData || [],
     [integrationsData],
   );
   const isAdmin =
-    !permissions.isResolved || permissions.isAdmin || permissions.isOwner || permissions.isSuperAdmin;
+    permissions.isResolved && permissions.isAdmin;
 
   const handleMintClipperKey = async () => {
     setBusyClipper(true);
@@ -74,11 +84,36 @@ export const IntegrationCenterComponent: FC = () => {
         );
       }
       setMintedKey(data.plaintext);
+      await mutateKeys();
     } catch (err: any) {
       setClipperError(
         err?.message ||
           t('integ_clipper_key_failed', 'Could not generate Chrome Clipper key.'),
       );
+    } finally {
+      setBusyClipper(false);
+    }
+  };
+
+  const revokeClipperKey = async (id: string, name: string) => {
+    if (!await decision.open({
+      title: t('revoke_api_key', 'Revoke API Key?'),
+      description: t('revoke_api_key_description', 'This will permanently revoke "{{name}}". Any integrations using this key will stop working immediately.', { name }),
+      approveLabel: t('revoke', 'Revoke'),
+      cancelLabel: t('cancel', 'Cancel'),
+    })) return;
+    setBusyClipper(true);
+    setClipperError(null);
+    try {
+      const response = await fetch(`/user/api-keys/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.message || t('failed_to_revoke_api_key', 'Failed to revoke API key'));
+      }
+      setMintedKey(null);
+      await mutateKeys();
+    } catch (error) {
+      setClipperError(error instanceof Error ? error.message : t('failed_to_revoke_api_key', 'Failed to revoke API key'));
     } finally {
       setBusyClipper(false);
     }
@@ -131,13 +166,13 @@ export const IntegrationCenterComponent: FC = () => {
               key: 'facebook' as const,
               name: 'Facebook',
               category: t('integ_cat_social', 'Social Platform'),
-              connected: channels.some((c) => c.providerIdentifier === 'facebook' && !c.disabled),
+              connected: channels.some((c) => c.identifier === 'facebook' && !c.disabled),
             },
             {
               key: 'instagram' as const,
               name: 'Instagram',
               category: t('integ_cat_social', 'Social Platform'),
-              connected: channels.some((c) => c.providerIdentifier.includes('instagram') && !c.disabled),
+              connected: channels.some((c) => c.identifier.includes('instagram') && !c.disabled),
             },
             {
               key: 'ai' as const,
@@ -149,7 +184,7 @@ export const IntegrationCenterComponent: FC = () => {
               key: 'clipper' as const,
               name: 'Chrome Clipper',
               category: t('integ_cat_browser', 'Browser Extension'),
-              connected: Boolean(mintedKey),
+              connected: canMintClipper && clipperKeys.length > 0,
             },
           ]
             .filter((p) =>
@@ -230,6 +265,11 @@ export const IntegrationCenterComponent: FC = () => {
               </div>
               <div className="flex flex-wrap items-center justify-end gap-[10px]">
                 {selectedIntent === 'publish' && isAdmin && (
+                  <Link href="/settings/channels" className="text-[13px] font-[600] underline">
+                    {t('integ_configure_facebook_app', 'Configure Facebook App (App ID and Secret)')}
+                  </Link>
+                )}
+                {selectedIntent === 'publish' && isAdmin && (
                   <Button onClick={addChannel}>
                     {t('integ_continue_oauth', 'Continue OAuth Connection')}
                   </Button>
@@ -275,7 +315,7 @@ export const IntegrationCenterComponent: FC = () => {
                   'Clip any Facebook post or web article in 1 click using the native Chrome Extension with a minimal-privilege scoped key.',
                 )}
               </p>
-              <Button loading={busyClipper} onClick={handleMintClipperKey}>
+              <Button disabled={!canMintClipper} loading={busyClipper} onClick={handleMintClipperKey}>
                 {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
               </Button>
             </div>
@@ -333,7 +373,7 @@ export const IntegrationCenterComponent: FC = () => {
                 <div className="min-w-0">
                   <div className="text-[13px] font-[600] truncate">{ch.name}</div>
                   <div className="text-[11px] uppercase text-newTableText">
-                    {ch.providerIdentifier}
+                    {ch.identifier}
                   </div>
                 </div>
                 <StatusPill
@@ -404,8 +444,22 @@ export const IntegrationCenterComponent: FC = () => {
               {mintedKey}
             </div>
           )}
+          {keysError && (
+            <p role="alert" className="text-[12px] text-dangerText">
+              {t('integ_clipper_keys_load_failed', 'Could not load your Clipper keys.')}
+              <Button secondary onClick={() => mutateKeys()}>{t('retry', 'Retry')}</Button>
+            </p>
+          )}
+          {clipperKeys.map((key) => (
+            <div key={key.id} className="flex items-center justify-between gap-[8px]">
+              <span>{key.name}</span>
+              <Button danger disabled={busyClipper} onClick={() => revokeClipperKey(key.id, key.name)}>
+                {t('revoke', 'Revoke')}
+              </Button>
+            </div>
+          ))}
           <div className="flex justify-end">
-            <Button secondary loading={busyClipper} onClick={handleMintClipperKey}>
+            <Button secondary disabled={!canMintClipper} loading={busyClipper} onClick={handleMintClipperKey}>
               {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
             </Button>
           </div>

@@ -5,12 +5,12 @@ import { CompetitorsService } from '@postmill-ai/nestjs-libraries/database/prism
 export class CompetitorAutomationActivity {
   constructor(private _competitorsService: CompetitorsService) {}
 
-  getActiveRules() {
-    return this._competitorsService.getAllActiveAutomationRules();
+  getDueRules(minute: Date) {
+    return this._competitorsService.getDueAutomationRules(minute);
   }
 
-  runRule(organizationId: string, ruleId: string) {
-    return this._competitorsService.runAutomationRule(organizationId, ruleId);
+  runRule(organizationId: string, ruleId: string, scheduledAt: string | null) {
+    return this._competitorsService.runAutomationRule(organizationId, ruleId, scheduledAt);
   }
 
   getDueAutoSyncSources() {

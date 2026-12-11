@@ -268,6 +268,14 @@ export class CompetitorsRepository {
     const where: Prisma.CompetitorContentItemWhereInput = {
       organizationId: orgId,
       ...(query.sourceId ? { sourceId: query.sourceId } : {}),
+      ...(query.adsOnly === 'true' ? {
+        AND: [{
+          OR: [
+            { adapterType: 'META_AD_LIBRARY' },
+            { canonicalUrl: { contains: '/ads/library' } },
+          ],
+        }],
+      } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.platform ? { platform: query.platform } : {}),
       ...(query.minScore !== undefined
@@ -277,7 +285,9 @@ export class CompetitorsRepository {
         ? {
             createdAt: {
               ...(query.from ? { gte: new Date(query.from) } : {}),
-              ...(query.to ? { lte: new Date(query.to) } : {}),
+              ...(query.to ? (/^\d{4}-\d{2}-\d{2}$/.test(query.to)
+                ? { lte: new Date(`${query.to}T23:59:59.999Z`) }
+                : { lte: new Date(query.to) }) : {}),
             },
           }
         : {}),
@@ -295,10 +305,10 @@ export class CompetitorsRepository {
 
     const orderBy: Prisma.CompetitorContentItemOrderByWithRelationInput[] =
       query.sortBy === 'score'
-        ? [{ aiOverallScore: 'desc' }, { createdAt: 'desc' }]
+        ? [{ aiOverallScore: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
         : query.sortBy === 'published'
-          ? [{ publishedAt: 'desc' }, { createdAt: 'desc' }]
-          : [{ createdAt: 'desc' }];
+          ? [{ publishedAt: 'desc' }, { createdAt: 'desc' }, { id: 'desc' }]
+          : [{ createdAt: 'desc' }, { id: 'desc' }];
 
     const take = Math.min(Math.max(query.limit ?? 30, 1), 100);
     const skip = Math.max(query.offset ?? 0, 0);
@@ -474,7 +484,7 @@ export class CompetitorsRepository {
   findAllActiveRules() {
     return this._rule.model.contentAutomationRule.findMany({
       where: { active: true },
-      select: { id: true, organizationId: true, name: true },
+      select: { id: true, organizationId: true, scheduleCron: true },
     });
   }
 

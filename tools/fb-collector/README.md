@@ -6,6 +6,18 @@ Lightweight Python CLI & hardened internal HTTP sidecar wrapping [`XD-MHLOO/face
 - **HTTP Sidecar (`postmill-fb-collector`)**: packaged in `docker/docker-compose.internal.yaml` on internal `postmill-network` (`http://postmill-fb-collector:8091`, zero host port exposure, read-only rootfs, non-root `uid 10001`, 512MB RAM / 1 CPU limit).
 - **CLI (Embedded Auxiliary Runtime)**: invoked directly by `FacebookGqlCollectorAdapter` via `stdin` JSON when `FB_COLLECTOR_URL` is unset.
 
+## Production Compose
+
+Set a dedicated random `FB_COLLECTOR_SECRET` of at least 16 characters in the protected production env file. From the repository root, enable the collector with the production override:
+
+```sh
+docker compose --env-file .env.production \
+  -f docker/docker-compose.production.yaml \
+  -f docker/docker-compose.production-collector.yaml up -d --build
+```
+
+The override gives the app the collector URL and waits for the authenticated health check. Port 8091 is available only inside the Compose network. Verify and sync an active, authorized source from Competitor Sources after the services are healthy.
+
 ## Security Controls
 - **Mandatory Shared Secret**: `--serve` refuses to start without `FB_COLLECTOR_SECRET` (>= 16 chars) unless `--allow-insecure-local` is explicitly passed for local debugging. Verified with constant-time `hmac.compare_digest` on `/health`, `/collect`, `/verify`, and `/purge-state`.
 - **State isolation**: state identity includes organization, credential revision and a unique operation. Current anonymous operations use separate mode-`0600` files, removed before returning. No session state is reused across operations. Revocation cleanup works in both CLI `purge_state` and HTTP `/purge-state` modes; cleanup failure is reported.

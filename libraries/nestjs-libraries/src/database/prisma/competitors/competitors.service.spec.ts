@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ConflictException, ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { CompetitorsService } from './competitors.service';
 import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
 
@@ -89,6 +89,46 @@ function createHarness() {
 }
 
 describe('CompetitorsService', () => {
+  it('selects due schedules at the UTC sweep minute and skips malformed legacy rules', async () => {
+    const { service, repo } = createHarness();
+    const due = { id: 'due', scheduleCron: '15 2 * * MON-FRI' };
+    repo.findAllActiveRules.mockResolvedValue([
+      { id: 'wrong-minute', scheduleCron: '16 2 * * *' },
+      { id: 'malformed', scheduleCron: 'invalid cron' },
+      due,
+    ]);
+
+    await expect(service.getDueAutomationRules(new Date('2026-12-11T09:15:00+07:00')))
+      .resolves.toEqual([due]);
+  });
+
+  it('validates a schedule before writing and keeps the stored default for new rules', async () => {
+    const { service, repo } = createHarness();
+    const dto = { name: 'Rule', integrationIds: ['channel'] };
+    expect(() => service.createAutomationRule('org', { ...dto, scheduleCron: '* * * * * *' }))
+      .toThrow(BadRequestException);
+    expect(repo.createRule).not.toHaveBeenCalled();
+    service.createAutomationRule('org', dto);
+    expect(repo.createRule).toHaveBeenCalledWith('org', expect.objectContaining({ scheduleCron: '0 */6 * * *' }));
+
+    repo.findRuleById.mockResolvedValue({ id: 'rule' });
+    await service.updateAutomationRule('org', 'rule', { scheduleCron: ' 15  2 * * * ' });
+    expect(repo.updateRule).toHaveBeenCalledWith('org', 'rule', { scheduleCron: '15 2 * * *' });
+  });
+
+  it('drops queued executions after a rule is paused, removed, or rescheduled', async () => {
+    const { service, repo } = createHarness();
+    repo.findRuleById
+      .mockResolvedValueOnce({ active: false })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ active: true, scheduleCron: '0 3 * * *' });
+    for (let i = 0; i < 3; i++) {
+      await expect(service.runAutomationRule('org', 'rule', '2026-12-11T02:00:00.000Z'))
+        .resolves.toMatchObject({ status: 'skipped' });
+    }
+    expect(repo.findActiveSyncableSources).not.toHaveBeenCalled();
+  });
+
   it('encrypts source access tokens at rest and strips encryptedCredentials from API output', async () => {
     const { service, repo, encryption } = createHarness();
     repo.createSource.mockImplementation(async (_orgId: string, data: any) => ({

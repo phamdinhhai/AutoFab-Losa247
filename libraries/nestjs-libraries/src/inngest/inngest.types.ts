@@ -152,6 +152,7 @@ export type InngestEvents = {
     data: {
       organizationId: string;
       ruleId: string;
+      scheduledAt?: string;
     };
   };
   'competitor/sync-source': {

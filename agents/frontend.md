@@ -84,6 +84,12 @@ Rules:
 - Never add `// eslint-disable-next-line` to a hook; restructure instead (see `react-hooks/rules-of-hooks`).
 - Paged feeds: `useSWRInfinite` from `swr/infinite` — reference implementation:
   `apps/frontend/src/components/media-tools/use-stock-search.ts`.
+- `useIntegrationList` unwraps the REST response before caching it.
+  Consumers of the `/integrations/list` SWR key always receive a channel array
+  with an `identifier` on each channel.
+- Content Library expands the compact `/posts/list` payload with
+  `expandPostsList`. Competitor Research sends `adsOnly=true` to filter the
+  Ad Library results before pagination and uses `limit` and `offset` for pages.
 - Test isolation: wrap renders in
   `<SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>` (used across
   `apps/frontend/src/**/*.spec.tsx`).
