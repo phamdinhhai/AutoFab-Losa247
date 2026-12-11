@@ -16,7 +16,7 @@ describe('openrouter media adapter (synchronous image)', () => {
     const out = await adapter.generateImage('a mountain at dawn', {
       apiKey: 'or-key',
       model: 'google/gemini-2.5-flash-image',
-      input: { quality: 'high', size: '1024x1024' },
+      input: { quality: 'high', size: '1024x1024', model: 'other-model', prompt: 'other prompt' },
     });
 
     const r = recs[0];
@@ -33,6 +33,24 @@ describe('openrouter media adapter (synchronous image)', () => {
     expect(out.image).toBe('data:image/png;base64,QUJD');
     expect(out.images).toEqual(['data:image/png;base64,QUJD']);
     expect(out.multi).toBe(false);
+  });
+
+  it('honors the declared MIME for inline JPEG and WebP and excludes unsupported types', async () => {
+    const { ctx } = makeCtx(() =>
+      res({
+        data: [
+          { b64_json: 'QUJD', media_type: 'text/html' },
+          { b64_json: 'REVG', media_type: 'image/jpeg' },
+          { b64_json: 'R0hJ', media_type: 'image/webp' },
+        ],
+      }),
+    );
+    const adapter: any = openrouterMediaModule.create(ctx as any);
+
+    const out = await adapter.generateImage('x', { apiKey: 'or-key', model: 'm' });
+
+    expect(out.image).toBe('data:image/jpeg;base64,REVG');
+    expect(out.images).toEqual(['data:image/jpeg;base64,REVG', 'data:image/webp;base64,R0hJ']);
   });
 
   it('passes through a hosted url when the response gives one', async () => {

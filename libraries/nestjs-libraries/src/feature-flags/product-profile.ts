@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 
 const marketingCoreRestrictions = {
-  provider_studio_generate: 'C?c studio c?a nh? cung c?p kh?ng nh?n y?u c?u t?o m?i trong Marketing Core.',
+  provider_studio_generate: 'Các studio của nhà cung cấp không nhận yêu cầu tạo mới trong Marketing Core.',
 } as const;
 
 export function assertProductCapability(capability: keyof typeof marketingCoreRestrictions): void {

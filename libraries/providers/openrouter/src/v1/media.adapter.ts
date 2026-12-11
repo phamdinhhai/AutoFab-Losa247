@@ -21,7 +21,7 @@ import {
 const BASE = 'https://openrouter.ai/api/v1';
 
 interface OpenRouterImageResponse {
-  data?: { b64_json?: string; url?: string }[];
+  data?: { b64_json?: string; url?: string; media_type?: string }[];
 }
 
 interface OpenRouterModelsResponse {
@@ -77,7 +77,7 @@ export class OpenRouterMediaAdapter implements MediaProviderAdapter {
       res = await this._fetch(`${BASE}/images`, {
         method: 'POST',
         headers: this._headers(options),
-        body: JSON.stringify({ model, prompt, ...input }),
+        body: JSON.stringify({ ...input, model, prompt }),
         // Slow image models (gpt-image-1 & co. routinely take 60s+) outrun the
         // 30s default — same 120s allowance as the OpenAI adapter.
         timeoutMs: 120_000,
@@ -90,7 +90,15 @@ export class OpenRouterMediaAdapter implements MediaProviderAdapter {
     if (!res.ok) throw await mediaUpstreamError(this, res, 'image');
     const data = (await res.json()) as OpenRouterImageResponse;
     const urls = (data.data || [])
-      .map((d) => d.url || (d.b64_json ? `data:image/png;base64,${d.b64_json}` : undefined))
+      .map((image) => {
+        if (image.url) return image.url;
+        if (!image.b64_json) return undefined;
+        const mime = image.media_type ?? 'image/png';
+        if (mime !== 'image/png' && mime !== 'image/jpeg' && mime !== 'image/webp') {
+          return undefined;
+        }
+        return `data:${mime};base64,${image.b64_json}`;
+      })
       .filter((u): u is string => !!u);
     if (!urls.length) throw new Error('OpenRouter returned no image');
     return {
