@@ -20,7 +20,7 @@ i18next
     fallbackNS: defaultNS,
     defaultNS,
     detection: {
-      order: ['cookie', 'htmlTag', 'header'],
+      order: ['cookie', 'header'],
     },
     preload: runsOnServerSide ? languages : [],
   });

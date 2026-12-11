@@ -173,9 +173,18 @@ try {
     `searchY=${settingsSearchBox?.y ?? 'null'}`,
   );
 
-  // Vietnamese-first default check (§36)
+  // Vietnamese-first default check (§36): verify BOTH <html lang="vi"> and actual Vietnamese UI copy
   const htmlLang = await page.evaluate(() => document.documentElement.lang || '');
-  record('vietnamese-default-html-lang', htmlLang.toLowerCase().startsWith('vi'), `lang=${htmlLang}`);
+  const settingsSearchPlaceholder =
+    (await page.locator('input[type="search"]').first().getAttribute('placeholder').catch(() => '')) || '';
+  const viRendered =
+    htmlLang.toLowerCase().startsWith('vi') &&
+    /Cài đặt|Tìm kiếm cài đặt/i.test(`${settingsBody} ${settingsSearchPlaceholder}`);
+  record(
+    'vietnamese-default-html-lang',
+    viRendered,
+    `lang=${htmlLang}, placeholder=${settingsSearchPlaceholder}`,
+  );
 
   // Calendar empty-channel grid check (§29)
   await page.goto(`${BASE_URL}/posts`, { waitUntil: 'domcontentloaded', timeout: 30000 });
