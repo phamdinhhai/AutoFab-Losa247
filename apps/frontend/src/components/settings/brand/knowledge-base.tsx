@@ -105,11 +105,11 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
   const [vectorStore, setVectorStore] = useState('pgvector');
   const [qdrantUrl, setQdrantUrl] = useState('');
   const [qdrantApiKey, setQdrantApiKey] = useState('');
-  const [qdrantCollection, setQdrantCollection] = useState('postmill_rag');
+  const [qdrantCollection, setQdrantCollection] = useState('losa247_rag');
   const [distance, setDistance] = useState('Cosine');
   // Remote pgvector
   const [pgUrl, setPgUrl] = useState('');
-  const [pgTable, setPgTable] = useState('postmill_rag');
+  const [pgTable, setPgTable] = useState('losa247_rag');
   const [pgConfigured, setPgConfigured] = useState(false);
   // Pinecone
   const [pineconeApiKey, setPineconeApiKey] = useState('');
@@ -145,10 +145,10 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
     setGlobalEnabled(!!data.enabled);
     setVectorStore(data.vectorStore || 'pgvector');
     setQdrantUrl(data.qdrantUrl || '');
-    setQdrantCollection(data.qdrantCollection || 'postmill_rag');
+    setQdrantCollection(data.qdrantCollection || 'losa247_rag');
     setDistance(data.distance || 'Cosine');
     setQdrantConfigured(!!data.qdrantConfigured);
-    setPgTable(data.pgTable || 'postmill_rag');
+    setPgTable(data.pgTable || 'losa247_rag');
     setPgConfigured(!!data.pgConfigured);
     setPineconeIndex(data.pineconeIndex || '');
     setPineconeHost(data.pineconeHost || '');
@@ -484,7 +484,7 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
         </label>
         <div className="text-[14px]">{t('vector_store', 'Vector Database')}</div>
         <div className="text-[12px] text-newTableText">
-          {t('vector_store_description_v2', "Where your knowledge is stored. The default (Postmill) works for everyone — only change this if your team runs its own database.")}
+          {t('vector_store_description_v2', "Where your knowledge is stored. The default (Losa247) works for everyone — only change this if your team runs its own database.")}
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-[16px]">
           <div className="flex flex-col gap-[4px]">
@@ -494,7 +494,7 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
               onChange={(e) => setVectorStore(e.target.value)}
               className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[8px] text-textColor text-[13px]"
             >
-              <option value="pgvector">{t('vs_postmill_default', 'Postmill (Default)')}</option>
+              <option value="pgvector">{t('vs_postmill_default', 'Losa247 (Default)')}</option>
               <option value="pgvector-remote">{t('vs_pgvector_remote', 'PG Vector (Remote)')}</option>
               <option value="qdrant">{t('vs_qdrant_remote', 'Qdrant (Remote)')}</option>
               <option value="pinecone">{t('vs_pinecone_remote', 'Pinecone (Remote)')}</option>
@@ -520,7 +520,7 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
                   className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[8px] text-textColor text-[13px]"
                   value={pgTable}
                   onChange={(e) => setPgTable(e.target.value)}
-                  placeholder={t('rag_table_placeholder', 'postmill_rag')}
+                  placeholder={t('rag_table_placeholder', 'losa247_rag')}
                 />
               </div>
             </>
@@ -554,7 +554,7 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
                   className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[8px] text-textColor text-[13px]"
                   value={qdrantCollection}
                   onChange={(e) => setQdrantCollection(e.target.value)}
-                  placeholder={t('rag_table_placeholder', 'postmill_rag')}
+                  placeholder={t('rag_table_placeholder', 'losa247_rag')}
                 />
               </div>
               <div className="flex flex-col gap-[4px]">
@@ -591,7 +591,7 @@ export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; l
                   className="bg-newBgColorInner border border-newTableBorder rounded-[8px] p-[8px] text-textColor text-[13px]"
                   value={pineconeIndex}
                   onChange={(e) => setPineconeIndex(e.target.value)}
-                  placeholder={t('pinecone_index_placeholder', 'postmill-rag')}
+                  placeholder={t('pinecone_index_placeholder', 'losa247-rag')}
                 />
               </div>
               <div className="flex flex-col gap-[4px]">

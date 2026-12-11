@@ -827,7 +827,7 @@ export const ChannelConfigForm: FC<ChannelConfigFormProps> = ({
       </button>
       {platformConfigured && (
         <div className="text-[12px] text-newTableText text-center">
-          {t('uses_postmill_app_no_setup', 'Uses the Postmill app — no setup needed')}
+          {t('uses_postmill_app_no_setup', 'Uses the Losa247 app — no setup needed')}
         </div>
       )}
     </div>

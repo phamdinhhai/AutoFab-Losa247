@@ -64,7 +64,7 @@ const specificFailureCopy = (errorCode: string | undefined, t: ReturnType<typeof
   render_missing: t('sell_error_render_missing', 'A temporary video render is no longer available. Start a new submission to render that format again.'),
   render_failed: t('sell_error_render_failed', 'A video render failed. Start a new submission to render the design again.'),
   submission_too_large: t('sell_error_submission_too_large', 'The package exceeds the store size limits. Reduce embedded media or video sizes before starting a new submission.'),
-  packaging_failed: t('sell_error_packaging', 'Postmill could not build the editable design package. Start a new submission; if this repeats, check the design’s linked assets and fonts.'),
+  packaging_failed: t('sell_error_packaging', 'Losa247 could not build the editable design package. Start a new submission; if this repeats, check the design’s linked assets and fonts.'),
   artifact_invalid: t('sell_error_artifact_invalid', 'The store rejected the design package as invalid. Review the design’s assets and fonts before starting a new submission.'),
   submission_expired: t('sell_error_submission_expired', 'The submission expired before the store confirmed an outcome. Reconcile it in the selling dashboard before creating another one.'),
   upload_outcome_unknown: t('sell_error_upload_unknown', 'The store never confirmed the upload outcome. Check the selling dashboard for a duplicate before starting another submission.'),
@@ -115,7 +115,7 @@ export const ResultView = ({
   const status = submission.status;
   const content: Record<string, { title: string; description: string; tone: string }> = {
     pending_review: { title: t('sell_pending_title', 'Your design is pending review'), description: t('sell_pending_description', 'The store has verified the package and prepared protected samples. An operator now reviews rights, fonts, linked media and listing quality before it can go on sale.'), tone: 'text-priorityMedium' },
-    live: { title: t('sell_live_title', 'Your design is live'), description: t('sell_live_description', 'The listing is approved and available in Postmill Templates.'), tone: 'text-(--positive)' },
+    live: { title: t('sell_live_title', 'Your design is live'), description: t('sell_live_description', 'The listing is approved and available in Losa247 Templates.'), tone: 'text-(--positive)' },
     rejected: { title: t('sell_rejected_title', 'The listing was not approved'), description: submission.listing?.rejectionReason || submission.processingError || t('sell_rejected_description', 'Open the selling dashboard for the review details. You can edit the design and submit a new version.'), tone: 'text-dangerText' },
     failed: { title: t('sell_failed_title', 'The submission could not be completed'), description: failureCopy(submission, t), tone: 'text-dangerText' },
     cancelled: { title: t('sell_cancelled_title', 'The submission was cancelled'), description: t('sell_cancelled_description', 'No listing was created from this attempt. Temporary submission files are being removed. You can start a new submission whenever you are ready.'), tone: 'text-newTableText' },
@@ -127,7 +127,7 @@ export const ResultView = ({
   };
   const selected = content[status] || {
     title: t('sell_unknown_title', 'This listing has a new store status'),
-    description: t('sell_unknown_description', 'This Postmill version does not recognize “{{status}}”. Open the selling dashboard for the current state.', { status }),
+    description: t('sell_unknown_description', 'This Losa247 version does not recognize “{{status}}”. Open the selling dashboard for the current state.', { status }),
     tone: 'text-newTableText',
   };
   const selling = `${submission.storeOrigin}/selling`;
@@ -237,7 +237,7 @@ export const SellDesignDialog = ({ store, initialPreview, saveDesign, onClose, o
       if (!response.ok) {
         const code = body?.error || body?.code;
         throw new Error(code === 'pairing_repair_required'
-          ? t('sell_resume_pairing_error', 'Reconnect Postmill Templates in Settings, then resume this submission.')
+          ? t('sell_resume_pairing_error', 'Reconnect Losa247 Templates in Settings, then resume this submission.')
           : code === 'video_export_allowance'
             ? t('sell_resume_credits_error', 'Video-export allowance is still unavailable. Renew the allowance before resuming.')
             : body?.message || t('sell_resume_error', 'The submission could not be resumed. Check the connection and try again.'));
@@ -333,7 +333,7 @@ export const SellDesignDialog = ({ store, initialPreview, saveDesign, onClose, o
         <header className="flex items-center justify-between gap-[12px] px-[28px] py-[20px] border-b border-newTableBorder shrink-0">
           <div>
             <div className="text-[22px] font-[700] tracking-[-0.02em] text-textColor">{t('sell_design', 'Sell Design')}</div>
-            <div className="mt-[3px] text-[12px] text-newTableText">Postmill Templates</div>
+            <div className="mt-[3px] text-[12px] text-newTableText">Losa247 Templates</div>
           </div>
           <Button secondary className="px-[14px] h-[34px] text-[12px]" onClick={onClose}>{t('close', 'Close')}</Button>
         </header>
@@ -356,7 +356,7 @@ export const SellDesignDialog = ({ store, initialPreview, saveDesign, onClose, o
             <div className="min-h-[390px] flex flex-col justify-center max-w-[540px]">
               <div className="text-[12px] font-[650] text-btnPrimaryAccent">{t('sell_connect_step', 'One-time store connection')}</div>
               <h2 className="mt-[10px] text-[25px] font-[700] tracking-[-0.02em] text-textColor">{t('sell_connect_title', 'Connect this workspace to sell')}</h2>
-              <p className="mt-[12px] text-[14px] leading-[1.7] text-newTableText">{t('sell_connect_description', 'Postmill Templates uses your organization’s store account. Pairing requests account identification and template publishing only—never buying or wallet spending.')}</p>
+              <p className="mt-[12px] text-[14px] leading-[1.7] text-newTableText">{t('sell_connect_description', 'Losa247 Templates uses your organization’s store account. Pairing requests account identification and template publishing only—never buying or wallet spending.')}</p>
               {pairing.result?.reason === 'organization_mismatch' && (
                 <div role="alert" className="mt-[16px] rounded-[8px] border border-priorityMedium/40 bg-priorityMedium/5 p-[14px] text-[13px] leading-[1.6] text-newTableText">
                   {t('sell_wrong_org', 'The store is signed in for another workspace. Sign out of the store, then retry Connect from this workspace.')}
@@ -383,7 +383,7 @@ export const SellDesignDialog = ({ store, initialPreview, saveDesign, onClose, o
                 </div>
               )}
               <div className="mt-[22px] flex items-center gap-[12px]">
-                {canManage ? pairing.waiting ? <Button secondary onClick={pairing.cancel}>{t('cancel', 'Cancel')}</Button> : <Button disabled={!!configurationError} onClick={() => pairing.start(window.location.pathname + window.location.search)}>{t('template_store_connect', 'Connect Postmill Templates')}</Button> : <p className="text-[13px] text-newTableText">{t('sell_admin_connect', 'Ask an organization admin to connect the store. You can submit through an existing pairing once it is connected.')}</p>}
+                {canManage ? pairing.waiting ? <Button secondary onClick={pairing.cancel}>{t('cancel', 'Cancel')}</Button> : <Button disabled={!!configurationError} onClick={() => pairing.start(window.location.pathname + window.location.search)}>{t('template_store_connect', 'Connect Losa247 Templates')}</Button> : <p className="text-[13px] text-newTableText">{t('sell_admin_connect', 'Ask an organization admin to connect the store. You can submit through an existing pairing once it is connected.')}</p>}
               </div>
             </div>
           )}

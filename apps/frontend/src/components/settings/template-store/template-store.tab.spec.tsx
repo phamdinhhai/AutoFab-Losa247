@@ -55,7 +55,7 @@ describe('TemplateStoreTab', () => {
   it('starts pairing from the disconnected screen without requesting money scopes', () => {
     render(<TemplateStoreTab />);
     expect(screen.getByText('No buying, wallet, or spending permission is requested.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Postmill Templates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Losa247 Templates' }));
     expect(mocks.pairing.start).toHaveBeenCalledWith('/settings/templates');
   });
 
@@ -98,7 +98,7 @@ describe('TemplateStoreTab', () => {
     };
     render(<TemplateStoreTab />);
     expect(screen.getByText(/FEDERATION_TRUSTED_REDIRECT_URIS/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Connect Postmill Templates' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Connect Losa247 Templates' }).hasAttribute('disabled')).toBe(true);
   });
 
   it('cancels a closed pairing popup without leaving Connect loading', () => {
@@ -123,6 +123,6 @@ describe('TemplateStoreTab', () => {
     mocks.canManage = false;
     render(<TemplateStoreTab />);
     expect(screen.getByText('Ask an organization admin to manage this connection.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Connect Postmill Templates' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Connect Losa247 Templates' })).toBeNull();
   });
 });

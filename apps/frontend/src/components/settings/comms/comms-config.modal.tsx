@@ -58,7 +58,7 @@ export const CommsConfigForm: FC<{
 
 // Per-provider comms config, mirroring the channels' ChannelConfigForm:
 // - Platform mode (platformConfigured && platformConnect): a full-width
-//   Connect button (Slack OAuth popup, or one-click "Use the Postmill app"
+//   Connect button (Slack OAuth popup, or one-click "Use the Losa247 app"
 //   for env-driven providers) is the whole story; setup steps, webhook,
 //   credential fields and the enabled switch collapse under Advanced.
 // - Flat mode (no platformConnect — always the case for Matrix): numbered
@@ -591,10 +591,10 @@ const CommsConfigFormInner: FC<{
           ? t('connecting', 'Connecting...')
           : provider.platformConnect === 'oauth'
             ? t('connect_with_provider', 'Connect with {{provider}}', { provider: provider.name })
-            : t('comms_use_postmill_app', 'Use the Postmill app')}
+            : t('comms_use_postmill_app', 'Use the Losa247 app')}
       </button>
       <div className="text-[12px] text-newTableText text-center">
-        {t('uses_postmill_app_no_setup', 'Uses the Postmill app — no setup needed')}
+        {t('uses_postmill_app_no_setup', 'Uses the Losa247 app — no setup needed')}
       </div>
       {connectError && <div className="text-[12px] text-red-500">{connectError}</div>}
     </div>

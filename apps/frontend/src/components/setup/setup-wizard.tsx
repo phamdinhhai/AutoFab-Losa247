@@ -228,7 +228,7 @@ export function SetupWizard() {
       const res = await fetch('/settings/setup/complete', { method: 'POST' });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.message || t('setup_complete_failed', 'Could not complete setup. Please try again — if it keeps failing, contact support@postmill.ai.'));
+        throw new Error(body.message || t('setup_complete_failed', 'Could not complete setup. Please try again — if it keeps failing, contact support@losa247.vn.'));
       }
       // CRITICAL: update the /user/self cache BEFORE navigating, otherwise the
       // LayoutComponent gate on /dashboard sees the stale setupCompleted:false
@@ -245,7 +245,7 @@ export function SetupWizard() {
     } catch (err) {
       setFinishing(false);
       setFinishError(
-        err instanceof Error ? err.message : t('setup_complete_failed', 'Could not complete setup. Please try again — if it keeps failing, contact support@postmill.ai.')
+        err instanceof Error ? err.message : t('setup_complete_failed', 'Could not complete setup. Please try again — if it keeps failing, contact support@losa247.vn.')
       );
     }
   }, [canFinish, fetch, globalMutate, router, t]);
@@ -308,7 +308,7 @@ export function SetupWizard() {
           </Button>
           <div className="flex items-center gap-[16px] text-[12px]">
             <a
-              href="https://docs.postmill.ai/user-guide/first-run-setup"
+              href="/settings"
               target="_blank"
               rel="noopener noreferrer"
               className="text-btnPrimaryAccent hover:underline"
@@ -316,7 +316,7 @@ export function SetupWizard() {
               {t('setup_help_guide', 'Need help? Read the setup guide')} ↗
             </a>
             <a
-              href="mailto:support@postmill.ai"
+              href="mailto:support@losa247.vn"
               className="text-btnPrimaryAccent hover:underline"
             >
               {t('setup_help_support', 'Contact support')}

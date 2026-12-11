@@ -144,19 +144,29 @@ try {
     { path: '/settings', shot: '15-settings.png', name: 'workspace-settings' },
   ];
 
+  const postmillLeaks = [];
   for (const ws of workspaces) {
     await page.goto(`${BASE_URL}${ws.path}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await settle(page, 1400);
     const bodyText = (await page.textContent('body').catch(() => '')) || '';
+    const pageTitle = (await page.title().catch(() => '')) || '';
     const actualPath = new URL(page.url()).pathname;
     const pathMatches = actualPath === ws.path || actualPath.startsWith(`${ws.path}/`);
     const notCrashed =
       pathMatches &&
       bodyText.trim().length > 20 &&
       !/Application error: a client-side exception|500 Internal Server Error/i.test(bodyText);
+    if (/postmill/i.test(`${pageTitle}\n${bodyText}`)) {
+      postmillLeaks.push({ path: ws.path, title: pageTitle });
+    }
     record(ws.name, notCrashed, `finalUrl=${page.url()}`);
     await snap(page, ws.shot);
   }
+  record(
+    'zero-postmill-branding-on-all-workspaces',
+    postmillLeaks.length === 0,
+    postmillLeaks.length === 0 ? '0 leaks across 11 workspaces' : JSON.stringify(postmillLeaks),
+  );
 
   // 5b. Verify P0 UX fixes directly in rendered DOM (§22, §24, §27, §29, §36)
   // Settings: visible search bar & zero legacy "Logout from Postmill" string

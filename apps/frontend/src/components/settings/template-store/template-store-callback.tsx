@@ -61,7 +61,7 @@ export const TemplateStoreCallback = () => {
           <>
             <div className="mx-auto w-[32px] h-[32px] rounded-full border-[3px] border-newTableBorder border-t-btnPrimary animate-spin" aria-hidden="true" />
             <h1 className="mt-[20px] text-[21px] font-[650] text-textColor">{t('template_store_callback_loading', 'Finishing your store connection…')}</h1>
-            <p className="mt-[8px] text-[13px] leading-[1.6] text-newTableText">{t('template_store_callback_loading_description', 'Keep this window open while Postmill verifies the organization and publishing grant.')}</p>
+            <p className="mt-[8px] text-[13px] leading-[1.6] text-newTableText">{t('template_store_callback_loading_description', 'Keep this window open while Losa247 verifies the organization and publishing grant.')}</p>
           </>
         )}
         {result?.paired && (
@@ -78,7 +78,7 @@ export const TemplateStoreCallback = () => {
             </h1>
             <p className="mt-[10px] text-[13px] leading-[1.65] text-newTableText">
               {wrongOrganization
-                ? t('template_store_callback_wrong_org', 'Sign out of the store, return to this Postmill workspace, and start Connect again. The store has no organization switcher; the workspace used at Postmill ID sign-in decides the store organization.')
+                ? t('template_store_callback_wrong_org', 'Sign out of the store, return to this Losa247 workspace, and start Connect again. The store has no organization switcher; the workspace used at Losa247 ID sign-in decides the store organization.')
                 : t('template_store_denied_description', 'Nothing was connected. You can try again, or sign out of the store first if you used another workspace.')}
             </p>
             <div className="mt-[20px] flex flex-wrap justify-center gap-[10px]">

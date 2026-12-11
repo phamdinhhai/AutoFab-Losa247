@@ -160,7 +160,7 @@ export function StepImport() {
       title={t('setup_import_title', 'Move an existing organization (optional)')}
       subtitle={t(
         'setup_import_subtitle',
-        'Import a Postmill organization export into this empty workspace. You can also skip this step and configure a new workspace. Imported channels, providers and automation stay disabled until you review and enable them.',
+        'Import a Losa247 organization export into this empty workspace. You can also skip this step and configure a new workspace. Imported channels, providers and automation stay disabled until you review and enable them.',
       )}
     >
       <div className="max-w-[680px] flex flex-col gap-[18px] bg-newBgColorInner border border-newTableBorder rounded-[12px] p-[20px]">

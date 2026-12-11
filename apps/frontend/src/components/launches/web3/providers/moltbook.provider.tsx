@@ -42,7 +42,7 @@ export const MoltbookProvider: FC<Web3ProviderInterface> = (props) => {
           name: agentName.trim(),
           description:
             agentDescription.trim() ||
-            t('default_agent_description', 'Postmill social media scheduler'),
+            t('default_agent_description', 'Losa247 social media scheduler'),
         }),
       });
 
@@ -113,7 +113,7 @@ export const MoltbookProvider: FC<Web3ProviderInterface> = (props) => {
               name="agentName"
               disableForm={true}
               onChange={(e) => setAgentName(e.target.value)}
-              placeholder={t('agent_name_placeholder', 'MyPostmillAgent')}
+              placeholder={t('agent_name_placeholder', 'MyLosa247Agent')}
             />
             <Input
               label={t('description_optional', 'Description (optional)')}

@@ -33,7 +33,7 @@ const SCOPE_LABELS: Record<string, { key: string; text: string }> = {
   },
   'templates:install': {
     key: 'oauth_scope_templates_install',
-    text: 'Install templates into your Postmill designs',
+    text: 'Install templates into your Losa247 designs',
   },
 };
 
@@ -42,8 +42,8 @@ const SCOPE_LABELS: Record<string, { key: string; text: string }> = {
 // metadata only.
 const FEDERATION_CLIENTS: Record<string, { name: string; description: string }> = {
   federation: {
-    name: 'Postmill Template Store',
-    description: 'Sign in with your Postmill account',
+    name: 'Losa247 Template Store',
+    description: 'Sign in with your Losa247 account',
   },
 };
 
@@ -339,7 +339,7 @@ export default function OAuthAuthorizePage() {
             <div className="text-[14px] text-gray-400 mb-[12px]">
               {t(
                 'oauth_requesting_access',
-                'This application is requesting access to your Postmill account. It will be able to:'
+                'This application is requesting access to your Losa247 account. It will be able to:'
               )}
             </div>
             <ul className="text-[14px] list-disc list-inside space-y-[4px]">

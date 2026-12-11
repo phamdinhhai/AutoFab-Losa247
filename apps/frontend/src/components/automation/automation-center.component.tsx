@@ -538,7 +538,7 @@ export const AutomationCenterComponent: FC = () => {
             <div className="text-[13px] text-newTableText">
               {t(
                 'auto_publishing_engine_note',
-                'Scheduled social publishing runs on Postmill’s native Inngest engine with server-side approval checks.',
+                'Scheduled social publishing runs on Losa247’s native Inngest engine with server-side approval checks.',
               )}
             </div>
             <Link

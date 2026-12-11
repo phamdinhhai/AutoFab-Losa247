@@ -114,7 +114,7 @@ describe('AiErrorDisplay', () => {
     );
     expect(
       screen.getByText(
-        'Google AI Studio returned an error — this comes from your Google AI Studio account, not Postmill.'
+        'Google AI Studio returned an error — this comes from your Google AI Studio account, not Losa247.'
       )
     ).toBeTruthy();
     expect(screen.getByText(/You exceeded your current quota/)).toBeTruthy();

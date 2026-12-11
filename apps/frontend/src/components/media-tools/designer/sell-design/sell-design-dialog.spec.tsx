@@ -490,7 +490,7 @@ describe('SellDesignDialog recovery and intake', () => {
     mocks.resumeResponse = response({ error: 'pairing_repair_required' }, false, 400);
     renderDialog();
     fireEvent.click(await screen.findByRole('button', { name: 'Resume submission' }));
-    expect(await screen.findByText('Reconnect Postmill Templates in Settings, then resume this submission.')).toBeTruthy();
+    expect(await screen.findByText('Reconnect Losa247 Templates in Settings, then resume this submission.')).toBeTruthy();
   });
 
   it('keeps save failures inline and continues after a successful save', async () => {
@@ -549,7 +549,7 @@ describe('SellDesignDialog recovery and intake', () => {
     mocks.pairing.error = 'start_failed';
     renderDialog();
     expect(await screen.findByText('The store could not start pairing. Check that it is reachable and try again.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Connect Postmill Templates' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Connect Losa247 Templates' }));
     expect(mocks.pairing.start).toHaveBeenCalledWith(expect.stringContaining('/'));
   });
 

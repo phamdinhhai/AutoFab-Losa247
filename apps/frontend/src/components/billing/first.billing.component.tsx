@@ -68,7 +68,7 @@ const JoinOver: FC<{ onShowYouTube: () => void }> = ({ onShowYouTube }) => {
         {t('billing_who_use', 'who use')}{' '}
         {t(
           'billing_postmill_grow_social',
-          'Postmill To Grow Their Social Presence'
+          'Losa247 To Grow Their Social Presence'
         )}
       </div>
 
@@ -90,7 +90,7 @@ const JoinOver: FC<{ onShowYouTube: () => void }> = ({ onShowYouTube }) => {
           <div>
             {t(
               'billing_see_the_power_of_postmill',
-              'See the power of Postmill (click here)'
+              'See the power of Losa247 (click here)'
             )}
           </div>
         </button>
@@ -207,13 +207,13 @@ export const FirstBillingComponent = () => {
     modals.openModal({
       title: t(
         'billing_grow_fast_with_postmill_play_video',
-        'Grow Fast With Postmill (Play the video)'
+        'Grow Fast With Losa247 (Play the video)'
       ),
       children: (
         <iframe
           className="h-full aspect-video min-w-[800px]"
           src="https://www.youtube.com/embed/BdsCVvEYgHU?si=vvhaZJ8I5oXXvVJS?autoplay=1"
-          title={t('billing_postmill_tutorial', 'Postmill Tutorial')}
+          title={t('billing_postmill_tutorial', 'Losa247 Tutorial')}
           allow="autoplay"
           allowFullScreen
         />

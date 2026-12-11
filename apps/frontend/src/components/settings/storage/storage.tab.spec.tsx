@@ -162,7 +162,7 @@ describe('StorageTab', () => {
       await waitFor(() => {
         expect(screen.getByText('Storage Providers')).toBeDefined();
         // LOCAL provider surfaces as the "Postmill Storage" card.
-        expect(screen.getByText('Postmill Storage')).toBeDefined();
+        expect(screen.getByText('Losa247 Storage')).toBeDefined();
       });
     });
 
@@ -273,9 +273,9 @@ describe('StorageTab', () => {
       renderWithSWR(<StorageTab />);
 
       await waitFor(() => {
-        expect(screen.getByText('Postmill Storage')).toBeDefined();
+        expect(screen.getByText('Losa247 Storage')).toBeDefined();
       });
-      fireEvent.click(screen.getByText('Postmill Storage'));
+      fireEvent.click(screen.getByText('Losa247 Storage'));
 
       expect(mockOpenModal).not.toHaveBeenCalled();
       // Built-in storage has no settings and no connection test.

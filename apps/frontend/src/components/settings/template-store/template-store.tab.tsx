@@ -44,7 +44,7 @@ export const TemplateStoreTab = () => {
   const connect = () => pairing.start('/settings/templates');
   const disconnect = async () => {
     const approved = await decision.open({
-      title: t('template_store_disconnect_title', 'Disconnect Postmill Templates?'),
+      title: t('template_store_disconnect_title', 'Disconnect Losa247 Templates?'),
       description: t(
         'template_store_disconnect_description',
         'This workspace will no longer submit designs or read its store listings. Existing store listings and purchases are not deleted.'
@@ -100,7 +100,7 @@ export const TemplateStoreTab = () => {
           </h2>
           <p className="mt-[6px] max-w-[65ch] text-[13px] leading-[1.6] text-newTableText">
             {wrongOrganization
-              ? t('template_store_wrong_org_description', 'Sign out of the store, then retry Connect from {{workspace}}. The next Postmill ID sign-in must come from this workspace.', { workspace: data.organization.name })
+              ? t('template_store_wrong_org_description', 'Sign out of the store, then retry Connect from {{workspace}}. The next Losa247 ID sign-in must come from this workspace.', { workspace: data.organization.name })
               : t('template_store_denied_description', 'Nothing was connected. You can try again, or sign out of the store first if you used another workspace.')}
           </p>
           <div className="mt-[14px] flex flex-wrap gap-[10px]">
@@ -117,7 +117,7 @@ export const TemplateStoreTab = () => {
           <div className="w-[52px] h-[52px] rounded-[12px] bg-btnPrimary/10 text-btnPrimaryAccent flex items-center justify-center shrink-0"><StoreMark /></div>
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-[10px]">
-              <h2 className="text-[19px] font-[650] tracking-[-0.01em] text-textColor">Postmill Templates</h2>
+              <h2 className="text-[19px] font-[650] tracking-[-0.01em] text-textColor">Losa247 Templates</h2>
               <span className={`rounded-full px-[9px] py-[3px] text-[11px] font-[600] ${data.pairing && !repair ? 'bg-(--positive)/10 text-(--positive)' : 'bg-newTableBorder/50 text-newTableText'}`}>
                 {data.pairing && !repair ? t('template_store_connected_status', 'Connected') : repair ? t('template_store_reconnect_required', 'Reconnect required') : t('template_store_not_connected', 'Not connected')}
               </span>
@@ -186,7 +186,7 @@ export const TemplateStoreTab = () => {
                 <Button secondary onClick={pairing.cancel}>{t('cancel', 'Cancel')}</Button>
               ) : (
                 <Button disabled={configurationError} onClick={connect}>
-                  {data.pairing ? t('template_store_reconnect', 'Reconnect store') : t('template_store_connect', 'Connect Postmill Templates')}
+                  {data.pairing ? t('template_store_reconnect', 'Reconnect store') : t('template_store_connect', 'Connect Losa247 Templates')}
                 </Button>
               )}
             </div>

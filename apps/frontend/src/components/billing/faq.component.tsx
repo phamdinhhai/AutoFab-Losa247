@@ -14,11 +14,11 @@ const useFaqList = () => {
           {
             title: t(
               'faq_am_i_going_to_be_charged_by_postmill',
-              'Am I going to be charged by Postmill?'
+              'Am I going to be charged by Losa247?'
             ),
             description: t(
               'faq_to_confirm_credit_card_information_postmill_will_hold',
-              'To confirm credit card information Postmill will hold $2 and release it immediately, you can cancel your subscription anytime from settings without talking to a person'
+              'To confirm credit card information Losa247 will hold $2 and release it immediately, you can cancel your subscription anytime from settings without talking to a person'
             ),
           },
         ]
@@ -26,18 +26,18 @@ const useFaqList = () => {
     {
       title: t(
         'faq_can_i_trust_postmill',
-        `Can I trust Postmill?`
+        `Can I trust Losa247?`
       ),
       description: t(
         'faq_postmill_is_proudly_open_source',
-        `Postmill is proudly open-source! We believe in an ethical and transparent culture, meaning that Postmill will live forever. You can check out the entire code or use it for personal projects. To view the open-source repository, <a href="https://github.com/postmill-ai/postmill-app" target="_blank" style="text-decoration: underline;">click here</a>.`
+        `Losa247 is proudly open-source! We believe in an ethical and transparent culture, meaning that Losa247 will live forever. You can check out the entire code or use it for personal projects. To view the open-source repository, <a href="https://github.com/postmill-ai/postmill-app" target="_blank" style="text-decoration: underline;">click here</a>.`
       ),
     },
     {
       title: t('faq_what_are_channels', 'What are channels?'),
       description: t(
         'faq_postmill_allows_you_to_schedule_posts',
-        `Postmill allows you to schedule your posts between different channels.
+        `Losa247 allows you to schedule your posts between different channels.
 A channel is a publishing platform where you can schedule your posts.
 For example, you can schedule your posts on X, Facebook, Instagram, TikTok, YouTube, Reddit, Linkedin, Dribbble, Threads and Pinterest.`
       ),

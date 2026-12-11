@@ -167,7 +167,7 @@ export const LinkedinCompany: FC<{
             onChange={(e) => setCompany(e.target.value)}
             placeholder={t(
               'linkedin_company_placeholder',
-              'https://www.linkedin.com/company/postmill'
+              'https://www.linkedin.com/company/losa247'
             )}
           />
           <Button onClick={getCompany}>{t('add', 'Add')}</Button>

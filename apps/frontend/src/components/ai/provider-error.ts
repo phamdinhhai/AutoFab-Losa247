@@ -28,7 +28,7 @@ export interface ApiError {
   status: number;
   // Best human-readable message for a toast / inline line.
   message: string;
-  // Present when the failure came from the org's provider, not Postmill.
+  // Present when the failure came from the org's provider, not Losa247.
   providerError?: ProviderError;
   // Raw parsed body (when JSON).
   body?: any;
@@ -85,11 +85,11 @@ export async function readApiError(response: Response, fallback = 'Request faile
 type Translate = (key: string, fallback: string, params?: Record<string, unknown>) => string;
 
 // "Google AI Studio returned an error — this comes from your Google AI Studio
-// account, not Postmill." + what the kind means for the user.
+// account, not Losa247." + what the kind means for the user.
 export function providerErrorHeadline(t: Translate, pe: ProviderError): string {
   return t(
     'provider_error_headline',
-    '{{provider}} returned an error — this comes from your {{provider}} account, not Postmill.',
+    '{{provider}} returned an error — this comes from your {{provider}} account, not Losa247.',
     { provider: pe.providerName }
   );
 }

@@ -438,7 +438,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     try {
-      setStatus(lang === 'vi' ? 'Đang gửi vào Kho nội dung Postmill...' : 'Sending to Postmill Inbox...');
+      setStatus(lang === 'vi' ? 'Đang gửi vào Kho nội dung Losa247...' : 'Sending to Losa247 Inbox...');
       const res = await fetch(`${backendUrl}/public/v1/competitors/clip`, {
         method: 'POST',
         headers: {
@@ -474,17 +474,17 @@ document.addEventListener('DOMContentLoaded', async () => {
         setStatus(
           lang === 'vi'
             ? 'Bài viết đã tồn tại trong Kho nội dung (tự động chống trùng).'
-            : 'Already captured (deduplicated in Postmill Inbox).',
+            : 'Already captured (deduplicated in Losa247 Inbox).',
         );
       } else {
         setStatus(
           lang === 'vi'
             ? `Đã lưu thành công${data.analyzedScore ? ` · Điểm AI: ${data.analyzedScore}/100` : ''}.`
-            : `Saved to Postmill Inbox${data.analyzedScore ? ` · AI Score: ${data.analyzedScore}/100` : ''}.`,
+            : `Saved to Losa247 Inbox${data.analyzedScore ? ` · AI Score: ${data.analyzedScore}/100` : ''}.`,
         );
       }
     } catch (err: any) {
-      setStatus(`Network error: ${err?.message || 'Check Postmill URL'}`, true);
+      setStatus(`Network error: ${err?.message || 'Check Losa247 URL'}`, true);
     }
   });
 
