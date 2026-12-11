@@ -314,7 +314,7 @@ export const useMenuItem = () => {
       .filter((i): i is MenuItemInterface => Boolean(i && visibleCheck(i)));
 
   const groups: WorkspaceNavGroup[] = (marketingCoreNavigation ? [{
-    key: 'workspace',
+    key: 'workspace' as const,
     label: t('nav_group_workspace', 'Workspace'),
     items: pick(marketingWorkspacePaths),
   }] : [
