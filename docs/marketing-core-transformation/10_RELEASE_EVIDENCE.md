@@ -45,3 +45,11 @@ The first C3 admission cut blocks branded studio generation at both the API and 
 ## C4 database foundation
 
 On isolated PostgreSQL 17, B0 migrations applied, a synthetic legacy Post with an integration and approval hash was seeded, and the additive ContentDraft migration applied. The database-to-Prisma diff was empty. The legacy Post and approval hash were preserved. SQL exercised a channel-free row, scoped command uniqueness and stale revision predicate. The destructive guard passed and Prisma Client generated into temporary output. No production migration ran. Browser editing, authorized API idempotency, concurrent requests, review and media handoff remain open.
+
+## Checkpoint 02 engineering
+
+The C5 repository text-draft integration test passed on migrated isolated PostgreSQL 17 with an isolated generated Prisma client. It exercises concurrent same-key creation, replay with same material, key reuse with different material or actor, a two-writer revision race, and cross-org draft/brand/campaign access. HTTP RBAC, editor, attachment snapshots, review and handoff remain open. No new migration is included.
+
+Backend scheduler and provider-studio controller tests passed 8/8. Source sync occurrence is stable in Inngest and evaluated in UTC. A durable PostgreSQL claim remains open. The OpenRouter recorded HTTP suite passed 12/12 including authoritative model/prompt and inline media MIME handling. Budget reservation and UNKNOWN reconciliation remain open. No paid provider calls made.
+
+C4 dd48645bf87c4ad1223ddd81599f4ce782fb6391 Build, ESLint, Boot Guard, Designer Browser and Production Candidate Image passed. Full Test was in progress at the checkpoint observation. [Test C4](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48846371318) and [Image C4](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48846372201).

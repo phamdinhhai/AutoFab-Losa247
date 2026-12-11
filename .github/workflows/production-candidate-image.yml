@@ -129,13 +129,21 @@ jobs:
 
       - name: Package and hash exact candidate image
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/losa-candidate"
           docker save "$LOSA247_PRODUCTION_IMAGE" | gzip -1 > "$RUNNER_TEMP/losa-candidate/losa247-studio.tar.gz"
           cd "$RUNNER_TEMP/losa-candidate"
           sha256sum losa247-studio.tar.gz > SHA256SUMS
           docker image inspect "$LOSA247_PRODUCTION_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}' > IMAGE_INFO
-          cat IMAGE_INFO SHA256SUMS
-          du -h losa247-studio.tar.gz
+          read -r image_id image_bytes image_revision < IMAGE_INFO
+          test "$image_revision" = "$APP_REVISION"
+          archive_bytes=$(stat -c '%s' losa247-studio.tar.gz)
+          {
+            printf 'revision=%s\nimage_id=%s\n' "$image_revision" "$image_id"
+            printf 'docker_image_bytes=%s\ntransfer_archive_bytes=%s\n' "$image_bytes" "$archive_bytes"
+            printf 'image_plus_two_archives_bytes=%s\n' "$((image_bytes + 2 * archive_bytes))"
+          } > STORAGE_INFO
+          cat IMAGE_INFO SHA256SUMS STORAGE_INFO
 
       - name: Upload real browser screenshots & E2E evidence
         if: always()
