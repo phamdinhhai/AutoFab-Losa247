@@ -86,7 +86,7 @@ describe('openrouter media adapter (synchronous image)', () => {
     expect(err.message).toBe('OpenRouter did not answer in time: safeFetch request timed out after 120000ms');
   });
 
-  it('listModels filters to image-capable models; testConnection probes /models', async () => {
+  it('listModels filters to image-capable models', async () => {
     const { recs, ctx } = makeCtx(() =>
       res({
         data: [
@@ -100,9 +100,51 @@ describe('openrouter media adapter (synchronous image)', () => {
     const models = await adapter.listModels('image', { apiKey: 'or-key' });
     expect(models).toEqual([{ id: 'img-model', label: 'Img' }]);
     expect(recs[0].url).toBe('https://openrouter.ai/api/v1/models');
+  });
 
-    const tc = await adapter.testConnection({ apiKey: 'or-key' });
-    expect(tc.ok).toBe(true);
+  it('verifies the media key with the authenticated, read-only key endpoint', async () => {
+    const { recs, ctx } = makeCtx(() => res({ data: { usage: 0 } }));
+    const adapter = openrouterMediaModule.create(ctx as any);
+
+    await expect(adapter.testConnection({ apiKey: 'or-key' })).resolves.toEqual({
+      ok: true,
+      message: 'OpenRouter API key verified',
+    });
+    expect(recs).toHaveLength(1);
+    expect(recs[0]).toMatchObject({
+      method: 'GET',
+      url: 'https://openrouter.ai/api/v1/key',
+      headers: { Authorization: 'Bearer or-key' },
+    });
+  });
+
+  it.each([
+    [401, 'OpenRouter rejected the API key'],
+    [403, 'OpenRouter rejected the API key'],
+    [429, 'Could not verify the OpenRouter API key (HTTP 429)'],
+    [503, 'Could not verify the OpenRouter API key (HTTP 503)'],
+  ])('reports a failed verification for HTTP %i without exposing the response', async (status, message) => {
+    const { ctx } = makeCtx(() => res({ error: 'private provider diagnostic' }, false, status));
+    const adapter = openrouterMediaModule.create(ctx as any);
+
+    await expect(adapter.testConnection({ apiKey: 'or-key' })).resolves.toEqual({ ok: false, message });
+  });
+
+  it('rejects missing keys locally and suppresses transport details', async () => {
+    const { recs, ctx } = makeCtx(() => {
+      throw new Error('private transport diagnostic');
+    });
+    const adapter = openrouterMediaModule.create(ctx as any);
+
+    await expect(adapter.testConnection()).resolves.toEqual({
+      ok: false,
+      message: 'OpenRouter API key is required',
+    });
+    expect(recs).toHaveLength(0);
+    await expect(adapter.testConnection({ apiKey: 'or-key' })).resolves.toEqual({
+      ok: false,
+      message: 'Could not reach OpenRouter to verify the API key',
+    });
   });
 
   it('listModels returns empty for non-image operations without hitting the network', async () => {

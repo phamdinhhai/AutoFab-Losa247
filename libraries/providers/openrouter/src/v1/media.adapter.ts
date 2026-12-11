@@ -198,12 +198,21 @@ export class OpenRouterMediaAdapter implements MediaProviderAdapter {
   }
 
   async testConnection(options?: MediaCredentialOptions): Promise<{ ok: boolean; message: string }> {
+    if (!resolveApiKey(options)) return { ok: false, message: 'OpenRouter API key is required' };
+
     try {
-      const res = await this._fetch(`${BASE}/models`, { headers: this._headers(options) });
-      if (res.ok) return { ok: true, message: 'Connection successful' };
-      return { ok: false, message: `OpenRouter connection failed: ${await res.text()}` };
-    } catch (err) {
-      return { ok: false, message: (err as Error).message };
+      const res = await this._fetch(`${BASE}/key`, {
+        method: 'GET',
+        headers: this._headers(options),
+      });
+      await res.body?.cancel().catch(() => undefined);
+      if (res.status === 200) return { ok: true, message: 'OpenRouter API key verified' };
+      if (res.status === 401 || res.status === 403) {
+        return { ok: false, message: 'OpenRouter rejected the API key' };
+      }
+      return { ok: false, message: `Could not verify the OpenRouter API key (HTTP ${res.status})` };
+    } catch {
+      return { ok: false, message: 'Could not reach OpenRouter to verify the API key' };
     }
   }
 }
