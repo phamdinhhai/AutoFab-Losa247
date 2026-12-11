@@ -129,6 +129,45 @@ try {
   }
   record('keyfree-onboarding-completed-or-bypassed', !page.url().includes('/setup'), `url=${page.url()}`);
 
+  // Persist a draft in the migrated CI database and verify optimistic concurrency through Studio.
+  const draftPage = await context.newPage();
+  const otherEditor = await context.newPage();
+  try {
+    const save = /^(Save Draft|Save Changes|L\u01b0u b\u1ea3n nh\u00e1p|L\u01b0u thay \u0111\u1ed5i)$/i;
+    const canvas = (editor) => editor.locator('textarea[rows="13"]');
+    const waitForSave = (editor, method, status) => editor.waitForResponse((response) =>
+      response.request().method() === method &&
+      new URL(response.url()).pathname.includes('/content-drafts') &&
+      response.status() === status,
+    { timeout: 15000 });
+
+    await draftPage.goto(BASE_URL + '/studio?draft=new', { waitUntil: 'domcontentloaded' });
+    await canvas(draftPage).fill('Channel-free draft CI fixture');
+    await Promise.all([waitForSave(draftPage, 'POST', 201), draftPage.getByRole('button', { name: save }).click()]);
+    await draftPage.waitForURL((url) => url.searchParams.has('draftId'), { timeout: 15000 });
+    const draftUrl = draftPage.url();
+
+    await otherEditor.goto(draftUrl, { waitUntil: 'domcontentloaded' });
+    await otherEditor.waitForFunction(() =>
+      document.querySelector('textarea[rows="13"]')?.value === 'Channel-free draft CI fixture');
+    await canvas(draftPage).fill('First editor saved revision two');
+    await Promise.all([waitForSave(draftPage, 'PUT', 200), draftPage.getByRole('button', { name: save }).click()]);
+
+    await canvas(otherEditor).fill('Second editor keeps conflicting edits');
+    await Promise.all([waitForSave(otherEditor, 'PUT', 409), otherEditor.getByRole('button', { name: save }).click()]);
+    const conflict = await canvas(otherEditor).inputValue() === 'Second editor keeps conflicting edits';
+    await draftPage.reload({ waitUntil: 'domcontentloaded' });
+    await draftPage.waitForFunction(() =>
+      document.querySelector('textarea[rows="13"]')?.value === 'First editor saved revision two');
+    record('studio-channel-free-draft-reopen-and-revision-conflict', conflict);
+    await snap(draftPage, '18-studio-channel-free-draft.png');
+  } catch (error) {
+    record('studio-channel-free-draft-reopen-and-revision-conflict', false, String(error));
+  } finally {
+    await otherEditor.close();
+    await draftPage.close();
+  }
+
   // 5. Visit and capture all primary workspaces
   const workspaces = [
     { path: '/dashboard', shot: '05-dashboard.png', name: 'workspace-dashboard' },

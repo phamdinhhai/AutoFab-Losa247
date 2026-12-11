@@ -1,3 +1,5 @@
+import { ContentDraftRepository } from './content-drafts/content-draft.repository';
+import { ContentDraftService } from './content-drafts/content-draft.service';
 import { Global, Module, OnModuleInit, Logger } from '@nestjs/common';
 import { setSocialFetchPorts } from '@postmill-ai/provider-kernel';
 import { getVpnDispatcher } from '@postmill-ai/nestjs-libraries/vpn/vpn.context';
@@ -287,6 +289,8 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     OrgImportService,
     OrgImportRepository,
     CompetitorAdapterRegistry,
+    ContentDraftRepository,
+    ContentDraftService,
     CompetitorsRepository,
     CompetitorsService,
     GroupDistributionRepository,

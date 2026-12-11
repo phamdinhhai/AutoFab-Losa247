@@ -1,3 +1,4 @@
+import { ContentDraftsController } from './routes/content-drafts.controller';
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AuthController } from '@postmill-ai/backend/api/routes/auth.controller';
 import { AuthService } from '@postmill-ai/backend/services/auth/auth.service';
@@ -128,6 +129,7 @@ export const authenticatedController = [
   SocialCommentsController,
   CampaignsController,
   PostsController,
+  ContentDraftsController,
   MediaController,
   FilesController,
   BillingController,

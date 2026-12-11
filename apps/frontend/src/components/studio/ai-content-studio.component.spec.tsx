@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 const mockFetch = vi.fn();
 const mockToast = vi.fn();
+const mockReplace = vi.fn();
+let integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }];
 let queryString = '';
 let mockAiActive: boolean | undefined = true;
 let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
@@ -13,7 +15,7 @@ vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({
 }));
 
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ replace: vi.fn() }),
+  useRouter: () => ({ replace: mockReplace }),
   useSearchParams: () => new URLSearchParams(queryString),
 }));
 
@@ -69,7 +71,7 @@ vi.mock('@postmill-ai/frontend/components/layout/use-ai-active', () => ({
 
 vi.mock('@postmill-ai/frontend/components/launches/helpers/use.integration.list', () => ({
   useIntegrationList: () => ({
-    data: [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }],
+    data: integrations,
   }),
 }));
 
@@ -94,7 +96,51 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     vi.clearAllMocks();
     queryString = '';
     mockAiActive = true;
+    integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }];
     directItemState = {};
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('creates a text draft with no AI or channel and retries the same create intent after loss of response', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    mockAiActive = false;
+    integrations = [];
+    mockFetch.mockRejectedValueOnce(new Error('Response lost')).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ id: 'text-draft', revision: 1 }),
+    });
+
+    render(<AiContentStudioComponent />);
+    fireEvent.change(screen.getByPlaceholderText(/draft your post here/i), { target: { value: 'Channel-free draft' } });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    await screen.findByText('Response lost');
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    await expect.poll(() => mockReplace.mock.lastCall?.[0]).toBe('/studio?draftId=text-draft');
+    expect(mockFetch.mock.calls.map(([path]) => path)).toEqual(['/content-drafts', '/content-drafts']);
+    const first = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(first).toEqual({ content: 'Channel-free draft', brandId: null, campaignId: null, commandId: expect.any(String) });
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toEqual(first);
+    expect(screen.queryByRole('button', { name: /submit for approval/i })).toBeNull();
+  });
+
+  it('reopens a text draft and preserves edits after a revision conflict', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    queryString = 'draftId=text-draft';
+    mockFetch.mockResolvedValueOnce({
+      ok: true, json: async () => ({ id: 'text-draft', revision: 2, content: 'Saved version' }),
+    }).mockResolvedValueOnce({
+      ok: false, status: 409, json: async () => ({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: 3 }),
+    });
+
+    render(<AiContentStudioComponent />);
+    const input = await screen.findByDisplayValue('Saved version');
+    fireEvent.change(input, { target: { value: 'My edit' } });
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await screen.findByRole('button', { name: 'Reload saved draft' });
+    expect(screen.getByDisplayValue('My edit')).toBeDefined();
+    expect(mockFetch.mock.calls[1][0]).toBe('/content-drafts/text-draft');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body).revision).toBe(2);
   });
 
   it('persists one native draft identity across repeated saves and fails honestly when submit-approval errors', async () => {

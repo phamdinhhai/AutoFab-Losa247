@@ -5,6 +5,7 @@ import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/fron
 
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { isMarketingCoreNavigation } from '../layout/top.menu';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
@@ -77,6 +78,12 @@ export const AiContentStudioComponent: FC = () => {
   const router = useRouter();
   const requestedPostId = searchParams.get('postId');
   const copyPostId = requestedPostId ? null : searchParams.get('copyPostId');
+  const requestedTextDraftId = requestedPostId || copyPostId ? null : searchParams.get('draftId');
+  const textDraftMode = !requestedPostId && !copyPostId &&
+    (isMarketingCoreNavigation() || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
+  const [textDraft, setTextDraft] = useState<{ id: string; revision: number; campaignId?: string | null } | null>(null);
+  const [textDraftConflict, setTextDraftConflict] = useState(false);
+  const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
   const [loadedCopyId, setLoadedCopyId] = useState<string | null>(null);
   const [loadedPostContext, setLoadedPostContext] = useState<LoadedPostContext | null>(null);
   const aiActive = useAiActive();
@@ -149,6 +156,36 @@ export const AiContentStudioComponent: FC = () => {
       setSelectedItemId(fromQuery);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!requestedTextDraftId || textDraft?.id === requestedTextDraftId) return;
+    const abort = new AbortController();
+    async function loadTextDraft() {
+      setLoadingDraft(true);
+      try {
+        const response = await fetch('/content-drafts/' + encodeURIComponent(requestedTextDraftId!), {
+          signal: abort.signal,
+        });
+        if (!response.ok) throw new Error();
+        const draft = await response.json();
+        if (abort.signal.aborted) return;
+        setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId });
+        setCanvasContent(draft.content);
+        setBrandId(draft.brandId || '');
+        setDraftDirty(false);
+        setTextDraftConflict(false);
+      } catch {
+        if (!abort.signal.aborted) setActionNotice({
+          tone: 'error',
+          message: t('studio_load_draft_failed', 'Could not load the requested draft.'),
+        });
+      } finally {
+        if (!abort.signal.aborted) setLoadingDraft(false);
+      }
+    }
+    void loadTextDraft();
+    return () => abort.abort();
+  }, [requestedTextDraftId, textDraft?.id, fetch, t]);
 
   // Reopen existing native draft by ?postId=... (GR-G12)
   useEffect(() => {
@@ -254,7 +291,11 @@ export const AiContentStudioComponent: FC = () => {
   });
 
   const handleStartNewDraft = () => {
-    if (requestedPostId || copyPostId) router.replace('/studio');
+    if (requestedTextDraftId) router.replace('/studio?draft=new');
+    else if (requestedPostId || copyPostId) router.replace('/studio');
+    setTextDraft(null);
+    setTextDraftConflict(false);
+    textDraftCommand.current = null;
     setDraftPostId(null);
     setLoadedPostContext(null);
     setDraftApprovalStatus(null);
@@ -342,10 +383,45 @@ export const AiContentStudioComponent: FC = () => {
     return savedId;
   };
 
-  const canSaveDraft = permissions.hasPermission('posts', 'create');
-  const canSubmitDraft = permissions.hasPermission('posts', 'update') &&
+  const persistTextDraft = async () => {
+    if (!canvasContent.trim()) throw new Error(t('studio_empty_canvas', 'Write or generate content before saving.'));
+    const body = JSON.stringify({
+      content: canvasContent,
+      brandId: brandId || null,
+      campaignId: textDraft?.campaignId ?? null,
+    });
+    const command = textDraft ? null : (textDraftCommand.current ??= { id: crypto.randomUUID(), body });
+    const endpoint = textDraft ? '/content-drafts/' + encodeURIComponent(textDraft.id) : '/content-drafts';
+    const response = await fetch(endpoint, {
+      method: textDraft ? 'PUT' : 'POST',
+      body: textDraft
+        ? JSON.stringify({ ...JSON.parse(body), revision: textDraft.revision })
+        : JSON.stringify({ ...JSON.parse(command!.body), commandId: command!.id }),
+    });
+    const draft = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (draft.code === 'DRAFT_REVISION_CONFLICT') {
+        setTextDraftConflict(true);
+        throw new Error(t('studio_text_draft_conflict', 'Someone saved a newer revision. Copy your edits before reloading.'));
+      }
+      if (response.status >= 400 && response.status < 500 && response.status !== 409) textDraftCommand.current = null;
+      throw new Error(t('studio_save_failed', 'Could not save draft.'));
+    }
+    if (typeof draft.id !== 'string' || !Number.isInteger(draft.revision)) {
+      throw new Error(t('studio_save_missing_id', 'Server did not return a saved draft identity.'));
+    }
+    setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId });
+    setDraftDirty(Boolean(command && command.body !== body));
+    if (!textDraft) router.replace('/studio?draftId=' + encodeURIComponent(draft.id));
+    textDraftCommand.current = null;
+    return draft.id;
+  };
+
+  const canSaveDraft = permissions.hasPermission('posts', textDraftMode && textDraft ? 'update' : 'create');
+  const canSubmitDraft = !textDraftMode && permissions.hasPermission('posts', 'update') &&
     (Boolean(draftPostId && !draftDirty) || canSaveDraft);
   const draftUnavailable = Boolean(
+    (requestedTextDraftId && requestedTextDraftId !== textDraft?.id) || textDraftConflict ||
     (requestedPostId && draftPostId !== requestedPostId) || (copyPostId && loadedCopyId !== copyPostId),
   );
 
@@ -357,10 +433,12 @@ export const AiContentStudioComponent: FC = () => {
     setBusyAction('save');
     setActionNotice(null);
     try {
-      const wasUpdate = Boolean(draftPostId);
-      const savedId = await persistNativeDraft();
+      const wasUpdate = Boolean(draftPostId || textDraft);
+      const savedId = textDraftMode ? await persistTextDraft() : await persistNativeDraft();
       if (!savedId) return;
-      const msg = wasUpdate
+      const msg = textDraftMode
+        ? t('studio_text_draft_saved', 'Draft saved. Copy the current page link to reopen it.')
+        : wasUpdate
         ? t('studio_draft_updated_ok', 'Updated existing native draft.')
         : t('studio_draft_created_ok', 'Saved new native draft.');
       setActionNotice({ tone: 'success', message: msg });
@@ -417,7 +495,7 @@ export const AiContentStudioComponent: FC = () => {
   };
 
   const handleGenerateFromResearch = async () => {
-    if (!canSaveDraft || draftUnavailable) return;
+    if (textDraftMode || !canSaveDraft || draftUnavailable) return;
     if (!selectedResearchItem) {
       const msg = t(
         'studio_select_research_first',
@@ -592,45 +670,53 @@ export const AiContentStudioComponent: FC = () => {
 
       <PageHeader
         title={t('nav_ai_studio', 'AI Content Studio')}
-        description={t(
+        description={textDraftMode ? t(
+          'studio_text_draft_description',
+          'Write and save a text draft before choosing a channel.',
+        ) : t(
           'studio_description',
           'Compose original, brand-aligned posts from competitor research, preview for your target channel, and submit native drafts directly to Approval Center.',
         )}
         action={
           <div className="flex flex-wrap items-center gap-[8px]">
-            {draftPostId && (
+            {(draftPostId || textDraft) && (
               <Button secondary onClick={handleStartNewDraft} disabled={busyAction !== null}>
                 {t('studio_new_draft', 'New Draft')}
               </Button>
             )}
-            <Link
+            {!textDraftMode && <Link
               href="/media/designer"
               className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
             >
               {t('designer', 'Creative Designer')}
-            </Link>
+            </Link>}
             <Button
               secondary
               loading={busyAction === 'save'}
               disabled={!canSaveDraft || draftUnavailable || (busyAction !== null && busyAction !== 'save')}
               onClick={handleSaveDraft}
             >
-              {draftPostId
+              {draftPostId || textDraft
                 ? t('studio_update_draft', 'Save Changes')
                 : t('studio_save_draft', 'Save Draft')}
             </Button>
-            <Button
+            {!textDraftMode && <Button
               loading={busyAction === 'submit'}
               disabled={!canSubmitDraft || draftUnavailable || (busyAction !== null && busyAction !== 'submit')}
               onClick={handleSubmitForApproval}
             >
               {t('studio_submit_approval', 'Submit for Approval')}
-            </Button>
+            </Button>}
+            {textDraftConflict && (
+              <Button secondary onClick={() => window.location.reload()}>
+                {t('studio_reload_saved_draft', 'Reload saved draft')}
+              </Button>
+            )}
           </div>
         }
       />
 
-      {aiActive === false && (
+      {!textDraftMode && aiActive === false && (
         <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-priorityMedium/40 bg-priorityMedium/10 px-[16px] py-[12px] text-[13px]">
           <span>
             {t(
@@ -889,6 +975,7 @@ export const AiContentStudioComponent: FC = () => {
               <textarea
                 rows={13}
                 value={canvasContent}
+                readOnly={busyAction === 'save'}
                 onChange={(e) => {
                   setCanvasContent(e.target.value);
                   markDirty();
@@ -909,9 +996,9 @@ export const AiContentStudioComponent: FC = () => {
                       {t('studio_undo_refinement', 'Undo AI Edit')}
                     </Button>
                   )}
-                  <Button secondary onClick={mediaPicker.open}>
+                  {!textDraftMode && <Button secondary onClick={mediaPicker.open}>
                     {t('studio_attach_media', 'Attach Media')}
-                  </Button>
+                  </Button>}
                 </div>
               </div>
             </>
@@ -1019,7 +1106,7 @@ export const AiContentStudioComponent: FC = () => {
 
           <Button
             loading={busyAction === 'generate'}
-            disabled={!canSaveDraft || draftUnavailable || !selectedResearchItem || aiActive === false || busyAction !== null}
+            disabled={textDraftMode || !canSaveDraft || draftUnavailable || !selectedResearchItem || aiActive === false || busyAction !== null}
             onClick={() => handleGenerateFromResearch()}
           >
             {canvasContent.trim()
