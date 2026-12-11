@@ -257,12 +257,12 @@ jobs:
           fi
           echo "Inngest OK: /api/inngest served HTTP 200."
 
-      - name: Generate OpenAPI for recovery
+      - name: Generate OpenAPI for drift inspection
         id: openapi-recovery
-        if: ${{ failure() && github.ref == 'refs/heads/recovery/wave-1' && steps.openapi.outcome == 'failure' }}
+        if: ${{ failure() && steps.openapi.outcome == 'failure' }}
         run: pnpm run openapi:generate
 
-      - name: Upload generated OpenAPI for recovery
+      - name: Upload generated OpenAPI for drift inspection
         if: ${{ failure() && steps.openapi-recovery.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
