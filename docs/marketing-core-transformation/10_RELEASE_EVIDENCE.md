@@ -7,12 +7,24 @@ Build 48713426959, ESLint 48713427076, Boot Guard 48713426981, Test 48713427037 
 - [Designer Browser B0](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48713427059)
 - [Candidate image B0](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48713426989)
 
-## Bizfly
+## Bizfly host observation
 
-Public probes verified TLS, liveness, database and Redis health and disabled public registration. Worker receipts, operator gate, image manifest and backup were not verified. No deployment occurred.
+UTC observation window 2026-12-11 18:11?18:14. Verified strict ED25519 host key against the Owner-supplied fingerprint before authenticating. Host identity matched the handoff. The probes below used SSH, Docker metadata, read-only PostgreSQL aggregates and HTTPS.
 
-- [Readiness](https://autofa.losa247.vn/api/health/ready)
-- [Registration policy](https://autofa.losa247.vn/api/auth/can-register)
+| Item | Status | Evidence |
+|---|---|---|
+| Deployed revision and image | VERIFIED | Running app OCI revision and tag agree on feb1e902e12c577873af91716557e82afa3b0949. Image ID sha256:3a53c25cf5dfe3daa6bb12248ea282bb3dae46c32f1b41e9cf7d14859f10fe45. Docker reports losa247-studio@sha256:3a53c25cf5dfe3daa6bb12248ea282bb3dae46c32f1b41e9cf7d14859f10fe45 locally. Remote registry availability UNKNOWN. |
+| Compose and volumes | VERIFIED | Project losa247-production runs app, postgres, redis, inngest and collector. Main and collector compose files are active. Five project volumes enumerated. App uploads volume mounted and local listener on 127.0.0.1:4007. |
+| TLS and readiness | VERIFIED | Local and public readiness 200 with database and Redis healthy. HTTPS verification succeeded. Caddy active. Public registration false. |
+| Operator policy | PARTIAL | Root redirected, /auth returned 200 from the observation client. Effective Caddy allowlist/auth policy still needs a redacted operator attestation. |
+| Capacity | VERIFIED / RELEASE BLOCKED | 28 GiB root filesystem at 100%, about 22 MiB available, 21% inodes used. 4.2 GiB RAM available out of 5.8 GiB. Docker reports 20.14 GB of images and 179.7 MB of volumes. The non-running B0 app image and current app image are both present. No cleanup performed. |
+| Database | VERIFIED | PostgreSQL read-only transaction counted 50 applied migrations and 0 unresolved. Aggregate inventory returned 1 organization, 0 file rows and 0 post rows. |
+| Inngest | PARTIAL | Internal health 200 and restart count 0. InngestFunctionRun contains 8 latest function states completed, 0 failed and 0 running, latest completion 2026-12-11 18:13:02 UTC. Signed registration inventory and business-event execution UNKNOWN. No events sent. |
+| Backup | PARTIAL | Bundle stamped 2026-12-11 01:54:53 UTC contains a DB archive, uploads archive and manifest. Both SHA-256 checks passed. Upload archive is 93 bytes. Restore of representative business data and off-host copy UNKNOWN. |
+| Rollback | BLOCKED | Local running image and another app image are present. Schema compatibility rehearsal remains pending. Insufficient disk headroom for release operations. |
+| OpenRouter | PARTIAL | One org-scoped OpenRouter configuration is active, enabled and has a saved credential, verified by aggregate count. Balance, model readiness and live tool execution UNKNOWN. No paid calls made. |
+
+No deployment, backup creation, restore, restart, migration or cleanup ran during observation.
 
 ## Candidate local checks
 
@@ -21,3 +33,11 @@ Studio and Library Vitest suites passed 10 tests, including pending-save overlap
 ## Verdict
 
 NO-GO. Exact candidate CI, the channel-free authenticated journey and operational gates are pending.
+
+## Checkpoint C2
+
+C1 efb88155ada1ff7eedb997a6d34fc09ce0e38c61 remains historical. Its Test run 48838875296 failed on a stale layout mock. Its Designer Browser run 48838875425 passed Brand Studio and Export, then failed one Editing assertion that sampled light style twice. The C2 fixture sets and verifies dark mode before asserting the color difference; no assertion was removed.
+
+C2 ce5157fb06fad74bdd11d5fe05434f7cfbaf9e69 ran 21 focused shell/sidebar/mobile unit tests and validated CI healthcheck identity on a disposable PostgreSQL 17 instance. Exact C2 Actions: [Build](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623251), [ESLint](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623290), [Boot Guard](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623499), [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623258), [Designer Browser](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623233), [Designer Video](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623170), [Candidate image](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48844623494). Workflow completion is independent of source progress.
+
+The first C3 admission cut blocks branded studio generation at both the API and library service when PRODUCT_PROFILE=MARKETING_CORE. Controller and service suites passed 34 tests locally. This is a partial admission cut. Designer direct routes, AI Designer, agent and MCP tools, standalone media paths and other job producers still require disposition-specific gates.

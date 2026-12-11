@@ -267,6 +267,8 @@ Invariants:
 
 ## 7. Cross-cutting rules (detail in `agents/security.md` / `agents/notifications.md`)
 
+Marketing Core admission uses the server PRODUCT_PROFILE and assertProductCapability in the feature-flags library. Check admission before any request claim or provider dispatch. Existing RBAC and entitlement checks remain required. Do not apply create-only restrictions to existing job reads or reconciliation.
+
 | Rule | Mechanism | Path |
 |---|---|---|
 | All user-influenced outbound HTTP | `safeFetch` (`isSafePublicHttpsUrl` + `ssrfSafeDispatcher` + per-hop redirect re-validation); never bare `fetch(userUrl)` | `libraries/nestjs-libraries/src/dtos/webhooks/safe.fetch.ts` |

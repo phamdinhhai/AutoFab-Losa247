@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ioRedis } from '@postmill-ai/nestjs-libraries/redis/redis.service';
@@ -70,6 +71,8 @@ export class MediaStudioController {
     @GetUserFromRequest() user: User,
     @Query('version') version?: string,
   ) {
+    assertProductCapability('provider_studio_generate');
+
     // Optional idempotency: a retry after an ambiguous client-side timeout re-sends
     // the same X-Idempotency-Key and cannot start a second PAID media job. Absent
     // key → unchanged behaviour. Header-based so no DTO/whitelist change. The claim

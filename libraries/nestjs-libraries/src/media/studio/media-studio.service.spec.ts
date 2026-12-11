@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { MediaStudioService, StudioGenerateParams } from './media-studio.service';
 import { ProviderUpstreamError } from '@postmill-ai/provider-kernel';
 
@@ -88,7 +88,28 @@ function makeService() {
 }
 
 describe('MediaStudioService', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.stubEnv('PRODUCT_PROFILE', undefined);
+    vi.clearAllMocks();
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('blocks internal studio job admission while preserving scoped access to previous jobs', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    const { service, orgSettings, lifecycle, adapter, aiSettings } = makeService();
+
+    await expect(service.generate('org-1', 'user-1', 'test-provider', {
+      operation: 'image', input: { prompt: 'stub' },
+    })).rejects.toMatchObject({
+      response: { statusCode: 403, code: 'PRODUCT_CAPABILITY_DISABLED' },
+    });
+    expect(orgSettings.isProviderEnabledForOperation).not.toHaveBeenCalled();
+    expect(lifecycle.createPendingJob).not.toHaveBeenCalled();
+    expect(adapter.generateImage).not.toHaveBeenCalled();
+
+    await expect(service.listJobs('org-1', 'test-provider', undefined, 10)).resolves.toEqual([]);
+    expect(aiSettings.getMediaJobsByProvider).toHaveBeenCalledWith('org-1', 'test-provider', 10);
+  });
 
   describe('listModels', () => {
     it('resolves the adapter through ProviderKernel with stored version/credentials/org', async () => {

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 vi.mock('@postmill-ai/nestjs-libraries/media/studio/media-studio.service', () => ({
   MediaStudioService: class MockMediaStudioService {
@@ -37,6 +37,7 @@ describe('MediaStudioController — generate idempotency (3.2)', () => {
   let studio: MediaStudioService;
 
   beforeEach(() => {
+    vi.stubEnv('PRODUCT_PROFILE', undefined);
     vi.clearAllMocks();
     mockRedisSet.mockResolvedValue('OK');
     mockRedisGet.mockResolvedValue(null);
@@ -44,6 +45,19 @@ describe('MediaStudioController — generate idempotency (3.2)', () => {
     studio = new (MediaStudioService as any)();
     (studio.generate as any).mockResolvedValue({ jobId: 'job-1', status: 'pending' });
     controller = new MediaStudioController(studio as unknown as MediaStudioService);
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('rejects Marketing Core studio generation before claiming a request or calling the service', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+
+    await expect(controller.generate('openrouter', body, 'key-1', mockOrg, mockUser))
+      .rejects.toMatchObject({
+        response: { statusCode: 403, code: 'PRODUCT_CAPABILITY_DISABLED', capability: 'provider_studio_generate' },
+      });
+    expect(mockRedisSet).not.toHaveBeenCalled();
+    expect(studio.generate).not.toHaveBeenCalled();
   });
 
   it('dispatches once, then short-circuits a duplicate key with {duplicate:true}', async () => {

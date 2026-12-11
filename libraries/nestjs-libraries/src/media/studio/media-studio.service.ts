@@ -1,3 +1,4 @@
+import { assertProductCapability } from '../../feature-flags/product-profile';
 import { BadRequestException, ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import { AIMediaJob } from '@prisma/client';
 import { OrgMediaProviderSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/org-media-provider-settings.service';
@@ -151,6 +152,7 @@ export class MediaStudioService {
     provider: string,
     params: StudioGenerateParams,
   ): Promise<{ jobId: string }> {
+    assertProductCapability('provider_studio_generate');
     // 1.7: block a provider the org has disabled (explicit `enabled:false` row) —
     // including the universal-credential providers whose AI-key fallback would
     // otherwise keep billing after the org disabled media to stop spend.
