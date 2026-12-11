@@ -1,4 +1,3 @@
-import { randomUUID } from 'crypto';
 import { inngest } from '@postmill-ai/nestjs-libraries/inngest/inngest.client';
 import {
   competitorRunRuleEvent,
@@ -23,17 +22,27 @@ export const createCompetitorSourceSyncSweep = (
       concurrency: 1,
       triggers: [{ cron: 'TZ=UTC */30 * * * *' }],
     },
-    async ({ step }) =>
+    async ({ event, step }) =>
       trackRun(step, runRepo, 'competitor-source-sync-sweep', async () => {
-        const dueSources = await step.run('get-due-auto-sync-sources', () =>
+        if (event.ts === undefined || !Number.isFinite(event.ts)) return { sourcesQueued: 0 };
+
+        const occurrence = new Date(event.ts);
+        occurrence.setUTCMinutes(occurrence.getUTCMinutes() < 30 ? 0 : 30, 0, 0);
+        const scheduledAt = occurrence.toISOString();
+        const candidates = await step.run('get-due-auto-sync-sources', () =>
           activity.getDueAutoSyncSources(),
         );
+        // A delayed sweep must not include sources that became due after its tick.
+        const dueSources = candidates.filter((source) => {
+          if (!source.lastSyncedAt) return true;
+          const intervalMs = Math.max(source.syncIntervalMinutes || 360, 15) * 60_000;
+          return occurrence.getTime() - new Date(source.lastSyncedAt).getTime() >= intervalMs;
+        });
         if (dueSources.length > 0) {
-          const bucket = new Date().toISOString().slice(0, 16);
           await step.sendEvent(
             'fan-out-competitor-source-sync',
             dueSources.map((src) => ({
-              id: `competitor-sync:${src.organizationId}:${src.id}:${bucket}:${randomUUID()}`,
+              id: `competitor-sync:${src.organizationId}:${src.id}:${scheduledAt}`,
               name: 'competitor/sync-source' as const,
               data: {
                 organizationId: src.organizationId,

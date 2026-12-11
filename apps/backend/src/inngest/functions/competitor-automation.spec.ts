@@ -5,8 +5,47 @@ vi.mock('@postmill-ai/nestjs-libraries/inngest/inngest.client', () => ({
 }));
 
 import { inngest } from '@postmill-ai/nestjs-libraries/inngest/inngest.client';
-import { createCompetitorAutomationSweep } from './competitor-automation';
+import {
+  createCompetitorAutomationSweep,
+  createCompetitorSourceSyncSweep,
+} from './competitor-automation';
 import { captureFunctionHandler, createMockStep } from '../test/step.mock';
+
+it('uses the UTC sweep occurrence for source eligibility and stable event IDs', async () => {
+  const getHandler = captureFunctionHandler(vi.mocked(inngest.createFunction));
+  const getDueAutoSyncSources = vi.fn().mockResolvedValue([
+    { id: 'due', organizationId: 'org', lastSyncedAt: null, syncIntervalMinutes: 30 },
+    {
+      id: 'later', organizationId: 'org', lastSyncedAt: '2026-12-11T02:00:01.000Z',
+      syncIntervalMinutes: 30,
+    },
+  ]);
+  createCompetitorSourceSyncSweep({ getDueAutoSyncSources } as any, {
+    recordStart: vi.fn(),
+    recordComplete: vi.fn(),
+    recordFailed: vi.fn(),
+  } as any);
+
+  const ts = Date.parse('2026-12-11T02:30:10.456Z');
+  const step = createMockStep();
+  await getHandler()({ event: { ts }, step });
+  expect(step.sendEvent).toHaveBeenCalledWith('fan-out-competitor-source-sync', [{
+    id: 'competitor-sync:org:due:2026-12-11T02:30:00.000Z',
+    name: 'competitor/sync-source',
+    data: { organizationId: 'org', sourceId: 'due' },
+  }]);
+
+  const replay = createMockStep();
+  await getHandler()({ event: { ts }, step: replay });
+  expect(replay.sendEvent.mock.calls).toEqual(step.sendEvent.mock.calls);
+
+  const next = createMockStep();
+  await getHandler()({ event: { ts: ts + 30 * 60_000 }, step: next });
+  expect(next.sendEvent).toHaveBeenCalledWith('fan-out-competitor-source-sync', [
+    expect.objectContaining({ id: 'competitor-sync:org:due:2026-12-11T03:00:00.000Z' }),
+    expect.objectContaining({ id: 'competitor-sync:org:later:2026-12-11T03:00:00.000Z' }),
+  ]);
+});
 
 it('fans out once per rule and scheduled minute, using the trigger timestamp on replay', async () => {
   const getHandler = captureFunctionHandler(vi.mocked(inngest.createFunction));
