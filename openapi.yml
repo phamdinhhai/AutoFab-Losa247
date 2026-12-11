@@ -10019,6 +10019,10 @@ paths:
       responses:
         "201":
           description: ""
+          content:
+            application/json:
+              schema:
+                type: object
       tags:
         - Competitors
   /group-distribution/targets:
