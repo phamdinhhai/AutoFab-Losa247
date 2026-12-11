@@ -43,8 +43,8 @@ C04,Product profile enforcement / A03 A04,Direct API tools and jobs deny when ca
 C05,Legacy data / A03 A09,Existing data remains readable and exportable,BROWSER,NOT_RUN,Scoped empty job read tested; populated read and export acceptance pending,02_PRUNING_REGISTER.csv
 C06,Entitlements and tenant scope / A05,Internal tier retained and cross-tenant access denied,BROWSER_OR_PG,NOT_RUN,,
 C07,Persist channel-independent draft / A01 A06,Persist and reopen with authenticated browser and PostgreSQL,BROWSER_OR_PG,NOT_RUN,,
-C08,Idempotent draft creation / A07,Same command creates one draft after lost response,PG_INTEGRATION,NOT_RUN,,
-C09,Concurrent edits / A07,One writer wins and the other receives revision conflict,BROWSER_OR_PG,NOT_RUN,,
+C08,Idempotent draft creation / A07,Same command creates one draft after lost response,PG_INTEGRATION,PARTIAL,Concurrent create and same/different payload replay pass in repository; HTTP response-loss pending,10_RELEASE_EVIDENCE.md
+C09,Concurrent edits / A07,One writer wins and the other receives revision conflict,BROWSER_OR_PG,PARTIAL,Two PG writes at the same revision yield one winner and one conflict; browser handling pending,10_RELEASE_EVIDENCE.md
 C10,Review integrity / A22 A23,Review binds exact revision and bytes and invalidates on material edit,BROWSER_OR_PG,NOT_RUN,,
 C11,Manual handoff / A27,Manual reported and provider verified remain distinct,BROWSER_OR_PG,NOT_RUN,,
 C12,Schema upgrade / A34 A35,Isolated upgrade and rollback retain representative records,PG_INTEGRATION,NOT_RUN,,
