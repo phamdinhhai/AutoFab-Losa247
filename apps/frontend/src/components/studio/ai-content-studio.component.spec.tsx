@@ -158,6 +158,28 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     expect(screen.getByRole('status').textContent).toContain('Approval service error');
   });
 
+  it('does not start another draft write while the initial save is pending', async () => {
+    let completeSave!: (response: unknown) => void;
+    mockFetch.mockImplementationOnce(() => new Promise((resolve) => {
+      completeSave = resolve;
+    }));
+
+    render(<AiContentStudioComponent />);
+    fireEvent.change(screen.getByPlaceholderText(/draft your post here/i), {
+      target: { value: 'Draft to save' },
+    });
+    const save = screen.getByRole('button', { name: /save draft/i });
+    const submit = screen.getByRole('button', { name: /submit for approval/i });
+
+    fireEvent.click(save);
+    fireEvent.click(save);
+    fireEvent.click(submit);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    completeSave({ ok: true, json: async () => [{ postId: 'draft-1' }] });
+    await screen.findByRole('button', { name: /save changes/i });
+  });
+
   it('reopens media with its public URL and saves only fields allowed by the media DTO', async () => {
     queryString = 'postId=existing-draft';
     mockFetch.mockResolvedValueOnce({

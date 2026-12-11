@@ -3,7 +3,7 @@
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
 
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -349,8 +349,11 @@ export const AiContentStudioComponent: FC = () => {
     (requestedPostId && draftPostId !== requestedPostId) || (copyPostId && loadedCopyId !== copyPostId),
   );
 
+  const draftWriteInFlight = useRef(false);
+
   const handleSaveDraft = async () => {
-    if (!canSaveDraft || draftUnavailable) return;
+    if (!canSaveDraft || draftUnavailable || draftWriteInFlight.current) return;
+    draftWriteInFlight.current = true;
     setBusyAction('save');
     setActionNotice(null);
     try {
@@ -367,12 +370,14 @@ export const AiContentStudioComponent: FC = () => {
       setActionNotice({ tone: 'error', message: msg });
       toaster.show(msg, 'warning');
     } finally {
+      draftWriteInFlight.current = false;
       setBusyAction(null);
     }
   };
 
   const handleSubmitForApproval = async () => {
-    if (!canSubmitDraft || draftUnavailable) return;
+    if (!canSubmitDraft || draftUnavailable || draftWriteInFlight.current) return;
+    draftWriteInFlight.current = true;
     setBusyAction('submit');
     setActionNotice(null);
     try {
@@ -406,6 +411,7 @@ export const AiContentStudioComponent: FC = () => {
       setActionNotice({ tone: 'error', message: msg });
       toaster.show(msg, 'warning');
     } finally {
+      draftWriteInFlight.current = false;
       setBusyAction(null);
     }
   };
