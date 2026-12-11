@@ -1,0 +1,7 @@
+provider,capability,anchor,verification,constraint
+OpenRouter GLM 5.3 Flash,text structured output,libraries/providers/openrouter/src/v1/ai.adapter.ts,CATALOG_ONLY,"Per-org key, safe endpoint and bounded smoke"
+OpenRouter Seedream 5.5,image generation,libraries/providers/openrouter/src/v1/media.adapter.ts,CATALOG_ONLY,"Endpoint-specific capability, media validation, reservation and receipt"
+Facebook Page,discovery and publishing,/integrations-hub,BLOCKED_LIVE,Verify individual account scopes and exact format; authorized read before publish
+Facebook Groups,manual only,/group-distribution,NOT_RUN,Human receipt and verified status remain distinct
+RSS Website Sitemap Ad Library,authorized acquisition,/competitors/sources,NOT_RUN,Maintain Node/Python cookie and proxy gates
+Instagram and other channels,existing adapter capability,/integrations-hub,NOT_RUN,No live claims without per-account evidence

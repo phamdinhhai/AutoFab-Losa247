@@ -4,7 +4,7 @@ name: Designer Browser
 # Path-filtered checks must remain optional in branch protection.
 on:
   push:
-    branches: [main, recovery/wave-1, feat/m3-production-transformation]
+    branches: [main, recovery/wave-1, feat/m3-production-transformation, feat/marketing-core-transformation]
     paths:
       - 'apps/frontend/src/components/media-tools/designer/**'
       - 'apps/frontend/src/components/settings/brand/**'
@@ -89,6 +89,8 @@ jobs:
         run: pnpm run build:frontend
         env:
           NEXT_PUBLIC_BACKEND_URL: https://api.postmill.ai
+          # Browser fixtures select controls by their English accessible names.
+          NEXT_PUBLIC_DEFAULT_LANGUAGE: en
           NEXT_TELEMETRY_DISABLED: '1'
 
       - name: Upload production frontend build

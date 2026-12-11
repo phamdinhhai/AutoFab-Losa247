@@ -1,0 +1,10 @@
+id,origin,user story,anchor,decision,delta,acceptance,owner,status
+C01,Postmill,Navigate by daily work,apps/frontend/src/components/layout/top.menu.tsx,EXTEND,Nine profile destinations with existing permission filters,A02,Product,PARTIAL
+C02,Postmill,Save and reopen a draft offline from providers,apps/frontend/src/components/studio/ai-content-studio.component.tsx persistNativeDraft,MERGE,Resolve required Post.integrationId and add revision and idempotent create,A01 A06 A07,Core,PARTIAL
+C03,Postmill,Approve exact material,libraries/nestjs-libraries/src/database/prisma/posts/posts.service.ts,EXTEND,Verify asset version bytes and recovery at dispatch,A22 A23 A26,Media,AUDIT_PENDING
+C04,RC6 and Postmill,Collect and compare authorized evidence,libraries/nestjs-libraries/src/database/prisma/competitors/competitors.service.ts syncSource,EXTEND,Durable acquisition receipts and immutable evidence revisions,A17 A18 A19 A20 A29,Research,AUDITED
+C05,Postmill,Turn a brief into lasting tasks,/campaigns,EXTEND,Validate plan and task lineage before extending CampaignItem,A21,Core,AUDIT_PENDING
+C06,Postmill,Change text and image models without code changes,libraries/providers/openrouter/src/index.ts,EXTEND,Reuse BYOK and defaults; add reservations and receipts,A13 A14 A15 A16,AI,AUDITED
+C07,Postmill,Upload and reuse media,/files and /uploads,EXTEND,Verify version and quota protections before pruning legacy tools,A09 A10 A31,Media,AUDIT_PENDING
+C08,Postmill,Recover jobs and data,tools/ops/backup-production.sh,EXTEND,Rehearse restore with business data and verify worker receipts,A30 A34 A35 A37,Ops,BLOCKED_HOST
+C09,Postmill,Use verified targets,/integrations-hub and /posts,EXTEND,Per-account capability and first-sync receipt,A24 A25 A27 A28,Distribution,BLOCKED_LIVE

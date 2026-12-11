@@ -1,0 +1,7 @@
+id,impact,evidence,mitigation,owner,status
+R01,Unknown production SHA and rollback image,readiness exposes dependency health only,Read-only host attestation,Ops,BLOCKED_HOST
+R02,Duplicate provider dispatch or cost,ai/governance/media.service.ts catches candidates; budget.service.ts check then record,"Durable claim, budget reservation and UNKNOWN hold",AI,OPEN_P0
+R03,Duplicate source pull and incorrect cross-source merge,competitor-automation.ts randomUUID; competitors.repository.ts hash OR matching,"Shared claim, source/account identity and evidence versions",Research,OPEN_P0
+R04,Manual core unavailable without channel,schema.prisma Post.integrationId; Studio save guard,Prove additive identity ADR and isolated PostgreSQL upgrade,Core,OPEN_P0
+R05,Legacy creative data could lose export,failed Designer fixtures at B0,Rerun shared coverage and confirm authorized export before gating,Media,OPEN_P0
+R06,Local dependency installation exhausted disk,pnpm install reported insufficient space during checkpoint,Reuse existing dependencies for focused checks and require CI for full build,QA,OPEN

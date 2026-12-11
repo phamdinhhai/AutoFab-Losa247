@@ -12,6 +12,7 @@ on:
       - main
       - recovery/wave-1
       - feat/m3-production-transformation
+      - feat/marketing-core-transformation
   pull_request:
   merge_group:
 

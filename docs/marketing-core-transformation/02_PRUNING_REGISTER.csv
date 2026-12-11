@@ -1,0 +1,6 @@
+feature,UI,API or tools,state dependency,disposition,legacy handling,negative test,rollback,status
+Designer and video,/media/designer,design media and render entry points,designs files queued output,DISABLE_NEW,Preserve authorized read and export; inspect active runs,A03 A04,Keep existing workspaces behind compatibility profile,NAV_ONLY
+AI Designer and branded studios,/media,studio jobs and AI Designer gateway,AIMediaJob and adapter config,MERGE,Stop new admission only after receipt and recovery audit,A03 A04,Restore menu profile and admission independently,NAV_ONLY
+Agents and MCP,/agents,agent tools and MCP,agent configs and existing runs,GATE,Preserve audit and recovery,A03 A04,Restore operator-approved capabilities,NAV_ONLY
+Billing and marketplace,/billing and media content packs,commerce and federation,entitlements and transactions,DISABLE_NEW,Preserve policy reads and settlement,A03 A05,Restore commerce admission separately,NAV_ONLY
+Automation and integrations,/automation and /integrations-hub,competitors and integrations,source authorization and connections,KEEP_CONTEXTUAL,Preserve existing direct URLs,A02 A04,Remove navigation preview flag,NAV_ONLY
