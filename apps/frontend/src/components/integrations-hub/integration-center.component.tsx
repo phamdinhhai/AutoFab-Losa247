@@ -141,7 +141,7 @@ export const IntegrationCenterComponent: FC = () => {
             },
             {
               key: 'ai' as const,
-              name: 'OpenAI / Gemini / Anthropic',
+              name: t('integ_group_ai', 'AI Providers (BYOK)'),
               category: t('integ_cat_ai', 'Artificial Intelligence'),
               connected: Boolean(aiActive),
             },
@@ -480,7 +480,13 @@ export const IntegrationCenterComponent: FC = () => {
                         ? 'blue'
                         : 'red'
                     }
-                    label={src.authStatus}
+                    label={
+                      src.authStatus === 'NONE'
+                        ? t('competitors_auth_none', 'No auth needed')
+                        : src.authStatus === 'CONNECTED'
+                          ? t('competitors_auth_connected', 'Connected')
+                          : src.authStatus
+                    }
                   />
                 </div>
               </div>

@@ -73,6 +73,7 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
   const highScoreCount = (competitorItems?.items || []).filter(
     (i) => typeof i.aiOverallScore === 'number' && i.aiOverallScore >= 70,
   ).length;
+  const configuredSourcesCount = Array.isArray(sourcesData) ? sourcesData.length : 0;
   const sourceIssues = (Array.isArray(sourcesData) ? sourcesData : []).filter(
     (s) => s.authStatus === 'EXPIRED' || s.authStatus === 'ERROR' || s.lastSyncStatus === 'error',
   ).length;
@@ -139,15 +140,23 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
         <WorkspaceKpiCard
           label={t('pulse_ops_alerts', 'Source & Automation Alerts')}
           value={opsFetchError ? '—' : totalOpsAlerts}
-          tone={opsFetchError || totalOpsAlerts > 0 ? 'danger' : 'success'}
+          tone={
+            opsFetchError || totalOpsAlerts > 0
+              ? 'danger'
+              : configuredSourcesCount === 0
+                ? 'default'
+                : 'success'
+          }
           hint={
             opsFetchError
               ? t('pulse_load_failed', 'Failed to load data — open to retry')
               : totalOpsAlerts > 0
                 ? t('pulse_check_alerts', 'Inspect expired connections or errors')
-                : t('pulse_systems_healthy', 'All configured sources healthy')
+                : configuredSourcesCount === 0
+                  ? t('pulse_no_sources_yet', 'No sources configured yet')
+                  : t('pulse_systems_healthy', 'All configured sources healthy')
           }
-          href={sourceIssues > 0 ? '/integrations-hub' : '/automation'}
+          href={sourceIssues > 0 ? '/integrations-hub' : configuredSourcesCount === 0 ? '/competitors?tab=sources' : '/automation'}
           loading={sourcesLoading}
         />
       </div>
@@ -213,7 +222,9 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
                     ? t('pulse_load_failed', 'Failed to load data — open to retry')
                     : totalOpsAlerts > 0
                       ? t('pulse_action_check_connections', `${totalOpsAlerts} connection or sync alert(s) need review`)
-                      : t('pulse_systems_healthy', 'All configured sources healthy')}
+                      : configuredSourcesCount === 0
+                        ? t('pulse_no_sources_yet', 'No sources configured yet')
+                        : t('pulse_systems_healthy', 'All configured sources healthy')}
                 </div>
                 <div className="text-[12px] text-newTableText">
                   {t('nav_integrations', 'Integration Center')}

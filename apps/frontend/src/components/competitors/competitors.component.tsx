@@ -143,7 +143,11 @@ export const CompetitorsComponent: FC = () => {
   const [draftLanguage, setDraftLanguage] = useState('vi');
   const [generateMedia, setGenerateMedia] = useState(false);
 
-  // New source form state
+  // Guided 3-step Source-First Wizard state (§24 P0)
+  type SourceWizardCategory = 'facebook_page' | 'web_rss' | 'ad_library' | 'manual_clipper';
+  const [sourceWizardStep, setSourceWizardStep] = useState<1 | 2 | 3>(1);
+  const [sourceWizardCategory, setSourceWizardCategory] =
+    useState<SourceWizardCategory>('facebook_page');
   const [sourceName, setSourceName] = useState('');
   const [sourceAdapter, setSourceAdapter] = useState('FACEBOOK_GQL_COLLECTOR');
   const [sourcePlatform, setSourcePlatform] = useState('facebook');
@@ -156,6 +160,53 @@ export const CompetitorsComponent: FC = () => {
   const [sourceAutoSync, setSourceAutoSync] = useState(false);
   const [sourceIntervalMins, setSourceIntervalMins] = useState('360');
   const [mintedClipperKey, setMintedClipperKey] = useState<string | null>(null);
+
+  const selectWizardCategory = (cat: SourceWizardCategory) => {
+    setSourceWizardCategory(cat);
+    setSourceToken('');
+    if (cat === 'facebook_page') {
+      setSourceAdapter('FACEBOOK_GQL_COLLECTOR');
+      setSourcePlatform('facebook');
+      setCollectorMode('page');
+    } else if (cat === 'web_rss') {
+      setSourceAdapter('RSS_FEED');
+      setSourcePlatform('web');
+    } else if (cat === 'ad_library') {
+      setSourceAdapter('FACEBOOK_GQL_COLLECTOR');
+      setSourcePlatform('facebook');
+      setCollectorMode('ad_library');
+    } else {
+      setSourceAdapter('MANUAL_IMPORT');
+      setSourcePlatform('facebook');
+      setSourceAutoSync(false);
+    }
+  };
+
+  const humanizeAuthStatus = (status?: string | null) => {
+    switch (status) {
+      case 'NONE':
+        return t('competitors_auth_none', 'No auth needed');
+      case 'CONNECTED':
+        return t('competitors_auth_connected', 'Connected');
+      case 'EXPIRED':
+        return t('competitors_auth_expired', 'Expired');
+      case 'ERROR':
+        return t('competitors_auth_error', 'Needs attention');
+      default:
+        return status || t('competitors_auth_none', 'No auth needed');
+    }
+  };
+
+  const humanizeAuthzStatus = (status?: string | null) => {
+    switch (status) {
+      case 'AUTHORIZED':
+        return t('competitors_authz_authorized', 'Authorized');
+      case 'SUSPENDED':
+        return t('competitors_authz_suspended', 'Suspended');
+      default:
+        return t('competitors_authz_pending', 'Pending approval');
+    }
+  };
 
   // New Facebook group target state
   const [groupName, setGroupName] = useState('');
@@ -335,6 +386,7 @@ export const CompetitorsComponent: FC = () => {
       setSourceToken('');
       setCollectorSearchQuery('');
       setSourceAutoSync(false);
+      setSourceWizardStep(1);
       notify('ok', `Added competitor source "${data.name}"`);
       await mutateSources();
     } catch (err: any) {
@@ -954,139 +1006,333 @@ export const CompetitorsComponent: FC = () => {
 
       {tab === 'sources' && (
         <div className="flex flex-col gap-[16px]">
-          <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-[15px] font-[600]">
-              {t('competitors_add_source', 'Add Competitor Source')}
-            </h3>
-            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
-              <input
-                value={sourceName}
-                onChange={(e) => setSourceName(e.target.value)}
-                placeholder={t('competitors_source_name', 'Source Name (e.g. Competitor A Page)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <select
-                value={sourceAdapter}
-                onChange={(e) => setSourceAdapter(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              >
-                {(adaptersData?.adapters || []).map((a) => (
-                  <option key={a.adapterType} value={a.adapterType}>
-                    {FRIENDLY_SOURCE_LABELS[a.adapterType] || a.label}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={sourcePlatform}
-                onChange={(e) => setSourcePlatform(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              >
-                <option value="facebook">Facebook</option>
-                <option value="web">Web / Blog / RSS</option>
-                <option value="youtube">YouTube</option>
-                <option value="instagram">Instagram</option>
-              </select>
-              <input
-                value={sourceUrl}
-                onChange={(e) => setSourceUrl(e.target.value)}
-                placeholder={t('competitors_source_url', 'Feed / Page / Website URL')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                value={sourceExternalId}
-                onChange={(e) => setSourceExternalId(e.target.value)}
-                placeholder={t('competitors_external_id', 'Facebook Page ID / Username (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                type="password"
-                value={sourceToken}
-                onChange={(e) => setSourceToken(e.target.value)}
-                placeholder={
-                  sourceAdapter === 'FACEBOOK_GQL_COLLECTOR'
-                    ? t(
-                        'competitors_session_cookies',
-                        'Optional Facebook Session Cookies JSON (leave blank for public mode)',
-                      )
-                    : t('competitors_access_token', 'Meta Graph Token (encrypted at rest, optional)')
-                }
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              {sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && (
-                <select
-                  value={collectorMode}
-                  onChange={(e) =>
-                    setCollectorMode(e.target.value as 'page' | 'group' | 'ad_library')
-                  }
-                  className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-                >
-                  <option value="page">
-                    {t('competitors_collector_mode_page', 'Mode: Facebook Page / Profile')}
-                  </option>
-                  <option value="group">
-                    {t('competitors_collector_mode_group', 'Mode: Facebook Public Group')}
-                  </option>
-                  <option value="ad_library">
-                    {t('competitors_collector_mode_ad_library', 'Mode: Facebook Ad Library')}
-                  </option>
-                </select>
-              )}
-              {((sourceAdapter === 'FACEBOOK_GQL_COLLECTOR' && collectorMode === 'ad_library') ||
-                sourceAdapter === 'META_AD_LIBRARY') && (
-                <>
-                  <input
-                    value={collectorSearchQuery}
-                    onChange={(e) => setCollectorSearchQuery(e.target.value)}
-                    placeholder={t(
-                      'competitors_ad_search_query',
-                      'Ad Library keyword / brand query (e.g. shopee)',
-                    )}
-                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-                  />
-                  <input
-                    value={collectorCountry}
-                    onChange={(e) => setCollectorCountry(e.target.value)}
-                    placeholder={t('competitors_ad_country', 'Country ISO (e.g. VN)')}
-                    className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-                  />
-                </>
-              )}
-              <label className="flex items-center gap-[8px] text-[13px] text-newTableText">
-                <input
-                  type="checkbox"
-                  checked={sourceAutoSync}
-                  onChange={(e) => setSourceAutoSync(e.target.checked)}
-                />
-                {t('competitors_auto_sync', 'Enable scheduled sync')}
-              </label>
-              <input
-                type="number"
-                min={15}
-                value={sourceIntervalMins}
-                onChange={(e) => setSourceIntervalMins(e.target.value)}
-                placeholder="Sync interval (mins, e.g. 360)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-            </div>
+          <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] flex flex-col gap-[16px]">
             <div className="flex flex-wrap items-center justify-between gap-[8px]">
-              <div className="flex flex-wrap items-center gap-[8px]">
-                <Button secondary loading={busyId === 'clipper-key'} onClick={handleMintClipperKey}>
-                  {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
-                </Button>
-                <button
-                  type="button"
-                  onClick={() => setShowTechDetails((v) => !v)}
-                  className="text-[12px] text-newTableText underline hover:text-textColor"
-                >
-                  {showTechDetails
-                    ? t('intel_hide_tech', 'Hide connector details')
-                    : t('intel_show_tech', 'Show connector details')}
-                </button>
+              <div>
+                <h3 className="text-[16px] font-[600] text-textColor">
+                  {t('competitors_wizard_title', 'Add Research Source')}
+                </h3>
+                <p className="text-[12px] text-newTableText mt-[2px]">
+                  {t(
+                    'competitors_wizard_subtitle',
+                    'Choose the business source you want to monitor. Only authorized, supported collection modes are enabled.',
+                  )}
+                </p>
               </div>
-              <Button loading={busyId === 'create-source'} onClick={handleCreateSource}>
-                {t('competitors_create_source', 'Create Source')}
-              </Button>
+              <span className="rounded-full bg-boxFocused px-[10px] py-[3px] text-[12px] font-[600] text-textItemFocused">
+                {t('competitors_wizard_step_label', 'Step')} {sourceWizardStep}/3
+              </span>
             </div>
+
+            <div className="grid grid-cols-3 gap-[6px]">
+              {[1, 2, 3].map((step) => (
+                <div
+                  key={step}
+                  className={`h-[4px] rounded-full transition-colors ${
+                    step <= sourceWizardStep ? 'bg-btnPrimary' : 'bg-newTableBorder'
+                  }`}
+                />
+              ))}
+            </div>
+
+            {sourceWizardStep === 1 && (
+              <div className="flex flex-col gap-[12px]">
+                <div className="text-[13px] font-[600] text-textColor">
+                  {t('competitors_wizard_step1_q', 'Where do you want to research content from?')}
+                </div>
+                <div className="grid grid-cols-1 gap-[10px] sm:grid-cols-2">
+                  {[
+                    {
+                      id: 'facebook_page' as const,
+                      title: t('competitors_src_cat_fb', 'Facebook Page / Public Content'),
+                      desc: t(
+                        'competitors_src_cat_fb_desc',
+                        'Collect public posts from authorized competitor Pages via Direct Collector or Meta Graph API.',
+                      ),
+                    },
+                    {
+                      id: 'web_rss' as const,
+                      title: t('competitors_src_cat_web', 'Website or RSS / Blog'),
+                      desc: t(
+                        'competitors_src_cat_web_desc',
+                        'Subscribe to industry blogs, news feeds, or public web pages.',
+                      ),
+                    },
+                    {
+                      id: 'ad_library' as const,
+                      title: t('competitors_src_cat_ads', 'Meta Ad Library'),
+                      desc: t(
+                        'competitors_src_cat_ads_desc',
+                        'Monitor active competitor ads by keyword or brand in your target country.',
+                      ),
+                    },
+                    {
+                      id: 'manual_clipper' as const,
+                      title: t('competitors_src_cat_manual', 'Manual Import / Chrome Clipper'),
+                      desc: t(
+                        'competitors_src_cat_manual_desc',
+                        'Import posts via form, CSV, or 1-click Losa247 Chrome Extension Clipper.',
+                      ),
+                    },
+                  ].map((opt) => {
+                    const active = sourceWizardCategory === opt.id;
+                    return (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => selectWizardCategory(opt.id)}
+                        className={`flex items-start justify-between gap-[10px] rounded-[14px] border p-[14px] text-start transition-all cursor-pointer ${
+                          active
+                            ? 'border-btnPrimary bg-boxFocused/60 shadow-xs'
+                            : 'border-newTableBorder bg-newBgColor hover:bg-boxHover/50'
+                        }`}
+                      >
+                        <div className="flex flex-col gap-[3px]">
+                          <span className="text-[13px] font-[600] text-textColor">{opt.title}</span>
+                          <span className="text-[12px] text-newTableText leading-snug">{opt.desc}</span>
+                        </div>
+                        <span
+                          className={`mt-[2px] h-[16px] w-[16px] shrink-0 rounded-full border-2 flex items-center justify-center ${
+                            active ? 'border-btnPrimary bg-btnPrimary' : 'border-newTableBorder'
+                          }`}
+                        >
+                          {active && <span className="h-[5px] w-[5px] rounded-full bg-white" />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-[8px] pt-[4px]">
+                  <div className="flex flex-wrap items-center gap-[8px]">
+                    <Button secondary loading={busyId === 'clipper-key'} onClick={handleMintClipperKey}>
+                      {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={() => setShowTechDetails((v) => !v)}
+                      className="text-[12px] text-newTableText underline hover:text-textColor"
+                    >
+                      {showTechDetails
+                        ? t('intel_hide_tech', 'Hide connector details')
+                        : t('intel_show_tech', 'Show connector details')}
+                    </button>
+                  </div>
+                  <Button onClick={() => setSourceWizardStep(2)}>
+                    {t('next', 'Next')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {sourceWizardStep === 2 && (
+              <div className="flex flex-col gap-[12px]">
+                <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
+                  <label className="flex flex-col gap-[4px]">
+                    <span className="text-[12px] font-[500] text-newTableText">
+                      {t('competitors_source_name_label', 'Source Name')} *
+                    </span>
+                    <input
+                      value={sourceName}
+                      onChange={(e) => setSourceName(e.target.value)}
+                      placeholder={t('competitors_source_name', 'e.g. Competitor A Fanpage')}
+                      className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                    />
+                  </label>
+
+                  <label className="flex flex-col gap-[4px]">
+                    <span className="text-[12px] font-[500] text-newTableText">
+                      {t('competitors_method_label', 'Collection Method')}
+                    </span>
+                    <select
+                      value={sourceAdapter}
+                      onChange={(e) => {
+                        setSourceAdapter(e.target.value);
+                        setSourceToken('');
+                      }}
+                      className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                    >
+                      {sourceWizardCategory === 'facebook_page' && (
+                        <>
+                          <option value="FACEBOOK_GQL_COLLECTOR">
+                            {FRIENDLY_SOURCE_LABELS.FACEBOOK_GQL_COLLECTOR}
+                          </option>
+                          <option value="FACEBOOK_GRAPH_API">
+                            {FRIENDLY_SOURCE_LABELS.FACEBOOK_GRAPH_API}
+                          </option>
+                        </>
+                      )}
+                      {sourceWizardCategory === 'web_rss' && (
+                        <>
+                          <option value="RSS_FEED">{FRIENDLY_SOURCE_LABELS.RSS_FEED}</option>
+                          <option value="WEBSITE_URL">{FRIENDLY_SOURCE_LABELS.WEBSITE_URL}</option>
+                        </>
+                      )}
+                      {sourceWizardCategory === 'ad_library' && (
+                        <>
+                          <option value="FACEBOOK_GQL_COLLECTOR">
+                            {t('competitors_collector_mode_ad_library', 'Facebook Ad Library (Direct)')}
+                          </option>
+                          <option value="META_AD_LIBRARY">
+                            {FRIENDLY_SOURCE_LABELS.META_AD_LIBRARY}
+                          </option>
+                        </>
+                      )}
+                      {sourceWizardCategory === 'manual_clipper' && (
+                        <>
+                          <option value="MANUAL_IMPORT">
+                            {FRIENDLY_SOURCE_LABELS.MANUAL_IMPORT}
+                          </option>
+                          <option value="BROWSER_CLIP">
+                            {FRIENDLY_SOURCE_LABELS.BROWSER_CLIP}
+                          </option>
+                        </>
+                      )}
+                    </select>
+                  </label>
+
+                  {(sourceWizardCategory === 'facebook_page' || sourceWizardCategory === 'web_rss') && (
+                    <label className="flex flex-col gap-[4px]">
+                      <span className="text-[12px] font-[500] text-newTableText">
+                        {sourceWizardCategory === 'facebook_page'
+                          ? t('competitors_fb_page_url', 'Facebook Page URL')
+                          : t('competitors_source_url', 'Feed / Website URL')}
+                      </span>
+                      <input
+                        value={sourceUrl}
+                        onChange={(e) => setSourceUrl(e.target.value)}
+                        placeholder={
+                          sourceWizardCategory === 'facebook_page'
+                            ? 'https://www.facebook.com/pagename'
+                            : 'https://example.com/feed.xml'
+                        }
+                        className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                      />
+                    </label>
+                  )}
+
+                  {sourceWizardCategory === 'facebook_page' && (
+                    <label className="flex flex-col gap-[4px]">
+                      <span className="text-[12px] font-[500] text-newTableText">
+                        {t('competitors_external_id', 'Facebook Page ID / Username (optional)')}
+                      </span>
+                      <input
+                        value={sourceExternalId}
+                        onChange={(e) => setSourceExternalId(e.target.value)}
+                        placeholder="e.g. brandpage"
+                        className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                      />
+                    </label>
+                  )}
+
+                  {sourceWizardCategory === 'ad_library' && (
+                    <>
+                      <label className="flex flex-col gap-[4px]">
+                        <span className="text-[12px] font-[500] text-newTableText">
+                          {t('competitors_ad_search_query', 'Ad Library Keyword / Brand')}
+                        </span>
+                        <input
+                          value={collectorSearchQuery}
+                          onChange={(e) => setCollectorSearchQuery(e.target.value)}
+                          placeholder="e.g. skincare, shopee..."
+                          className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                        />
+                      </label>
+                      <label className="flex flex-col gap-[4px]">
+                        <span className="text-[12px] font-[500] text-newTableText">
+                          {t('competitors_ad_country', 'Country Code (ISO)')}
+                        </span>
+                        <input
+                          value={collectorCountry}
+                          onChange={(e) => setCollectorCountry(e.target.value)}
+                          placeholder="VN"
+                          className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                        />
+                      </label>
+                    </>
+                  )}
+
+                  {(sourceAdapter === 'FACEBOOK_GRAPH_API' ||
+                    sourceAdapter === 'META_AD_LIBRARY') && (
+                    <label className="flex flex-col gap-[4px] md:col-span-2">
+                      <span className="text-[12px] font-[500] text-newTableText">
+                        {t(
+                          'competitors_access_token',
+                          'Official Meta Graph Access Token (encrypted at rest, optional)',
+                        )}
+                      </span>
+                      <input
+                        type="password"
+                        value={sourceToken}
+                        onChange={(e) => setSourceToken(e.target.value)}
+                        placeholder="EAAB..."
+                        className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                      />
+                    </label>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between gap-[8px] pt-[4px]">
+                  <Button secondary onClick={() => setSourceWizardStep(1)}>
+                    {t('back', 'Back')}
+                  </Button>
+                  <Button onClick={() => setSourceWizardStep(3)}>
+                    {t('next', 'Next')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {sourceWizardStep === 3 && (
+              <div className="flex flex-col gap-[12px]">
+                {sourceAdapter !== 'MANUAL_IMPORT' && sourceAdapter !== 'BROWSER_CLIP' ? (
+                  <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2 items-end">
+                    <label className="flex items-center gap-[8px] text-[13px] text-textColor py-[8px]">
+                      <input
+                        type="checkbox"
+                        checked={sourceAutoSync}
+                        onChange={(e) => setSourceAutoSync(e.target.checked)}
+                      />
+                      {t('competitors_auto_sync', 'Enable scheduled background sync (after authorization)')}
+                    </label>
+                    <label className="flex flex-col gap-[4px]">
+                      <span className="text-[12px] font-[500] text-newTableText">
+                        {t('competitors_sync_interval_label', 'Sync Interval (minutes)')}
+                      </span>
+                      <input
+                        type="number"
+                        min={15}
+                        max={10080}
+                        value={sourceIntervalMins}
+                        onChange={(e) => setSourceIntervalMins(e.target.value)}
+                        className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                      />
+                    </label>
+                  </div>
+                ) : (
+                  <div className="rounded-[12px] border border-newTableBorder bg-newBgColor p-[12px] text-[12px] text-newTableText">
+                    {sourceAdapter === 'MANUAL_IMPORT'
+                      ? t(
+                          'competitors_manual_step3_note',
+                          'Manual Import sources collect content whenever you paste posts or upload CSV rows. No background polling is needed.',
+                        )
+                      : t(
+                          'competitors_clipper_step3_note',
+                          'Chrome Clipper sources receive posts directly from your team via the Losa247 Chrome Extension using a scoped Clipper Key.',
+                        )}
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-[8px] pt-[4px]">
+                  <Button secondary onClick={() => setSourceWizardStep(2)}>
+                    {t('back', 'Back')}
+                  </Button>
+                  <Button loading={busyId === 'create-source'} onClick={handleCreateSource}>
+                    {t('competitors_create_source', 'Create Source')}
+                  </Button>
+                </div>
+              </div>
+            )}
+
             {mintedClipperKey && (
               <div className="rounded-[8px] border border-positive/40 bg-positive/10 p-[10px] text-[12px] font-mono break-all">
                 {mintedClipperKey}
@@ -1117,89 +1363,111 @@ export const CompetitorsComponent: FC = () => {
           )}
 
           <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
-            {(sources || []).map((src) => (
-              <div
-                key={src.id}
-                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]"
-              >
-                <div className="flex items-start justify-between gap-[8px]">
-                  <div className="min-w-0">
-                    <div className="font-[600] truncate">{src.name}</div>
-                    <div className="text-[12px] text-newTableText truncate">
-                      {FRIENDLY_SOURCE_LABELS[src.adapterType] || src.adapterType} · {src._count?.items ?? 0} items
+            {(sources || []).map((src) => {
+              const isManualOrClip =
+                src.adapterType === 'MANUAL_IMPORT' || src.adapterType === 'BROWSER_CLIP';
+              return (
+                <div
+                  key={src.id}
+                  className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]"
+                >
+                  <div className="flex items-start justify-between gap-[8px]">
+                    <div className="min-w-0">
+                      <div className="font-[600] truncate">{src.name}</div>
+                      <div className="text-[12px] text-newTableText truncate">
+                        {FRIENDLY_SOURCE_LABELS[src.adapterType] || src.adapterType} · {src._count?.items ?? 0} items
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-[6px]">
+                      <StatusPill
+                        status={
+                          src.authorizationStatus === 'AUTHORIZED'
+                            ? 'green'
+                            : src.authorizationStatus === 'SUSPENDED'
+                              ? 'red'
+                              : 'amber'
+                        }
+                        label={humanizeAuthzStatus(src.authorizationStatus)}
+                      />
+                      <StatusPill
+                        status={
+                          src.authStatus === 'CONNECTED' || src.authStatus === 'NONE'
+                            ? 'green'
+                            : src.authStatus === 'EXPIRED'
+                              ? 'amber'
+                              : 'red'
+                        }
+                        label={humanizeAuthStatus(src.authStatus)}
+                      />
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-[6px]">
-                    <StatusPill
-                      status={
-                        src.authorizationStatus === 'AUTHORIZED'
-                          ? 'green'
-                          : src.authorizationStatus === 'SUSPENDED'
-                            ? 'red'
-                            : 'amber'
-                      }
-                      label={src.authorizationStatus || 'PENDING'}
-                    />
-                    <StatusPill
-                      status={
-                        src.authStatus === 'CONNECTED' || src.authStatus === 'NONE'
-                          ? 'green'
-                          : src.authStatus === 'EXPIRED'
-                            ? 'amber'
-                            : 'red'
-                      }
-                      label={src.authStatus}
-                    />
-                  </div>
-                </div>
-                {src.lastSyncError && (
-                  <p className="text-[12px] text-dangerText">{src.lastSyncError}</p>
-                )}
-                <div className="flex flex-wrap gap-[8px]">
-                  <Button
-                    secondary
-                    loading={busyId === `verify-${src.id}`}
-                    onClick={() => handleVerifySource(src.id)}
-                  >
-                    {t('competitors_verify_source', 'Verify Connection')}
-                  </Button>
-                  {src.authorizationStatus !== 'AUTHORIZED' ? (
-                    <Button
-                      loading={busyId === `authz-${src.id}`}
-                      onClick={() => handleSetSourceAuthorization(src.id, 'AUTHORIZED')}
-                    >
-                      {t('competitors_authorize_source', 'Authorize Collection')}
-                    </Button>
-                  ) : (
-                    <>
+                  {src.lastSyncError && (
+                    <p className="text-[12px] text-dangerText">{src.lastSyncError}</p>
+                  )}
+                  <div className="flex flex-wrap gap-[8px]">
+                    {!isManualOrClip && (
                       <Button
                         secondary
-                        loading={busyId === `sync-${src.id}`}
-                        onClick={() => handleSyncSource(src.id)}
+                        loading={busyId === `verify-${src.id}`}
+                        onClick={() => handleVerifySource(src.id)}
                       >
-                        {t('competitors_sync_now', 'Sync Now')}
+                        {t('competitors_verify_source', 'Verify Connection')}
                       </Button>
+                    )}
+                    {src.adapterType === 'MANUAL_IMPORT' && (
+                      <Button secondary onClick={() => setShowImport(true)}>
+                        {t('competitors_import_content', 'Import Content')}
+                      </Button>
+                    )}
+                    {src.adapterType === 'BROWSER_CLIP' && (
+                      <Button
+                        secondary
+                        loading={busyId === 'clipper-key'}
+                        onClick={handleMintClipperKey}
+                      >
+                        {t('competitors_mint_clipper_key', 'Generate Scoped Chrome Clipper Key')}
+                      </Button>
+                    )}
+                    {src.authorizationStatus !== 'AUTHORIZED' ? (
+                      <Button
+                        loading={busyId === `authz-${src.id}`}
+                        onClick={() => handleSetSourceAuthorization(src.id, 'AUTHORIZED')}
+                      >
+                        {t('competitors_authorize_source', 'Authorize Collection')}
+                      </Button>
+                    ) : (
+                      <>
+                        {!isManualOrClip && (
+                          <Button
+                            secondary
+                            loading={busyId === `sync-${src.id}`}
+                            onClick={() => handleSyncSource(src.id)}
+                          >
+                            {t('competitors_sync_now', 'Sync Now')}
+                          </Button>
+                        )}
+                        <Button
+                          danger
+                          loading={busyId === `authz-${src.id}`}
+                          onClick={() => handleSetSourceAuthorization(src.id, 'SUSPENDED')}
+                        >
+                          {t('competitors_suspend_source', 'Suspend')}
+                        </Button>
+                      </>
+                    )}
+                    {src.hasCredentials && (
                       <Button
                         danger
-                        loading={busyId === `authz-${src.id}`}
-                        onClick={() => handleSetSourceAuthorization(src.id, 'SUSPENDED')}
+                        loading={busyId === `revoke-${src.id}`}
+                        onClick={() => handleRevokeSourceCreds(src.id)}
                       >
-                        {t('competitors_suspend_source', 'Suspend')}
+                        {t('competitors_revoke_token', 'Revoke Token')}
                       </Button>
-                    </>
-                  )}
-                  {src.hasCredentials && (
-                    <Button
-                      danger
-                      loading={busyId === `revoke-${src.id}`}
-                      onClick={() => handleRevokeSourceCreds(src.id)}
-                    >
-                      {t('competitors_revoke_token', 'Revoke Token')}
-                    </Button>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

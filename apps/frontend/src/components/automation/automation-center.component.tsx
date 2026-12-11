@@ -110,6 +110,7 @@ export const AutomationCenterComponent: FC = () => {
         method: 'POST',
         body: JSON.stringify({
           name: ruleName,
+          active: false,
           brandId: selectedBrandId || undefined,
           integrationIds: [targetId],
           minScoreThreshold: Number(ruleMinScore) || 70,
@@ -123,7 +124,13 @@ export const AutomationCenterComponent: FC = () => {
       const data = await res.json();
       if (!res.ok) throw new Error(data?.message || 'Rule creation failed');
       setRuleName('');
-      notify('ok', `Created automation rule "${data.name}"`);
+      notify(
+        'ok',
+        `${data.name}: ${t(
+          'auto_rule_created_paused',
+          'Created automation rule in PAUSED state. Review settings and enable when ready.',
+        )}`,
+      );
       await mutateRules();
     } catch (err: any) {
       notify('err', err?.message || 'Rule creation failed');
@@ -232,100 +239,166 @@ export const AutomationCenterComponent: FC = () => {
 
       {tab === 'content' && (
         <div className="flex flex-col gap-[16px]">
-          <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-[15px] font-[600]">
-              {t('competitors_create_automation', 'Create Recurring Content Automation Rule')}
-            </h3>
-            <p className="text-[12px] text-newTableText">
-              {t(
-                'auto_draft_safety_note',
-                'All generated posts are created as native drafts in Approval Center — recurring automation never bypasses human approval.',
-              )}
-            </p>
-            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-4">
-              <input
-                value={ruleName}
-                onChange={(e) => setRuleName(e.target.value)}
-                placeholder={t('competitors_rule_name', 'Rule Name (e.g. Daily FB Competitor Digest)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor md:col-span-2"
-              />
-              <select
-                value={selectedBrandId}
-                onChange={(e) => setSelectedBrandId(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              >
-                <option value="">{t('competitors_default_brand', 'Default Brand Voice')}</option>
-                {(brands || []).map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={selectedIntegrationId}
-                onChange={(e) => setSelectedIntegrationId(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              >
-                <option value="">
-                  {integrations[0]
-                    ? `Target: ${integrations[0].name}`
-                    : t('competitors_no_channels', 'No connected channel')}
-                </option>
-                {integrations.map((i) => (
-                  <option key={i.id} value={i.id}>
-                    {i.name} ({i.providerIdentifier})
-                  </option>
-                ))}
-              </select>
-              <input
-                type="number"
-                value={ruleMinScore}
-                onChange={(e) => setRuleMinScore(e.target.value)}
-                placeholder="Min AI Score (70)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleMaxDrafts}
-                onChange={(e) => setRuleMaxDrafts(e.target.value)}
-                placeholder="Max Drafts/Run (2)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleDailyCap}
-                onChange={(e) => setRuleDailyCap(e.target.value)}
-                placeholder="Daily Draft Cap (5)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                type="number"
-                value={ruleFreshDays}
-                onChange={(e) => setRuleFreshDays(e.target.value)}
-                placeholder="Max Item Age Days (14)"
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <select
-                value={ruleLang}
-                onChange={(e) => setRuleLang(e.target.value)}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              >
-                <option value="vi">Tiếng Việt (vi)</option>
-                <option value="en">English (en)</option>
-              </select>
-              <label className="flex items-center gap-[8px] text-[13px] text-newTableText md:col-span-2">
-                <input
-                  type="checkbox"
-                  checked={ruleGenMedia}
-                  onChange={(e) => setRuleGenMedia(e.target.checked)}
-                />
-                {t('competitors_generate_ai_image', 'Auto-generate AI image')}
-              </label>
-              <div className="flex justify-end">
-                <Button loading={busyId === 'create-rule'} onClick={handleCreateRule}>
-                  {t('competitors_save_rule', 'Save Automation Rule')}
-                </Button>
+          <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] flex flex-col gap-[16px]">
+            <div>
+              <h3 className="text-[16px] font-[600] text-textColor">
+                {t('competitors_create_automation', 'Create Recurring Content Automation Rule')}
+              </h3>
+              <p className="text-[12px] text-newTableText mt-[4px]">
+                {t(
+                  'auto_draft_safety_note',
+                  'All generated posts are created as native drafts in Approval Center — recurring automation never bypasses human approval. New rules start paused until you review and enable them.',
+                )}
+              </p>
+            </div>
+
+            {/* Section 1: Objective & Target */}
+            <div className="flex flex-col gap-[10px]">
+              <div className="text-[11px] font-[600] uppercase tracking-wider text-newTableText">
+                {t('auto_section_objective', '1. Objective & Destination')}
               </div>
+              <div className="grid grid-cols-1 gap-[12px] md:grid-cols-4">
+                <label className="flex flex-col gap-[4px] md:col-span-2">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_rule_name', 'Rule Name')} *
+                  </span>
+                  <input
+                    value={ruleName}
+                    onChange={(e) => setRuleName(e.target.value)}
+                    placeholder={t('competitors_rule_name', 'e.g. Daily Facebook Competitor Digest')}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  />
+                </label>
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_brand', 'Brand Voice')}
+                  </span>
+                  <select
+                    value={selectedBrandId}
+                    onChange={(e) => setSelectedBrandId(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  >
+                    <option value="">{t('competitors_default_brand', 'Default Brand Voice')}</option>
+                    {(brands || []).map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_channel', 'Target Channel')} *
+                  </span>
+                  <select
+                    value={selectedIntegrationId}
+                    onChange={(e) => setSelectedIntegrationId(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  >
+                    <option value="">
+                      {integrations[0]
+                        ? integrations[0].name
+                        : t('competitors_no_channels', 'No connected channel')}
+                    </option>
+                    {integrations.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.name} ({i.providerIdentifier})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            {/* Section 2: Content Selection Criteria */}
+            <div className="flex flex-col gap-[10px]">
+              <div className="text-[11px] font-[600] uppercase tracking-wider text-newTableText">
+                {t('auto_section_criteria', '2. Content Selection & Limits')}
+              </div>
+              <div className="grid grid-cols-1 gap-[12px] sm:grid-cols-2 lg:grid-cols-4">
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_min_score', 'Minimum AI Score (0–100)')}
+                  </span>
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={ruleMinScore}
+                    onChange={(e) => setRuleMinScore(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  />
+                </label>
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_max_drafts_run', 'Max Drafts per Run (posts)')}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={10}
+                    value={ruleMaxDrafts}
+                    onChange={(e) => setRuleMaxDrafts(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  />
+                </label>
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_daily_cap', 'Daily Draft Cap (posts/day)')}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={ruleDailyCap}
+                    onChange={(e) => setRuleDailyCap(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  />
+                </label>
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('auto_label_max_age', 'Content Freshness Window (days)')}
+                  </span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={ruleFreshDays}
+                    onChange={(e) => setRuleFreshDays(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  />
+                </label>
+              </div>
+            </div>
+
+            {/* Section 3: Output & Governance */}
+            <div className="flex flex-wrap items-end justify-between gap-[12px] border-t border-newTableBorder pt-[12px]">
+              <div className="flex flex-wrap items-center gap-[16px]">
+                <label className="flex flex-col gap-[4px]">
+                  <span className="text-[12px] font-[500] text-newTableText">
+                    {t('studio_language', 'Output Language')}
+                  </span>
+                  <select
+                    value={ruleLang}
+                    onChange={(e) => setRuleLang(e.target.value)}
+                    className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
+                  >
+                    <option value="vi">Tiếng Việt (vi)</option>
+                    <option value="en">English (en)</option>
+                  </select>
+                </label>
+                <label className="flex items-center gap-[8px] text-[13px] text-textColor pt-[18px]">
+                  <input
+                    type="checkbox"
+                    checked={ruleGenMedia}
+                    onChange={(e) => setRuleGenMedia(e.target.checked)}
+                  />
+                  {t('competitors_generate_ai_image', 'Auto-generate AI image')}
+                </label>
+              </div>
+              <Button loading={busyId === 'create-rule'} onClick={handleCreateRule}>
+                {t('competitors_save_rule', 'Save Rule (Paused)')}
+              </Button>
             </div>
           </div>
 
@@ -414,7 +487,13 @@ export const AutomationCenterComponent: FC = () => {
                             ? 'blue'
                             : 'red'
                         }
-                        label={src.authStatus}
+                        label={
+                          src.authStatus === 'NONE'
+                            ? t('competitors_auth_none', 'No auth needed')
+                            : src.authStatus === 'CONNECTED'
+                              ? t('competitors_auth_connected', 'Connected')
+                              : src.authStatus
+                        }
                       />
                     </div>
                     <div className="text-[12px] text-newTableText">

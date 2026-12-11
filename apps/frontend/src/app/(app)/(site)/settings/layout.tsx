@@ -84,11 +84,11 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   }));
 
   return (
-    <>
+    <div className="flex flex-1 min-h-0 min-w-0 w-full">
       {/* Desktop side rail (collapsible). Hidden on mobile — replaced by the strip. */}
       <div
         className={clsx(
-          'mobile:hidden bg-newBgColorInner flex flex-col transition-all p-[20px] h-[calc(100vh-104px)] mobile:h-auto min-h-0',
+          'mobile:hidden bg-newBgColorInner border-e border-newTableBorder flex flex-col shrink-0 transition-all p-[20px] h-[calc(100vh-64px)] mobile:h-auto min-h-0',
           collapsed ? 'w-[76px]' : 'w-[260px]'
         )}
       >
@@ -186,7 +186,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         </div>
       </div>
 
-      <div className="bg-newBgColorInner flex-1 flex-col flex min-w-0 mobile:p-0 p-[20px] gap-[12px] h-[calc(100vh-104px)] mobile:h-auto min-h-0 overflow-y-auto mobile:overflow-visible">
+      <div className="bg-newBgColor flex-1 flex-col flex min-w-0 mobile:p-0 p-[24px] gap-[12px] h-[calc(100vh-64px)] mobile:h-auto min-h-0 overflow-y-auto mobile:overflow-visible">
         <SubmenuStrip
           ariaLabel={t('settings_sections_aria', 'Settings sections')}
           overflowLabel={t('more_settings_sections', 'More settings')}
@@ -208,6 +208,6 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
           </div>
         </div>
       </div>
-    </>
+    </div>
   );
 }

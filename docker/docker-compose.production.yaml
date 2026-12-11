@@ -22,6 +22,7 @@ services:
       REDIS_URL: redis://redis:6379
       UPLOAD_DIRECTORY: /uploads
       NEXT_PUBLIC_UPLOAD_STATIC_DIRECTORY: uploads
+      NEXT_PUBLIC_DEFAULT_LANGUAGE: ${NEXT_PUBLIC_DEFAULT_LANGUAGE:-vi}
       IS_GENERAL: "true"
       DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-true}
       # Enable AI & Inngest in production (AI remains OFF per org until org configures BYOK key)
@@ -38,6 +39,7 @@ services:
       INNGEST_EVENT_KEY: ${INNGEST_EVENT_KEY:?Set 64-char hex CSPRNG Inngest event key}
       INNGEST_SIGNING_KEY: ${INNGEST_SIGNING_KEY:?Set 64-char hex CSPRNG Inngest signing key}
       INNGEST_BASE_URL: http://inngest:8288
+      INNGEST_SERVE_HOST: http://app:5000
       FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-}
       FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-}
       FB_COLLECTOR_SECRET: ${FB_COLLECTOR_SECRET:-}

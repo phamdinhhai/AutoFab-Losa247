@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import clsx from 'clsx';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
@@ -48,9 +48,9 @@ const SettingsCard: React.FC<{
 }> = ({ item, status, t }) => (
   <Link
     href={item.href}
-    className="group flex items-start gap-[12px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] hover:border-[#2B5CD3]/50 transition-colors"
+    className="group flex items-start gap-[14px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px] hover:border-btnPrimary/50 hover:bg-boxHover/40 transition-all"
   >
-    <span className="mt-px w-[18px] h-[18px] shrink-0 flex items-center justify-center text-newTableText group-hover:text-btnPrimaryAccent transition-colors">
+    <span className="mt-px w-[32px] h-[32px] rounded-[10px] bg-boxFocused/60 shrink-0 flex items-center justify-center text-btnPrimaryAccent group-hover:bg-btnPrimary group-hover:text-white transition-colors">
       {item.icon}
     </span>
     <span className="min-w-0 flex flex-col gap-[5px]">
@@ -72,10 +72,11 @@ export const SettingsIndexComponent: React.FC = () => {
   const { isGeneral, billingEnabled } = useVariables();
   // One request for the whole page, and it's already warm from /dashboard.
   const { data: summary } = useDashboardSummary();
+  const [searchQuery, setSearchQuery] = useState('');
 
   // `showLogout` only narrows the Developers item; on the index there is no
   // onboarding query string, so it matches the layout's default.
-  const items = useMemo(
+  const allItems = useMemo(
     () =>
       visibleSettingsNav(
         { user, permissions, isGeneral, billingEnabled, showLogout: true },
@@ -83,6 +84,16 @@ export const SettingsIndexComponent: React.FC = () => {
       ),
     [user, permissions, isGeneral, billingEnabled, t]
   );
+
+  const items = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allItems;
+    return allItems.filter((item) => {
+      const label = t(item.labelKey, item.labelDefault).toLowerCase();
+      const desc = t(item.descKey, item.descDefault).toLowerCase();
+      return label.includes(q) || desc.includes(q) || item.key.toLowerCase().includes(q);
+    });
+  }, [allItems, searchQuery, t]);
 
   // Only sections the summary actually knows about get a status line. Absence of
   // a line honestly means "nothing to report" rather than "not configured".
@@ -142,18 +153,37 @@ export const SettingsIndexComponent: React.FC = () => {
   );
 
   return (
-    <div className="flex flex-col gap-[26px] max-w-[1180px]">
-      <div className="flex flex-col gap-[6px]">
-        <h1 className="text-[26px] mobile:text-[22px] font-[700] tracking-[-0.02em] text-textColor">
-          {t('settings', 'Settings')}
-        </h1>
-        <p className="text-[13px] text-newTableText">
-          {t(
-            'settings_index_description',
-            'Connect your channels, bring your own AI and storage, and set how your workspace runs.'
-          )}
-        </p>
+    <div className="flex flex-col gap-[24px] max-w-[1180px]">
+      <div className="flex flex-col gap-[14px]">
+        <div className="flex flex-col gap-[6px]">
+          <h1 className="text-[26px] mobile:text-[22px] font-[700] tracking-[-0.02em] text-textColor">
+            {t('settings', 'Settings')}
+          </h1>
+          <p className="text-[13px] text-newTableText">
+            {t(
+              'settings_index_description',
+              'Connect your channels, bring your own AI and storage, and set how your workspace runs.'
+            )}
+          </p>
+        </div>
+
+        <div className="relative max-w-[540px]">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            aria-label={t('settings_search_placeholder', 'Search settings...')}
+            placeholder={t('settings_search_placeholder', 'Search settings...')}
+            className="w-full h-[42px] rounded-full border border-newTableBorder bg-newBgColorInner px-[18px] text-[13px] text-textColor placeholder:text-newTableText outline-hidden focus:border-btnPrimary transition-colors"
+          />
+        </div>
       </div>
+
+      {items.length === 0 && (
+        <div className="rounded-[16px] border border-dashed border-newTableBorder bg-newBgColorInner p-[24px] text-[13px] text-newTableText">
+          {t('settings_search_empty', 'No matching settings found.')}
+        </div>
+      )}
 
       {ungrouped.length > 0 && grid(ungrouped)}
 

@@ -106,6 +106,12 @@ export const AiContentStudioComponent: FC = () => {
   const [previousCanvasContent, setPreviousCanvasContent] = useState<string | null>(null);
   const [attachedMedia, setAttachedMedia] = useState<AttachedMedia[]>([]);
   const [previewMode, setPreviewMode] = useState(false);
+  const [contextCollapsed, setContextCollapsed] = useState(false);
+
+  const selectedBrand = useMemo(
+    () => (brands || []).find((b) => b.id === brandId) || null,
+    [brands, brandId],
+  );
 
   const [draftPostId, setDraftPostId] = useState<string | null>(null);
   const [draftGroup, setDraftGroup] = useState<string | null>(null);
@@ -617,14 +623,21 @@ export const AiContentStudioComponent: FC = () => {
       )}
 
       <div className="grid grid-cols-1 gap-[16px] xl:grid-cols-12">
-        {/* Panel 1: Context Panel */}
-        <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px]">
-          <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-[600]">
-              {t('studio_context_panel', '1. Context & Strategy')}
-            </h2>
-            <StatusPill status="blue" label={language.toUpperCase()} />
-          </div>
+        {/* Panel 1: Collapsible Context Panel (Google Docs + Gemini layout) */}
+        {!contextCollapsed && (
+          <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
+            <div className="flex items-center justify-between gap-[8px]">
+              <h2 className="text-[14px] font-[600]">
+                {t('studio_context_panel', '1. Context & Strategy')}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setContextCollapsed(true)}
+                className="rounded-full border border-newTableBorder px-[8px] py-[2px] text-[11px] font-[500] text-newTableText hover:text-textColor hover:bg-boxHover cursor-pointer"
+              >
+                {t('studio_hide_context', 'Collapse')}
+              </button>
+            </div>
 
           <div className="flex flex-col gap-[10px] text-[13px]">
             <label className="flex flex-col gap-[4px]">
@@ -777,13 +790,27 @@ export const AiContentStudioComponent: FC = () => {
             </label>
           </div>
         </section>
+        )}
 
-        {/* Panel 2: Content Canvas (Google Docs-style document sheet) */}
-        <section className="xl:col-span-5 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] shadow-xs">
+        {/* Panel 2: Dominant Content Canvas (Google Docs-style document sheet) */}
+        <section
+          className={`${
+            contextCollapsed ? 'xl:col-span-9' : 'xl:col-span-6'
+          } flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] shadow-xs`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
             <div className="flex items-center gap-[8px]">
-              <h2 className="text-[14px] font-[600]">
-                {t('studio_content_canvas', '2. Content Canvas')}
+              {contextCollapsed && (
+                <button
+                  type="button"
+                  onClick={() => setContextCollapsed(false)}
+                  className="rounded-full border border-newTableBorder px-[10px] py-[3px] text-[11px] font-[600] text-btnPrimaryAccent hover:bg-boxHover cursor-pointer"
+                >
+                  + {t('studio_show_context', 'Context')}
+                </button>
+              )}
+              <h2 className="text-[15px] font-[600]">
+                {t('studio_content_canvas', 'Content Editor')}
               </h2>
               {draftPostId && (
                 <StatusPill
@@ -925,14 +952,20 @@ export const AiContentStudioComponent: FC = () => {
         </section>
 
         {/* Panel 3: AI Assistant Panel (Gemini-style contextual sidebar) */}
-        <section className="xl:col-span-4 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px]">
+        <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
           <div className="flex items-center justify-between gap-[8px]">
             <h2 className="text-[14px] font-[600]">
-              {t('studio_ai_panel', '3. AI Marketing Assistant')}
+              {t('studio_ai_panel', 'AI Assistant')}
             </h2>
-            <span className="rounded-[6px] bg-ai/15 px-[8px] py-[2px] text-[11px] font-[600] text-aiAccent">
-              {t('studio_brand_grounded', 'Brand-Voice Guided')}
-            </span>
+            {selectedBrand ? (
+              <span className="rounded-full bg-ai/15 px-[8px] py-[2px] text-[11px] font-[600] text-aiAccent truncate max-w-[130px]">
+                {selectedBrand.name}
+              </span>
+            ) : (
+              <span className="rounded-full border border-newTableBorder px-[8px] py-[2px] text-[11px] font-[500] text-newTableText">
+                {language.toUpperCase()}
+              </span>
+            )}
           </div>
 
           <Button

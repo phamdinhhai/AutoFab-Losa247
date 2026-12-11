@@ -148,12 +148,47 @@ try {
     await page.goto(`${BASE_URL}${ws.path}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
     await settle(page, 1400);
     const bodyText = (await page.textContent('body').catch(() => '')) || '';
+    const actualPath = new URL(page.url()).pathname;
+    const pathMatches = actualPath === ws.path || actualPath.startsWith(`${ws.path}/`);
     const notCrashed =
+      pathMatches &&
       bodyText.trim().length > 20 &&
       !/Application error: a client-side exception|500 Internal Server Error/i.test(bodyText);
     record(ws.name, notCrashed, `finalUrl=${page.url()}`);
     await snap(page, ws.shot);
   }
+
+  // 5b. Verify P0 UX fixes directly in rendered DOM (§22, §24, §27, §29, §36)
+  // Settings: visible search bar & zero legacy "Logout from Postmill" string
+  await page.goto(`${BASE_URL}/settings`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1000);
+  const settingsSearchBox = await page.locator('input[type="search"]').first().boundingBox().catch(() => null);
+  const settingsBody = (await page.textContent('body').catch(() => '')) || '';
+  const settingsLayoutOk =
+    Boolean(settingsSearchBox && settingsSearchBox.y < 360 && settingsSearchBox.width > 120) &&
+    !/Logout from Postmill/i.test(settingsBody);
+  record(
+    'settings-layout-and-no-postmill-logout',
+    settingsLayoutOk,
+    `searchY=${settingsSearchBox?.y ?? 'null'}`,
+  );
+
+  // Vietnamese-first default check (§36)
+  const htmlLang = await page.evaluate(() => document.documentElement.lang || '');
+  record('vietnamese-default-html-lang', htmlLang.toLowerCase().startsWith('vi'), `lang=${htmlLang}`);
+
+  // Calendar empty-channel grid check (§29)
+  await page.goto(`${BASE_URL}/posts`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1000);
+  const calendarHasGrid = await page.locator('text=T2').first().isVisible().catch(() => false);
+  record('calendar-empty-state-shows-planning-grid', calendarHasGrid);
+
+  // Automation labeled fields check (§27)
+  await page.goto(`${BASE_URL}/automation`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+  await settle(page, 1000);
+  const automationBody = (await page.textContent('body').catch(() => '')) || '';
+  const automationLabeled = /0–100|Điểm AI tối thiểu|Minimum AI Score/i.test(automationBody);
+  record('automation-form-has-labeled-fields', automationLabeled);
 
   // 6. Verify real persistence via authenticated API (create competitor source + reload)
   const createSourceResult = await page.evaluate(async () => {
@@ -180,11 +215,14 @@ try {
     `status=${createSourceResult.status}`,
   );
 
-  // Verify persistence after reload on /competitors
+  // Verify persistence after reload on /competitors AND verify Source-First Wizard hides disabled cookies input (§24)
   await page.goto(`${BASE_URL}/competitors?tab=sources`, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await settle(page, 1400);
   const persistedVisible = await page.locator('text=CI Verified Competitor Source').first().isVisible().catch(() => false);
+  const sourcesBody = (await page.textContent('body').catch(() => '')) || '';
+  const noCookiesPrompt = !/Session Cookies JSON/i.test(sourcesBody);
   record('competitor-source-persisted-after-reload', persistedVisible);
+  record('competitors-source-wizard-hides-disabled-cookies', noCookiesPrompt);
   await snap(page, '16-competitors-persisted.png');
 
   // 7. Verify Content Library view switcher interaction (List -> Cards)
@@ -222,8 +260,8 @@ results.summary = {
 fs.writeFileSync(path.join(OUT_DIR, 'e2e-results.json'), JSON.stringify(results, null, 2) + '\n');
 console.log('=== E2E SUMMARY ===', JSON.stringify(results.summary));
 
-if (results.summary.failedChecks > 0 || results.summary.pageErrorsCount > 0) {
-  console.error('Failed checks or page errors detected:', JSON.stringify({
+if (results.summary.failedChecks > 0 || results.summary.pageErrorsCount > 0 || results.summary.http5xxCount > 0) {
+  console.error('Failed checks, page errors, or HTTP 5xx detected:', JSON.stringify({
     failed: results.checks.filter((c) => !c.passed),
     pageErrors: results.pageErrors,
     http5xx: results.http5xx,

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import useSWR, { useSWRConfig } from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -8,30 +9,113 @@ import { usePermissions } from '@postmill-ai/frontend/components/layout/use-perm
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { Button } from '@postmill-ai/react/form/button';
 import { SetupStepper } from '@postmill-ai/frontend/components/setup/setup-stepper';
-import { StepImport } from '@postmill-ai/frontend/components/setup/steps/step-import';
 import { StepLlm } from '@postmill-ai/frontend/components/setup/steps/step-llm';
-import { StepAiMedia } from '@postmill-ai/frontend/components/setup/steps/step-ai-media';
 import { StepChannels } from '@postmill-ai/frontend/components/setup/steps/step-channels';
-import { StepContentPacks } from '@postmill-ai/frontend/components/setup/steps/step-content-packs';
-import { StepStorage } from '@postmill-ai/frontend/components/setup/steps/step-storage';
-import { StepShortlinks } from '@postmill-ai/frontend/components/setup/steps/step-shortlinks';
-import { StepVpn } from '@postmill-ai/frontend/components/setup/steps/step-vpn';
 
-// Only StepLlm consumes `onProviderChange` / `onActiveChange`; the others are no-arg
-// components and remain assignable to this prop type (extra optional props are ignored).
-const STEP_COMPONENTS: React.FC<{
-  onProviderChange?: () => void;
-  onActiveChange?: (active: boolean) => void;
-}>[] = [
-  StepImport,
-  StepLlm,
-  StepAiMedia,
-  StepChannels,
-  StepContentPacks,
-  StepStorage,
-  StepShortlinks,
-  StepVpn,
-];
+type BusinessGoalId = 'research' | 'ai_content' | 'fanpage' | 'automation';
+
+const StepBusinessGoals: React.FC<{
+  selectedGoal: BusinessGoalId;
+  onSelectGoal: (goal: BusinessGoalId) => void;
+}> = ({ selectedGoal, onSelectGoal }) => {
+  const t = useT();
+
+  const goals: Array<{ id: BusinessGoalId; title: string; desc: string }> = [
+    {
+      id: 'research',
+      title: t('setup_goal_research_title', 'Market Intelligence'),
+      desc: t(
+        'setup_goal_research_desc',
+        'Monitor authorized competitors, capture posts, and discover high-potential topics.'
+      ),
+    },
+    {
+      id: 'ai_content',
+      title: t('setup_goal_ai_content_title', 'AI Content Creation'),
+      desc: t(
+        'setup_goal_ai_content_desc',
+        'Generate original brand-aligned drafts in AI Content Studio.'
+      ),
+    },
+    {
+      id: 'fanpage',
+      title: t('setup_goal_fanpage_title', 'Fanpage Management & Approval'),
+      desc: t(
+        'setup_goal_fanpage_desc',
+        'Plan content calendar, enforce team approvals, and publish to Facebook Pages.'
+      ),
+    },
+    {
+      id: 'automation',
+      title: t('setup_goal_automation_title', 'Marketing Automation'),
+      desc: t(
+        'setup_goal_automation_desc',
+        'Configure recurring research sync and automated draft generation with daily limits.'
+      ),
+    },
+  ];
+
+  return (
+    <div className="h-full overflow-y-auto px-[24px] py-[28px]">
+      <div className="mx-auto max-w-[680px] flex flex-col gap-[18px]">
+        <div className="flex flex-col gap-[6px]">
+          <span className="text-[12px] font-[600] text-btnPrimaryAccent">
+            {t('setup_step_1_of_3', 'Step 1 of 3 — Business Focus')}
+          </span>
+          <h2 className="text-[22px] font-[700] text-textColor">
+            {t('setup_goal_heading', 'What would you like to start with?')}
+          </h2>
+          <p className="text-[13px] text-newTableText leading-relaxed">
+            {t(
+              'setup_goal_subheading',
+              'Choose your primary marketing workflow. Every native module remains available anytime — advanced storage, media, shortlinks, and VPN can be configured later in Settings.'
+            )}
+          </p>
+        </div>
+
+        <div className="flex flex-col gap-[10px]">
+          {goals.map((goal) => {
+            const active = selectedGoal === goal.id;
+            return (
+              <button
+                key={goal.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSelectGoal(goal.id)}
+                className={`flex items-center justify-between gap-[14px] rounded-[16px] border px-[18px] py-[16px] text-start transition-all cursor-pointer ${
+                  active
+                    ? 'border-btnPrimary bg-boxFocused/60 shadow-xs'
+                    : 'border-newTableBorder bg-newBgColorInner hover:bg-boxHover/50'
+                }`}
+              >
+                <div className="flex flex-col gap-[3px]">
+                  <span className="text-[14px] font-[600] text-textColor">{goal.title}</span>
+                  <span className="text-[12px] text-newTableText">{goal.desc}</span>
+                </div>
+                <span
+                  className={`h-[18px] w-[18px] shrink-0 rounded-full border-2 flex items-center justify-center ${
+                    active ? 'border-btnPrimary bg-btnPrimary' : 'border-newTableBorder'
+                  }`}
+                >
+                  {active && <span className="h-[6px] w-[6px] rounded-full bg-white" />}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="rounded-[12px] border border-newTableBorder bg-newBgColor px-[14px] py-[10px] text-[12px] text-newTableText">
+          {t(
+            'setup_keyfree_banner',
+            'You can use Content Library, Brand Workspace, Calendar, Media Library, and Approval Center immediately without configuring an AI key.'
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const CORE_STEP_COUNT = 3;
 
 export function SetupWizard() {
   const t = useT();
@@ -65,8 +149,9 @@ export function SetupWizard() {
     if (typeof window === 'undefined') return 0;
     const saved = window.sessionStorage.getItem('setup:step');
     const n = saved ? parseInt(saved, 10) : 0;
-    return Number.isInteger(n) && n >= 0 && n < STEP_COMPONENTS.length ? n : 0;
+    return Number.isInteger(n) && n >= 0 && n < CORE_STEP_COUNT ? n : 0;
   });
+  const [selectedGoal, setSelectedGoal] = useState<BusinessGoalId>('research');
   const [completedSteps, setCompletedSteps] = useState<Set<number>>(new Set());
   const [skippedSteps, setSkippedSteps] = useState<Set<number>>(new Set());
   const [finishing, setFinishing] = useState(false);
@@ -77,14 +162,9 @@ export function SetupWizard() {
 
   const steps = useMemo(
     () => [
-      { id: 'import', label: t('setup_step_import', 'Import') },
-      { id: 'llm', label: t('setup_step_llm', 'AI Assistant') },
-      { id: 'ai-media', label: t('setup_step_ai_media', 'AI Media') },
-      { id: 'channels', label: t('setup_step_channels', 'Channels') },
-      { id: 'content-packs', label: t('setup_step_content_packs', 'Content Packs') },
-      { id: 'storage', label: t('setup_step_storage', 'Storage') },
-      { id: 'shortlinks', label: t('setup_step_shortlinks', 'Shortlinks') },
-      { id: 'vpn', label: t('setup_step_vpn', 'VPN') },
+      { id: 'goals', label: t('setup_step_goals', '1. Workspace Focus') },
+      { id: 'llm', label: t('setup_step_llm', '2. AI Assistant (Optional)') },
+      { id: 'channels', label: t('setup_step_channels', '3. Social Channels (Optional)') },
     ],
     [t]
   );
@@ -170,20 +250,26 @@ export function SetupWizard() {
     }
   }, [canFinish, fetch, globalMutate, router, t]);
 
-  const ActiveStepComponent = STEP_COMPONENTS[currentStep];
-
   return (
     <div className="flex flex-col h-full">
-      <div className="shrink-0 px-[24px] pt-[20px] pb-[16px] border-b border-newBorder">
-        <h1 className="text-[22px] font-[700] text-btnPrimary">
-          {t('setup_title', "Welcome — let's set up your workspace")}
-        </h1>
-        <p className="text-[13px] text-newTableText mt-[6px] max-w-[720px] leading-[1.5]">
-          {t(
-            'setup_intro_optional',
-            'A quick one-time workspace setup. All steps are optional — you can skip AI or channel connections now and configure them anytime later in Integration Center.'
-          )}
-        </p>
+      <div className="shrink-0 px-[24px] pt-[20px] pb-[16px] border-b border-newBorder flex flex-wrap items-center justify-between gap-[12px]">
+        <div>
+          <h1 className="text-[22px] font-[700] text-textColor">
+            {t('setup_title', "Welcome — let's set up your workspace")}
+          </h1>
+          <p className="text-[13px] text-newTableText mt-[4px] max-w-[720px] leading-[1.5]">
+            {t(
+              'setup_intro_optional',
+              'A quick 3-step business setup. Every connection is optional — skip anytime and configure later in Integration Center or Settings.'
+            )}
+          </p>
+        </div>
+        <Link
+          href="/settings"
+          className="text-[12px] font-[500] text-btnPrimaryAccent hover:underline"
+        >
+          {t('setup_advanced_in_settings', 'Advanced setup (Storage, Media, Import, VPN) in Settings →')}
+        </Link>
       </div>
 
       <SetupStepper
@@ -195,10 +281,13 @@ export function SetupWizard() {
       />
 
       <div className="flex-1 min-h-0 overflow-hidden">
-        <ActiveStepComponent
-          onProviderChange={handleProviderChange}
-          onActiveChange={setLlmActive}
-        />
+        {currentStep === 0 && (
+          <StepBusinessGoals selectedGoal={selectedGoal} onSelectGoal={setSelectedGoal} />
+        )}
+        {currentStep === 1 && (
+          <StepLlm onProviderChange={handleProviderChange} onActiveChange={setLlmActive} />
+        )}
+        {currentStep === 2 && <StepChannels />}
       </div>
 
       {finishError && (

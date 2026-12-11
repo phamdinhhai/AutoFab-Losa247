@@ -1,6 +1,8 @@
 'use client';
 
 import { FC, useCallback, useEffect, useMemo, useRef } from 'react';
+import Link from 'next/link';
+import dayjs from 'dayjs';
 import { orderBy } from 'lodash';
 import { CalendarWeekProvider } from '@postmill-ai/frontend/components/launches/calendar.context';
 import { useCalendar } from '@postmill-ai/frontend/components/launches/calendar';
@@ -236,23 +238,108 @@ export const LaunchesComponent = () => {
               </div>
             </div>
           ) : sortedIntegrations.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="flex flex-col gap-[12px] text-center max-w-[320px]">
-                <div className="font-[600] text-[20px]">
-                  {t('no_channels', 'No channels yet')}
+            <div className="flex-1 flex flex-col gap-[16px]">
+              {/* Banner + Quick Actions when no publishing channels are connected (§29 P0) */}
+              <div className="flex flex-wrap items-center justify-between gap-[12px] rounded-[16px] border border-btnPrimary/25 bg-boxFocused/50 px-[18px] py-[14px]">
+                <div className="flex flex-col gap-[2px]">
+                  <div className="text-[14px] font-[600] text-textColor">
+                    {t('calendar_empty_channels_title', 'No publishing channel connected yet')}
+                  </div>
+                  <div className="text-[13px] text-newTableText">
+                    {t(
+                      'calendar_empty_channels_desc',
+                      'You can still plan your content calendar and draft posts in AI Studio. Connect a Facebook Page when you are ready to schedule and publish.'
+                    )}
+                  </div>
                 </div>
-                <div className="text-[14px] text-textColor">
-                  {t('connect_your_accounts')}
-                </div>
-                <div>
-                  <button
-                    onClick={addChannel}
-                    className="bg-btnPrimary text-white px-[24px] py-[10px] rounded-[8px] text-[14px] cursor-pointer"
+                <div className="flex flex-wrap items-center gap-[8px]">
+                  <Link
+                    href="/studio"
+                    className="inline-flex h-[38px] items-center rounded-full border border-newTableBorder bg-newBgColorInner px-[16px] text-[13px] font-[500] text-textColor hover:bg-boxHover transition-colors"
                   >
-                    {t('add_channel', 'Add Channel')}
+                    + {t('nav_ai_studio', 'AI Content Studio')}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={addChannel}
+                    className="h-[38px] rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover transition-colors cursor-pointer"
+                  >
+                    + {t('add_channel', 'Add Channel')}
                   </button>
                 </div>
               </div>
+
+              {/* Clean M3 Monthly Planning Grid */}
+              {(() => {
+                const now = dayjs();
+                const startOfMonth = now.startOf('month');
+                const startOffset = (startOfMonth.day() + 6) % 7; // Monday = 0
+                const daysInMonth = now.daysInMonth();
+                const totalCells = Math.ceil((startOffset + daysInMonth) / 7) * 7;
+                const weekdays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
+                return (
+                  <div className="flex-1 flex flex-col rounded-[16px] border border-newTableBorder bg-newBgColorInner overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-newTableBorder px-[18px] py-[12px]">
+                      <div className="text-[16px] font-[600] text-textColor">
+                        {t('calendar_planning_title', 'Publishing Calendar')} · {now.format('MM / YYYY')}
+                      </div>
+                      <Link
+                        href="/library"
+                        className="text-[12px] font-[600] text-btnPrimaryAccent hover:underline"
+                      >
+                        {t('nav_content_library', 'Content Library')} →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-7 border-b border-newTableBorder bg-newBgColor text-[11px] font-[600] uppercase tracking-wider text-newTableText">
+                      {weekdays.map((day) => (
+                        <div key={day} className="px-[10px] py-[8px] text-center">
+                          {day}
+                        </div>
+                      ))}
+                    </div>
+                    <div className="grid flex-1 grid-cols-7 auto-rows-[minmax(88px,1fr)] divide-x divide-y divide-newTableBorder">
+                      {Array.from({ length: totalCells }).map((_, idx) => {
+                        const dayNum = idx - startOffset + 1;
+                        const inMonth = dayNum >= 1 && dayNum <= daysInMonth;
+                        const isToday = inMonth && dayNum === now.date();
+                        return (
+                          <div
+                            key={idx}
+                            className={`p-[8px] flex flex-col justify-between ${
+                              inMonth ? 'bg-newBgColorInner' : 'bg-newBgColor/50'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              {inMonth ? (
+                                <span
+                                  className={`inline-flex h-[24px] w-[24px] items-center justify-center rounded-full text-[12px] font-[600] ${
+                                    isToday
+                                      ? 'bg-btnPrimary text-white'
+                                      : 'text-textColor'
+                                  }`}
+                                >
+                                  {dayNum}
+                                </span>
+                              ) : (
+                                <span />
+                              )}
+                            </div>
+                            {isToday && (
+                              <Link
+                                href="/studio"
+                                className="rounded-[8px] border border-dashed border-btnPrimary/40 bg-boxFocused/40 px-[8px] py-[4px] text-[11px] font-[500] text-btnPrimaryAccent hover:bg-boxFocused transition-colors"
+                              >
+                                + {t('calendar_draft_today', 'Draft post')}
+                              </Link>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           ) : (
             <>
