@@ -1196,7 +1196,7 @@ export class CompetitorsService {
   createAutomationRule(orgId: string, dto: CreateAutomationRuleDto) {
     return this._repo.createRule(orgId, {
       name: dto.name.trim(),
-      active: dto.active ?? true,
+      active: dto.active ?? (process.env.PRODUCT_PROFILE !== 'MARKETING_CORE'),
       brandId: dto.brandId ?? null,
       sourceIds: dto.sourceIds ? (dto.sourceIds as any) : undefined,
       integrationIds: dto.integrationIds as any,
@@ -1286,25 +1286,27 @@ export class CompetitorsService {
       );
     }
 
+    const syncBeforeDrafting = process.env.PRODUCT_PROFILE !== 'MARKETING_CORE';
     let syncedCount = 0;
     let newlyIngested = 0;
     let analyzedCount = 0;
     let draftsCreated = 0;
     const errors: string[] = [];
 
-    // 1. Sync active pull-based sources
-    const sources = await this._repo.findActiveSyncableSources(orgId, sourceIds);
-    for (const src of sources) {
-      try {
-        const res = await this.syncSource(orgId, src.id);
-        syncedCount++;
-        newlyIngested += res.inserted ?? 0;
-      } catch (err: any) {
-        errors.push(`Sync ${src.name}: ${err?.message || 'failed'}`);
+    if (syncBeforeDrafting) {
+      const sources = await this._repo.findActiveSyncableSources(orgId, sourceIds);
+      for (const src of sources) {
+        try {
+          const res = await this.syncSource(orgId, src.id);
+          syncedCount++;
+          newlyIngested += res.inserted ?? 0;
+        } catch (err: any) {
+          errors.push(`Sync ${src.name}: ${err?.message || 'failed'}`);
+        }
       }
     }
 
-    // 2. AI analyze unscored items
+    // Analyze previously collected items using the rule's source filter.
     const unscored = await this._repo.findUnscoredItems(
       orgId,
       sourceIds,
@@ -1334,7 +1336,7 @@ export class CompetitorsService {
     );
     const runDraftBudget = Math.min(rule.maxDraftsPerRun, remainingDailyAllowance);
 
-    // 3. Select top-scoring fresh candidates above threshold and generate native Postmill drafts
+    // Select top-scoring fresh candidates above threshold and generate native Postmill drafts.
     const candidates =
       runDraftBudget > 0
         ? await this._repo.findTopCandidatesForGeneration(
@@ -1386,7 +1388,10 @@ export class CompetitorsService {
           ? 'partial'
           : 'error';
 
-    const summary = `Synced ${syncedCount} sources (+${newlyIngested} items), analyzed ${analyzedCount}, generated ${draftsCreated} draft(s)${capNote}${errors.length ? ` (${errors.length} error(s): ${errors[0]})` : ''}`;
+    const analysisSummary = syncBeforeDrafting
+      ? `Synced ${syncedCount} sources (+${newlyIngested} items), analyzed ${analyzedCount}`
+      : `Analyzed ${analyzedCount}`;
+    const summary = `${analysisSummary}, generated ${draftsCreated} draft(s)${capNote}${errors.length ? ` (${errors.length} error(s): ${errors[0]})` : ''}`;
 
     await this._repo.updateRule(orgId, rule.id, {
       lastRunAt: new Date(),

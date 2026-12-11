@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { BadRequestException, ConflictException, ForbiddenException } from '@nestjs/common';
 import { CompetitorsService } from './competitors.service';
 import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
@@ -89,6 +89,8 @@ function createHarness() {
 }
 
 describe('CompetitorsService', () => {
+  afterEach(() => vi.unstubAllEnvs());
+
   it('selects due schedules at the UTC sweep minute and skips malformed legacy rules', async () => {
     const { service, repo } = createHarness();
     const due = { id: 'due', scheduleCron: '15 2 * * MON-FRI' };
@@ -127,6 +129,46 @@ describe('CompetitorsService', () => {
         .resolves.toMatchObject({ status: 'skipped' });
     }
     expect(repo.findActiveSyncableSources).not.toHaveBeenCalled();
+  });
+
+  it('defaults Marketing Core rules to paused and preserves an explicit activation', () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    const { service, repo } = createHarness();
+    const dto = { name: 'Rule', integrationIds: ['channel'] };
+
+    service.createAutomationRule('org', dto);
+    service.createAutomationRule('org', { ...dto, active: true });
+
+    expect(repo.createRule).toHaveBeenNthCalledWith(1, 'org', expect.objectContaining({ active: false }));
+    expect(repo.createRule).toHaveBeenNthCalledWith(2, 'org', expect.objectContaining({ active: true }));
+  });
+
+  it.each([
+    { profile: 'MARKETING_CORE', shouldSync: false },
+    { profile: undefined, shouldSync: true },
+  ])('runs content rules with profile $profile and acquisition=$shouldSync', async ({ profile, shouldSync }) => {
+    vi.stubEnv('PRODUCT_PROFILE', profile);
+    const { service, repo } = createHarness();
+    repo.findRuleById.mockResolvedValue({
+      id: 'rule', active: true, scheduleCron: '0 2 * * *',
+      sourceIds: ['source'], integrationIds: ['channel'], maxDraftsPerRun: 2,
+    });
+    repo.findActiveSyncableSources.mockResolvedValue([{ id: 'source' }]);
+    const syncSource = vi.spyOn(service, 'syncSource').mockResolvedValue({ inserted: 1 } as any);
+
+    for (const scheduledAt of [undefined, '2026-12-11T02:00:00.000Z']) {
+      const result = await service.runAutomationRule('org', 'rule', scheduledAt);
+      expect(result).toMatchObject({
+        syncedCount: shouldSync ? 1 : 0,
+        newlyIngested: shouldSync ? 1 : 0,
+        status: shouldSync ? 'success' : 'skipped',
+      });
+    }
+
+    expect(repo.findUnscoredItems).toHaveBeenCalledTimes(2);
+    expect(repo.findUnscoredItems).toHaveBeenCalledWith('org', ['source'], 6);
+    expect(repo.findActiveSyncableSources).toHaveBeenCalledTimes(shouldSync ? 2 : 0);
+    expect(syncSource).toHaveBeenCalledTimes(shouldSync ? 2 : 0);
   });
 
   it('encrypts source access tokens at rest and strips encryptedCredentials from API output', async () => {
