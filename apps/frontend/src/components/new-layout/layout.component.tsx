@@ -34,7 +34,7 @@ import { CopilotProvider } from '@postmill-ai/frontend/components/layout/copilot
 import { MantineWrapper } from '@postmill-ai/react/helpers/mantine.wrapper';
 import { AnnouncementBanner } from '@postmill-ai/frontend/components/layout/announcement.banner';
 import { Title } from '@postmill-ai/frontend/components/layout/title';
-import { useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
+import { marketingCoreNavigation, useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
 import { WorkspaceSidebar } from '@postmill-ai/frontend/components/new-layout/workspace-sidebar';
 import { useSidebarCollapse } from '@postmill-ai/frontend/components/layout/use-sidebar-collapse';
 import { CommandPalette } from '@postmill-ai/frontend/components/ui/command-palette';
@@ -158,16 +158,16 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
         id: 'quick-new-post',
         label: t('new_post', 'New Post'),
         section: t('quick_actions', 'Quick Actions'),
-        href: '/posts/post',
+        href: marketingCoreNavigation ? '/studio' : '/posts/post',
         keywords: 'create compose draft bai viet moi',
       },
-      {
+      ...(!marketingCoreNavigation ? [{
         id: 'quick-studio',
         label: t('open_ai_studio', 'Open AI Content Studio'),
         section: t('quick_actions', 'Quick Actions'),
         href: '/studio',
         keywords: 'ai writer generate content',
-      },
+      }] : []),
     ],
     [navGroups, t],
   );
@@ -392,7 +392,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
   const { openCampaign, openChannel, openBulkImport } = useCreateActions();
   return (
     <>
-      <a
+      {!marketingCoreNavigation && <a
         href="/studio"
         role="menuitem"
         onClick={onSelect}
@@ -402,9 +402,9 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
           <path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3L12 3Z" />
         </svg>
         {t('nav_ai_studio', 'AI Content Studio')}
-      </a>
+      </a>}
       <a
-        href="/posts/post"
+        href={marketingCoreNavigation ? '/studio' : '/posts/post'}
         role="menuitem"
         onClick={onSelect}
         className={createMenuRow}
@@ -477,7 +477,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
         </svg>
         {t('new_campaign', 'New Campaign')}
       </button>
-      <a
+      {!marketingCoreNavigation && <a
         href="/media/designer"
         role="menuitem"
         onClick={onSelect}
@@ -499,7 +499,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
           <path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" />
         </svg>
         {t('new_design', 'New Design')}
-      </a>
+      </a>}
       {showChannel && (
         <button
           type="button"

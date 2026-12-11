@@ -24,6 +24,14 @@ export interface WorkspaceNavGroup {
   items: MenuItemInterface[];
 }
 
+export const marketingCoreNavigation =
+  process.env.NEXT_PUBLIC_PRODUCT_PROFILE === 'MARKETING_CORE';
+
+const marketingWorkspacePaths = [
+  '/dashboard', '/brands', '/competitors', '/campaigns', '/library',
+  '/approvals', '/posts', '/analytics', '/settings',
+];
+
 export const useMenuItem = () => {
   const { isGeneral, billingEnabled } = useVariables();
   const t = useT();
@@ -38,7 +46,10 @@ export const useMenuItem = () => {
   );
   const applyHidden = (items: MenuItemInterface[]) =>
     items.map((item) =>
-      hiddenPaths.has(item.path) ? { ...item, hide: true } : item,
+      hiddenPaths.has(item.path) ||
+      (marketingCoreNavigation && !marketingWorkspacePaths.includes(item.path))
+        ? { ...item, hide: true }
+        : item,
     );
 
   const canReadPosts =
@@ -302,7 +313,11 @@ export const useMenuItem = () => {
       .map((p) => byPath(p))
       .filter((i): i is MenuItemInterface => Boolean(i && visibleCheck(i)));
 
-  const groups = ([
+  const groups: WorkspaceNavGroup[] = (marketingCoreNavigation ? [{
+    key: 'workspace',
+    label: t('nav_group_workspace', 'Workspace'),
+    items: pick(marketingWorkspacePaths),
+  }] : [
     {
       key: 'workspace',
       label: t('nav_group_workspace', 'Workspace'),
