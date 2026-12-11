@@ -7,6 +7,8 @@ on:
     branches: [main, recovery/wave-1, feat/m3-production-transformation, feat/marketing-core-transformation]
     paths:
       - 'apps/frontend/src/components/media-tools/designer/**'
+      - 'apps/frontend/src/components/layout/top.menu.tsx'
+      - 'apps/frontend/src/components/new-layout/layout.component.tsx'
       - 'apps/frontend/src/components/settings/brand/**'
       - 'apps/backend/src/api/routes/design.controller*'
       - 'apps/frontend/src/app/(app)/(site)/brands/**'
@@ -20,6 +22,8 @@ on:
   pull_request:
     paths:
       - 'apps/frontend/src/components/media-tools/designer/**'
+      - 'apps/frontend/src/components/layout/top.menu.tsx'
+      - 'apps/frontend/src/components/new-layout/layout.component.tsx'
       - 'apps/frontend/src/components/settings/brand/**'
       - 'apps/backend/src/api/routes/design.controller*'
       - 'apps/frontend/src/app/(app)/(site)/brands/**'

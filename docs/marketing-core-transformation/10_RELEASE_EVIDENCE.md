@@ -16,7 +16,7 @@ Public probes verified TLS, liveness, database and Redis health and disabled pub
 
 ## Candidate local checks
 
-Studio and Library Vitest suites passed 10 tests, including pending-save overlap. Targeted ESLint reported zero errors and two pre-existing media warnings. Checks used the existing checkout's dependency installation because a fresh dependency install ran out of local disk. These results are focused frontend evidence. Browser, PostgreSQL integration, full build and exact-image checks are separate gates.
+Studio and Library Vitest suites passed 10 tests, including pending-save overlap. Frontend TypeScript passed with no emit. Targeted ESLint reported zero errors and two pre-existing media warnings. Checks used the existing checkout's dependency installation because a fresh dependency install ran out of local disk. These results are focused frontend evidence. Browser, PostgreSQL integration, full build and exact-image checks are separate gates.
 
 ## Verdict
 
