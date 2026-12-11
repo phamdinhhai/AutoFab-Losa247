@@ -24,7 +24,7 @@ export interface WorkspaceNavGroup {
   items: MenuItemInterface[];
 }
 
-export const marketingCoreNavigation =
+export const isMarketingCoreNavigation = () =>
   process.env.NEXT_PUBLIC_PRODUCT_PROFILE === 'MARKETING_CORE';
 
 const marketingWorkspacePaths = [
@@ -37,6 +37,7 @@ export const useMenuItem = () => {
   const t = useT();
   const permissions = usePermissions();
   const user = useUser();
+  const marketingCoreNavigation = isMarketingCoreNavigation();
 
   const hiddenPaths = new Set(
     (process.env.NEXT_PUBLIC_HIDDEN_MENU_PATHS || '')

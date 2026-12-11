@@ -1,5 +1,5 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, it, expect, vi } from 'vitest';
 import React from 'react';
 
 const mockT = vi.fn((_key: string, fallback?: string, opts?: Record<string, any>) => {
@@ -17,15 +17,16 @@ vi.mock('@postmill-ai/frontend/components/new-layout/jakarta-sans', () => ({
 }));
 
 const mockReplace = vi.fn();
+const mockPush = vi.fn();
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
   usePathname: () => '/dashboard',
-  useRouter: () => ({ replace: mockReplace }),
+  useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 
 // The response `/user/self` resolves to. Tests that exercise the real loader swap this
-// for a non-2xx response (the throttler's 429 body) — see the throttling describe below.
+// for a non-2xx response (the throttler's 429 body) â€” see the throttling describe below.
 let mockUserResponse: any = {
   ok: true,
   status: 200,
@@ -47,13 +48,13 @@ const stubbedUser = {
   name: 'Test User',
   email: 'test@example.com',
   picture: null,
-  tier: { current: 'PRO' },
+  tier: { current: 'PRO', brand_kits: true },
   setupCompleted: true,
 };
 
 // By default useSWR is stubbed out entirely (these tests are about the header chrome).
 // `useRealSwr` flips it to a minimal implementation that actually runs the fetcher, so
-// the `/user/self` loader — and its non-2xx handling — is under test.
+// the `/user/self` loader â€” and its non-2xx handling â€” is under test.
 let useRealSwr = false;
 
 const swrStub = (_key: string, _fetcher: any) => ({
@@ -63,7 +64,7 @@ const swrStub = (_key: string, _fetcher: any) => ({
 });
 
 vi.mock('swr', () => ({
-  // Named `use…` so react-hooks/rules-of-hooks treats the body as a hook; a
+  // Named `useâ€¦` so react-hooks/rules-of-hooks treats the body as a hook; a
   // function expression so the mock factory stays self-contained (vi.mock is
   // hoisted above module scope). The useRealSwr check moved inside: the flag is
   // set per test before render, so reading it at call time is safe.
@@ -96,7 +97,7 @@ vi.mock('../layout/user.context', () => ({
     name: 'Test User',
     email: 'test@example.com',
     picture: null,
-    tier: { current: 'PRO' },
+    tier: { current: 'PRO', brand_kits: true },
     setupCompleted: true,
   }),
   ContextWrapper: ({ children }: any) => children,
@@ -104,11 +105,6 @@ vi.mock('../layout/user.context', () => ({
 
 vi.mock('../layout/title', () => ({
   Title: () => <div>Test Title</div>,
-}));
-
-vi.mock('../layout/top.menu', () => ({
-  TopMenu: () => <div>Top Menu</div>,
-  useMenuItem: () => ({ all: [], firstMenu: [], secondMenu: [] }),
 }));
 
 vi.mock('../layout/language.component', () => ({
@@ -130,7 +126,7 @@ vi.mock('../layout/chrome.extension.component', () => ({
   ChromeExtensionComponent: () => <div data-testid="chrome-ext">Chrome</div>,
 }));
 
-// CreateMenu ("+" dropdown) deps — kept inert; the dropdown is closed in these tests.
+// CreateMenu ("+" dropdown) deps â€” kept inert; the dropdown is closed in these tests.
 vi.mock('../layout/new-modal', () => ({
   useModals: () => ({ openModal: vi.fn(), closeAll: vi.fn() }),
   // BottomTabBar reads this to hide itself while a modal is open; no modals in these tests.
@@ -250,8 +246,11 @@ import { LayoutComponent } from './layout.component';
 
 describe('LayoutComponent header', () => {
   beforeEach(() => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', undefined);
+    vi.stubEnv('NEXT_PUBLIC_HIDDEN_MENU_PATHS', undefined);
     useRealSwr = false;
     mockReplace.mockClear();
+    mockPush.mockClear();
     mockPermissions = {
       isLoaded: true,
       isResolved: true,
@@ -287,6 +286,57 @@ describe('LayoutComponent header', () => {
     expect(settingSvg).toBeNull();
   });
 
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each([
+    { profile: undefined, href: '/posts/post', creative: true },
+    { profile: 'MARKETING_CORE', href: '/studio', creative: false },
+  ])('uses the expected create destination for $profile', ({ profile, href, creative }) => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', profile);
+    render(<LayoutComponent>Child Content</LayoutComponent>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create new' }));
+    const menu = within(screen.getByRole('menu'));
+    expect(menu.getByRole('menuitem', { name: 'New Post' }).getAttribute('href')).toBe(href);
+    expect(Boolean(menu.queryByRole('menuitem', { name: 'New Design' }))).toBe(creative);
+    expect(Boolean(menu.queryByRole('menuitem', { name: 'AI Content Studio' }))).toBe(creative);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const palette = within(screen.getByRole('dialog', { name: 'Quick navigation & commands' }));
+    fireEvent.change(palette.getByRole('textbox'), { target: { value: 'new post' } });
+    fireEvent.click(palette.getByRole('button', { name: /new post/i }));
+    expect(mockPush).toHaveBeenCalledWith(href);
+  });
+
+  it('keeps permission-filtered and hidden paths out of command search', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('NEXT_PUBLIC_HIDDEN_MENU_PATHS', '/campaigns');
+    mockPermissions.hasPermission = (resource) => resource !== 'analytics';
+    render(<LayoutComponent>Child Content</LayoutComponent>);
+
+    fireEvent.keyDown(document, { key: 'k', ctrlKey: true });
+    const palette = within(screen.getByRole('dialog', { name: 'Quick navigation & commands' }));
+    const search = palette.getByRole('textbox');
+    for (const path of ['/analytics', '/campaigns', '/media']) {
+      fireEvent.change(search, { target: { value: path } });
+      expect(palette.getByText('No matching workspace command found.')).toBeDefined();
+    }
+    fireEvent.change(search, { target: { value: '/library' } });
+    expect(palette.getByRole('button', { name: /content library/i })).toBeDefined();
+  });
+
+  it('uses the same profile to filter the mobile navigation sheet', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    render(<LayoutComponent>Child Content</LayoutComponent>);
+
+    const mobileNav = within(screen.getByRole('navigation', { name: 'Primary' }));
+    expect(mobileNav.queryByRole('link', { name: 'Creative Designer' })).toBeNull();
+    fireEvent.click(mobileNav.getByRole('button', { name: 'More' }));
+    expect(screen.getByRole('link', { name: 'Content Library' }).getAttribute('href')).toBe('/library');
+    expect(screen.queryByRole('link', { name: 'AI Content Studio' })).toBeNull();
+  });
+
   it('avatar menu renders Profile, Settings, Logout in order when clicked', () => {
     render(
       <LayoutComponent>
@@ -301,7 +351,7 @@ describe('LayoutComponent header', () => {
     const profileLink = menuItems.find((l) => l.getAttribute('href') === '/user/me');
     const settingsLink = menuItems.find((l) => l.getAttribute('href') === '/settings');
     // Logout is a BUTTON running the canonical logout flow (session revoke +
-    // /auth/logout) — the old href="/logout" pointed at a nonexistent route.
+    // /auth/logout) â€” the old href="/logout" pointed at a nonexistent route.
     const logoutItem = menuItems.find(
       (l) => l.tagName === 'BUTTON' && /logout/i.test(l.textContent || '')
     );

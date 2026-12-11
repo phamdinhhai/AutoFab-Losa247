@@ -1561,8 +1561,13 @@ async function dropPng(page: Page, x: number, y: number, altKey = false, shiftKe
   await dragImageFile(page, x, y, { altKey, shiftKey });
 }
 
-test('desktop workspace tabs switch the visible panel and keep View display-only', async ({ page }) => {
+test('desktop workspace tabs switch the visible panel and keep View display-only', async ({ page, baseURL }) => {
   await installMocks(page);
+  await page.context().addCookies([{
+    name: 'mode',
+    value: 'dark',
+    url: new URL('/', baseURL).href,
+  }]);
   await openDesigner(page);
   await expect(page.locator('[data-workspace-panel="inspector"]')).toBeVisible();
   await expect(page.getByRole('button', { name: 'History', exact: true })).toBeVisible();
@@ -1585,10 +1590,10 @@ test('desktop workspace tabs switch the visible panel and keep View display-only
   await page.keyboard.press('Escape');
 
   const panel = page.locator('[data-workspace-panel="ai"]');
+  await expect(page.locator('body')).toHaveClass(/\bdark\b/);
   const dark = await panel.evaluate((element) => getComputedStyle(element).backgroundColor);
   await page.evaluate(() => {
-    document.querySelectorAll('.dark').forEach((element) => element.classList.remove('dark'));
-    document.body.classList.add('light');
+    document.body.classList.replace('dark', 'light');
   });
   const light = await panel.evaluate((element) => getComputedStyle(element).backgroundColor);
   expect(light).not.toBe(dark);

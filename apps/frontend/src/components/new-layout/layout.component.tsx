@@ -34,7 +34,7 @@ import { CopilotProvider } from '@postmill-ai/frontend/components/layout/copilot
 import { MantineWrapper } from '@postmill-ai/react/helpers/mantine.wrapper';
 import { AnnouncementBanner } from '@postmill-ai/frontend/components/layout/announcement.banner';
 import { Title } from '@postmill-ai/frontend/components/layout/title';
-import { marketingCoreNavigation, useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
+import { isMarketingCoreNavigation, useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
 import { WorkspaceSidebar } from '@postmill-ai/frontend/components/new-layout/workspace-sidebar';
 import { useSidebarCollapse } from '@postmill-ai/frontend/components/layout/use-sidebar-collapse';
 import { CommandPalette } from '@postmill-ai/frontend/components/ui/command-palette';
@@ -130,6 +130,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
     'workspace-sidebar-collapsed',
   );
   const { groups: navGroups = [] } = useMenuItem();
+  const marketingCoreNavigation = isMarketingCoreNavigation();
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -169,7 +170,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
         keywords: 'ai writer generate content',
       }] : []),
     ],
-    [navGroups, t],
+    [marketingCoreNavigation, navGroups, t],
   );
   const canCompleteSetup =
     permissions.isSuperAdmin || permissions.isOwner || permissions.isAdmin;
@@ -390,6 +391,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
 }) => {
   const t = useT();
   const { openCampaign, openChannel, openBulkImport } = useCreateActions();
+  const marketingCoreNavigation = isMarketingCoreNavigation();
   return (
     <>
       {!marketingCoreNavigation && <a
