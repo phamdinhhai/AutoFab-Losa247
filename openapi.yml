@@ -12198,9 +12198,9 @@ components:
           type: string
           enum:
             - comments
+            - posts
             - likes
             - followers
-            - posts
             - clicks
             - impressions
         target:

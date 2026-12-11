@@ -5695,7 +5695,7 @@
   "studio_draft_updated_ok": "Đã cập nhật bản nháp hiện tại.",
   "studio_draft_created_ok": "Đã lưu bản nháp mới.",
   "studio_text_draft_description": "Soạn và lưu bản nháp văn bản trước khi chọn kênh.",
-  "studio_text_draft_conflict": "C? người đã lưu phiên bản mới hơn. Hãy sao chép phần chỉnh sửa trước khi tải lại.",
+  "studio_text_draft_conflict": "Có người đã lưu phiên bản mới hơn. Hãy sao chép phần chỉnh sửa trước khi tải lại.",
   "studio_text_draft_saved": "Đã lưu bản nháp. Sao chép liên kết trang này để mở lại.",
   "studio_reload_saved_draft": "Tải lại bản nháp đã lưu",
   "studio_save_failed": "Không thể lưu bản nháp.",
