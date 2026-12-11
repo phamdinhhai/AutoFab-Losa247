@@ -3,7 +3,7 @@ W0-01,0,P0,origin,G0,PARTIAL,00_BASELINE_AND_SCOPE.md,Production disk at 100%; r
 W0-02,0,P0,Designer artifacts,A36 G1,FIXED_PENDING_CI,10_RELEASE_EVIDENCE.md,Candidate browser rerun
 W1-01,1,P0,M3 shared nav,A02,IMPLEMENTED_PREVIEW,top.menu.tsx,Desktop and mobile browser acceptance
 W1-02,1,P0,Admission and legacy data audit,A03 A04 A05,OPEN,02_PRUNING_REGISTER.csv,Worker drain and direct enforcement
-W2-01,2,P0,Native Post identity decision,A01 A06 A07,PARTIAL,03_ARCHITECTURE_AND_DECISIONS.md,ADR selected; PostgreSQL persistence and revisions pending
+W2-01,2,P0,Native Post identity decision,A01 A06 A07,PARTIAL,03_ARCHITECTURE_AND_DECISIONS.md,ADR selected and schema exercised on PG17; repository and browser workflow pending
 W2-02,2,P0,Files and approval contracts,A09 A10 A22 A23,OPEN,01_CAPABILITY_TRANSFER_MATRIX.csv,
 W3-01,3,P0,Draft and asset contracts,A08 A13 A14 A15 A16 A24,AUDITED,07_PROVIDER_CAPABILITY_MATRIX.csv,Live credentials and explicit budget
 W4-01,4,P0,Source claim and evidence identity,A11 A12 A17 A18 A19 A20 A29,AUDITED,03_ARCHITECTURE_AND_DECISIONS.md,Persisted command guard
