@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -41,6 +42,7 @@ try { fs.mkdirSync(TMP_UPLOAD_DIR, { recursive: true }); } catch {}
 
 @ApiTags('Federation')
 @Controller('/.well-known')
+@RequireProductCapability('federation')
 export class FederationDiscoveryController {
   constructor(private _federationService: FederationService) {}
 
@@ -55,6 +57,7 @@ export class FederationDiscoveryController {
 
 @ApiTags('Federation')
 @Controller('/federation')
+@RequireProductCapability('federation')
 export class FederationController {
   constructor(private _federationService: FederationService) {}
 
@@ -181,6 +184,7 @@ export class FederationController {
 
 @ApiTags('Federation')
 @Controller('/federation')
+@RequireProductCapability('federation')
 export class FederationAuthorizedController {
   constructor(private _federationService: FederationService) {}
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
 
 import { FC, useEffect, useMemo, useRef, useState } from 'react';
@@ -10,11 +11,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import { useMediaPicker } from '@postmill-ai/frontend/components/media-tools/use-media-picker';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
+import { DraftReviewPanel, type DraftAttachment } from './draft-review-panel';
+import { DraftVersionsPanel } from './draft-versions-panel';
 import {
   CompetitorContentItemRecord,
   useBrandsForCompetitors,
@@ -28,6 +32,7 @@ interface AttachedMedia {
   path: string;
   alt?: string;
   thumbnail?: string;
+  mime?: string;
 }
 
 interface ActionNotice {
@@ -44,6 +49,16 @@ interface LoadedPostContext {
 
 function isVideoMedia(path: string): boolean {
   return /\.(mp4|mov|webm|m4v|ogg)(\?|#|$)/i.test(path);
+}
+
+function draftMedia(backendUrl: string, draftId: string, files: DraftAttachment[]): AttachedMedia[] {
+  const base = (backendUrl || '').replace(/\/$/, '');
+  return files.map((file) => ({
+    id: file.fileId,
+    name: file.name,
+    path: `${base}/content-drafts/${encodeURIComponent(draftId)}/attachments/${encodeURIComponent(file.fileId)}?inline=1`,
+    mime: file.mime,
+  }));
 }
 
 function parsePostImages(raw: unknown): AttachedMedia[] {
@@ -74,13 +89,15 @@ export const AiContentStudioComponent: FC = () => {
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();
+  const { backendUrl } = useVariables();
   const searchParams = useSearchParams();
   const router = useRouter();
   const requestedPostId = searchParams.get('postId');
   const copyPostId = requestedPostId ? null : searchParams.get('copyPostId');
   const requestedTextDraftId = requestedPostId || copyPostId ? null : searchParams.get('draftId');
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const textDraftMode = !requestedPostId && !copyPostId &&
-    (isMarketingCoreNavigation() || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
+    (marketingCore || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
   const [textDraft, setTextDraft] = useState<{ id: string; revision: number; campaignId?: string | null } | null>(null);
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
@@ -172,6 +189,7 @@ export const AiContentStudioComponent: FC = () => {
         setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId });
         setCanvasContent(draft.content);
         setBrandId(draft.brandId || '');
+        setAttachedMedia(draftMedia(backendUrl, draft.id, draft.attachments ?? []));
         setDraftDirty(false);
         setTextDraftConflict(false);
       } catch {
@@ -185,7 +203,7 @@ export const AiContentStudioComponent: FC = () => {
     }
     void loadTextDraft();
     return () => abort.abort();
-  }, [requestedTextDraftId, textDraft?.id, fetch, t]);
+  }, [requestedTextDraftId, textDraft?.id, backendUrl, fetch, t]);
 
   // Reopen existing native draft by ?postId=... (GR-G12)
   useEffect(() => {
@@ -275,20 +293,27 @@ export const AiContentStudioComponent: FC = () => {
     title: t('studio_pick_media', 'Select Media for Post'),
     kinds: ['image', 'video'],
     requireFile: true,
-    onSelect: (item: any) => {
-      const path = item?.url || item?.path;
-      if (!path) return;
-      setAttachedMedia((prev) => [
-        ...prev,
-        {
-          id: item.fileId || item.id || `${Date.now()}`,
-          name: item.name || 'media',
-          path,
-        },
-      ]);
+    ...(textDraftMode ? { tabs: ['My Files'] as const } : {}),
+    onSelect: (item) => {
+      if (!item.url || !item.fileId || item.type === 'audio') return;
+      const { fileId, name, thumbnail, url } = item;
+      setAttachedMedia((prev) => prev.some((file) => file.id === fileId)
+        ? prev
+        : [...prev, { id: fileId, name: name || fileId, path: url, thumbnail }]);
       markDirty();
     },
   });
+
+  const moveAttachment = (position: number, offset: -1 | 1) => {
+    setAttachedMedia((previous) => {
+      const movingTo = position + offset;
+      if (movingTo < 0 || movingTo >= previous.length) return previous;
+      const reordered = [...previous];
+      [reordered[position], reordered[movingTo]] = [reordered[movingTo], reordered[position]];
+      return reordered;
+    });
+    markDirty();
+  };
 
   const handleStartNewDraft = () => {
     if (requestedTextDraftId) router.replace('/studio?draft=new');
@@ -389,6 +414,7 @@ export const AiContentStudioComponent: FC = () => {
       content: canvasContent,
       brandId: brandId || null,
       campaignId: textDraft?.campaignId ?? null,
+      attachmentIds: attachedMedia.map((file) => file.id),
     });
     const command = textDraft ? null : (textDraftCommand.current ??= { id: crypto.randomUUID(), body });
     const endpoint = textDraft ? '/content-drafts/' + encodeURIComponent(textDraft.id) : '/content-drafts';
@@ -417,8 +443,9 @@ export const AiContentStudioComponent: FC = () => {
     return draft.id;
   };
 
-  const canSaveDraft = permissions.hasPermission('posts', textDraftMode && textDraft ? 'update' : 'create');
-  const canSubmitDraft = !textDraftMode && permissions.hasPermission('posts', 'update') &&
+  const readOnlyNativePost = marketingCore && !textDraftMode;
+  const canSaveDraft = !readOnlyNativePost && permissions.hasPermission('posts', textDraftMode && textDraft ? 'update' : 'create');
+  const canSubmitDraft = !marketingCore && !textDraftMode && permissions.hasPermission('posts', 'update') &&
     (Boolean(draftPostId && !draftDirty) || canSaveDraft);
   const draftUnavailable = Boolean(
     (requestedTextDraftId && requestedTextDraftId !== textDraft?.id) || textDraftConflict ||
@@ -662,14 +689,14 @@ export const AiContentStudioComponent: FC = () => {
     },
   ];
 
-  const loadErrors = [brandsError, integrationsError, competitorListError].filter(Boolean);
+  const loadErrors = [brandsError, !textDraftMode && integrationsError, competitorListError].filter(Boolean);
 
   return (
     <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
       {mediaPicker.element}
 
       <PageHeader
-        title={t('nav_ai_studio', 'AI Content Studio')}
+        title={textDraftMode ? t('studio_content_canvas', 'Content Editor') : t('nav_ai_studio', 'AI Content Studio')}
         description={textDraftMode ? t(
           'studio_text_draft_description',
           'Write and save a text draft before choosing a channel.',
@@ -684,7 +711,7 @@ export const AiContentStudioComponent: FC = () => {
                 {t('studio_new_draft', 'New Draft')}
               </Button>
             )}
-            {!textDraftMode && <Link
+            {!marketingCore && !textDraftMode && <Link
               href="/media/designer"
               className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
             >
@@ -700,7 +727,7 @@ export const AiContentStudioComponent: FC = () => {
                 ? t('studio_update_draft', 'Save Changes')
                 : t('studio_save_draft', 'Save Draft')}
             </Button>
-            {!textDraftMode && <Button
+            {!marketingCore && !textDraftMode && <Button
               loading={busyAction === 'submit'}
               disabled={!canSubmitDraft || draftUnavailable || (busyAction !== null && busyAction !== 'submit')}
               onClick={handleSubmitForApproval}
@@ -716,7 +743,7 @@ export const AiContentStudioComponent: FC = () => {
         }
       />
 
-      {!textDraftMode && aiActive === false && (
+      {!marketingCore && !textDraftMode && aiActive === false && (
         <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-priorityMedium/40 bg-priorityMedium/10 px-[16px] py-[12px] text-[13px]">
           <span>
             {t(
@@ -796,7 +823,7 @@ export const AiContentStudioComponent: FC = () => {
               </select>
             </label>
 
-            <label className="flex flex-col gap-[4px]">
+            {!textDraftMode && <label className="flex flex-col gap-[4px]">
               <span className="text-[12px] font-[500] text-newTableText">
                 {t('studio_target_channel', 'Target Channel')}
               </span>
@@ -818,7 +845,7 @@ export const AiContentStudioComponent: FC = () => {
                   ))
                 )}
               </select>
-            </label>
+            </label>}
 
             <label className="flex flex-col gap-[4px]">
               <span className="text-[12px] font-[500] text-newTableText">
@@ -855,7 +882,7 @@ export const AiContentStudioComponent: FC = () => {
               )}
             </label>
 
-            <div className="grid grid-cols-2 gap-[8px]">
+            {!marketingCore && <><div className="grid grid-cols-2 gap-[8px]">
               <label className="flex flex-col gap-[4px]">
                 <span className="text-[12px] font-[500] text-newTableText">
                   {t('studio_language', 'Language')}
@@ -907,7 +934,7 @@ export const AiContentStudioComponent: FC = () => {
                 rows={3}
                 value={objective}
                 onChange={(e) => setObjective(e.target.value)}
-                placeholder={t(
+                placeholder={marketingCore ? t('studio_core_body', 'Draft your post here.') : t(
                   'studio_objective_placeholder',
                   'Audience pain point, offer highlight, or mandatory talking points...',
                 )}
@@ -922,7 +949,7 @@ export const AiContentStudioComponent: FC = () => {
                 onChange={(e) => setGenerateMedia(e.target.checked)}
               />
               {t('competitors_generate_ai_image', 'Auto-generate AI image')}
-            </label>
+            </label></>}
           </div>
         </section>
         )}
@@ -930,7 +957,9 @@ export const AiContentStudioComponent: FC = () => {
         {/* Panel 2: Dominant Content Canvas (Google Docs-style document sheet) */}
         <section
           className={`${
-            contextCollapsed ? 'xl:col-span-9' : 'xl:col-span-6'
+            marketingCore
+              ? (contextCollapsed ? 'xl:col-span-12' : 'xl:col-span-9')
+              : (contextCollapsed ? 'xl:col-span-9' : 'xl:col-span-6')
           } flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] shadow-xs`}
         >
           <div className="flex flex-wrap items-center justify-between gap-[8px]">
@@ -947,7 +976,7 @@ export const AiContentStudioComponent: FC = () => {
               <h2 className="text-[15px] font-[600]">
                 {t('studio_content_canvas', 'Content Editor')}
               </h2>
-              {draftPostId && (
+              {(draftPostId || textDraft) && (
                 <StatusPill
                   status={draftDirty ? 'amber' : 'green'}
                   label={
@@ -963,7 +992,7 @@ export const AiContentStudioComponent: FC = () => {
                 {t('studio_edit_mode', 'Editor')}
               </Button>
               <Button secondary={!previewMode} onClick={() => setPreviewMode(true)}>
-                {t('studio_preview_mode', 'Channel Preview')}
+                {textDraftMode ? t('preview', 'Preview') : t('studio_preview_mode', 'Channel Preview')}
               </Button>
             </div>
           </div>
@@ -975,7 +1004,7 @@ export const AiContentStudioComponent: FC = () => {
               <textarea
                 rows={13}
                 value={canvasContent}
-                readOnly={busyAction === 'save'}
+                readOnly={readOnlyNativePost || busyAction === 'save'}
                 onChange={(e) => {
                   setCanvasContent(e.target.value);
                   markDirty();
@@ -996,15 +1025,15 @@ export const AiContentStudioComponent: FC = () => {
                       {t('studio_undo_refinement', 'Undo AI Edit')}
                     </Button>
                   )}
-                  {!textDraftMode && <Button secondary onClick={mediaPicker.open}>
+                  <Button secondary onClick={mediaPicker.open} disabled={busyAction !== null || !canSaveDraft || draftUnavailable}>
                     {t('studio_attach_media', 'Attach Media')}
-                  </Button>}
+                  </Button>
                 </div>
               </div>
             </>
           ) : (
             <div className="flex flex-col gap-[12px] rounded-[12px] border border-newTableBorder bg-newBgColor p-[16px]">
-              <div className="flex items-center gap-[10px]">
+              {!textDraftMode && <div className="flex items-center gap-[10px]">
                 <div className="flex h-[36px] w-[36px] items-center justify-center rounded-full bg-btnPrimary/15 text-[13px] font-[700] text-btnPrimaryAccent">
                   {(activeIntegration?.name || 'FB').slice(0, 2).toUpperCase()}
                 </div>
@@ -1017,7 +1046,7 @@ export const AiContentStudioComponent: FC = () => {
                     {t('studio_draft_preview', 'Draft Preview')}
                   </div>
                 </div>
-              </div>
+              </div>}
               <p className="text-[14px] leading-relaxed whitespace-pre-line text-textColor">
                 {canvasContent ||
                   t('studio_preview_empty', 'Your formatted social post preview will appear here.')}
@@ -1025,7 +1054,7 @@ export const AiContentStudioComponent: FC = () => {
               {attachedMedia.length > 0 && (
                 <div className="grid grid-cols-2 gap-[8px]">
                   {attachedMedia.map((m) =>
-                    isVideoMedia(m.path) ? (
+                    (m.mime?.startsWith('video/') || isVideoMedia(m.path)) ? (
                       <video
                         key={m.id}
                         src={m.path}
@@ -1049,14 +1078,34 @@ export const AiContentStudioComponent: FC = () => {
 
           {attachedMedia.length > 0 && (
             <div className="flex flex-wrap gap-[8px] border-t border-newTableBorder pt-[10px]">
-              {attachedMedia.map((m) => (
+              {attachedMedia.map((m, index) => (
                 <div
                   key={m.id}
                   className="flex items-center gap-[8px] rounded-[8px] border border-newTableBorder bg-newBgColor px-[8px] py-[4px] text-[12px]"
                 >
                   <span className="max-w-[140px] truncate">{m.name}</span>
+                  {textDraftMode && attachedMedia.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        aria-label={t('move_up', 'Move up') + ' ' + m.name}
+                        disabled={index === 0 || busyAction !== null}
+                        onClick={() => moveAttachment(index, -1)}
+                        className="disabled:opacity-40"
+                      >↑</button>
+                      <button
+                        type="button"
+                        aria-label={t('move_down', 'Move down') + ' ' + m.name}
+                        disabled={index === attachedMedia.length - 1 || busyAction !== null}
+                        onClick={() => moveAttachment(index, 1)}
+                        className="disabled:opacity-40"
+                      >↓</button>
+                    </>
+                  )}
                   <button
                     type="button"
+                    aria-label={t('remove', 'Remove') + ' ' + m.name}
+                    disabled={busyAction !== null}
                     onClick={() => {
                       setAttachedMedia((prev) => prev.filter((x) => x.id !== m.id));
                       markDirty();
@@ -1088,7 +1137,7 @@ export const AiContentStudioComponent: FC = () => {
         </section>
 
         {/* Panel 3: AI Assistant Panel (Gemini-style contextual sidebar) */}
-        <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
+        {!marketingCore && <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
           <div className="flex items-center justify-between gap-[8px]">
             <h2 className="text-[14px] font-[600]">
               {t('studio_ai_panel', 'AI Assistant')}
@@ -1182,8 +1231,28 @@ export const AiContentStudioComponent: FC = () => {
               )}
             </div>
           )}
-        </section>
+        </section>}
       </div>
+      {marketingCore && textDraft && !draftUnavailable && (
+        <>
+          <DraftReviewPanel key={textDraft.id} draft={textDraft} dirty={draftDirty || busyAction !== null} />
+          <DraftVersionsPanel
+            key={textDraft.id}
+            draft={textDraft}
+            content={canvasContent}
+            canRestore={canSaveDraft && !draftDirty && busyAction === null}
+            onRestore={(version) => {
+              setCanvasContent(version.content);
+              setBrandId(version.brandId ?? '');
+              setTextDraft({ ...textDraft, campaignId: version.campaignId });
+              setAttachedMedia(version.attachments.map((file) => ({
+                id: file.fileId, name: file.name, path: (backendUrl || '').replace(/\/$/, '') + file.path + '?inline=1', mime: file.mime,
+              })));
+              markDirty();
+            }}
+          />
+        </>
+      )}
     </div>
   );
 };

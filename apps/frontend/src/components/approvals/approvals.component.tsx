@@ -2,6 +2,7 @@
 
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
 import clsx from 'clsx';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -13,6 +14,8 @@ import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { DraftReviewsWorkspace } from './draft-reviews-workspace';
 
 interface ApprovalPolicy {
   requirePostApproval: boolean;
@@ -60,6 +63,14 @@ function isVideoUrl(url: string): boolean {
 }
 
 export const ApprovalsComponent: FC = () => {
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
+  const search = useSearchParams();
+  return marketingCore && search.get('legacy') !== '1'
+    ? <DraftReviewsWorkspace />
+    : <NativeApprovalsComponent readOnly={marketingCore} />;
+};
+
+const NativeApprovalsComponent: FC<{ readOnly: boolean }> = ({ readOnly }) => {
   const t = useT();
   const fetch = useFetch();
   const permissions = usePermissions();
@@ -86,8 +97,8 @@ export const ApprovalsComponent: FC = () => {
     },
   );
 
-  const canApprove = permissions.isResolved && permissions.hasPermission('posts', 'manage');
-  const canEditPolicy = permissions.isResolved && permissions.hasPermission('organization', 'update');
+  const canApprove = !readOnly && permissions.isResolved && permissions.hasPermission('posts', 'manage');
+  const canEditPolicy = !readOnly && permissions.isResolved && permissions.hasPermission('organization', 'update');
 
   const filteredItems = useMemo(() => {
     const raw = data?.items || [];
@@ -186,10 +197,10 @@ export const ApprovalsComponent: FC = () => {
         }
         action={
           <Link
-            href="/studio"
+            href={readOnly ? '/approvals' : '/studio'}
             className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
           >
-            + {t('nav_ai_studio', 'AI Content Studio')}
+            {readOnly ? t('approvals_title', 'Approval Center') : '+ ' + t('nav_ai_studio', 'AI Content Studio')}
           </Link>
         }
       />

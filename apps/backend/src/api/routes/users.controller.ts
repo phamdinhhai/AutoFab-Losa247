@@ -1,3 +1,5 @@
+import { getProductProfile } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -66,6 +68,7 @@ export class UsersController {
     private _dataExportService: DataExportService
   ) {}
   @Get('/agent-media-sso')
+  @RequireProductCapability('standalone_agent')
   async getAgentMediaSsoUrl(
     @GetUserFromRequest() user: User,
     @GetOrgFromRequest() organization: Organization
@@ -110,6 +113,7 @@ export class UsersController {
     return {
       ...user,
       orgId: organization.id,
+      productProfile: getProductProfile(),
       // @ts-ignore
       totalChannels: !billingEnabled()
         ? 10000

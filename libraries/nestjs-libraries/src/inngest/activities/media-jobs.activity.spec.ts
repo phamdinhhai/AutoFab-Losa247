@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 
 const h = vi.hoisted(() => ({ enabled: true, send: vi.fn() }));
 
@@ -71,6 +71,30 @@ describe('MediaJobsActivity', () => {
     h.enabled = true;
     h.send.mockReset();
     redisMock.get.mockReset().mockResolvedValue(null);
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('keeps old provider polling but gates queued local rendering in Marketing Core', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    const { activity, aiSettings, lifecycle, videoRender } = makeActivity({
+      pending: [{ id: 'old-provider-job', provider: 'fal', model: null }],
+      jobsById: {
+        'old-local-job': { id: 'old-local-job', provider: 'chromium-ffmpeg', status: 'pending' },
+      },
+    });
+
+    await activity.processRenderJob('old-local-job');
+    await activity.processPendingMediaJobs();
+
+    expect(aiSettings.getMediaJobByIdUnscoped).not.toHaveBeenCalled();
+    expect(videoRender.processVideoRender).not.toHaveBeenCalled();
+    expect(aiSettings.getPendingMediaJobs).toHaveBeenCalledWith(100, { externalOnly: true });
+    expect(lifecycle.reclaimStaleLandingJobs).toHaveBeenCalledOnce();
+    expect(h.send).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      name: 'media/poll-job',
+      data: { jobId: 'old-provider-job' },
+    }));
   });
 
   it('reclaims stale landing jobs at the start of the sweep', async () => {

@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
@@ -23,6 +24,7 @@ export class HeyGenController {
   @Get('/status')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getStatus(@GetOrgFromRequest() org: Organization) {
     return this._heygen.getStatus(org.id);
   }
@@ -30,6 +32,7 @@ export class HeyGenController {
   @Get('/avatars')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getAvatars(@GetOrgFromRequest() org: Organization) {
     return this._heygen.listAvatars(org.id);
   }
@@ -37,6 +40,7 @@ export class HeyGenController {
   @Get('/voices')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getVoices(@GetOrgFromRequest() org: Organization) {
     return this._heygen.listVoices(org.id);
   }
@@ -44,6 +48,7 @@ export class HeyGenController {
   @Get('/translate-languages')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getTranslateLanguages(@GetOrgFromRequest() org: Organization) {
     return this._heygen.listTranslateLanguages(org.id);
   }
@@ -69,6 +74,7 @@ export class HeyGenController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequireProductCapability('media_audio_video')
   createVideo(
     @Body() body: CreateAvatarVideoDto,
     @GetOrgFromRequest() org: Organization,
@@ -86,6 +92,7 @@ export class HeyGenController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequireProductCapability('media_audio_video')
   createTalkingPhoto(
     @Body() body: TalkingPhotoVideoDto,
     @GetOrgFromRequest() org: Organization,
@@ -105,6 +112,7 @@ export class HeyGenController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @RequireProductCapability('media_audio_video')
   createTts(
     @Body() body: TextToSpeechDto,
     @GetOrgFromRequest() org: Organization,
@@ -121,6 +129,7 @@ export class HeyGenController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequireProductCapability('media_audio_video')
   translate(
     @Body() body: TranslateVideoDto,
     @GetOrgFromRequest() org: Organization,

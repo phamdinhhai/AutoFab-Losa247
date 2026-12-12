@@ -1,3 +1,4 @@
+import { isProductProviderVisible } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Inject, Injectable } from '@nestjs/common';
 import {
   ProviderDomain,
@@ -45,7 +46,8 @@ export class ProviderCatalogService {
   ) {}
 
   async buildCatalog(domainFilter?: ProviderDomain): Promise<CatalogEntry[]> {
-    const manifests = this._kernel.listManifests(domainFilter);
+    const manifests = this._kernel.listManifests(domainFilter)
+      .filter((manifest) => isProductProviderVisible(manifest.domain, manifest.providerId));
     // Featured curation, keyed by `${domain}/${providerId}` (version-agnostic —
     // all version-entries of a featured provider carry the badge/order).
     const featured = await this._featured.getFeaturedKeyed(domainFilter);

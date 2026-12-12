@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import {
@@ -6,6 +7,7 @@ import {
 } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaign-report.service';
 
 @Controller('/public/campaign-report')
+@RequireProductCapability('public_broadcast')
 export class PublicCampaignController {
   constructor(private _reportService: CampaignReportService) {}
 

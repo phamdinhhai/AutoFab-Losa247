@@ -1,6 +1,7 @@
 // Must be first: installs the runtime resolver for bare `@postmill-ai/provider-*` imports
 // (see register-provider-paths.ts) before any transitive require of a provider package.
 import './register-provider-paths';
+import { getProductProfile } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { initializeOtel } from '@postmill-ai/nestjs-libraries/otel/initialize.otel';
 // Start OpenTelemetry first — before Sentry init and before the Nest app is created — so
 // auto-instrumentations can patch modules as they load. No-ops unless configured (G3).
@@ -54,6 +55,7 @@ if (isDev()) {
 }
 
 async function start() {
+  getProductProfile();
   const app = await NestFactory.create(AppModule, {
     rawBody: true,
     cors: {

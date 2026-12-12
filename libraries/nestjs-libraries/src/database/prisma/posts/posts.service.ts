@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   ConflictException,
@@ -938,6 +939,7 @@ export class PostsService {
     state: State,
     providerVersion?: string
   ) {
+    if (state !== 'DRAFT') assertProductCapability('native_publication');
     const provider =
       this._integrationManager.getSocialIntegrationUnchecked(
         providerIdentifier,
@@ -1192,6 +1194,9 @@ export class PostsService {
     creationMethod: CreationMethod,
     createdById?: string
   ): Promise<any[]> {
+    if (body.type === 'now' || body.type === 'schedule') {
+      assertProductCapability('native_publication');
+    }
     const postList = [];
     for (const post of body.posts) {
       const providerIdentifier = (post.settings as any)?.__type;
@@ -1536,6 +1541,7 @@ export class PostsService {
     id: string,
     status: 'draft' | 'schedule'
   ) {
+    if (status === 'schedule') assertProductCapability('native_publication');
     const getPostById = await this._postRepository.getPostById(id, orgId);
     if (!getPostById) {
       throw new BadRequestException('Post not found');
@@ -1824,6 +1830,7 @@ export class PostsService {
     date: string,
     action: 'schedule' | 'update' = 'schedule'
   ) {
+    if (action === 'schedule') assertProductCapability('native_publication');
     const getPostById = await this._postRepository.getPostById(id, orgId);
     if (!getPostById) {
       throw new BadRequestException('Post not found');
@@ -2360,6 +2367,7 @@ export class PostsService {
   }
 
   async retryPost(orgId: string, postId: string) {
+    assertProductCapability('native_publication');
     const post = await this._postRepository.getPostById(postId, orgId);
     if (!post || post.organizationId !== orgId) {
       throw new BadRequestException('Post not found');

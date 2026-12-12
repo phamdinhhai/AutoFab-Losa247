@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Body,
@@ -102,6 +103,7 @@ export class IntegrationsController {
   }
 
   @Get('/:identifier/internal-plugs')
+  @RequireProductCapability('standalone_agent')
   async getInternalPlugs(@Param('identifier') identifier: string) {
     return this._integrationManager.getInternalPlugs(identifier);
   }
@@ -127,6 +129,7 @@ export class IntegrationsController {
   }
   @Post('/:id/nickname')
   @RequirePermission('channels', 'update')
+  @RequireProductCapability('standalone_agent')
   async setNickname(
     @GetOrgFromRequest() org: Organization,
     @Param('id', ParseCuidPipe) id: string,
@@ -285,6 +288,7 @@ export class IntegrationsController {
 
   @Post('/function')
   @RequirePermission('channels', 'update')
+  @RequireProductCapability('standalone_agent')
   async functionIntegration(
     @GetOrgFromRequest() org: Organization,
     @Body() body: IntegrationFunctionDto
@@ -354,11 +358,13 @@ export class IntegrationsController {
   }
 
   @Get('/plug/list')
+  @RequireProductCapability('standalone_agent')
   async getPlugList() {
     return { plugs: this._integrationManager.getAllPlugs() };
   }
 
   @Get('/:id/plugs')
+  @RequireProductCapability('standalone_agent')
   async getPlugsByIntegrationId(
     @Param('id') id: string,
     @GetOrgFromRequest() org: Organization
@@ -368,6 +374,7 @@ export class IntegrationsController {
 
   @Post('/:id/plugs')
   @RequirePermission('channels', 'create')
+  @RequireProductCapability('standalone_agent')
   async postPlugsByIntegrationId(
     @Param('id') id: string,
     @GetOrgFromRequest() org: Organization,
@@ -378,6 +385,7 @@ export class IntegrationsController {
 
   @Put('/plugs/:id/activate')
   @RequirePermission('channels', 'update')
+  @RequireProductCapability('standalone_agent')
   async changePlugActivation(
     @Param('id', ParseCuidPipe) id: string,
     @GetOrgFromRequest() org: Organization,
@@ -388,6 +396,7 @@ export class IntegrationsController {
 
   @Get('/telegram/updates')
   @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @RequireProductCapability('standalone_agent')
   async getUpdates(
     @Query() query: TelegramUpdatesQueryDto,
     @GetOrgFromRequest() org: Organization
@@ -430,6 +439,7 @@ export class IntegrationsController {
 
   @Post('/moltbook/register')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequireProductCapability('standalone_agent')
   async moltbookRegister(@Body() body: MoltbookRegisterDto) {
     try {
       const provider = new MoltbookProvider();
@@ -446,6 +456,7 @@ export class IntegrationsController {
 
   @Get('/moltbook/status')
   @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @RequireProductCapability('standalone_agent')
   async moltbookStatus(@Query() query: MoltbookStatusQueryDto) {
     try {
       const provider = new MoltbookProvider();

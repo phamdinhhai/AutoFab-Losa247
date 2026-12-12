@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -105,6 +106,7 @@ export class PublicIntegrationsController {
   ) {}
 
   @Post('/upload')
+  @RequireProductCapability('legacy_api_upload')
   @ApiHeader({
     name: 'Idempotency-Key',
     required: false,
@@ -134,6 +136,7 @@ export class PublicIntegrationsController {
   }
 
   @Post('/upload-from-url')
+  @RequireProductCapability('legacy_api_upload')
   async uploadsFromUrl(
     @GetOrgFromRequest() org: Organization,
     @Body() body: UploadDto
@@ -419,6 +422,7 @@ export class PublicIntegrationsController {
   }
 
   @Post('/generate-video')
+  @RequireProductCapability('media_audio_video')
   async generateVideo(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoDto
@@ -520,6 +524,7 @@ export class PublicIntegrationsController {
   }
 
   @Post('/video/function')
+  @RequireProductCapability('media_audio_video')
   async videoFunction(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoFunctionDto
@@ -659,6 +664,7 @@ export class PublicIntegrationsController {
   // analytics home after the /analytics/v2 unification.
 
   @Post('/integration-trigger/:id')
+  @RequireProductCapability('standalone_agent')
   async triggerIntegrationTool(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,

@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -19,6 +20,7 @@ import {
 
 @ApiTags('Public design sharing')
 @Controller('/public/design-share')
+@RequireProductCapability('designer_public_share')
 export class PublicDesignShareController {
   constructor(private readonly _shareService: DesignShareService) {}
 

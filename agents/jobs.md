@@ -279,3 +279,10 @@ has an integration spec (`inngest-run.repository.int-spec.ts`, run via
 - [ ] Factory spec written with `vi.mock` on `inngest.client` + `captureFunctionHandler`/`createMockStep`; asserts id, trigger, step ids, activity calls.
 - [ ] New function appears in the Inngest dev UI (http://localhost:8288) after backend restart.
 - [ ] Did NOT add `@nestjs/schedule` `@Cron` for new work — Inngest cron instead.
+
+
+## Marketing Core worker admission
+
+\`apps/backend/src/inngest/functions/index.ts\` excludes Designer rendering and export, template store submission, agent and comms runs, autopost, expired billing reconciliation, and destructive legacy retention sweeps from the Marketing Core registry. These legacy functions remain testable under \`LEGACY\`. Native publishing checks the profile before a claim, discovery sweep requeue, and provider dispatch. A blocked prior publish state is held for operator reconciliation, with its approval and receipts preserved.
+
+Media polling stays available for already-dispatched external jobs. The sweep excludes queued local render, clip merge, and Designer export rows from re-dispatch and skips the template submission producer. Authorized existing job reads and signed drain callbacks remain mounted. Operators must account for an existing local job before cutting over. The retained video thumbnail worker produces only the bounded preview cache next to an original video file.

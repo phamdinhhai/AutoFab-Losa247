@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   ConflictException,
@@ -107,6 +108,7 @@ export class DesignVideoConversionService {
     pageDurationMs: number,
     idempotencyKey?: string,
   ) {
+    assertProductCapability('designer_edit');
     if (!idempotencyKey) {
       return this._convert(orgId, userId, sourceId, pageDurationMs);
     }

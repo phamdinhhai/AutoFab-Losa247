@@ -598,8 +598,10 @@ export class AiSettingsService {
     return this._repository.claimMediaJobStatus(organizationId, id, from, to);
   }
 
-  getPendingMediaJobs(limit = 100) {
-    return this._repository.getPendingMediaJobs(limit);
+  getPendingMediaJobs(limit = 100, options?: { externalOnly?: boolean }) {
+    return options
+      ? this._repository.getPendingMediaJobs(limit, options)
+      : this._repository.getPendingMediaJobs(limit);
   }
 
   // §3.1 crash-recovery: reset jobs stranded in the transient `landing` state (a crash

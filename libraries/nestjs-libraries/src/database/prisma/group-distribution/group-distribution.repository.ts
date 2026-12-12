@@ -1,14 +1,48 @@
 import { Injectable } from '@nestjs/common';
 import { Post, Prisma } from '@prisma/client';
-import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
+import { PrismaRepository, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 
 @Injectable()
 export class GroupDistributionRepository {
   constructor(
     private _target: PrismaRepository<'groupDistributionTarget'>,
     private _dist: PrismaRepository<'postGroupDistribution'>,
+    private readonly transaction: PrismaTransaction,
   ) {}
 
+  lockActiveDraftTarget(tx: Prisma.TransactionClient, organizationId: string, id: string) {
+    return tx.$queryRaw<Array<{ id: string; name: string; groupUrl: string }>>`
+      SELECT "id", "name", "groupUrl" FROM "GroupDistributionTarget"
+      WHERE "id" = ${id} AND "organizationId" = ${organizationId} AND "active" = true
+      FOR SHARE
+    `;
+  }
+
+  listActiveDraftTargets(organizationId: string, skip: number, take: number) {
+    return this._target.model.groupDistributionTarget.findMany({
+      where: { organizationId, active: true },
+      orderBy: [{ name: 'asc' }, { id: 'asc' }],
+      select: { id: true, name: true, groupUrl: true },
+      skip,
+      take,
+    });
+  }
+
+  registerDraftTarget(organizationId: string, name: string, groupUrl: string, groupId: string) {
+    return this.transaction.model.$transaction(async (tx) => {
+      const lockKey = 'draft-group-target:' + organizationId + ':' + groupId;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`;
+      const existing = await tx.groupDistributionTarget.findFirst({
+        where: { organizationId, OR: [{ groupUrl }, { groupId }] },
+        orderBy: [{ active: 'desc' }, { createdAt: 'asc' }],
+        select: { id: true, name: true, groupUrl: true, active: true },
+      });
+      return existing ?? tx.groupDistributionTarget.create({
+        data: { organizationId, name, groupUrl, groupId },
+        select: { id: true, name: true, groupUrl: true, active: true },
+      });
+    });
+  }
   listTargets(orgId: string) {
     return this._target.model.groupDistributionTarget.findMany({
       where: { organizationId: orgId },

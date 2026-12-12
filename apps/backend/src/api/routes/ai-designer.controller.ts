@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Controller,
   Delete,
@@ -63,6 +64,7 @@ export class AiDesignerController {
 
   @Delete('/sessions/:id')
   @RequirePermission('media', 'create')
+  @RequireProductCapability('ai_designer')
   async deleteSession(
     @Param('id') id: string,
     @GetOrgFromRequest() org: Organization,

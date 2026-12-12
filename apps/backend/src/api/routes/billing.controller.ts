@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { BadRequestException, Body, Controller, Delete, Get, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { SubscriptionService } from '@postmill-ai/nestjs-libraries/database/prisma/subscriptions/subscription.service';
@@ -41,6 +42,7 @@ export class BillingController {
   }
 
   @Get('/check/:id')
+  @RequireProductCapability('commercial_billing')
   async checkId(
     @GetOrgFromRequest() org: Organization,
     @Param('id') body: string,
@@ -54,6 +56,7 @@ export class BillingController {
   }
 
   @Get('/check-discount')
+  @RequireProductCapability('commercial_billing')
   async checkDiscount(@GetOrgFromRequest() org: Organization) {
     return {
       offerCoupon: !(await this._payments.checkDiscount(org))
@@ -63,11 +66,13 @@ export class BillingController {
   }
 
   @Post('/apply-discount')
+  @RequireProductCapability('commercial_billing')
   async applyDiscount(@GetOrgFromRequest() org: Organization) {
     await this._payments.applyDiscount(org);
   }
 
   @Post('/finish-trial')
+  @RequireProductCapability('commercial_billing')
   async finishTrial(@GetOrgFromRequest() org: Organization) {
     try {
       await this._payments.finishTrial(org);
@@ -85,6 +90,7 @@ export class BillingController {
   }
 
   @Post('/embedded')
+  @RequireProductCapability('commercial_billing')
   embedded(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -103,6 +109,7 @@ export class BillingController {
   }
 
   @Post('/subscribe')
+  @RequireProductCapability('commercial_billing')
   subscribe(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -121,6 +128,7 @@ export class BillingController {
   }
 
   @Get('/portal')
+  @RequireProductCapability('commercial_billing')
   async modifyPayment(@GetOrgFromRequest() org: Organization) {
     return this._payments.portalUrl(org.id);
   }
@@ -131,6 +139,7 @@ export class BillingController {
   }
 
   @Post('/cancel')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async cancel(
     @GetOrgFromRequest() org: Organization,
@@ -148,6 +157,7 @@ export class BillingController {
   }
 
   @Post('/prorate')
+  @RequireProductCapability('commercial_billing')
   prorate(
     @GetOrgFromRequest() org: Organization,
     @Body() body: BillingSubscribeDto
@@ -156,6 +166,7 @@ export class BillingController {
   }
 
   @Post('/lifetime')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async lifetime(
     @GetOrgFromRequest() org: Organization,
@@ -173,6 +184,7 @@ export class BillingController {
   }
 
   @Post('/refund-charges')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async refundCharges(
     @GetOrgFromRequest() org: Organization,
@@ -182,6 +194,7 @@ export class BillingController {
   }
 
   @Post('/cancel-subscription')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async cancelSubscription(
     @GetOrgFromRequest() org: Organization
@@ -190,6 +203,7 @@ export class BillingController {
   }
 
   @Post('/add-subscription')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async addSubscription(
     @Body() body: AddSubscriptionDto,
@@ -204,6 +218,7 @@ export class BillingController {
   }
 
   @Post('/change-plan')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async changePlan(
     @GetOrgFromRequest() org: Organization,
@@ -214,6 +229,7 @@ export class BillingController {
   }
 
   @Post('/addons')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async manageAddons(
     @GetOrgFromRequest() org: Organization,
@@ -227,6 +243,7 @@ export class BillingController {
   }
 
   @Delete('/addons/:type')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   async cancelAddon(
     @GetOrgFromRequest() org: Organization,
@@ -240,6 +257,7 @@ export class BillingController {
 
   /** Mobile app hands over a store purchase; the server verifies it with the store. */
   @Post('/native/verify')
+  @RequireProductCapability('commercial_billing')
   @RequirePermission('billing', 'manage')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   async verifyNativePurchase(

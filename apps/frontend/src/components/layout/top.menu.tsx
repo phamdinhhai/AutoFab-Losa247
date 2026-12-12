@@ -1,7 +1,7 @@
 'use client';
 
 import { FC, ReactNode } from 'react';
-import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { useUser, type RuntimeProductProfile } from '@postmill-ai/frontend/components/layout/user.context';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { MenuItem } from '@postmill-ai/frontend/components/new-layout/menu-item';
@@ -24,20 +24,20 @@ export interface WorkspaceNavGroup {
   items: MenuItemInterface[];
 }
 
-export const isMarketingCoreNavigation = () =>
-  process.env.NEXT_PUBLIC_PRODUCT_PROFILE === 'MARKETING_CORE';
+export const isMarketingCoreNavigation = (profile?: RuntimeProductProfile) =>
+  (profile ?? process.env.NEXT_PUBLIC_PRODUCT_PROFILE) === 'MARKETING_CORE';
 
 const marketingWorkspacePaths = [
   '/dashboard', '/brands', '/competitors', '/campaigns', '/library',
   '/approvals', '/posts', '/analytics', '/settings',
 ];
 
-export const useMenuItem = () => {
+export const useMenuItem = (profile?: RuntimeProductProfile) => {
   const { isGeneral, billingEnabled } = useVariables();
   const t = useT();
   const permissions = usePermissions();
   const user = useUser();
-  const marketingCoreNavigation = isMarketingCoreNavigation();
+  const marketingCoreNavigation = isMarketingCoreNavigation(profile ?? user?.productProfile);
 
   const hiddenPaths = new Set(
     (process.env.NEXT_PUBLIC_HIDDEN_MENU_PATHS || '')

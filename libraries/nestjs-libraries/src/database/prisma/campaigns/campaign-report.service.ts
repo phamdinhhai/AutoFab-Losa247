@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable } from '@nestjs/common';
 import dayjs from 'dayjs';
 import { Response } from 'express';
@@ -215,6 +216,7 @@ export class CampaignReportService {
   }
 
   async toPdf(id: string, organizationId: string): Promise<Buffer> {
+    assertProductCapability('campaign_report_pdf');
     const report = await this.buildReport(id, organizationId);
     const html = campaignReportHtml(report);
 

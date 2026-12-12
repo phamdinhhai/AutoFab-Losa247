@@ -17,6 +17,8 @@ import {
   uploadMaxBytesFor,
 } from '@postmill-ai/helpers/upload-limits.client';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 
 const MB = 1024 * 1024;
 const GB = 1024 * MB;
@@ -72,6 +74,8 @@ export function useUppyUploader(props: {
   const t = useT();
   const { backendUrl, disableImageCompression, transloadit } =
     useVariables();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
+  const uploadTransloadit = marketingCore ? [] : transloadit;
   const fetch = useFetch();
 
   // Mutable refs for every value the Uppy callbacks/preprocessors close over.
@@ -82,8 +86,8 @@ export function useUppyUploader(props: {
   const folderIdRef = useRef(folderId);
   const callbacksRef = useRef({ onUploadSuccess, onStart, onEnd });
   const backendUrlRef = useRef(backendUrl);
-  const disableImageCompressionRef = useRef(disableImageCompression);
-  const transloaditRef = useRef(transloadit);
+  const disableImageCompressionRef = useRef(marketingCore || disableImageCompression);
+  const transloaditRef = useRef(uploadTransloadit);
   const fetchRef = useRef(fetch);
   const toastRef = useRef(toast);
   const setLockedRef = useRef(setLocked);
@@ -93,8 +97,8 @@ export function useUppyUploader(props: {
   folderIdRef.current = folderId;
   callbacksRef.current = { onUploadSuccess, onStart, onEnd };
   backendUrlRef.current = backendUrl;
-  disableImageCompressionRef.current = disableImageCompression;
-  transloaditRef.current = transloadit;
+  disableImageCompressionRef.current = marketingCore || disableImageCompression;
+  transloaditRef.current = uploadTransloadit;
   fetchRef.current = fetch;
   toastRef.current = toast;
   setLockedRef.current = setLocked;

@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger } from '@nestjs/common';
 import { AiSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-settings.service';
 import { OrganizationService } from '@postmill-ai/nestjs-libraries/database/prisma/organizations/organization.service';
@@ -25,6 +26,7 @@ export class DesignExportActivity {
   ) {}
 
   async processExportJob(jobId: string): Promise<void> {
+    if (isMarketingCore()) return;
     const job = await this._aiSettings.getMediaJobByIdUnscoped(jobId);
     if (!job || job.status !== 'pending') {
       return;

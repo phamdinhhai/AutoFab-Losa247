@@ -1,6 +1,6 @@
-import { BadRequestException, HttpException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, HttpException, Injectable, Logger } from '@nestjs/common';
 import { FileRepository, mediaCategoryFromMime } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.repository';
-import { Organization } from '@prisma/client';
+import { Organization, Prisma } from '@prisma/client';
 import { SaveMediaInformationDto } from '@postmill-ai/nestjs-libraries/dtos/file/save.media.information.dto';
 import { StorageService } from '@postmill-ai/nestjs-libraries/database/prisma/storage/storage.service';
 import { safeFetch } from '@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch';
@@ -9,6 +9,8 @@ import { IStorageAdapter } from '@postmill-ai/nestjs-libraries/upload/upload.int
 import { fromBuffer } from '@postmill-ai/nestjs-libraries/upload/file-type.compat';
 import { parsePostmillFileMetadataStream } from '@postmill-ai/nestjs-libraries/media/designer-doc/postmill-file';
 import { DESIGN_IMPORT_MAX_BYTES } from '@postmill-ai/nestjs-libraries/upload/design-import.validation';
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Readable } from 'stream';
 
 export interface ImportFromPathResult {
@@ -108,8 +110,8 @@ export class FileService {
   ) {}
 
   /**
-   * Permanently delete a file: remove the underlying storage object, then
-   * hard-delete the DB row. This is the lifecycle endpoint for trash emptying.
+   * Permanently delete a file after PostgreSQL confirms that no draft or
+   * historical review references its original bytes.
    */
   async deleteFile(org: string, id: string) {
     const file = await this._fileRepository.getFileById(org, id);
@@ -122,18 +124,31 @@ export class FileService {
       org
     );
 
+    let deleted;
+    try {
+      deleted = await this._fileRepository.hardDelete(org, id, {
+        path: file.path, folderId: file.folderId,
+      });
+    } catch (err) {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
+        throw new ConflictException({ code: 'FILE_REFERENCED_BY_DRAFT' });
+      }
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025') {
+        throw new ConflictException({ code: 'FILE_CHANGED_BEFORE_DELETE' });
+      }
+      throw err;
+    }
+
     try {
       await adapter.removeFile(file.path);
     } catch (err) {
-      // Log but continue: the DB row must still be removable even if the
-      // storage object is already gone. This prevents a missing object from
-      // blocking trash emptying.
+      // The row is gone and no protected reference could have existed.
       this._logger?.warn?.(
         `Could not remove storage object for file ${id}: ${(err as Error).message}`
       );
     }
 
-    return this._fileRepository.hardDelete(org, id);
+    return deleted;
   }
 
   getFileById(org: string, id: string) {
@@ -144,6 +159,14 @@ export class FileService {
     return this._fileRepository.getByIds(org, ids);
   }
 
+  lockDraftAssetFiles(tx: Prisma.TransactionClient, organizationId: string, ids: string[]) {
+    return this._fileRepository.lockDraftAssetFiles(tx, organizationId, ids);
+  }
+
+  async readStoredOriginal(org: string, file: { path: string; folderId: string | null }) {
+    const adapter = await this._storageService.resolveAdapterForFolder(file.folderId, org);
+    return adapter.readFileStream(file.path);
+  }
   getSubmissionFileByJob(org: string, jobId: string) {
     return this._fileRepository.findSubmissionFileByJob(org, jobId);
   }
@@ -513,6 +536,7 @@ export class FileService {
     source: { adapter: IStorageAdapter; configId: string | null },
     destination: { adapter: IStorageAdapter; configId: string | null }
   ) {
+    assertProductCapability('storage_provider_migration');
     let bytes: Buffer;
     try {
       bytes = await source.adapter.readFile(file.path);
@@ -544,7 +568,13 @@ export class FileService {
       );
     }
 
-    const moved = await this._fileRepository.moveFileWithPath(org, file.id, folderId, newPath);
+    let moved;
+    try {
+      moved = await this._fileRepository.moveFileWithPath(org, file.id, folderId, newPath);
+    } catch (err) {
+      await destination.adapter.removeFile(newPath).catch(() => undefined);
+      throw err;
+    }
 
     try {
       await source.adapter.removeFile(file.path);
@@ -764,6 +794,9 @@ export class FileService {
         orgId
       );
 
+    if (isMarketingCore()) {
+      await this._storageService.assertWithinProviderQuota(adapter, orgId, 1, configId);
+    }
     const response = await safeFetch(data.url);
     if (!response.ok) {
       throw new HttpException(

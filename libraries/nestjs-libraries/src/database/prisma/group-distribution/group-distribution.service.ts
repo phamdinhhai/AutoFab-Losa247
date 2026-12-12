@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { GroupDistributionRepository } from './group-distribution.repository';
 import { PostsService } from '@postmill-ai/nestjs-libraries/database/prisma/posts/posts.service';
 import { AIModelProvider } from '@postmill-ai/nestjs-libraries/ai/ai-model.provider';
@@ -25,6 +26,18 @@ export class GroupDistributionService {
     private _auditService: AuditService,
   ) {}
 
+  async lockActiveDraftTarget(tx: Prisma.TransactionClient, organizationId: string, id: string) {
+    const [target] = await this._repo.lockActiveDraftTarget(tx, organizationId, id);
+    return target ?? null;
+  }
+
+  listActiveDraftTargets(organizationId: string, skip: number, take: number) {
+    return this._repo.listActiveDraftTargets(organizationId, skip, take);
+  }
+
+  registerDraftTarget(organizationId: string, name: string, groupUrl: string, groupId: string) {
+    return this._repo.registerDraftTarget(organizationId, name, groupUrl, groupId);
+  }
   listTargets(orgId: string) {
     return this._repo.listTargets(orgId);
   }

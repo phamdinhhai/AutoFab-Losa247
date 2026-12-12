@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
 import { Organization } from '@prisma/client';
@@ -9,6 +10,7 @@ import { ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Stock Media')
 @Controller('/media/stock')
+@RequireProductCapability('stock_marketplace')
 export class StockMediaController {
   constructor(private _stockMediaService: StockMediaService) {}
 

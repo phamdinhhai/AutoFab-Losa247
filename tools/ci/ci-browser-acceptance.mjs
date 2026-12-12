@@ -6,6 +6,8 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 
 const e2eRequire = createRequire(path.resolve('e2e/package.json'));
@@ -45,6 +47,21 @@ async function settle(page, ms = 1200) {
   await page.waitForLoadState('domcontentloaded').catch(() => {});
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {});
   await page.waitForTimeout(ms);
+}
+
+async function sessionCommand(context, endpoint, data) {
+  const csrf = (await context.cookies(BASE_URL)).find((cookie) => cookie.name === 'csrf_token');
+  assert.ok(csrf, 'The authenticated context must have a CSRF cookie');
+  return context.request.post(BASE_URL + '/api' + endpoint, {
+    headers: { 'x-csrf-token': decodeURIComponent(csrf.value) },
+    data,
+  });
+}
+
+function expectResponse(page, endpoint, method, status) {
+  return page.waitForResponse((response) =>
+    new URL(response.url()).pathname === '/api' + endpoint &&
+    response.request().method() === method && response.status() === status, { timeout: 15000 });
 }
 
 const browser = await chromium.launch({ headless: true });
@@ -129,6 +146,10 @@ try {
   }
   record('keyfree-onboarding-completed-or-bypassed', !page.url().includes('/setup'), `url=${page.url()}`);
 
+  const self = await context.request.get(BASE_URL + '/api/user/self');
+  const marketingCore = self.ok() && (await self.json()).productProfile === 'MARKETING_CORE';
+  record('marketing-core-runtime-profile', marketingCore, `status=${self.status()}`);
+
   // Persist a draft in the migrated CI database and verify optimistic concurrency through Studio.
   const draftPage = await context.newPage();
   const otherEditor = await context.newPage();
@@ -170,6 +191,131 @@ try {
   } finally {
     await otherEditor.close();
     await draftPage.close();
+  }
+
+  // Two independent sessions exercise original bytes, review feedback, CAS resubmission and manual receipts.
+  if (marketingCore) {
+    const writer = await context.newPage();
+    const reviewerContext = await browser.newContext({ locale: 'vi-VN', acceptDownloads: true });
+    const reviewer = await reviewerContext.newPage();
+    try {
+      const reviewerEmail = 'reviewer-ci@losa247.internal';
+      const reviewerPassword = `Ci!${randomUUID()}`;
+      const createdReviewer = await sessionCommand(context, '/settings/team/create-user', {
+        email: reviewerEmail, password: reviewerPassword, role: 'ADMIN',
+      });
+      assert.ok(createdReviewer.ok(), `create reviewer status ${createdReviewer.status()}`);
+      await reviewer.goto(BASE_URL + '/auth/login', { waitUntil: 'domcontentloaded' });
+      await reviewer.locator('input[name="email"]').fill(reviewerEmail);
+      await reviewer.locator('input[name="password"]').fill(reviewerPassword);
+      await reviewer.locator('button[type="submit"]').click();
+      await reviewer.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 20000 });
+
+      const brandResult = await sessionCommand(context, '/brands', {
+        name: 'Thương hiệu Khoá học CI',
+        instructions: 'Chỉ sử dụng thông tin học phí đã xác minh.',
+        language: 'vi',
+      });
+      assert.ok(brandResult.ok(), `create brand status ${brandResult.status()}`);
+      const brand = await brandResult.json();
+
+      const imageName = 'asymmetric-8x2.png';
+      const videoName = 'motion.mp4';
+      await writer.goto(BASE_URL + '/studio?draft=new', { waitUntil: 'domcontentloaded' });
+      const caption = writer.locator('textarea[rows="13"]');
+      await caption.fill('Nội dung gốc cần duyệt.');
+      await writer.getByLabel(/Brand Voice & Knowledge|Giọng điệu & Tri thức Thương hiệu/i).selectOption(brand.id);
+      const attach = writer.getByRole('button', { name: /Attach Media|Đính kèm Media/i });
+      await attach.click();
+      const picker = writer.getByRole('dialog');
+      await picker.locator('input[type="file"]').first().setInputFiles([
+        path.resolve('e2e/fixtures', imageName), path.resolve('e2e/fixtures', videoName),
+      ]);
+      await picker.getByText(imageName, { exact: true }).click();
+      await attach.click();
+      await picker.getByText(videoName, { exact: true }).click();
+      await writer.getByRole('button', { name: new RegExp(`(Move up|Di chuyển lên) ${videoName}`, 'i') }).click();
+
+      const [saved] = await Promise.all([
+        expectResponse(writer, '/content-drafts', 'POST', 201),
+        writer.getByRole('button', { name: /^(Save Draft|Lưu bản nháp)$/i }).click(),
+      ]);
+      const draft = await saved.json();
+      assert.equal(draft.brandId, brand.id);
+      assert.deepEqual(draft.attachments.map((asset) => asset.name), [videoName, imageName]);
+      await writer.waitForURL((u) => u.searchParams.get('draftId') === draft.id);
+      await writer.reload({ waitUntil: 'domcontentloaded' });
+      await writer.getByText(videoName, { exact: true }).waitFor();
+
+      const targetResult = await sessionCommand(context, '/content-drafts/manual-targets', {
+        name: 'Bảng tin nội bộ CI', url: 'https://example.invalid/marketing', kind: 'MANUAL',
+      });
+      assert.ok(targetResult.ok(), `create manual target status ${targetResult.status()}`);
+      const target = await targetResult.json();
+      const targetSelect = writer.getByLabel(/Target Channel|Kênh xuất bản mục tiêu/i);
+      const submit = writer.getByRole('button', { name: /Submit for Approval|Gửi phê duyệt/i });
+      const draftPath = `/content-drafts/${draft.id}`;
+      const requestReview = async () => {
+        await targetSelect.selectOption(target.id);
+        const [sent] = await Promise.all([
+          expectResponse(writer, draftPath + '/reviews', 'POST', 201),
+          submit.click(),
+        ]);
+        return sent.json();
+      };
+      const initial = await requestReview();
+      const reviewPath = (review) => `${draftPath}/reviews/${review.id}`;
+      const pageFor = (review) => `${BASE_URL}/approvals?draftId=${draft.id}&reviewId=${review.id}`;
+      const rejectedSelf = await sessionCommand(context, reviewPath(initial) + '/decision', { decision: 'APPROVE' });
+      assert.equal(rejectedSelf.status(), 403);
+      assert.equal((await rejectedSelf.json()).code, 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER');
+      await reviewer.goto(pageFor(initial), { waitUntil: 'domcontentloaded' });
+      const original = reviewer.locator('article').filter({ hasText: 'Nội dung gốc cần duyệt.' });
+      await original.getByLabel(/Reason|Lý do từ chối/i).fill('Bổ sung ngày công bố.');
+      await Promise.all([
+        expectResponse(reviewer, reviewPath(initial) + '/decision', 'POST', 201),
+        original.getByRole('button', { name: /Request changes|Yêu cầu chỉnh sửa/i }).click(),
+      ]);
+
+      await caption.fill('Đã bổ sung ngày công bố.');
+      await Promise.all([
+        expectResponse(writer, draftPath, 'PUT', 200),
+        writer.getByRole('button', { name: /^(Save Changes|Lưu thay đổi)$/i }).click(),
+      ]);
+      const revised = await requestReview();
+      assert.equal(revised.revision, draft.revision + 1);
+      assert.notEqual(revised.materialHash, initial.materialHash);
+      await reviewer.goto(pageFor(revised), { waitUntil: 'domcontentloaded' });
+      const approved = reviewer.locator('article').filter({ hasText: 'Đã bổ sung ngày công bố.' });
+      await Promise.all([
+        expectResponse(reviewer, reviewPath(revised) + '/decision', 'POST', 201),
+        approved.getByRole('button', { name: /^(Approve|Phê duyệt)$/i }).click(),
+      ]);
+      for (const file of revised.attachments) {
+        const link = approved.getByRole('link', { name: new RegExp(file.name) });
+        const href = await link.getAttribute('href');
+        const download = await reviewerContext.request.get(new URL(href, BASE_URL).href);
+        assert.ok(download.ok(), `read approved file status ${download.status()}`);
+        const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
+        assert.equal(digest(await download.body()), digest(fs.readFileSync(path.resolve('e2e/fixtures', file.name))));
+      }
+
+      const receiptUrl = 'https://example.invalid/marketing/published-ci-fixture';
+      await approved.getByLabel(/Published post URL|Liên kết bài đã đăng/i).fill(receiptUrl);
+      const [receipt] = await Promise.all([
+        expectResponse(reviewer, reviewPath(revised) + '/manual-receipt', 'POST', 201),
+        approved.getByRole('button', { name: /Record manual result|Ghi nhận kết quả thủ công/i }).click(),
+      ]);
+      assert.equal((await receipt.json()).handoffState, 'MANUAL_REPORTED');
+      await approved.getByRole('link', { name: /Original link|Liên kết gốc/i }).waitFor();
+      await snap(reviewer, '19-review-manual-handoff.png');
+      record('original-files-four-eyes-and-manual-receipt', true, 'Isolated PG17 and two authenticated browser sessions');
+    } catch (error) {
+      record('original-files-four-eyes-and-manual-receipt', false, String(error));
+    } finally {
+      await reviewerContext.close();
+      await writer.close();
+    }
   }
 
   // 5. Visit and capture all primary workspaces

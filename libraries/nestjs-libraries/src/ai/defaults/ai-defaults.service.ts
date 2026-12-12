@@ -1,3 +1,4 @@
+import { assertProductCapability, isMarketingCore, isProductProviderVisible } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   forwardRef,
@@ -65,7 +66,7 @@ export class AiDefaultsService {
     const seen = new Set<string>();
     const out: AIProviderAdapter[] = [];
     for (const manifest of this._kernel?.listManifests('ai') ?? []) {
-      if (seen.has(manifest.providerId)) continue;
+      if (seen.has(manifest.providerId) || !isProductProviderVisible('ai', manifest.providerId)) continue;
       seen.add(manifest.providerId);
       const adapter = this.resolveAdapter(manifest.providerId, manifest.version);
       if (adapter) out.push(adapter);
@@ -119,10 +120,11 @@ export class AiDefaultsService {
     // CopilotKit runtime handshake would fail. The frontend gates mounting
     // CopilotKit on this flag, so it must reflect actual agent resolution
     // (returns null on failure), not just the presence of an active row.
-    const agentReady = !!(await this._aiModelProvider.resolveConfigForScope('agent', orgId));
+    const agentReady = !isMarketingCore() &&
+      !!(await this._aiModelProvider.resolveConfigForScope('agent', orgId));
     // Never ship decrypted provider credentials to the client (#53). The active
     // provider's credentials stay server-side for model resolution only.
-    const safeActive = active
+    const safeActive = active && isProductProviderVisible('ai', active.identifier)
       ? (({ credentials, ...rest }) => ({ ...rest, ...this._aiVersionMeta(rest.identifier) }))(active as any)
       : null;
     return {
@@ -303,6 +305,7 @@ export class AiDefaultsService {
     messages: Array<{ role: string; content: string }>,
     opts?: { temperature?: number; maxTokens?: number; [key: string]: unknown },
   ) {
+    assertProductCapability('legacy_text_generation');
     const resolved = await this._require('ai', 'workflow', orgId);
     return this._aiModelProvider.generateTextWithModel(
       orgId,
@@ -314,6 +317,7 @@ export class AiDefaultsService {
   }
 
   async vision(orgId: string, imageUrl: string | string[], prompt: string, opts?: { signal?: AbortSignal }) {
+    assertProductCapability('legacy_text_generation');
     const resolved = await this._require('ai', 'vision', orgId);
     return this._aiModelProvider.generateTextWithModel(
       orgId,
@@ -325,6 +329,7 @@ export class AiDefaultsService {
   }
 
   async altText(orgId: string, imageUrl: string): Promise<{ altText: string }> {
+    assertProductCapability('legacy_text_generation');
     const resolved = await this._require('ai', 'vision', orgId);
     const altText = await this._aiModelProvider.generateTextWithModel(
       orgId,
@@ -346,6 +351,7 @@ export class AiDefaultsService {
     prompt: string,
     opts?: { temperature?: number; maxTokens?: number },
   ) {
+    assertProductCapability('legacy_text_generation');
     const resolved = await this._require('ai', category, orgId);
     return this._aiModelProvider.generateTextWithModel(
       orgId,

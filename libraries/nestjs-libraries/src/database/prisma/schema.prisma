@@ -34,6 +34,7 @@ model Organization {
   notificationDigestQueues NotificationDigestQueue[]
   plugs               Plugs[]
   contentDrafts       ContentDraft[]
+  contentDraftManualTargets ContentDraftManualTarget[]
   post                Post[]               @relation("organization")
   socialComments      SocialComment[]
   watchedAccounts     WatchedAccount[]
@@ -232,6 +233,7 @@ model File {
   designPreviews     Design[]
   designTemplateThumbnails DesignTemplate[]
   signatures         Signatures[]
+  contentDraftReferences ContentDraftFileReference[]
 
   @@index([name])
   @@index([organizationId])
@@ -503,6 +505,7 @@ model ContentDraft {
   brandId           String?
   campaignId        String?
   createdById       String
+  lastEditedById    String?
   createCommandId   String        @db.VarChar(128)
   createRequestHash String        @db.VarChar(64)
   content           String
@@ -513,12 +516,84 @@ model ContentDraft {
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   brand             AIBrandProfile? @relation(fields: [brandId], references: [id], onDelete: SetNull)
   campaign          Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  versions          ContentDraftRevision[]
+  reviews           ContentDraftReview[]
+  fileReferences    ContentDraftFileReference[]
 
   @@unique([organizationId, createCommandId])
   @@index([organizationId, updatedAt])
   @@index([brandId])
   @@index([campaignId])
 }
+
+model ContentDraftFileReference {
+  draftId String
+  fileId  String
+  draft   ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+  file    File         @relation(fields: [fileId], references: [id], onDelete: NoAction)
+
+  @@id([draftId, fileId])
+  @@index([fileId])
+}
+
+model ContentDraftRevision {
+  draftId    String
+  revision   Int
+  editedById String
+  material   Json
+  createdAt  DateTime @default(now())
+  draft      ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@id([draftId, revision])
+}
+
+model ContentDraftManualTarget {
+  id             String @id @default(cuid())
+  organizationId String
+  name           String
+  url            String
+  createdById    String
+  createdAt      DateTime @default(now())
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, url])
+}
+
+enum ContentDraftReviewStatus {
+  PENDING
+  APPROVED
+  CHANGES_REQUESTED
+  INVALIDATED
+}
+
+model ContentDraftReview {
+  id             String @id @default(cuid())
+  organizationId String
+  draftId        String
+  revision       Int
+  scopeKey       String
+  commandId      String @db.VarChar(128)
+  requestHash    String @db.VarChar(64)
+  materialHash   String @db.VarChar(64)
+  material       Json
+  target         Json?
+  status         ContentDraftReviewStatus @default(PENDING)
+  submittedById  String
+  decidedById    String?
+  reason         String?
+  decidedAt      DateTime?
+  invalidatedAt  DateTime?
+  receipt        Json?
+  createdAt      DateTime @default(now())
+  draft          ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, commandId])
+  @@unique([draftId, revision, scopeKey])
+  @@index([organizationId, createdAt])
+  @@index([organizationId, status, createdAt])
+}
+
+
 
 model Post {
   id                         String                    @id @default(cuid())

@@ -2,7 +2,7 @@
 
 ## Navigation preview
 
-The explicit NEXT_PUBLIC_PRODUCT_PROFILE=MARKETING_CORE build setting enables the shell preview. Existing menu permissions and per-path hiding still apply. Sidebar and command navigation share the workspace selection, and shell post creation points to Studio. The setting is a UI preview until a runtime profile contract covers API, tools and workers. Leave it unset in production until those gates and the manual draft path have acceptance evidence.
+The explicit NEXT_PUBLIC_PRODUCT_PROFILE=MARKETING_CORE build setting enables the shell preview. Existing menu permissions and per-path hiding still apply. Sidebar and command navigation share the workspace selection, and shell post creation points to Studio. Under V2 the shell reads the authenticated runtime profile. The build flag serves the historical preview and fixture fallback.
 
 ## Draft identity ? additive pre-distribution record
 
@@ -22,7 +22,11 @@ The additive ContentDraft schema is the first C4 increment. The application pers
 
 ## Server product profile
 
-PRODUCT_PROFILE is evaluated on the API/server. The browser navigation preview flag only controls presentation. The first admission cut covers branded studio generation, with a 403 PRODUCT_CAPABILITY_DISABLED before Redis claim or provider work. Existing reads and reconciliation remain scoped by their original permissions. Review other entry points and instrument old runs before broad enablement.
+The backend resolves \`PRODUCT_PROFILE\` before boot and exposes the effective value in authenticated \`GET /user/self\`. Missing production configuration selects \`MARKETING_CORE\`. Invalid values and explicit production \`LEGACY\` stop boot. The browser build flag supports the earlier preview when its fixture omits the runtime field.
+
+Under V2, Designer writes, rendering and poster changes, branded studios, stock licensing, template marketplace, MCP and standalone agents close at admission. Existing authorized original-files access and external media-job reconciliation remain available. The old text and image entry points, native automatic publication, and interpreted social replies stay closed pending live-lane authorization and the necessary durable guards. The OpenRouter adapter remains available for an independently budgeted contextual workflow. Boot Guard exercises direct routes with a real isolated session, database, and Redis.
+
+The existing Designer Browser workflow still runs its export, sale intake, and editing assertions as legacy compatibility fixtures. The separate Brand Studio browser job remains a shared-core check. Designer video browser assertions cover legacy stock/vector placement, timeline tools, edits and poster replacement, and the renderer suite covers Chromium/FFmpeg output, transforms, and encoding. These suites retain their assertions in CI and fall outside V2 product acceptance. The Marketing Core HTTP smoke and retained file-custody journey cover admission and original-file handling for A03/A09/A40. Their execution status is recorded against the candidate SHA.
 
 ## Research and AI
 

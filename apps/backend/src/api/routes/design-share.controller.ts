@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -39,6 +40,7 @@ export class DesignShareController {
   @Header('Cache-Control', 'private, no-store')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_public_share')
   saveShare(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -65,6 +67,7 @@ export class DesignShareController {
   @Get('/:id/preview/:outputIndex/:pageNumber')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('designer_edit')
   async renderTeamPreview(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,

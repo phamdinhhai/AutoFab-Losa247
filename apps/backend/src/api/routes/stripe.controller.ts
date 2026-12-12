@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Controller, Post, RawBodyRequest, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -10,6 +11,7 @@ import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments
  */
 @ApiTags('Stripe')
 @Controller('/stripe')
+@RequireProductCapability('commercial_billing')
 export class StripeController {
   constructor(private readonly _payments: PaymentsService) {}
 

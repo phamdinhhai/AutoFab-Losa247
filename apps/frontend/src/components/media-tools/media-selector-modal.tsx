@@ -13,6 +13,8 @@ import type { FileItem } from '@postmill-ai/frontend/components/files/file-manag
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useImportStockMedia } from '@postmill-ai/frontend/components/media-tools/media-import';
 import { downscaleImageForUpload } from '@postmill-ai/frontend/components/media-tools/downscale-image';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
@@ -198,11 +200,13 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
   importName,
 }) => {
   const t = useT();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const fetch = useFetch();
   const toaster = useToaster();
   const importStockMedia = useImportStockMedia();
   const titleId = useId();
   const tabs = useMemo(() => {
+    if (marketingCore) return ['My Files'] as const;
     // An explicit list is the caller being specific; honour it verbatim.
     if (tabsProp?.length) return tabsProp.filter((tab) => ALL_TABS.includes(tab));
     const kindFiltered = !kinds?.length
@@ -213,7 +217,7 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
         });
     if (!excludeTabs?.length) return kindFiltered;
     return kindFiltered.filter((tab) => !excludeTabs.includes(tab));
-  }, [tabsProp, kinds, excludeTabs]);
+  }, [tabsProp, kinds, excludeTabs, marketingCore]);
 
   /**
    * The one kind this picker accepts, if it accepts exactly one — either stated
@@ -369,7 +373,7 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
         // Downscale oversized raster images before upload (same convention as
         // the /files Uppy pipeline) — a raw 24 MP phone photo otherwise gets
         // stored, probed, and decoded at full size on every insert.
-        const prepared = await downscaleImageForUpload(file);
+        const prepared = marketingCore ? file : await downscaleImageForUpload(file);
         const formData = new FormData();
         formData.append('file', prepared);
         if (myFilesFolderId) {

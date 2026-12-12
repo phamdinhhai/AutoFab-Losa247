@@ -19,6 +19,12 @@ workspaces — no `package.json`, no install step, run directly with `node`/`bas
 `scripts/` at the root is **maintainer-local and gitignored**. If CI, a workspace script, or a doc
 needs it, it belongs in `tools/` instead — a fresh clone does not have `scripts/`.
 
+Losa247's Production Candidate Image workflow builds the root Dockerfile target `marketing-core`.
+This target expects the server's `PRODUCT_PROFILE=MARKETING_CORE` restrictions and keeps the
+packaged `ffmpeg-static` binary for bounded thumbnail jobs. The separate Facebook collector image
+provides the collector runtime. When changing the image, keep the runtime inventory assertions in
+`.github/workflows/production-candidate-image.yml` aligned with the retained dependencies.
+
 ## How imports resolve (read this first)
 
 Cross-package imports do **not** resolve through each workspace's `package.json` `exports`/`main`.

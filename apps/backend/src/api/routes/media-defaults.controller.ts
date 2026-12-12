@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -22,11 +23,13 @@ export class MediaDefaultsController {
   constructor(private _mediaDefaultsService: MediaDefaultsService) {}
 
   @Get('/')
+  @RequireProductCapability('provider_studio_catalog')
   async getMediaDefaults(@GetOrgFromRequest() org: Organization) {
     return this._mediaDefaultsService.getMediaDefaults(org.id);
   }
 
   @Put('/:category')
+  @RequireProductCapability('provider_studio_catalog')
   async setMediaDefault(
     @GetOrgFromRequest() org: Organization,
     @Param('category') category: string,
@@ -45,6 +48,7 @@ export class MediaDefaultsController {
 
   @Get('/catalog')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_catalog')
   async getMediaDefaultsCatalog(
     @GetOrgFromRequest() org: Organization,
     @Query('category') category: string,

@@ -1,6 +1,9 @@
 ---
 name: Designer video acceptance
 
+# Legacy compatibility. The browser uses mocked Designer endpoints and the
+# renderer runs standalone. Marketing Core admission is covered by Boot Guard.
+
 on:
   push:
     paths:
@@ -59,7 +62,7 @@ jobs:
         env:
           NODE_ENV: production
           NEXT_PUBLIC_BACKEND_URL: http://127.0.0.1:3000
-      - name: Run Designer pointer, persistence, playback, and seek acceptance
+      - name: Run legacy Designer pointer, persistence, playback, and seek acceptance
         run: |
           touch .env
           pnpm --dir e2e exec playwright test --config playwright.designer-ci.config.ts --grep 'Designer Elements workspace|Designer animated stock media|Designer video Inspector and timeline essentials|Designer mobile workspace|Designer animation clipboard|Designer video clip arrangement|Designer KAN-51 and format workflows|Designer non-destructive cutout refinement|applies a still-image clip mask in the overlay and real video-frame renderer'
@@ -109,7 +112,7 @@ jobs:
           if [ "$ok" != 1 ]; then exit 1; fi
           pnpm install --frozen-lockfile
           sudo env "PATH=$PATH" "PUPPETEER_CACHE_DIR=$PUPPETEER_CACHE_DIR" pnpm exec puppeteer browsers install chrome --install-deps
-      - name: Run real Chromium and FFmpeg acceptance
+      - name: Run standalone legacy Chromium and FFmpeg acceptance
         run: pnpm exec vitest run --root libraries/nestjs-libraries src/media/design-render/video-render.integration.spec.ts
         env:
           CI: '1'

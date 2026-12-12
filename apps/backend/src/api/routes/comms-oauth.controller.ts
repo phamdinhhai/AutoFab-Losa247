@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Controller, Get, Query, Res } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
@@ -19,6 +20,7 @@ import { CommsConfigService } from '@postmill-ai/nestjs-libraries/comms/comms-co
  */
 @ApiTags('Comms OAuth')
 @Controller('/settings/comms/oauth')
+@RequireProductCapability('comms_bot')
 export class CommsOauthController {
   constructor(private _configService: CommsConfigService) {}
 

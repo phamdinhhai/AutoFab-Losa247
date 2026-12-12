@@ -8,6 +8,7 @@ import { expandPostsList } from '@postmill-ai/helpers/utils/posts.list.minify';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -90,7 +91,7 @@ function formatRelativeDate(
 
 export const ContentLibraryComponent: FC = () => {
   const t = useT();
-  const textDraftsEnabled = isMarketingCoreNavigation();
+  const textDraftsEnabled = isMarketingCoreNavigation(useUser()?.productProfile);
   const fetch = useFetch();
   const decision = useDecisionModal();
   const permissions = usePermissions();

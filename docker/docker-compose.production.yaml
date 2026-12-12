@@ -13,6 +13,7 @@ services:
       - "127.0.0.1:${LOSA247_PORT:-4007}:5000"
     environment:
       NODE_ENV: production
+      PRODUCT_PROFILE: MARKETING_CORE
       MAIN_URL: ${MAIN_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
       FRONTEND_URL: ${FRONTEND_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?Set public API URL e.g. https://studio.losa247.vn/api}
@@ -25,10 +26,10 @@ services:
       NEXT_PUBLIC_DEFAULT_LANGUAGE: ${NEXT_PUBLIC_DEFAULT_LANGUAGE:-vi}
       IS_GENERAL: "true"
       DISABLE_REGISTRATION: ${DISABLE_REGISTRATION:-true}
-      # Enable AI & Inngest in production (AI remains OFF per org until org configures BYOK key)
+      # Contextual AI remains OFF until the org configures a BYOK provider.
       DEV_DISABLE_AI: "false"
-      DEV_DISABLE_AGENT: "false"
-      DEV_DISABLE_MCP: "false"
+      DEV_DISABLE_AGENT: "true"
+      DEV_DISABLE_MCP: "true"
       DEV_DISABLE_EMAIL: ${DEV_DISABLE_EMAIL:-false}
       DEV_DISABLE_COMMS: ${DEV_DISABLE_COMMS:-true}
       DEV_DISABLE_VIDEO: ${DEV_DISABLE_VIDEO:-true}

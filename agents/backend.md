@@ -127,6 +127,21 @@ The archive domain inventory is shared by export and import in `org-portability.
 
 ---
 
+### Canonical drafts and manual publishing
+
+`ContentDraftsController` is the private cookie-session API for canonical Studio drafts.
+It is registered for auth and CSRF and intentionally excluded from the public OpenAPI document.
+Draft saves use an expected revision and preserve the attachment list when `attachmentIds` is
+omitted. Send an empty array to remove all current attachments. The ordered references are
+verified against the stored originals, and draft history pins file rows so trashing, permanent
+deletion, and cross-storage path changes cannot discard bytes required by a revision.
+
+Draft review and native `Post` approval are different contracts. An editorial review has no
+destination. Manual handoff requires a current independent approval for the exact draft revision
+and the registered target. Current caption handoff checks the stored material and file digests
+before returning the approved snapshot. A manual URL receipt records the reporter and time and
+does not prove a remote publication. Group targets reuse the native group registry.
+
 ## 3. Recipe: add a DTO
 
 1. File in `libraries/nestjs-libraries/src/dtos/<domain>/<name>.dto.ts` (31 domain dirs exist:
@@ -267,7 +282,15 @@ Invariants:
 
 ## 7. Cross-cutting rules (detail in `agents/security.md` / `agents/notifications.md`)
 
-Marketing Core admission uses the server PRODUCT_PROFILE and assertProductCapability in the feature-flags library. Check admission before any request claim or provider dispatch. Existing RBAC and entitlement checks remain required. Do not apply create-only restrictions to existing job reads or reconciliation.
+### Marketing Core profile
+
+The backend resolves \`PRODUCT_PROFILE\` in \`feature-flags/product-profile.ts\` before Nest starts. Production defaults to \`MARKETING_CORE\` when unset. Invalid values and explicit production \`LEGACY\` stop boot. Development and test default to \`LEGACY\`. The authenticated \`GET /user/self\` response carries \`productProfile\` for navigation and route presentation.
+
+Use \`@RequireProductCapability\` on excluded HTTP entry points and \`assertProductCapability\` for shared services and multiplexed handlers, before idempotency claims, storage writes, or provider calls. Keep native tenant scoping, RBAC, entitlements, and CSRF. Existing authorized Files, preview data, job receipts, signed callbacks for outstanding work, and provider job reconciliation continue with their existing permissions.
+
+Branded studio generation, creative editing, transformations, stock licensing, and autonomous agents are closed in Marketing Core. The inherited text and image paths lack pre-dispatch budget reservation and expose provider fallbacks. They remain closed until a contextual path validates model capability, uses an atomic reservation, and persists durable provider intent and receipts. OpenRouter configuration reads and the committed adapter remain available for that work. Legacy AI credential testing makes a billable request and uses the same admission fence. Native automated post scheduling, retries, provider comments, and publish dispatch are closed pending canonical target approval and verified receipts. Authorized native historical reads and canonical manual handoff use their own existing gates.
+
+Authenticated provider catalogs and new social connection choices use \`isProductProviderVisible\`. The Marketing Core catalogs expose OpenRouter for AI, Facebook for social, and storage, authentication, and email providers. Historic organization integration rows can still be read under their existing permissions.
 
 | Rule | Mechanism | Path |
 |---|---|---|

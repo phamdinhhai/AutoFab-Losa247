@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -87,12 +88,14 @@ export class PublicController {
 
   @Post('/modify-subscription')
   @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @RequireProductCapability('commercial_billing')
   async modifySubscription(@Body('params') params: string) {
     return this._subscriptionService.modifyFromJwtToken(params);
   }
 
 
   @Get('/stream')
+  @RequireProductCapability('public_broadcast')
   async streamFile(
     @Query() query: OnlyURL,
     @Res() res: Response,

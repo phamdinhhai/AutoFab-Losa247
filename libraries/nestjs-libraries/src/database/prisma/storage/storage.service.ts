@@ -1,4 +1,4 @@
-import { BadRequestException, HttpException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, StorageProviderType } from '@prisma/client';
 import { StorageRepository } from './storage.repository';
 import { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
@@ -12,6 +12,8 @@ import { pricing } from '@postmill-ai/nestjs-libraries/database/prisma/subscript
 import { mergeEffectiveLimits } from '@postmill-ai/nestjs-libraries/database/prisma/subscriptions/effective.limits';
 import { billingEnabled } from '@postmill-ai/helpers/billing/payments.env';
 import { getPlatformStorageConfig } from '@postmill-ai/helpers/storage/platform-storage';
+import { assertProductCapability, isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { assertStorageHeadroom } from '@postmill-ai/nestjs-libraries/upload/storage-headroom';
 
 type StorageConfigRow = {
   id: string;
@@ -537,7 +539,31 @@ export class StorageService {
     incomingBytes: number,
     configId?: string | null
   ) {
+    const marketingCore = isMarketingCore();
+    if (marketingCore) {
+      if (adapter.type === StorageProviderType.LOCAL) {
+        await assertStorageHeadroom(process.env.UPLOAD_DIRECTORY, incomingBytes);
+      }
+      if (!Number.isSafeInteger(incomingBytes) || incomingBytes < 0) {
+        throw new BadRequestException('Invalid file size');
+      }
+      const [used, quota] = await Promise.all([
+        this._storageRepository.getStorageUsedByOrg(orgId),
+        this._storageRepository.getOrgQuota(orgId),
+      ]).catch(() => {
+        throw this.#quotaUnavailable();
+      });
+      if (used < 0n || quota < 0n) throw this.#quotaUnavailable();
+      if (used + BigInt(incomingBytes) > quota) {
+        throw new HttpException({
+          code: 'STORAGE_ORGANIZATION_QUOTA_EXCEEDED',
+          message: 'Không đủ hạn mức lưu trữ của tổ chức. Hãy liên hệ quản trị viên.',
+        }, HttpStatus.PAYLOAD_TOO_LARGE);
+      }
+    }
+
     if (!configId || adapter.type === StorageProviderType.LOCAL) {
+      if (marketingCore) return;
       return this.assertWithinQuota(orgId, incomingBytes);
     }
 
@@ -554,7 +580,10 @@ export class StorageService {
     } catch {
       usage = null;
     }
-    if (usage === null) return;
+    if (usage === null) {
+      if (marketingCore) throw this.#quotaUnavailable();
+      return;
+    }
 
     if (usage + BigInt(Math.max(0, Math.floor(incomingBytes))) > config.quotaBytes) {
       throw new HttpException(
@@ -562,6 +591,13 @@ export class StorageService {
         413
       );
     }
+  }
+
+  #quotaUnavailable() {
+    return new HttpException({
+      code: 'STORAGE_QUOTA_UNAVAILABLE',
+      message: 'Chưa xác minh được hạn mức lưu trữ. Hãy thử lại hoặc liên hệ quản trị viên.',
+    }, HttpStatus.SERVICE_UNAVAILABLE);
   }
 
   async getMigrationPreview(
@@ -590,6 +626,7 @@ export class StorageService {
     nextCursor?: string;
     done: boolean;
   }> {
+    assertProductCapability('storage_provider_migration');
     if (sourceId === targetId) {
       throw new BadRequestException('Source and target providers must be different.');
     }

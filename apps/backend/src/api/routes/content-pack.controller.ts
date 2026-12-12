@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Body,
@@ -26,6 +27,7 @@ import {
 @ApiTags('Org Content Pack Settings')
 @Controller('/settings/content-packs')
 @UseGuards(OrgRbacGuard)
+@RequireProductCapability('stock_marketplace')
 export class ContentPackController {
   constructor(
     private _orgContentPackSettings: OrgContentPackSettingsService,

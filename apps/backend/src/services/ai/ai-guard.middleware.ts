@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, NestMiddleware, HttpStatus } from '@nestjs/common';
 import { Request, Response, NextFunction } from 'express';
 import { GuardrailService } from '@postmill-ai/nestjs-libraries/ai/governance/guardrail.service';
@@ -9,6 +10,7 @@ export class AiGuardMiddleware implements NestMiddleware {
 
   // Input guardrail only — output guardrails are handled by AIModelProvider
   async use(req: Request, res: Response, next: NextFunction) {
+    assertProductCapability('standalone_agent');
     if (!['POST', 'PUT', 'PATCH'].includes(req.method) || !req.body) {
       next();
       return;

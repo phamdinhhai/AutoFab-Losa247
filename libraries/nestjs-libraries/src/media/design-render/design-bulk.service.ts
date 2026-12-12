@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable } from '@nestjs/common';
 import { DesignRenderService } from './design-render.service';
 import { DesignerDoc, RenderOptions } from './design-render.types';
@@ -26,6 +27,7 @@ export class DesignBulkService {
     rows: Record<string, string>[],
     opts?: RenderOptions
   ): Promise<BulkGenerateResult> {
+    assertProductCapability('designer_bulk_create');
     const totalRows = rows?.length ?? 0;
     const truncated = totalRows > MAX_BULK_ROWS;
     const cappedRows = (rows ?? []).slice(0, MAX_BULK_ROWS);

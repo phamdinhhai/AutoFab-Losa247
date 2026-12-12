@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import { MediaJobLifecycleService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/media-job-lifecycle.service';
 import { AiSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-settings.service';
@@ -121,6 +122,7 @@ export class MediaJobsActivity {
    * Inngest function). No-ops unless the job is still pending.
    */
   async processRenderJob(jobId: string): Promise<void> {
+    if (isMarketingCore()) return;
     const job = await this._aiSettings.getMediaJobByIdUnscoped(jobId);
     if (!job) return;
 
@@ -185,7 +187,10 @@ export class MediaJobsActivity {
     }
 
     try {
-      const pending = await this._aiSettings.getPendingMediaJobs(100);
+      const marketingCore = isMarketingCore();
+      const pending = marketingCore
+        ? await this._aiSettings.getPendingMediaJobs(100, { externalOnly: true })
+        : await this._aiSettings.getPendingMediaJobs(100);
       const localJobs: typeof pending = [];
       const pollJobs: typeof pending = [];
       const stuckJobs: typeof pending = [];
@@ -346,7 +351,7 @@ export class MediaJobsActivity {
         }
       }
 
-      if (this._templateStoreSubmissions) {
+      if (!marketingCore && this._templateStoreSubmissions) {
         await this._templateStoreSubmissions.processPending();
       }
 

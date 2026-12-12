@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -33,6 +34,7 @@ export class ReplicateStudioController {
   @Get('/status')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   async getStatus(@GetOrgFromRequest() org: Organization) {
     try {
       await this._catalog.getReplicateKey(org.id);
@@ -45,6 +47,7 @@ export class ReplicateStudioController {
   @Get('/categories')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   async getCategories() {
     return this._catalog.getCategories();
   }
@@ -52,6 +55,7 @@ export class ReplicateStudioController {
   @Get('/categories/:category/models')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   async getModels(
     @Param('category') category: string,
     @GetOrgFromRequest() org: Organization,
@@ -62,6 +66,7 @@ export class ReplicateStudioController {
   @Get('/models/:owner/:name')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   async getModel(
     @Param('owner') owner: string,
     @Param('name') name: string,
@@ -74,6 +79,7 @@ export class ReplicateStudioController {
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
   @Throttle({ default: { limit: 60, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_catalog')
   async estimate(
     @Body() body: EstimateDto,
   ) {
@@ -84,6 +90,7 @@ export class ReplicateStudioController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_generate')
   async runSync(
     @Body() body: RunSyncDto,
     @GetOrgFromRequest() org: Organization,
@@ -109,6 +116,7 @@ export class ReplicateStudioController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_generate')
   async runAsync(
     @Body() body: RunAsyncDto,
     @GetOrgFromRequest() org: Organization,
@@ -151,6 +159,7 @@ export class ReplicateStudioController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_generate')
   async enhancePrompt(
     @Body() body: EnhancePromptDto,
     @GetOrgFromRequest() org: Organization,
@@ -162,6 +171,7 @@ export class ReplicateStudioController {
   @Post('/save-url')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('provider_studio_generate')
   async saveUrl(
     @Body() body: SaveUrlDto,
     @GetOrgFromRequest() org: Organization,
@@ -177,6 +187,7 @@ export class ReplicateStudioController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @RequireProductCapability('media_transform')
   async merge(
     @Body() body: MergeDto,
     @GetOrgFromRequest() org: Organization,

@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiTags } from '@nestjs/swagger';
@@ -12,6 +13,7 @@ import { SaveTranscriptDto, TranscribeDto } from '@postmill-ai/nestjs-libraries/
 
 @ApiTags('Deepgram Studio')
 @Controller('/media/deepgram')
+@RequireProductCapability('media_audio_video')
 export class DeepgramController {
   constructor(private readonly _deepgram: DeepgramService) {}
 

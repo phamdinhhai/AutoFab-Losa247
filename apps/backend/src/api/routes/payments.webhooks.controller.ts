@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { Controller, Param, Post, Query, RawBodyRequest, Req } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Request } from 'express';
@@ -12,6 +13,7 @@ import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments
  */
 @ApiTags('Payments')
 @Controller('/payments/webhooks')
+@RequireProductCapability('commercial_billing')
 export class PaymentsWebhooksController {
   constructor(private readonly _payments: PaymentsService) {}
 

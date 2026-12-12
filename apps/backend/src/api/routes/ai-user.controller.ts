@@ -1,3 +1,5 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -305,6 +307,7 @@ export class AiUserController {
 
   @Get('/media-providers')
   @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @RequireProductCapability('provider_studio_catalog')
   async getMediaProviders(@GetOrgFromRequest() org: Organization) {
     return this._aiMediaService.getMediaProviderSummary(org.id);
   }
@@ -396,6 +399,7 @@ export class AiUserController {
     @GetUserFromRequest() user: User,
     @Body() body: MediaJobDto,
   ) {
+    assertProductCapability(body.operation === 'image' ? 'legacy_image_generation' : 'media_transform');
     const orgId = org.id;
     const userId = user?.id;
 

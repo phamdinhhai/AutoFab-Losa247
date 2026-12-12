@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { BadRequestException, Body, Controller, Get, Headers, Param, Post, Query, ServiceUnavailableException } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
@@ -19,6 +20,7 @@ import {
 
 @ApiTags('Template store')
 @Controller('/template-store')
+@RequireProductCapability('template_marketplace')
 export class TemplateStoreController {
   constructor(
     private readonly _templateStore: TemplateStoreService,

@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { PostActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/post.activity';
 import { AnalyticsActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/analytics.activity';
 import { CommentsActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/comments.activity';
@@ -96,29 +97,17 @@ export const createFunctions = (activities: InngestActivities): InngestFunction.
   createMissingPostFinder(activities.postActivity, activities.inngestRunService),
   createMediaJobsPoll(activities.mediaJobsActivity, activities.inngestRunService),
   createMediaJobsPollJob(activities.mediaJobsActivity),
-  createMediaRender(activities.mediaJobsActivity),
   createVideoThumbnail(activities.mediaJobsActivity),
-  createDesignExport(activities.designExportActivity),
   createOrgPortabilityExport(activities.orgPortabilityService),
   createOrgPortabilityImport(activities.orgImportService),
-  createTemplateStoreSubmission(activities.templateStoreSubmissionService),
   createOrgPortabilityExpiry(activities.orgPortabilityService),
   createSendEmail(activities.emailActivity),
   createDigestEmailDaily(activities.digestActivity),
   createDigestEmailWeekly(activities.digestActivity),
   createDigestSendOne(activities.digestActivity),
-  createAgentDigest(activities.agentDigestActivity, activities.organizationService),
-  createAgentDigestOrg(activities.agentDigestActivity),
-  createCampaignTagPurge(activities.campaignActivity, activities.inngestRunService),
-  createRetentionPurge(activities.retentionActivity, activities.inngestRunService),
-  createPaymentsExpiry(activities.paymentsService, activities.inngestRunService),
-  createAutopostProcess(activities.autopostActivity),
   createRefreshToken(activities.integrationsActivity),
   createStreakTracker(activities.emailActivity, activities.postActivity),
   createAnalyticsBackfill(activities.analyticsActivity),
-  createCommsInbound(activities.commsInboundService),
-  createCommsMatrixSync(activities.commsInboundService),
-  createCommsMatrixSyncOne(activities.commsInboundService),
   createCompetitorSourceSyncSweep(
     activities.competitorAutomationActivity,
     activities.inngestRunService,
@@ -130,4 +119,20 @@ export const createFunctions = (activities: InngestActivities): InngestFunction.
   ),
   createCompetitorRunRule(activities.competitorAutomationActivity),
   ...createPostPublishFunctions(activities.postActivity),
+  ...(isMarketingCore()
+    ? []
+    : [
+        createMediaRender(activities.mediaJobsActivity),
+        createDesignExport(activities.designExportActivity),
+        createTemplateStoreSubmission(activities.templateStoreSubmissionService),
+        createAgentDigest(activities.agentDigestActivity, activities.organizationService),
+        createAgentDigestOrg(activities.agentDigestActivity),
+        createCampaignTagPurge(activities.campaignActivity, activities.inngestRunService),
+        createRetentionPurge(activities.retentionActivity, activities.inngestRunService),
+        createPaymentsExpiry(activities.paymentsService, activities.inngestRunService),
+        createAutopostProcess(activities.autopostActivity),
+        createCommsInbound(activities.commsInboundService),
+        createCommsMatrixSync(activities.commsInboundService),
+        createCommsMatrixSyncOne(activities.commsInboundService),
+      ]),
 ];

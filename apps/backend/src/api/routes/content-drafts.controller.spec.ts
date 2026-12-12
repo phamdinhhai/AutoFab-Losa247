@@ -1,13 +1,41 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Organization, User } from '@prisma/client';
+import 'reflect-metadata';
+import { REQUIRE_PERMISSION_KEY } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
+import type { ContentDraft, Organization, User } from '@prisma/client';
 import { ContentDraftRepository } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.repository';
+import type { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
+import type { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database/prisma/group-distribution/group-distribution.service';
 import { ContentDraftService } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.service';
 import { ContentDraftsController } from './content-drafts.controller';
 
 describe('ContentDraftsController', () => {
+  it('assigns explicit post permissions to content, review, handoff and original-file routes', () => {
+    const permissions = {
+      list: 'read',
+      manualTargets: 'read',
+      createManualTarget: 'manage',
+      reviewQueue: 'read',
+      read: 'read',
+      create: 'create',
+      save: 'update',
+      versions: 'read',
+      reviews: 'read',
+      submitReview: 'update',
+      decideReview: 'manage',
+      reportManualReceipt: 'manage',
+      readHandoff: 'read',
+      draftAttachment: 'read',
+      versionAttachment: 'read',
+      reviewAttachment: 'read',
+    } satisfies Record<keyof ContentDraftsController, string>;
+    for (const [method, action] of Object.entries(permissions)) {
+      const handler = ContentDraftsController.prototype[method as keyof ContentDraftsController];
+      expect(Reflect.getMetadata(REQUIRE_PERMISSION_KEY, handler)).toEqual({ resource: 'posts', action });
+    }
+  });
   it('uses the authenticated scope and exposes only the editor fields', async () => {
-    const saved = {
-      id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null,
+    const saved: Pick<ContentDraft, 'id' | 'revision' | 'content' | 'brandId' | 'campaignId' | 'attachments' | 'createRequestHash' | 'createCommandId' | 'organizationId'> = {
+      id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [],
       createRequestHash: 'private', createCommandId: 'private', organizationId: 'org-1',
     };
     const repository = {
@@ -16,7 +44,9 @@ describe('ContentDraftsController', () => {
       save: vi.fn().mockResolvedValue({ ...saved, revision: 2 }),
       findById: vi.fn().mockResolvedValueOnce(saved).mockResolvedValueOnce(null),
     };
-    const controller = new ContentDraftsController(new ContentDraftService(repository as unknown as ContentDraftRepository));
+    const controller = new ContentDraftsController(new ContentDraftService(
+      repository as unknown as ContentDraftRepository, {} as FileService, {} as GroupDistributionService,
+    ));
     const org = { id: 'org-1' } as Organization;
     const user = { id: 'user-1' } as User;
 
@@ -26,10 +56,10 @@ describe('ContentDraftsController', () => {
     expect(repository.list).toHaveBeenCalledWith('org-1', 50, 51);
     await expect(controller.list(org, -1)).rejects.toMatchObject({ response: { code: 'DRAFT_INVALID_PAGE' } });
     await expect(controller.create(org, user, { content: 'Text', commandId: 'request-1' }))
-      .resolves.toEqual({ id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null });
+      .resolves.toEqual({ id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [] });
     expect(repository.create).toHaveBeenCalledWith('org-1', 'user-1', 'request-1', { content: 'Text' });
-    await controller.save(org, 'draft-1', { revision: 1, content: 'Text' });
-    expect(repository.save).toHaveBeenCalledWith('org-1', 'draft-1', 1, { content: 'Text' });
+    await controller.save(org, user, 'draft-1', { revision: 1, content: 'Text' });
+    expect(repository.save).toHaveBeenCalledWith('org-1', 'draft-1', 1, { content: 'Text' }, 'user-1');
     await expect(controller.read(org, 'draft-1')).resolves.toMatchObject({ id: 'draft-1' });
     await expect(controller.read({ id: 'org-2' } as Organization, 'draft-1'))
       .rejects.toMatchObject({ response: { code: 'DRAFT_NOT_FOUND' } });

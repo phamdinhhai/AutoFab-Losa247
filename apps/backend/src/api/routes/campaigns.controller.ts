@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -315,6 +316,7 @@ export class CampaignsController {
   }
 
   @Post('/:id/share')
+  @RequireProductCapability('public_broadcast')
   @RequirePermission('posts', 'update')
   @CheckPolicies([AuthorizationActions.Update, Sections.POSTS_PER_MONTH])
   async enableShare(

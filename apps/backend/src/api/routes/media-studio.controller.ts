@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Body, Controller, Get, Headers, Param, Post, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
@@ -23,6 +24,7 @@ export class MediaStudioController {
   @Get('/:provider/status')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getStatus(
     @Param('provider') provider: string,
     @GetOrgFromRequest() org: Organization,
@@ -49,6 +51,7 @@ export class MediaStudioController {
   @Get('/:provider/models')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   getModels(
     @Param('provider') provider: string,
     @Query('operation') operation: string,

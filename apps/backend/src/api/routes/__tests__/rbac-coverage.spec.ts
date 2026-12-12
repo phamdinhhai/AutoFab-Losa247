@@ -20,6 +20,7 @@ import { AutopostController } from '../autopost.controller';
 import { BillingController } from '../billing.controller';
 import { BrandsController } from '../brands.controller';
 import { ChannelConfigPerTenantController } from '../channel-config.per-tenant.controller';
+import { ContentDraftsController } from '../content-drafts.controller';
 import { ContentPackController } from '../content-pack.controller';
 import { CopilotController } from '../copilot.controller';
 import { DashboardController } from '../dashboard.controller';
@@ -149,6 +150,7 @@ const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'BillingController', ctor: BillingController },
   { name: 'BrandsController', ctor: BrandsController },
   { name: 'ChannelConfigPerTenantController', ctor: ChannelConfigPerTenantController },
+  { name: 'ContentDraftsController', ctor: ContentDraftsController },
   { name: 'ContentPackController', ctor: ContentPackController },
   { name: 'CopilotController', ctor: CopilotController },
   { name: 'DashboardController', ctor: DashboardController },
@@ -392,6 +394,7 @@ describe('RBAC coverage — every org-resource mutation is gated or explicitly a
       'PublicAnalyticsV1Controller',
       'CampaignsController',
       'ChannelConfigPerTenantController',
+      'ContentDraftsController',
       'ContentPackController',
       'DashboardController',
       'DeepgramController',

@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Zip, ZipDeflate, ZipPassThrough, strToU8 } from 'fflate';
 import sharp from 'sharp';
@@ -253,6 +254,7 @@ export class DesignExportService {
     userId: string,
     source: { kind: 'design' | 'template'; id: string }
   ) {
+    assertProductCapability('designer_edit');
     // Validates existence + schema up front; the job re-loads at run time so a
     // stale payload never exports a superseded doc version.
     await this._loadSource(orgId, source);

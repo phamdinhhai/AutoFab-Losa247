@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
@@ -503,6 +504,7 @@ export class AIModelProvider {
   }
 
   async languageModel(scope: AIScope, orgId?: string, options?: ReasoningOptions): Promise<LanguageModel> {
+    assertProductCapability('legacy_text_generation');
     return this._withFallback(
       async (config) => {
         const budgetCheck = await this._budget.checkBudget(scope, orgId, config.providerId);
@@ -544,6 +546,7 @@ export class AIModelProvider {
   }
 
   async langchainModel(scope: AIScope, orgId?: string, options?: ReasoningOptions): Promise<BaseChatModel> {
+    assertProductCapability('legacy_text_generation');
     return this._withFallback(
       async (config) => {
         const budgetCheck = await this._budget.checkBudget(scope, orgId, config.providerId);
@@ -572,6 +575,7 @@ export class AIModelProvider {
   }
 
   async imageModel(scope: AIScope, orgId?: string): Promise<{ generate(prompt: string, opts?: { size?: string; isVertical?: boolean; signal?: AbortSignal }): Promise<string> }> {
+    assertProductCapability('legacy_image_generation');
     return this._withFallback(async (config) => {
       const budgetCheck = await this._budget.checkBudget(scope, orgId, config.providerId);
       if (!budgetCheck.allowed) {
@@ -659,6 +663,7 @@ export class AIModelProvider {
   }
 
   async embeddingModel(scope: AIScope, orgId?: string): Promise<any> {
+    assertProductCapability('legacy_text_generation');
     return this._withFallback(async (config) => {
       const budgetCheck = await this._budget.checkBudget(scope, orgId, config.providerId);
       if (!budgetCheck.allowed) {
@@ -1148,6 +1153,7 @@ export class AIModelProvider {
     brand: { instructions: string; language: string };
     effectiveSystem: string | undefined;
   }> {
+    assertProductCapability('legacy_text_generation');
     const brand = await this._loadBrandVoice(options?.orgId, options?.platform, options?.brandId);
     const resolvedSystem = options?.promptKey
       ? await this._resolvePromptTemplate(options.promptKey, options?.orgId)
@@ -1391,6 +1397,7 @@ export class AIModelProvider {
     modelId: string | undefined,
     args: { prompt?: string; messages?: any[]; system?: string; temperature?: number; maxTokens?: number; imageUrl?: string | string[]; signal?: AbortSignal } = {},
   ): Promise<string> {
+    assertProductCapability('legacy_text_generation');
     const creds = orgId ? await this._credentialsForProvider(orgId, providerId, version) : null;
     if (!creds) {
       throw new Error(AI_NOT_CONFIGURED_MESSAGE);
@@ -1514,6 +1521,7 @@ export class AIModelProvider {
     modelId: string | undefined,
     args: { prompt?: string; messages?: any[]; system?: string; schema?: any; temperature?: number; signal?: AbortSignal } = {},
   ): Promise<T> {
+    assertProductCapability('legacy_text_generation');
     const creds = orgId ? await this._credentialsForProvider(orgId, providerId, version) : null;
     if (!creds) {
       throw new Error(AI_NOT_CONFIGURED_MESSAGE);

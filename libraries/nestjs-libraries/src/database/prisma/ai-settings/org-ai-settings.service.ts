@@ -1,3 +1,4 @@
+import { assertProductCapability, assertProductProvider, isProductProviderVisible } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   forwardRef,
@@ -53,7 +54,7 @@ export class OrgAiSettingsService {
     const seen = new Set<string>();
     const adapters: AIProviderAdapter[] = [];
     for (const manifest of this._kernel.listManifests('ai')) {
-      if (seen.has(manifest.providerId)) continue;
+      if (seen.has(manifest.providerId) || !isProductProviderVisible('ai', manifest.providerId)) continue;
       seen.add(manifest.providerId);
       const adapter = this._resolveAdapter(manifest.providerId, manifest.version);
       if (adapter) adapters.push(adapter);
@@ -161,6 +162,7 @@ export class OrgAiSettingsService {
       version?: string;
     },
   ) {
+    if (data.enabled !== false || data.credentials) assertProductProvider('ai', identifier);
     const adapter = this._resolveAdapter(identifier, data.version);
     if (!adapter) {
       throw new BadRequestException('Unknown provider');
@@ -234,6 +236,7 @@ export class OrgAiSettingsService {
   }
 
   async setActive(orgId: string, identifier: string, version?: string) {
+    assertProductProvider('ai', identifier);
     const resolvedVersion = this._resolveVersion(identifier, version);
     const config = await this._repository.getByIdentifier(orgId, identifier, resolvedVersion);
     if (!config) {
@@ -304,6 +307,8 @@ export class OrgAiSettingsService {
     identifier: string,
     credentials?: Record<string, string>,
   ) {
+    // The legacy adapter's credential check makes a billable generation request.
+    assertProductCapability('legacy_text_generation');
     const adapter = this._resolveAdapter(identifier);
     if (!adapter) {
       throw new BadRequestException('Unknown provider');

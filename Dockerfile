@@ -15,6 +15,7 @@
 # runtime stage runs as an unprivileged user.
 #
 # Build:  docker build -f Dockerfile -t postmill-app .
+# Losa247 production: docker build --target marketing-core -t losa247-studio:<revision> .
 # Run:    docker run -p 4007:5000 --env-file .env postmill-app
 # (docker/Containerfile.render remains the separate Podman video-render worker.)
 
@@ -59,7 +60,7 @@ RUN NODE_OPTIONS="--max-old-space-size=4096" pnpm run build \
 RUN CI=true pnpm prune --prod
 
 # ---------- runtime ----------
-FROM node:24.19.0-bookworm-slim AS runtime
+FROM node:24.19.0-bookworm-slim AS runtime-base
 
 # build-containers.yml passes --build-arg NEXT_PUBLIC_VERSION=<git tag>. Without this
 # ARG/ENV pair Docker accepted the flag and discarded it, so the released image carried
@@ -67,13 +68,11 @@ FROM node:24.19.0-bookworm-slim AS runtime
 ARG NEXT_PUBLIC_VERSION
 ENV NEXT_PUBLIC_VERSION=$NEXT_PUBLIC_VERSION
 
-# Runtime shared libraries: nginx (front proxy), chromium + ffmpeg (in-process video
-# renderer when Podman is off), fonts, and the native libs canvas links against.
-# No build toolchain here.
+# nginx fronts the app. Existing native canvas imports still need their shared
+# libraries during startup. Bounded thumbnails use the packaged ffmpeg-static
+# executable, and the Facebook collector runs in its own container.
 RUN apt-get update && apt-get install -y --no-install-recommends \
     nginx \
-    chromium \
-    ffmpeg \
     fonts-liberation \
     fonts-dejavu-core \
     libcairo2 \
@@ -86,9 +85,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
 && rm -rf /var/lib/apt/lists/*
 
-# Distro Chromium for puppeteer (no bundled download); matches docker/Containerfile.render.
-ENV PUPPETEER_SKIP_DOWNLOAD=1
-ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
 ENV NODE_ENV=production
 ENV TZ=UTC
 # Backend listen port (internal — only nginx's :5000 is published).
@@ -120,3 +116,16 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
 # dist/ is excluded from the build context by .dockerignore and holds only out-tsc.)
 # This is the same path .github/workflows/boot-guard.yml executes.
 ENTRYPOINT ["bash", "/app/docker/entrypoint.sh"]
+
+FROM runtime-base AS marketing-core
+ENV PRODUCT_PROFILE=MARKETING_CORE
+
+# Keep the default target compatible with the upstream image build. Losa247
+# candidates select marketing-core explicitly and omit this package layer.
+FROM runtime-base AS runtime
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends chromium ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+ENV PUPPETEER_SKIP_DOWNLOAD=1
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+USER app

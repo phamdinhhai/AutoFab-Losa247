@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import * as Sentry from '@sentry/nestjs';
 import { MediaJobLifecycleService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/media-job-lifecycle.service';
@@ -211,6 +212,7 @@ export class VideoRenderService {
       templateStoreSubmissionId?: string;
     },
   ) {
+    assertProductCapability('designer_edit');
     const composition = body.composition || {};
     const scale = body.scale || 1;
     const fps = body.fps || composition.fps || 30;
@@ -284,6 +286,7 @@ export class VideoRenderService {
    * `video_export` credit is charged (NO_CREDIT sentinel — see media-jobs.activity).
    */
   async enqueueTemplatePreview(orgId: string, templateId: string, composition: any) {
+    assertProductCapability('designer_edit');
     const capped = capCompositionDuration(
       composition || {},
       TEMPLATE_PREVIEW_DURATION_MS,
@@ -346,6 +349,7 @@ export class VideoRenderService {
     transitions: Array<{ type: string; duration?: number }>,
     folderId?: string | null,
   ) {
+    assertProductCapability('media_transform');
     await ioRedis.set(
       mergePayloadKey(job.id),
       JSON.stringify({ organizationId: orgId, clips, transitions, folderId }),

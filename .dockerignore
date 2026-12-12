@@ -7,13 +7,16 @@ node_modules
 docker-data/*
 dist
 .nx
+**/.pnpm-store
+**/coverage
+**/*.tsbuildinfo
+/e2e
 /apps/frontend/.next
 /apps/backend/dist
 /apps/commands/dist
 .devcontainer
 **/.git
 **/*.md
-**/LICENSE
 **/npm-debug.log
 **/*.vscode
 .git

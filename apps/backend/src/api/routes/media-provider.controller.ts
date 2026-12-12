@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Body,
@@ -34,12 +35,14 @@ export class MediaProviderController {
 
   @Get('/providers')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async listProviders() {
     return this._orgMediaProviderSettings.listProviderMetadata();
   }
 
   @Get('/config')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async getConfig(@GetOrgFromRequest() org: Organization) {
     const allConfigs = await this._orgMediaProviderSettings.getProviders(org.id);
     return { providers: allConfigs };
@@ -47,6 +50,7 @@ export class MediaProviderController {
 
   @Put('/config/:identifier')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async upsertConfig(
     @GetOrgFromRequest() org: Organization,
     @Param('identifier') identifier: string,
@@ -57,6 +61,7 @@ export class MediaProviderController {
 
   @Put('/config/:identifier/storage')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async setStorage(
     @GetOrgFromRequest() org: Organization,
     @Param('identifier') identifier: string,
@@ -67,6 +72,7 @@ export class MediaProviderController {
 
   @Post('/config/:identifier/set-active')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async setActive(
     @GetOrgFromRequest() org: Organization,
     @Param('identifier') identifier: string,
@@ -86,6 +92,7 @@ export class MediaProviderController {
   @Throttle({ default: { limit: 10, ttl: 60000 } })
   @Post('/config/:identifier/test')
   @RequirePermission('media-config', 'manage')
+  @RequireProductCapability('provider_studio_catalog')
   async testConnection(
     @GetOrgFromRequest() org: Organization,
     @Param('identifier') identifier: string,

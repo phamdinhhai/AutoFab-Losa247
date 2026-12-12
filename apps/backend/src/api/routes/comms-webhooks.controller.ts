@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Controller,
   HttpCode,
@@ -31,6 +32,7 @@ import {
  */
 @ApiTags('Comms Webhooks')
 @Controller('/webhooks/comms')
+@RequireProductCapability('comms_bot')
 export class CommsWebhooksController {
   private readonly _logger = new Logger(CommsWebhooksController.name);
 

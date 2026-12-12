@@ -1,3 +1,4 @@
+import { assertProductProvider } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   forwardRef,
   HttpException,
@@ -497,6 +498,7 @@ export class IntegrationService {
       throw new HttpException('Invalid request', HttpStatus.BAD_REQUEST);
     }
 
+    assertProductProvider('social', getIntegration.providerIdentifier);
     const provider = await this._integrationManager.getSocialIntegration(
       getIntegration.providerIdentifier,
       org

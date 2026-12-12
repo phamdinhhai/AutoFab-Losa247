@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -31,6 +32,7 @@ export class AutopostController {
   @Post('/')
   @CheckPolicies([AuthorizationActions.Create, Sections.WEBHOOKS])
   @RequirePermission('autopost', 'create')
+  @RequireProductCapability('autopost')
   async createAutopost(
     @GetOrgFromRequest() org: Organization,
     @Body() body: AutopostDto
@@ -41,6 +43,7 @@ export class AutopostController {
   @Put('/:id')
   @CheckPolicies([AuthorizationActions.Create, Sections.WEBHOOKS])
   @RequirePermission('autopost', 'update')
+  @RequireProductCapability('autopost')
   async updateAutopost(
     @GetOrgFromRequest() org: Organization,
     @Body() body: AutopostDto,
@@ -60,6 +63,7 @@ export class AutopostController {
 
   @Post('/:id/active')
   @RequirePermission('autopost', 'update')
+  @RequireProductCapability('autopost')
   async changeActive(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -69,6 +73,7 @@ export class AutopostController {
   }
 
   @Post('/send')
+  @RequireProductCapability('autopost')
   async sendWebhook(@Query() query: OnlyURL) {
     return this._autopostsService.loadXML(query.url);
   }

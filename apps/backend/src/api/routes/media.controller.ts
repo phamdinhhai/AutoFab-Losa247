@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Body,
@@ -83,6 +84,7 @@ export class MediaController {
   @Post('/generate-video')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async generateVideo(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GenerateVideoDto
@@ -134,6 +136,7 @@ export class MediaController {
 
   @Get('/video-options')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
+  @RequireProductCapability('media_audio_video')
   async getVideoOptions(@GetOrgFromRequest() org: Organization) {
     return this._aiMediaService.getVideoOptions(org.id);
   }
@@ -144,6 +147,7 @@ export class MediaController {
   // Sections.MEDIA is not paywalled, so this won't 402 a user who can otherwise generate.
   @Get('/tools/status')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
+  @RequireProductCapability('provider_studio_catalog')
   async getToolStatus(@GetOrgFromRequest() org: Organization) {
     return this._aiMediaService.getToolStatus(org.id);
   }
@@ -158,6 +162,7 @@ export class MediaController {
   @Get('/generation-providers')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('provider_studio_catalog')
   async listGenerationProviders(
     @GetOrgFromRequest() org: Organization,
     @Query('operation') operation?: string,
@@ -176,6 +181,7 @@ export class MediaController {
   @Post('/designer-assistant/copy')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async generateDesignerCopy(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GenerateDesignerCopyDto
@@ -186,6 +192,7 @@ export class MediaController {
   @Post('/designer-assistant/suggestions')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async getDesignerSuggestions(
     @GetOrgFromRequest() org: Organization,
     @Body() body: DesignerSuggestionsDto
@@ -205,6 +212,7 @@ export class MediaController {
    */
   @Get('/icons/resolve')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
+  @RequireProductCapability('stock_marketplace')
   async resolveIcon(@Query('name') name: string) {
     // `?name=a&name=b` arrives as an array; the resolver takes a string.
     const requested = typeof name === 'string' ? name : '';
@@ -214,6 +222,7 @@ export class MediaController {
   @Post('/video/function')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async videoFunction(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoFunctionDto
@@ -233,6 +242,7 @@ export class MediaController {
 
   @Get('/generate-video/:type/allowed')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
+  @RequireProductCapability('media_audio_video')
   async generateVideoAllowed(
     @GetOrgFromRequest() org: Organization,
     @Param('type') type: string
@@ -257,6 +267,7 @@ export class MediaController {
   @Post('/generate-image')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('legacy_image_generation')
   async generateImage(
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
@@ -302,6 +313,7 @@ export class MediaController {
   @Post('/generate-image-with-prompt')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('legacy_image_generation')
   async generateImageFromText(
     @GetOrgFromRequest() org: Organization,
     @Req() req: Request,
@@ -318,6 +330,7 @@ export class MediaController {
   @Post('/remove-background')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async removeBackground(
     @GetOrgFromRequest() org: Organization,
     @Body() body: RemoveBackgroundDto
@@ -328,6 +341,7 @@ export class MediaController {
   @Post('/inpaint')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async inpaint(
     @GetOrgFromRequest() org: Organization,
     @Body() body: InpaintImageDto
@@ -345,6 +359,7 @@ export class MediaController {
   @Post('/magic-grab')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async magicGrab(
     @GetOrgFromRequest() org: Organization,
     @Body() body: MagicGrabImageDto
@@ -360,6 +375,7 @@ export class MediaController {
   @Post('/magic-grab/cleanup')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async cleanupMagicGrab(
     @GetOrgFromRequest() org: Organization,
     @Body() body: MagicGrabCleanupDto
@@ -371,6 +387,7 @@ export class MediaController {
   @Post('/outpaint/page')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async outpaintPage(
     @GetOrgFromRequest() org: Organization,
     @Body() body: OutpaintPageImageDto
@@ -388,6 +405,7 @@ export class MediaController {
   @Post('/outpaint')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async outpaint(
     @GetOrgFromRequest() org: Organization,
     @Body() body: OutpaintImageDto
@@ -405,6 +423,7 @@ export class MediaController {
   @Post('/outpaint/cleanup')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async cleanupOutpaint(
     @GetOrgFromRequest() org: Organization,
     @Body() body: OutpaintCleanupDto
@@ -416,6 +435,7 @@ export class MediaController {
   @Post('/upscale')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async upscale(
     @GetOrgFromRequest() org: Organization,
     @Body() body: UpscaleImageDto
@@ -426,6 +446,7 @@ export class MediaController {
   @Post('/image-to-image')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async imageToImage(
     @GetOrgFromRequest() org: Organization,
     @Body() body: ImageToImageDto
@@ -443,6 +464,7 @@ export class MediaController {
   @Post('/upscale-video')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async upscaleVideo(
     @GetOrgFromRequest() org: Organization,
     @Body() body: UpscaleVideoDto
@@ -461,6 +483,7 @@ export class MediaController {
   @Post('/remove-video-background')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async removeVideoBackground(
     @GetOrgFromRequest() org: Organization,
     @Body() body: RemoveVideoBackgroundDto
@@ -479,6 +502,7 @@ export class MediaController {
   @Post('/video-to-video')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async videoToVideo(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoToVideoDto
@@ -504,6 +528,7 @@ export class MediaController {
   @Post('/video-segment-transform')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async videoSegmentTransform(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VideoSegmentTransformDto
@@ -522,6 +547,7 @@ export class MediaController {
   @Post('/generate-music')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async generateMusic(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GenerateMusicDto
@@ -540,6 +566,7 @@ export class MediaController {
   @Post('/generate-avatar')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async generateAvatar(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GenerateAvatarDto
@@ -558,6 +585,7 @@ export class MediaController {
   @Post('/generate-slide')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async generateSlide(
     @GetOrgFromRequest() org: Organization,
     @Body() body: GenerateSlideDto
@@ -592,6 +620,7 @@ export class MediaController {
   @Post('/stock/download')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('stock_marketplace')
   async triggerStockDownload(
     @GetOrgFromRequest() org: Organization,
     @Body('downloadLocation') downloadLocation: string
@@ -603,6 +632,7 @@ export class MediaController {
   @Get('/fonts')
   @CheckPolicies([AuthorizationActions.Read, Sections.BRANDS])
   @RequirePermission('brands', 'read')
+  @RequireProductCapability('designer_edit')
   async listFonts(@GetOrgFromRequest() org: Organization, @Query('brandId') brandId?: string) {
     return this._brandsService.getCustomFonts(org.id, brandId === 'null' ? null : brandId);
   }
@@ -611,6 +641,7 @@ export class MediaController {
   @CheckPolicies([AuthorizationActions.Update, Sections.BRANDS])
   @RequirePermission('brands', 'update')
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 5 * 1024 * 1024 } }))
+  @RequireProductCapability('designer_edit')
   async uploadFont(
     @GetOrgFromRequest() org: Organization,
     @UploadedFile() file: Express.Multer.File,
@@ -625,6 +656,7 @@ export class MediaController {
   @Delete('/fonts/:fileId')
   @CheckPolicies([AuthorizationActions.Update, Sections.BRANDS])
   @RequirePermission('brands', 'update')
+  @RequireProductCapability('designer_edit')
   async deleteFont(
     @GetOrgFromRequest() org: Organization,
     @Param('fileId') fileId: string,
@@ -636,6 +668,7 @@ export class MediaController {
   @Get('/voices')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async listVoices(
     @GetOrgFromRequest() org: Organization,
     @Query('provider') provider?: string,
@@ -646,6 +679,7 @@ export class MediaController {
   @Post('/text-to-speech')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async textToSpeech(
     @GetOrgFromRequest() org: Organization,
     @Body('text') text: string,
@@ -668,6 +702,7 @@ export class MediaController {
   @Post('/voiceover-script')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async voiceoverScript(
     @GetOrgFromRequest() org: Organization,
     @Body() body: VoiceoverScriptDto,
@@ -689,6 +724,7 @@ export class MediaController {
   @Post('/speech-to-text')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async speechToText(
     @GetOrgFromRequest() org: Organization,
     @Body('audioUrl') audioUrl: string,
@@ -708,6 +744,7 @@ export class MediaController {
   @Post('/speech-to-text-words')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_audio_video')
   async speechToTextWords(
     @GetOrgFromRequest() org: Organization,
     @Body('audioUrl') audioUrl: string,
@@ -726,6 +763,7 @@ export class MediaController {
   @Post('/detect-focal-point')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('media_transform')
   async detectFocalPoint(
     @GetOrgFromRequest() org: Organization,
     @Body() body: DetectFocalPointDto,

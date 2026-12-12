@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger } from '@nestjs/common';
 import { PostsService } from '@postmill-ai/nestjs-libraries/database/prisma/posts/posts.service';
 import { NotificationService } from '@postmill-ai/nestjs-libraries/database/prisma/notifications/notification.service';
@@ -103,6 +104,7 @@ export class PostActivity {
   // Defense-in-depth: if org mandatory approval is active, refuse to claim any
   // unapproved post and demote it back to a pending draft.
   async claimForPublish(id: string, orgId: string) {
+    if (isMarketingCore()) return 0;
     const policy = await this._postService.getApprovalPolicy(orgId);
     const fresh = await this._postService.getPostById(id, orgId);
     if (!fresh) return 0;
@@ -121,6 +123,7 @@ export class PostActivity {
   }
 
   private async _approvalAllowsDispatch(integration: Integration, posts: Post[]): Promise<boolean> {
+    if (isMarketingCore()) return false;
     if (!posts.length) return false;
     const policy = await this._postService.getApprovalPolicy(integration.organizationId);
     for (const snapshot of posts) {
@@ -200,6 +203,7 @@ export class PostActivity {
   }
 
   async searchForMissingThreeHoursPosts() {
+    if (isMarketingCore()) return;
     // 0.7 follow-up: first reclaim any post orphaned in PUBLISHING (a terminal run
     // loss after the atomic claim) back to QUEUE, so the finder below re-enqueues it
     // this same sweep. Idempotent — safe on Inngest step retry.
@@ -421,6 +425,7 @@ export class PostActivity {
     originalSettings?: Record<string, unknown>,
     sourcePost?: Post,
   ) {
+    if (isMarketingCore()) return [];
     // This separate, post-publication side effect has not been accepted under
     // mandatory approval. Keep it explicitly disabled rather than using a stale snapshot.
     if ((await this._postService.getApprovalPolicy(integration.organizationId)).requirePostApproval || sourcePost?.campaignId) return [];

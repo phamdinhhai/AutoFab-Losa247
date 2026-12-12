@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   ConnectedSocket,
   MessageBody,
@@ -194,6 +195,10 @@ export class AiDesignerGateway
   }
 
   async handleConnection(client: Socket) {
+    if (isMarketingCore()) {
+      this._disconnect(client, 'PRODUCT_CAPABILITY_DISABLED');
+      return;
+    }
     try {
       // Cheapest check first: per-IP connection budget, before any JWT/DB work.
       if (!this._connectRateLimit(client)) {
@@ -894,6 +899,11 @@ export class AiDesignerGateway
     client: Socket,
     event: string
   ): Promise<SocketContext | null> {
+    if (isMarketingCore()) {
+      this._disconnect(client, 'PRODUCT_CAPABILITY_DISABLED');
+      return null;
+    }
+
     const ctx = this._requireCtx(client);
     if (!ctx) {
       this._emitError(client, 'not_ready');

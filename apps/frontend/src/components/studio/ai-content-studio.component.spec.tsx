@@ -93,7 +93,7 @@ import { AiContentStudioComponent } from './ai-content-studio.component';
 
 describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
     queryString = '';
     mockAiActive = true;
     integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }];
@@ -106,7 +106,8 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
     mockAiActive = false;
     integrations = [];
-    mockFetch.mockRejectedValueOnce(new Error('Response lost')).mockResolvedValueOnce({
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ items: [], hasMore: false }) })
+      .mockRejectedValueOnce(new Error('Response lost')).mockResolvedValueOnce({
       ok: true,
       json: async () => ({ id: 'text-draft', revision: 1 }),
     });
@@ -117,20 +118,23 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     await screen.findByText('Response lost');
     fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
     await expect.poll(() => mockReplace.mock.lastCall?.[0]).toBe('/studio?draftId=text-draft');
-    expect(mockFetch.mock.calls.map(([path]) => path)).toEqual(['/content-drafts', '/content-drafts']);
-    const first = JSON.parse(mockFetch.mock.calls[0][1].body);
-    expect(first).toEqual({ content: 'Channel-free draft', brandId: null, campaignId: null, commandId: expect.any(String) });
-    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toEqual(first);
-    expect(screen.queryByRole('button', { name: /submit for approval/i })).toBeNull();
+    const creates = mockFetch.mock.calls.filter(([path]) => path === '/content-drafts');
+    expect(creates).toHaveLength(2);
+    const first = JSON.parse(creates[0][1].body);
+    expect(first).toEqual({ content: 'Channel-free draft', brandId: null, campaignId: null, attachmentIds: [], commandId: expect.any(String) });
+    expect(JSON.parse(creates[1][1].body)).toEqual(first);
+    expect(screen.getByRole('button', { name: /submit for approval/i })).toBeDefined();
   });
 
   it('reopens a text draft and preserves edits after a revision conflict', async () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
     queryString = 'draftId=text-draft';
-    mockFetch.mockResolvedValueOnce({
-      ok: true, json: async () => ({ id: 'text-draft', revision: 2, content: 'Saved version' }),
-    }).mockResolvedValueOnce({
-      ok: false, status: 409, json: async () => ({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: 3 }),
+    mockFetch.mockImplementation(async (path: string, options?: RequestInit) => {
+      if (path !== '/content-drafts/text-draft') return { ok: true, json: async () => ({ items: [] }) };
+      if (options?.method === 'PUT') {
+        return { ok: false, status: 409, json: async () => ({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: 3 }) };
+      }
+      return { ok: true, json: async () => ({ id: 'text-draft', revision: 2, content: 'Saved version' }) };
     });
 
     render(<AiContentStudioComponent />);
@@ -139,8 +143,9 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
     await screen.findByRole('button', { name: 'Reload saved draft' });
     expect(screen.getByDisplayValue('My edit')).toBeDefined();
-    expect(mockFetch.mock.calls[1][0]).toBe('/content-drafts/text-draft');
-    expect(JSON.parse(mockFetch.mock.calls[1][1].body).revision).toBe(2);
+    const update = mockFetch.mock.calls.find(([, options]) => options?.method === 'PUT');
+    expect(update?.[0]).toBe('/content-drafts/text-draft');
+    expect(JSON.parse(update?.[1].body).revision).toBe(2);
   });
 
   it('persists one native draft identity across repeated saves and fails honestly when submit-approval errors', async () => {

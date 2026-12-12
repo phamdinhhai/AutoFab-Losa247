@@ -1,3 +1,4 @@
+import { isProductProviderVisible } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import 'reflect-metadata';
 
 import {
@@ -106,7 +107,10 @@ export class IntegrationManager {
     return {
       social: await Promise.all(
         this.getSocialProviders()
-          .filter((p) => !hasAnyConfigs || enabledSet.has(p.identifier))
+          .filter((p) =>
+            isProductProviderVisible('social', p.identifier) &&
+            (!hasAnyConfigs || enabledSet.has(p.identifier))
+          )
           .map(async (p) => {
             // The org config (setupNotes) owns the display copy when present.
             const config = orgId
@@ -226,7 +230,9 @@ export class IntegrationManager {
   }
 
   getAllowedSocialsIntegrations() {
-    return this.getSocialProviders().map((p) => p.identifier);
+    return this.getSocialProviders()
+      .filter((provider) => isProductProviderVisible('social', provider.identifier))
+      .map((provider) => provider.identifier);
   }
 
   // Source the per-provider capability row from the kernel's social manifests
@@ -268,7 +274,8 @@ export class IntegrationManager {
       callbackUrl: string;
     }>
   > {
-    const providers = this.getSocialProviders();
+    const providers = this.getSocialProviders()
+      .filter((provider) => isProductProviderVisible('social', provider.identifier));
     // Default OAuth callback for provider <id>. An org-level `redirectUri`
     // override (adapter `instanceUrl` from the saved channel config) takes
     // precedence at connect time, so this is the DEFAULT shown in the form.

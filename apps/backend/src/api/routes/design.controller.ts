@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Body,
@@ -189,6 +190,7 @@ export class DesignController {
   @Post('/')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async create(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -200,6 +202,7 @@ export class DesignController {
   @Post('/:id/convert-to-video')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async convertToVideo(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -231,6 +234,7 @@ export class DesignController {
     storage: diskStorage({ destination: TMP_UPLOAD_DIR }),
     limits: { fileSize: DESIGN_IMPORT_MAX_BYTES },
   }))
+  @RequireProductCapability('designer_edit')
   async import(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -247,6 +251,7 @@ export class DesignController {
   @Post('/import-library')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async importLibrary(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -263,6 +268,7 @@ export class DesignController {
   @Post('/:id/export')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('designer_edit')
   async export(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -308,6 +314,7 @@ export class DesignController {
   @Put('/:id')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async update(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -319,6 +326,7 @@ export class DesignController {
   @Delete('/:id')
   @CheckPolicies([AuthorizationActions.Delete, Sections.MEDIA])
   @RequirePermission('media', 'delete')
+  @RequireProductCapability('designer_edit')
   async delete(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -331,6 +339,7 @@ export class DesignController {
   @Post('/maintenance/regen-previews')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async regenPreviews(
     @GetOrgFromRequest() org: Organization,
     @Body() body?: RegenPreviewsDto,
@@ -353,6 +362,7 @@ export class DesignController {
   @Post('/:id/versions')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async createVersion(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -366,6 +376,7 @@ export class DesignController {
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
   @ApiOkResponse({ content: { 'image/png': { schema: { type: 'string', format: 'binary' } } } })
+  @RequireProductCapability('designer_edit')
   async getVersionPreview(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -396,6 +407,7 @@ export class DesignController {
   @Post('/:id/versions/:vid/restore')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async restoreVersion(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -408,6 +420,7 @@ export class DesignController {
   @Delete('/:id/versions/:vid')
   @CheckPolicies([AuthorizationActions.Delete, Sections.MEDIA])
   @RequirePermission('media', 'delete')
+  @RequireProductCapability('designer_edit')
   async deleteVersion(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -420,6 +433,7 @@ export class DesignController {
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
   @ApiOkResponse({ content: { 'image/png': { schema: { type: 'string', format: 'binary' } } } })
+  @RequireProductCapability('designer_edit')
   async preview(
     @GetOrgFromRequest() org: Organization,
     @Body() body: ValidateDocDto,
@@ -434,6 +448,7 @@ export class DesignController {
   @Post('/render')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async render(
     @GetOrgFromRequest() org: Organization,
     @Body() body: RenderDesignDto,
@@ -475,6 +490,7 @@ export class DesignController {
   @Post('/text-outlines')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async textOutlines(
     @GetOrgFromRequest() org: Organization,
     @Body() body: TextOutlinesDto,
@@ -513,6 +529,7 @@ export class DesignController {
   @Post('/bulk-create')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_bulk_create')
   async bulkCreate(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -545,6 +562,7 @@ export class DesignController {
   @Post('/bulk-generate')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_bulk_create')
   async bulkGenerate(
     @GetOrgFromRequest() org: Organization,
     @Body() body: BulkGenerateDesignDto,
@@ -578,6 +596,7 @@ export class DesignController {
   @Post('/validate')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('designer_edit')
   async validateDoc(
     @Body() body: ValidateDocDto,
   ) {
@@ -595,6 +614,7 @@ export class DesignController {
   @Post('/apply-ops')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async applyOps(
     @Body() body: ApplyOpsDto,
   ) {
@@ -611,6 +631,7 @@ export class DesignController {
     [AuthorizationActions.Create, Sections.VIDEO_EXPORTS]
   )
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async renderVideo(
     @GetOrgFromRequest() org: Organization,
     @Body() body: RenderVideoDesignDto,
@@ -695,6 +716,7 @@ export class DesignTemplateController {
   @Post('/folders')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async createFolder(
     @GetOrgFromRequest() org: Organization,
     @Body() body: CreateTemplateFolderDto,
@@ -705,6 +727,7 @@ export class DesignTemplateController {
   @Put('/folders/:id')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async updateFolder(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -716,6 +739,7 @@ export class DesignTemplateController {
   @Delete('/folders/:id')
   @CheckPolicies([AuthorizationActions.Delete, Sections.MEDIA])
   @RequirePermission('media', 'delete')
+  @RequireProductCapability('designer_edit')
   async deleteFolder(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -731,6 +755,7 @@ export class DesignTemplateController {
   @Put('/:id/move')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async moveTemplate(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -798,6 +823,7 @@ export class DesignTemplateController {
   @Post('/:id/export')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
   @RequirePermission('media', 'read')
+  @RequireProductCapability('designer_edit')
   async export(
     @GetOrgFromRequest() org: Organization,
     @GetUserFromRequest() user: User,
@@ -809,6 +835,7 @@ export class DesignTemplateController {
   @Put('/:id')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
+  @RequireProductCapability('designer_edit')
   async update(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -845,6 +872,7 @@ export class DesignTemplateController {
   @Post('/')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA])
   @RequirePermission('media', 'create')
+  @RequireProductCapability('designer_edit')
   async create(
     @GetOrgFromRequest() org: Organization,
     @Body() body: CreateTemplateDto,
@@ -857,6 +885,7 @@ export class DesignTemplateController {
   @Delete('/:id')
   @CheckPolicies([AuthorizationActions.Delete, Sections.MEDIA])
   @RequirePermission('media', 'delete')
+  @RequireProductCapability('designer_edit')
   async delete(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
@@ -868,6 +897,7 @@ export class DesignTemplateController {
 
 @ApiTags('Designer Proxy')
 @Controller('/media/designer')
+@RequireProductCapability('designer_edit')
 export class DesignerProxyController {
   constructor(private _fileService: FileService) {}
 

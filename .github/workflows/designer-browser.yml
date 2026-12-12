@@ -1,6 +1,9 @@
 ---
 name: Designer Browser
 
+# The Designer-only suites exercise compatibility fixtures against a frontend
+# production build. The Brand Studio suite remains a shared-core check.
+# Marketing Core HTTP admission is covered separately by Boot Guard.
 # Path-filtered checks must remain optional in branch protection.
 on:
   push:
@@ -153,7 +156,7 @@ jobs:
       - name: Install Chromium
         run: pnpm --dir e2e exec playwright install --with-deps chromium
 
-      - name: Run production Designer browser specs
+      - name: Run legacy Designer browser specs against the production build
         run: pnpm --dir e2e exec playwright test --config playwright.designer-export-ci.config.ts
         env:
           NEXT_TELEMETRY_DISABLED: '1'
@@ -281,7 +284,7 @@ jobs:
         working-directory: e2e
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Run Designer editing acceptance against the production build
+      - name: Run legacy Designer editing against the production build
         run: |
           pnpm --filter ./apps/frontend exec next start --hostname 127.0.0.1 --port 4201 > /tmp/designer-editing-next.log 2>&1 &
           server_pid=$!

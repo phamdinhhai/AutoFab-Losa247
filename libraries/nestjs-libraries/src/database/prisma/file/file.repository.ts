@@ -378,15 +378,23 @@ export class FileRepository {
     });
   }
 
-  /**
-   * Permanently remove the DB row. Callers must delete the underlying storage
-   * object before invoking this.
-   */
-  async hardDelete(org: string, id: string) {
+  /** Lock every source row in a stable order so a draft commit pins the exact file read. */
+  lockDraftAssetFiles(tx: Prisma.TransactionClient, organizationId: string, ids: string[]) {
+    if (!ids.length) return Promise.resolve([]);
+    return tx.$queryRaw<Array<{ id: string; path: string; folderId: string | null }>>`
+      SELECT "id", "path", "folderId" FROM "File"
+      WHERE "organizationId" = ${organizationId}
+        AND "id" IN (${Prisma.join(ids)}) AND "deletedAt" IS NULL
+      ORDER BY "id" FOR UPDATE
+    `;
+  }
+  /** Permanently remove the org-owned DB row and enforce reference constraints. */
+  async hardDelete(org: string, id: string, expected?: { path: string; folderId: string | null }) {
     return this._file.model.file.delete({
       where: {
         id,
         organizationId: org,
+        ...expected,
       },
     });
   }

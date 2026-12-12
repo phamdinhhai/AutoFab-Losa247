@@ -1,0 +1,97 @@
+
+import { BadRequestException, ConflictException } from '@nestjs/common';
+import { createHash } from 'node:crypto';
+
+export const DRAFT_MAX_ATTACHMENTS = 10;
+export const DRAFT_COMMAND_ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+
+export interface DraftAttachment {
+  fileId: string;
+  name: string;
+  path: string;
+  mime: string;
+  checksum: string;
+  size: number;
+}
+
+export interface DraftInput {
+  content: string;
+  brandId?: string | null;
+  campaignId?: string | null;
+  attachmentIds?: string[];
+}
+
+export interface DraftMaterial {
+  content: string;
+  brandId: string | null;
+  campaignId: string | null;
+  attachments: DraftAttachment[];
+}
+
+export interface DraftTarget {
+  id: string;
+  name: string;
+  url: string;
+  kind: 'MANUAL' | 'FACEBOOK_GROUP';
+}
+
+export interface DraftReceipt {
+  status: 'MANUAL_REPORTED';
+  url: string;
+  reportedById: string;
+  reportedAt: string;
+}
+
+export function draftHash(input: unknown): string {
+  return createHash('sha256').update(JSON.stringify(input)).digest('hex');
+}
+
+export function materialHash(draftId: string, revision: number, draft: DraftMaterial, target: DraftTarget | null) {
+  return draftHash([
+    'content-draft-review-v1',
+    draftId,
+    revision,
+    draft.content,
+    draft.brandId,
+    draft.campaignId,
+    draft.attachments.map(({ fileId, path, mime, checksum, size }) => [fileId, path, mime, checksum, size]),
+    target && [target.kind, target.id, target.name, target.url],
+  ]);
+}
+
+export function normalizeDraft(input: DraftInput) {
+  if (typeof input.content !== 'string' || Buffer.byteLength(input.content, 'utf8') > 65536) {
+    throw new BadRequestException({ code: 'DRAFT_INVALID_CONTENT' });
+  }
+  const { attachmentIds } = input;
+  if (attachmentIds !== undefined && (
+    !Array.isArray(attachmentIds) || attachmentIds.length > DRAFT_MAX_ATTACHMENTS ||
+    attachmentIds.some((id) => typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) ||
+    new Set(attachmentIds).size !== attachmentIds.length
+  )) {
+    throw new BadRequestException({ code: 'DRAFT_INVALID_ATTACHMENTS' });
+  }
+  return { content: input.content, brandId: input.brandId ?? null, campaignId: input.campaignId ?? null };
+}
+
+export function storedAttachments(value: unknown): DraftAttachment[] {
+  if (!Array.isArray(value) || value.length > DRAFT_MAX_ATTACHMENTS || value.some((asset) =>
+    typeof asset?.fileId !== 'string' || typeof asset.name !== 'string' || typeof asset.path !== 'string' ||
+    typeof asset.mime !== 'string' || typeof asset.checksum !== 'string' || !/^[0-9a-f]{64}$/.test(asset.checksum) ||
+    !Number.isSafeInteger(asset.size) || asset.size <= 0
+  )) {
+    throw new ConflictException({ code: 'DRAFT_ATTACHMENT_VERSION_INVALID' });
+  }
+  return value;
+}
+
+export function draftLink(value: string, code: string): URL {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error();
+    url.hash = '';
+    return url;
+  } catch {
+    throw new BadRequestException({ code });
+  }
+}

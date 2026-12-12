@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -24,6 +25,7 @@ import {
 
 @ApiTags('Comms Settings')
 @Controller('/settings/comms')
+@RequireProductCapability('comms_bot')
 export class CommsSettingsController {
   constructor(
     private _configService: CommsConfigService,

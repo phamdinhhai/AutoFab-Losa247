@@ -9,6 +9,8 @@ import { FilePreview } from './file-preview';
 import { getDesignLabel, getFilePresentation } from './file-presentation';
 import { useOpenFileInDesigner } from './use-open-file-in-designer';
 import { VideoPosterControls } from './video-poster-controls';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 
 const fileSize = (bytes: number, t: ReturnType<typeof useT>) => {
   if (!bytes) return '-';
@@ -32,6 +34,7 @@ export const FilePreviewModal: FC<{
   const modal = useModals();
   const mediaDirectory = useMediaDirectory();
   const t = useT();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const { openFile, pendingFileId } = useOpenFileInDesigner();
   const [preview, setPreview] = useState({ source: file, current: file });
   if (preview.source !== file) {
@@ -49,7 +52,7 @@ export const FilePreviewModal: FC<{
 
       <FilePreview file={previewFile} />
 
-      {presentation.mediaKind === 'video' && (
+      {!marketingCore && presentation.mediaKind === 'video' && (
         <VideoPosterControls
           file={previewFile}
           onUpdated={(thumbnail) => {
@@ -94,7 +97,7 @@ export const FilePreviewModal: FC<{
           >
             {t('download', 'Download')}
           </button>
-          {onNewPostDraft && canCreatePost && (
+          {!marketingCore && onNewPostDraft && canCreatePost && (
             <button
               onClick={() => {
                 modal.closeAll();
@@ -108,7 +111,7 @@ export const FilePreviewModal: FC<{
               {t('new_post_draft', 'New Post Draft')}
             </button>
           )}
-          {presentation.canOpenInDesigner && (
+          {!marketingCore && presentation.canOpenInDesigner && (
             <button
               disabled={isOpening}
               onClick={() => openFile(file, modal.closeAll)}

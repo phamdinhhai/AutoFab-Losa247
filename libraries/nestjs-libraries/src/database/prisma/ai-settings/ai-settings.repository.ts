@@ -416,10 +416,16 @@ export class AiSettingsRepository {
   // one org flooding the queue can't monopolize the sweep window; a lightly-loaded
   // queue is unaffected (the leftover pass fills any remaining slots oldest-first).
   // Served by the additive (status, createdAt) index.
-  async getPendingMediaJobs(limit = 100) {
+  async getPendingMediaJobs(limit = 100, options?: { externalOnly?: boolean }) {
     const perOrgCap = Math.max(1, Math.ceil(limit / 5));
     const pool = await this._aiMediaJob.model.aIMediaJob.findMany({
-      where: { status: { in: ['pending', 'processing'] } },
+      where: {
+        status: { in: ['pending', 'processing'] },
+        ...(options?.externalOnly && {
+          provider: { notIn: ['chromium-ffmpeg', 'design-export'] },
+          OR: [{ model: null }, { model: { not: 'local/ffmpeg-merge' } }],
+        }),
+      },
       orderBy: { createdAt: 'asc' },
       take: limit * 3,
     });

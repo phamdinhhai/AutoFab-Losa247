@@ -19,6 +19,8 @@ export interface UserSelfProfile {
   picture: { id: string; path: string } | null;
 }
 
+export type RuntimeProductProfile = 'MARKETING_CORE' | 'LEGACY';
+
 export const UserContext = createContext<
   | undefined
   | (User & {
@@ -33,6 +35,7 @@ export const UserContext = createContext<
       isTrailing: boolean;
       streakSince: string | null;
       setupCompleted?: boolean;
+      productProfile?: RuntimeProductProfile;
       profile: UserSelfProfile | null;
     })
 >(undefined);
@@ -43,6 +46,7 @@ export const ContextWrapper: FC<{
     role: string;
     totalChannels: number;
     setupCompleted?: boolean;
+    productProfile?: RuntimeProductProfile;
     profile: UserSelfProfile | null;
   };
   children: ReactNode;

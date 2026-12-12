@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { randomBytes } from 'crypto';
@@ -826,6 +827,7 @@ export class AiMediaService {
     text: string,
     options: { orgId: string; voice?: string; instructions?: string; provider?: string },
   ): Promise<{ id: string; path: string; name: string }> {
+    assertProductCapability('media_audio_video');
     if (!this._storageService || !this._fileService) {
       throw new Error('Storage/file services are not available');
     }
@@ -1144,6 +1146,7 @@ export class AiMediaService {
     prompt: string,
     options?: { size?: string; aspect?: 'square' | 'wide' | 'tall'; orgId?: string; userId?: string; isVertical?: boolean; sourceUrl?: string; signal?: AbortSignal },
   ): Promise<MediaGenerationResult> {
+    assertProductCapability('legacy_image_generation');
     const size = options?.size || (options?.isVertical ? '1024x1536' : undefined);
     // A data: URI source (image-to-image from a pasted/unsaved image) is
     // persisted to org storage first — adapters hand sourceUrl to providers
@@ -1251,6 +1254,7 @@ export class AiMediaService {
       category?: string;
     },
   ): Promise<string> {
+    assertProductCapability('media_audio_video');
     const candidates = await this._resolveForOperation(
       options?.orgId,
       operation,
@@ -1382,6 +1386,7 @@ export class AiMediaService {
     text: string,
     options?: { voice?: string; instructions?: string; orgId?: string; userId?: string; provider?: string },
   ): Promise<Buffer> {
+    assertProductCapability('media_audio_video');
     // An explicit provider pin narrows the candidate list to that one provider:
     // exactly one attempt, no fallback — the user chose it, and silently
     // substituting another provider would bill a key they didn't pick.
@@ -1436,6 +1441,7 @@ export class AiMediaService {
     audio: Buffer,
     options?: { orgId?: string; userId?: string },
   ): Promise<string> {
+    assertProductCapability('media_audio_video');
     const candidates = await this._resolveForOperation(options?.orgId, 'stt');
 
     for (const candidate of candidates) {
@@ -1485,6 +1491,7 @@ export class AiMediaService {
     audio: Buffer,
     options?: { orgId?: string; userId?: string },
   ): Promise<{ text: string; words: { word: string; start: number; end: number }[] }> {
+    assertProductCapability('media_audio_video');
     const candidates = await this._resolveForOperation(options?.orgId, 'stt');
 
     for (const candidate of candidates) {
@@ -1578,6 +1585,7 @@ export class AiMediaService {
   }
 
   async upscaleImage(imageUrl: string, options?: { orgId?: string; scale?: number }): Promise<string> {
+    assertProductCapability('media_transform');
     const resolvedUrl = await this._resolveEditImageUrl(imageUrl, 'upscaleImage', options?.orgId);
     if (!resolvedUrl) {
       this._logger.warn('Upscale image URL unreadable — returning original');
@@ -1615,6 +1623,7 @@ export class AiMediaService {
   }
 
   async removeBackground(imageUrl: string, options?: { orgId?: string }): Promise<string> {
+    assertProductCapability('media_transform');
     const resolvedUrl = await this._resolveEditImageUrl(imageUrl, 'removeBackground', options?.orgId);
     if (!resolvedUrl) {
       throw new BadRequestException('The image could not be read for background removal.');
@@ -1668,6 +1677,7 @@ export class AiMediaService {
       modelByProvider?: Record<string, string>;
     },
   ): Promise<string> {
+    assertProductCapability('media_transform');
     const resolvedUrl = await this._resolveEditImageUrl(imageUrl, 'inpaintImage', options?.orgId);
     const resolvedMaskUrl = await this._resolveEditImageUrl(maskUrl, 'inpaintImage mask', options?.orgId);
     if (!resolvedUrl || !resolvedMaskUrl) {
@@ -1785,6 +1795,7 @@ export class AiMediaService {
   ): Promise<{
     background: { url: string; fileId: string };
   }> {
+    assertProductCapability('media_transform');
     let reconstructionMaskUrl: string | undefined;
     try {
       reconstructionMaskUrl = await this._prepareMagicGrabMask(maskUrl, options.orgId);
@@ -1858,6 +1869,7 @@ export class AiMediaService {
     prompt?: string,
     options?: { orgId?: string },
   ): Promise<string> {
+    assertProductCapability('media_transform');
     const resolvedUrl = await this._resolveEditImageUrl(imageUrl, 'outpaintImage', options?.orgId);
     if (!resolvedUrl) {
       throw new BadRequestException('The image could not be read for expansion.');
@@ -1903,6 +1915,7 @@ export class AiMediaService {
   // ── Video edits (async) ──
 
   async upscaleVideo(videoUrl: string, options?: { orgId?: string; scale?: number }): Promise<string> {
+    assertProductCapability('media_transform');
     const candidates = await this._resolveForOperation(options?.orgId, 'video-upscale');
 
     let lastError: Error | undefined;
@@ -1954,6 +1967,7 @@ export class AiMediaService {
   }
 
   async removeVideoBackground(videoUrl: string, options?: { orgId?: string; model?: string }): Promise<string> {
+    assertProductCapability('media_transform');
     // A caller-pinned model (the Designer's White/Green-screen choice) must be
     // on the curated 'video-background' allowlist — the client sends a raw
     // Replicate model id, so without this check the field would be an
@@ -2028,6 +2042,7 @@ export class AiMediaService {
       height?: number;
     },
   ): Promise<string> {
+    assertProductCapability('designer_edit');
     if (!this._moduleRef) {
       throw new CapabilityNotAvailable(
         'Slide generation is not available. Configure a media provider with image capability in Settings > Media.',
@@ -2062,6 +2077,7 @@ export class AiMediaService {
     videoUrl: string,
     options?: { userId?: string; style?: 'srt' | 'ass' },
   ): Promise<string> {
+    assertProductCapability('media_audio_video');
     if (!this._moduleRef) {
       throw new CapabilityNotAvailable(
         'Video captioning is not available. Configure an STT-capable provider in Settings > Media.',

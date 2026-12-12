@@ -1,3 +1,4 @@
+import { assertProductProvider } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   Body,
@@ -130,6 +131,7 @@ export class ChannelConfigPerTenantController {
     @GetUserFromRequest() user: User,
     @Body() body: CreateChannelConfigDto
   ) {
+    assertProductProvider('social', body.identifier);
     if (!this._integrationManager.getSocialIntegrationUnchecked(body.identifier)) {
       throw new BadRequestException('Unknown provider');
     }

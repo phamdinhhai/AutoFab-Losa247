@@ -2,8 +2,13 @@ name: Production Candidate Image
 
 on:
   push:
-    branches: [feat/m3-production-transformation]
+    branches: [feat/m3-production-transformation, feat/marketing-core-transformation]
   workflow_dispatch:
+    inputs:
+      rehearse_rollback:
+        description: Retrieve and run the exact prior Bizfly image against an isolated database
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -40,10 +45,34 @@ jobs:
       - name: Build exact candidate Docker image
         run: |
           docker build --progress=plain \
+            --target marketing-core \
             --label "org.opencontainers.image.revision=$APP_REVISION" \
             --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --tag "$LOSA247_PRODUCTION_IMAGE" .
           docker image inspect "$LOSA247_PRODUCTION_IMAGE" --format '{{.Id}} {{.Size}} {{index .Config.Labels "org.opencontainers.image.revision"}}'
+
+      - name: Verify Marketing Core runtime inventory
+        run: |
+          set -euo pipefail
+          evidence="$RUNNER_TEMP/losa-browser-evidence"
+          mkdir -p "$evidence"
+          docker info --format 'server={{.ServerVersion}} driver={{.Driver}}' | tee "$evidence/runtime-engine.txt"
+          curl -fsS --unix-socket /var/run/docker.sock "http://localhost/images/$LOSA247_PRODUCTION_IMAGE/history" \
+            | jq '{uncompressed_history_bytes: (map(.Size) | add), layer_bytes: [.[].Size | select(. > 0)]}' \
+            | tee "$evidence/runtime-layers.json"
+          docker run --rm --entrypoint sh "$LOSA247_PRODUCTION_IMAGE" -ec '
+            test "$PRODUCT_PROFILE" = MARKETING_CORE
+            test -z "$(command -v chromium)"
+            test -z "$(command -v ffmpeg)"
+            test -z "$(command -v ffprobe)"
+            test -f /app/LICENSE
+            test ! -d /app/e2e
+            test -x /app/node_modules/.bin/prisma
+            node -e "const fs = require(\"node:fs\"); fs.accessSync(require(\"ffmpeg-static\"), fs.constants.X_OK)"
+            for path in /app/node_modules /app/apps/frontend/.next /app/apps/backend/dist; do
+              du --apparent-size -sx -B1 "$path"
+            done
+          ' | tee "$evidence/runtime-inventory.txt"
 
       - name: Prepare ephemeral production-mode smoke environment
         run: |
@@ -78,6 +107,7 @@ jobs:
 
       - name: Migrate and verify app, Inngest, and collector health
         run: |
+          set -euo pipefail
           mkdir -p "$RUNNER_TEMP/losa-browser-evidence"
           compose=(docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml)
           "${compose[@]}" up -d --wait --wait-timeout 100 postgres redis
@@ -86,7 +116,10 @@ jobs:
             migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma \
             | tee "$RUNNER_TEMP/losa-browser-evidence/migrations.log"
           "${compose[@]}" build fb-collector
+          app_start=$(date +%s)
           "${compose[@]}" up -d --wait --wait-timeout 150 app inngest
+          printf 'app_and_inngest_ready_seconds=%s\n' "$(($(date +%s) - app_start))" \
+            | tee "$RUNNER_TEMP/losa-browser-evidence/runtime-startup.txt"
           "${compose[@]}" exec -T app sh -ec '
             status=$(curl -sS --max-time 5 -o /dev/null -w "%{http_code}" "$FB_COLLECTOR_URL/health")
             test "$status" = "401"
@@ -97,6 +130,10 @@ jobs:
           echo ""
           curl -fsS http://localhost:4007/api/health/ready
           echo ""
+          mapfile -t container_ids < <("${compose[@]}" ps -q)
+          test "${#container_ids[@]}" -eq 5
+          docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' \
+            "${container_ids[@]}" | tee "$RUNNER_TEMP/losa-browser-evidence/runtime-idle.txt"
           inngest_status=$(curl -s -o "$RUNNER_TEMP/losa-browser-evidence/inngest-unsigned.txt" -w '%{http_code}' http://localhost:4007/api/inngest)
           echo "Unsigned GET /api/inngest HTTP status: $inngest_status"
           test "$inngest_status" = "401"
@@ -173,3 +210,121 @@ jobs:
         run: |
           rm -f .env
           docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml down -v || true
+
+  rollback-rehearsal:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.rehearse_rollback }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+      contents: read
+    env:
+      ROLLBACK_RUN_ID: '48700267465'
+      ROLLBACK_REVISION: feb1e902e12c577873af91716557e82afa3b0949
+      ROLLBACK_CONFIG_SHA256: 13b855ccb2d1d839eaf4f95fe3fd0fa40ca07996c92cad99ef0a78fc12ba9e32
+      ROLLBACK_ARCHIVE_SHA256: 43f7fcaaec8eaaf05451373caf58b0b69486e17033147610f8d131fcf042cbec
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Retrieve and validate the exact prior image
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          directory="$RUNNER_TEMP/losa-rollback"
+          gh run download "$ROLLBACK_RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name "losa247-candidate-$ROLLBACK_REVISION" --dir "$directory"
+          cd "$directory"
+          printf '%s  losa247-studio.tar.gz\n' "$ROLLBACK_ARCHIVE_SHA256" | sha256sum --check --strict -
+          image="losa247-studio:$ROLLBACK_REVISION"
+          config_path=$(tar -xOzf losa247-studio.tar.gz manifest.json | jq -er --arg image "$image" '
+            [ .[] | select(.RepoTags | index($image)) | .Config ]
+            | select(length == 1) | .[0]
+          ')
+          case "$config_path" in
+            "blobs/sha256/$ROLLBACK_CONFIG_SHA256"|"$ROLLBACK_CONFIG_SHA256.json") ;;
+            *) echo "::error::Unexpected rollback config path"; exit 1 ;;
+          esac
+          tar -xOzf losa247-studio.tar.gz "$config_path" | sha256sum \
+            | grep -Fx "$ROLLBACK_CONFIG_SHA256  -"
+          docker image load -i losa247-studio.tar.gz
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image")" = "$ROLLBACK_REVISION"
+          curl -fsS --unix-socket /var/run/docker.sock "http://localhost/images/$image/history" \
+            | jq '{uncompressed_history_bytes: (map(.Size) | add), layer_bytes: [.[].Size | select(. > 0)]}'
+
+      - name: Start the prior image before and after candidate migrations
+        run: |
+          set -euo pipefail
+          umask 077
+          config="$RUNNER_TEMP/.env.ci-rollback"
+          jwt=$(openssl rand -hex 32)
+          db=$(openssl rand -hex 24)
+          event_key=$(openssl rand -hex 32)
+          signing_key=$(openssl rand -hex 32)
+          for secret in "$jwt" "$db" "$event_key" "$signing_key"; do echo "::add-mask::$secret"; done
+          cat > "$config" <<EOF
+          LOSA247_PRODUCTION_IMAGE=losa247-studio:$ROLLBACK_REVISION
+          LOSA247_PORT=4072
+          MAIN_URL=http://localhost:4072
+          FRONTEND_URL=http://localhost:4072
+          NEXT_PUBLIC_BACKEND_URL=http://localhost:4072/api
+          JWT_SECRET=$jwt
+          POSTGRES_PASSWORD=$db
+          POSTGRES_DB=losa247_rollback
+          DISABLE_REGISTRATION=true
+          DEV_DISABLE_EMAIL=true
+          USE_INNGEST=false
+          INNGEST_EVENT_KEY=$event_key
+          INNGEST_SIGNING_KEY=$signing_key
+          EOF
+          compose=(docker compose -p "losa247-rollback-$GITHUB_RUN_ID" --env-file "$config" -f docker/docker-compose.production.yaml)
+          "${compose[@]}" up -d --wait --wait-timeout 100 postgres redis
+          "${compose[@]}" run --rm --no-deps --entrypoint /app/node_modules/.bin/prisma app \
+            migrate deploy --schema ./libraries/nestjs-libraries/src/database/prisma/schema.prisma
+          "${compose[@]}" exec -T postgres psql -X -v ON_ERROR_STOP=1 -U losa247 -d losa247_rollback <<'SQL'
+          INSERT INTO "Organization" ("id", "name", "updatedAt")
+          VALUES ('rehearsal-org', 'Synthetic rollback fixture', CURRENT_TIMESTAMP);
+          INSERT INTO "Integration" ("id", "internalId", "organizationId", "name", "providerIdentifier", "type", "token", "disabled")
+          VALUES ('rehearsal-integration', 'fixture-only', 'rehearsal-org', 'Fixture', 'facebook', 'social', 'fixture-no-credentials', true);
+          INSERT INTO "Post" ("id", "state", "publishDate", "organizationId", "integrationId", "content", "group", "updatedAt", "approvalStatus", "approvalMaterialHash")
+          VALUES ('rehearsal-post', 'DRAFT', CURRENT_TIMESTAMP, 'rehearsal-org', 'rehearsal-integration', 'Synthetic material', 'rehearsal-group', CURRENT_TIMESTAMP, 'approved', 'rehearsal-approved-hash');
+          SQL
+          "${compose[@]}" up -d --wait --wait-timeout 150 app
+          curl -fsS http://localhost:4072/api/health/ready
+          "${compose[@]}" stop app
+          schema="$GITHUB_WORKSPACE/libraries/nestjs-libraries/src/database/prisma"
+          "${compose[@]}" run --rm --no-deps -v "$schema:/rollback-schema:ro" --entrypoint /app/node_modules/.bin/prisma app \
+            migrate deploy --schema /rollback-schema/schema.prisma
+          "${compose[@]}" up -d --wait --wait-timeout 150 app
+          curl -fsS http://localhost:4072/api/health/ready
+          curl -fsS http://localhost:4072/auth/login | grep -F 'Losa247 Studio' >/dev/null
+          "${compose[@]}" exec -T app node <<'NODE'
+          const { PrismaClient } = require('@prisma/client');
+          const prisma = new PrismaClient();
+          async function verify() {
+            const record = await prisma.post.findUnique({
+              where: { id: 'rehearsal-post' },
+              select: { organizationId: true, content: true, approvalMaterialHash: true },
+            });
+            if (record?.organizationId !== 'rehearsal-org' ||
+                record.content !== 'Synthetic material' ||
+                record.approvalMaterialHash !== 'rehearsal-approved-hash') {
+              throw new Error('Prior image could not read the original fixture and approval hash');
+            }
+            console.log('Exact prior image reads the original fixture and approval after candidate migrations');
+          }
+          verify().finally(() => prisma.$disconnect()).catch((error) => {
+            console.error(error.message);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Stop isolated rollback rehearsal
+        if: always()
+        run: |
+          config="$RUNNER_TEMP/.env.ci-rollback"
+          if [[ -f "$config" ]]; then
+            docker compose -p "losa247-rollback-$GITHUB_RUN_ID" --env-file "$config" -f docker/docker-compose.production.yaml down -v
+          fi

@@ -72,6 +72,19 @@ const BulkImport = dynamic(
   { ssr: false }
 );
 
+const retiredSettings = [
+  '/billing', '/agents', '/settings/autopost', '/settings/broadcast', '/settings/comms',
+  '/settings/content/ai-media', '/settings/content/content-packs', '/settings/content/media-defaults',
+  '/settings/developers', '/settings/subscription', '/settings/templates',
+];
+
+function marketingCoreRouteFallback(path: string) {
+  if (path === '/posts/post') return '/studio';
+  if (path === '/media' || path.startsWith('/media/')) return '/files';
+  if (retiredSettings.some((route) => path === route || path.startsWith(route + '/'))) return '/settings';
+  return null;
+}
+
 export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const fetch = useFetch();
   const t = useT();
@@ -129,8 +142,10 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
   const { collapsed: sidebarCollapsed, toggle: toggleSidebar } = useSidebarCollapse(
     'workspace-sidebar-collapsed',
   );
-  const { groups: navGroups = [] } = useMenuItem();
-  const marketingCoreNavigation = isMarketingCoreNavigation();
+  const { groups: navGroups = [] } = useMenuItem(user?.productProfile);
+  const marketingCoreNavigation = isMarketingCoreNavigation(user?.productProfile);
+  const routeFallback = marketingCoreNavigation ? marketingCoreRouteFallback(pathname) : null;
+  const canCreatePost = !permissions.isResolved || permissions.hasPermission('posts', 'create');
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   useEffect(() => {
@@ -155,13 +170,13 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
           keywords: item.keywords,
         })),
       ),
-      {
+      ...(canCreatePost ? [{
         id: 'quick-new-post',
         label: t('new_post', 'New Post'),
         section: t('quick_actions', 'Quick Actions'),
         href: marketingCoreNavigation ? '/studio' : '/posts/post',
         keywords: 'create compose draft bai viet moi',
-      },
+      }] : []),
       ...(!marketingCoreNavigation ? [{
         id: 'quick-studio',
         label: t('open_ai_studio', 'Open AI Content Studio'),
@@ -170,7 +185,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
         keywords: 'ai writer generate content',
       }] : []),
     ],
-    [marketingCoreNavigation, navGroups, t],
+    [canCreatePost, marketingCoreNavigation, navGroups, t],
   );
   const canCompleteSetup =
     permissions.isSuperAdmin || permissions.isOwner || permissions.isAdmin;
@@ -244,7 +259,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                 jakartaSans.className
               )}
             >
-              {user.tier === 'FREE' && isGeneral && billingEnabled ? (
+              {!marketingCoreNavigation && user.tier === 'FREE' && isGeneral && billingEnabled ? (
                 <FirstBillingComponent />
               ) : (
                 <>
@@ -329,7 +344,20 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                           </div>
                         </div>
                       </header>
-                      <main className="flex-1 min-w-0">{children}</main>
+                      <main className="flex-1 min-w-0">
+                        {routeFallback ? (
+                          <div className="m-4 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
+                            <h1 className="text-lg font-semibold">{t('profile_route_unavailable', 'This feature is unavailable in this workspace')}</h1>
+                            <Link className="mt-2 inline-block text-btnPrimaryAccent underline" href={routeFallback}>
+                              {routeFallback === '/files'
+                                ? t('my_files_tab', 'My Files')
+                                : routeFallback === '/studio'
+                                  ? t('new_post', 'New Post')
+                                  : t('settings', 'Settings')}
+                            </Link>
+                          </div>
+                        ) : children}
+                      </main>
                     </div>
                   </div>
                   <BottomTabBar />
@@ -391,7 +419,10 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
 }) => {
   const t = useT();
   const { openCampaign, openChannel, openBulkImport } = useCreateActions();
-  const marketingCoreNavigation = isMarketingCoreNavigation();
+  const marketingCoreNavigation = isMarketingCoreNavigation(useUser()?.productProfile);
+  const permissions = usePermissions();
+  const canCreate = (resource: 'posts' | 'media' | 'campaigns') =>
+    !permissions.isResolved || permissions.hasPermission(resource, 'create');
   return (
     <>
       {!marketingCoreNavigation && <a
@@ -405,7 +436,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
         </svg>
         {t('nav_ai_studio', 'AI Content Studio')}
       </a>}
-      <a
+      {canCreate('posts') && <a
         href={marketingCoreNavigation ? '/studio' : '/posts/post'}
         role="menuitem"
         onClick={onSelect}
@@ -426,8 +457,16 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
           <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
         </svg>
         {t('new_post', 'New Post')}
-      </a>
-      <button
+      </a>}
+      {marketingCoreNavigation && canCreate('media') && <Link
+        href="/files"
+        role="menuitem"
+        onClick={onSelect}
+        className={createMenuRow}
+      >
+        {t('upload', 'Upload')}
+      </Link>}
+      {!marketingCoreNavigation && canCreate('posts') && <button
         type="button"
         role="menuitem"
         onClick={() => {
@@ -453,8 +492,8 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
           <path d="m9 15 3 3 3-3" />
         </svg>
         {t('bulk_import', 'Bulk Import')}
-      </button>
-      <button
+      </button>}
+      {canCreate('campaigns') && <button
         type="button"
         role="menuitem"
         onClick={() => {
@@ -478,7 +517,7 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
           <path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" />
         </svg>
         {t('new_campaign', 'New Campaign')}
-      </button>
+      </button>}
       {!marketingCoreNavigation && <a
         href="/media/designer"
         role="menuitem"

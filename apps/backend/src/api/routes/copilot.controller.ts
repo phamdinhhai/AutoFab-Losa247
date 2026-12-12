@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Logger,
   Controller,
@@ -122,6 +123,7 @@ export class CopilotController {
 
   @Post('/chat')
   @CheckPolicies([AuthorizationActions.Create, Sections.MCP])
+  @RequireProductCapability('standalone_agent')
   async chatAgent(
     @Req() req: Request,
     @Res() res: Response,
@@ -154,6 +156,7 @@ export class CopilotController {
   // The agent's tools run in `access.mode: 'user'`, which grants writes
   // (schedulePost, deletePost, …) — so the caller must hold posts:create.
   @RequirePermission('posts', 'create')
+  @RequireProductCapability('standalone_agent')
   async agent(
     @Req() req: Request,
     @Res() res: Response,

@@ -13,6 +13,8 @@ import { FilePreview } from './file-preview';
 import { formatVideoDuration, getDesignLabel, getFilePresentation } from './file-presentation';
 import { useOpenFileInDesigner } from './use-open-file-in-designer';
 import { VideoPosterControls } from './video-poster-controls';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 
 const formatDate = (dateStr: string) => {
   try {
@@ -83,6 +85,7 @@ export const FileDetailsPanel: FC<{
   const fetch = useFetch();
   const toaster = useToaster();
   const t = useT();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const mediaDirectory = useMediaDirectory();
   const { openFile, pendingFileId } = useOpenFileInDesigner();
   const presentation = getFilePresentation(file);
@@ -195,7 +198,7 @@ export const FileDetailsPanel: FC<{
           <FilePreview file={previewFile} drawer />
         </div>
 
-        {presentation.mediaKind === 'video' && (
+        {!marketingCore && presentation.mediaKind === 'video' && (
           <div className="mb-[16px]">
             <VideoPosterControls
               file={previewFile}
@@ -353,7 +356,7 @@ export const FileDetailsPanel: FC<{
               </svg>
               {t('open_file', 'Open file')}
             </button>
-            {presentation.canOpenInDesigner && (
+            {!marketingCore && presentation.canOpenInDesigner && (
               <button
                 disabled={isOpening}
                 onClick={() => openFile(file, onClose)}

@@ -28,6 +28,8 @@ import { readErrorMessage } from '@postmill-ai/frontend/components/media-tools/d
 import { usePathname, useRouter } from 'next/navigation';
 import { getFilePresentation } from './file-presentation';
 import { useOpenFileInDesigner } from './use-open-file-in-designer';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 
 type ViewMode = 'grid' | 'list';
 
@@ -158,6 +160,7 @@ export const FileManager: FC<{
 }) => {
   const fetch = useFetch();
   const t = useT();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const toaster = useToaster();
   const modals = useModals();
   const router = useRouter();
@@ -483,7 +486,7 @@ export const FileManager: FC<{
       ...(!onSelect
         ? ([
             { label: t('preview', 'Preview'), onClick: () => handleFileClick(file) },
-            ...(getFilePresentation(file).canOpenInDesigner
+            ...(!marketingCore && getFilePresentation(file).canOpenInDesigner
               ? [{
                   label: designerPendingFileId === file.id
                     ? t('opening_in_designer', 'Opening in Designer...')
@@ -514,6 +517,7 @@ export const FileManager: FC<{
       handleFileClick,
       openFileInDesigner,
       designerPendingFileId,
+      marketingCore,
       fileMenu.close,
       renameFile,
       deleteFile,

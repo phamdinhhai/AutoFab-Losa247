@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { INestApplication, Logger } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { FeatureFlagsService } from '@postmill-ai/nestjs-libraries/feature-flags';
@@ -262,6 +263,7 @@ export function requireScopes(authResult: AuthResult, required: string[]): boole
 }
 
 export const startMcp = async (app: INestApplication) => {
+  if (isMarketingCore()) return;
   let agentDisabled = false;
   try {
     const flags = app.get(FeatureFlagsService, { strict: false });

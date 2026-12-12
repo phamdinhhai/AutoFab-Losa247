@@ -1,3 +1,5 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
   Controller,
@@ -51,6 +53,7 @@ import { mkdirSync } from 'fs';
 import fs from 'fs';
 import * as path from 'path';
 import { UPLOAD_LIMITS } from '@postmill-ai/nestjs-libraries/upload/upload-limits';
+import { assertStorageHeadroom } from '@postmill-ai/nestjs-libraries/upload/storage-headroom';
 
 const TMP_UPLOAD_DIR = path.join(tmpdir(), 'postmill-uploads');
 try { mkdirSync(TMP_UPLOAD_DIR, { recursive: true }); } catch {}
@@ -115,7 +118,16 @@ export class FilesController {
   @RequirePermission('media', 'create')
   @UseInterceptors(FileInterceptor('file', {
       storage: diskStorage({
-          destination: TMP_UPLOAD_DIR,
+          destination: (request, _file, done) => {
+            const contentLength = Number(request.headers['content-length']);
+            const incomingBytes = Number.isSafeInteger(contentLength) && contentLength > 0
+              ? Math.min(contentLength, UPLOAD_LIMITS.maxBytes)
+              : UPLOAD_LIMITS.maxBytes;
+            void assertStorageHeadroom(TMP_UPLOAD_DIR, incomingBytes).then(
+              () => done(null, TMP_UPLOAD_DIR),
+              (error: Error) => done(error, TMP_UPLOAD_DIR),
+            );
+          },
       }),
       limits: { fileSize: UPLOAD_LIMITS.maxBytes }
   }))
@@ -268,6 +280,7 @@ export class FilesController {
   }
 
   @Post('/information')
+  @RequireProductCapability('media_transform')
   @CheckPolicies([AuthorizationActions.Update, Sections.MEDIA])
   @RequirePermission('media', 'update')
   saveMediaInformation(
@@ -495,6 +508,9 @@ export class FilesController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: ImportFromUrlDto
   ) {
+    if (body.aiDesigner) assertProductCapability('ai_designer');
+    if (body.downloadLocation) assertProductCapability('stock_marketplace');
+
     const contentPackIdentifiers = this._resolution
       .listManifests('contentpack')
       .map((m) => m.providerId);

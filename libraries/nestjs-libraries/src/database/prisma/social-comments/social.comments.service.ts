@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   Injectable,
@@ -229,6 +230,7 @@ export class SocialCommentsService {
     user: User,
     idempotencyKey?: string,
   ): Promise<SocialCommentDTO | { duplicate: true }> {
+    assertProductCapability('social_comment_send');
     const guarded = await this._guardOutbound(message, org, user);
     return this._withIdempotency(orgId, idempotencyKey, () =>
       this.replyToPost(orgId, userId, postId, guarded)
@@ -245,6 +247,7 @@ export class SocialCommentsService {
     user: User,
     idempotencyKey?: string,
   ): Promise<SocialCommentDTO | { duplicate: true }> {
+    assertProductCapability('social_comment_send');
     const guarded = await this._guardOutbound(message, org, user);
     return this._withIdempotency(orgId, idempotencyKey, () =>
       this.replyToComment(orgId, userId, postId, commentId, guarded)
@@ -289,6 +292,7 @@ export class SocialCommentsService {
   }
 
   async replyToComment(orgId: string, userId: string, postId: string, commentId: string, message: string, retried = false): Promise<SocialCommentDTO> {
+    assertProductCapability('social_comment_send');
     const comment = await this._socialCommentsRepository.getCommentById(commentId, orgId);
     if (!comment || comment.postId !== postId) {
       throw new BadRequestException('Comment not found');
@@ -362,6 +366,7 @@ export class SocialCommentsService {
   }
 
   async likeComment(orgId: string, userId: string, postId: string, commentId: string, like: boolean, retried = false): Promise<{ liked: boolean; likeCount?: number }> {
+    assertProductCapability('social_comment_send');
     const comment = await this._socialCommentsRepository.getCommentById(commentId, orgId);
     if (!comment || comment.postId !== postId) {
       throw new BadRequestException('Comment not found');
@@ -879,6 +884,7 @@ Return valid JSON matching the requested schema.`,
   }
 
   async replyToPost(orgId: string, userId: string, postId: string, message: string, retried = false): Promise<SocialCommentDTO> {
+    assertProductCapability('social_comment_send');
     const post = await this._postsService.getPostById(postId, orgId);
     if (!post || !post.releaseId || post.releaseId === 'missing') {
       throw new BadRequestException('Post not found or missing release ID');

@@ -1,3 +1,4 @@
+import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   BadRequestException,
   Controller,
@@ -27,6 +28,7 @@ import {
  */
 @ApiTags('Public')
 @Controller('/public/integrations')
+@RequireProductCapability('public_broadcast')
 export class PublicCatalogController {
   constructor(private _catalog: PublicCatalogService) {}
 
