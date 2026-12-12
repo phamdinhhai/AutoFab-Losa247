@@ -102,11 +102,11 @@ async function upload(fixture, auth) {
   });
   assert.equal(response.status, 201, 'Authenticated original upload must commit');
   const uploaded = await response.json();
-  assert.equal(uploaded.fileSize, fixture.size);
+  assert.match(uploaded.id ?? '', /^[a-z0-9-]{1,128}$/i);
   const url = new URL(uploaded.path, base);
   assert.equal(url.origin, base);
   assert.match(url.pathname, /^\/uploads\//);
-  return url;
+  return { id: uploaded.id, url };
 }
 
 const directory = path.join(root, 'losa-upload-probe-' + randomUUID());
@@ -156,11 +156,20 @@ try {
   if (samplingError) throw samplingError;
   for (const [index, outcome] of outcomes.entries()) {
     if (outcome.status === 'rejected') throw outcome.reason;
-    const response = await fetch(outcome.value, { headers: auth, signal: AbortSignal.timeout(30000) });
+    const { id, url } = outcome.value;
+    const { name, size, sha256 } = fixtures[index];
+    const read = await fetch(base + '/api/files/by-ids?ids=' + encodeURIComponent(id), {
+      headers: auth, signal: AbortSignal.timeout(5000),
+    });
+    assert.equal(read.status, 200);
+    const { results } = await read.json();
+    assert.equal(results.length, 1);
+    assert.equal(results[0].id, id);
+    assert.equal(results[0].fileSize, size);
+    const response = await fetch(url, { headers: auth, signal: AbortSignal.timeout(30000) });
     assert.equal(response.status, 200);
     assert.match(response.headers.get('cache-control') ?? '', /private/);
     assert.ok(response.body);
-    const { name, size, sha256 } = fixtures[index];
     const downloaded = await digest(response.body);
     assert.deepEqual(downloaded, { size, sha256 });
     report.files.push({ name, ...downloaded });
