@@ -37,7 +37,7 @@ export const mediaItemFromFileSelection = (file: FileItem): MediaSelectorItem =>
     height: dimensions?.height || 0,
     thumbnail: file.thumbnail || undefined,
     type: (mediaType || extensionType || 'image') as MediaSelectorItem['type'],
-    name: file.name,
+    name: file.originalName || file.name,
   };
 };
 

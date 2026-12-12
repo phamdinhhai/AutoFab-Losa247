@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
 
 const mockFetch = vi.fn();
@@ -9,6 +9,7 @@ let integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'faceboo
 let queryString = '';
 let mockAiActive: boolean | undefined = true;
 let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
+let pickerOptions: any;
 
 vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({
   usePermissions: () => ({ hasPermission: () => true }),
@@ -62,7 +63,10 @@ vi.mock('@postmill-ai/frontend/components/ui/data-table', () => ({
 }));
 
 vi.mock('@postmill-ai/frontend/components/media-tools/use-media-picker', () => ({
-  useMediaPicker: () => ({ element: null, open: vi.fn() }),
+  useMediaPicker: (options: any) => {
+    pickerOptions = options;
+    return { element: null, open: vi.fn() };
+  },
 }));
 
 vi.mock('@postmill-ai/frontend/components/layout/use-ai-active', () => ({
@@ -98,9 +102,29 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     mockAiActive = true;
     integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }];
     directItemState = {};
+    pickerOptions = undefined;
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('previews private video URLs and saves the selected original file order', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    queryString = 'draft=new';
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ items: [], hasMore: false }) });
+    render(<AiContentStudioComponent />);
+    fireEvent.change(screen.getByPlaceholderText(/draft your post here/i), { target: { value: 'Original files' } });
+    await act(async () => pickerOptions.onConfirm([
+      { fileId: 'photo', name: 'photo.png', url: '/api/files/photo/content', type: 'image' },
+      { fileId: 'video', name: 'motion.mp4', url: '/api/files/video/content', type: 'video' },
+    ]));
+    fireEvent.click(screen.getByRole('button', { name: 'Move up motion.mp4' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Preview' }));
+    expect(document.querySelector('video')?.getAttribute('src')).toBe('/api/files/video/content');
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    await waitFor(() => expect(mockFetch.mock.calls.some(([path]) => path === '/content-drafts')).toBe(true));
+    const save = mockFetch.mock.calls.find(([path]) => path === '/content-drafts');
+    expect(JSON.parse(save![1].body).attachmentIds).toEqual(['video', 'photo']);
+  });
 
   it('creates a text draft with no AI or channel and retries the same create intent after loss of response', async () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');

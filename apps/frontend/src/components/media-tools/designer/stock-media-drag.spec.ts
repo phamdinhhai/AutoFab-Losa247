@@ -77,7 +77,7 @@ describe('stock media drag payloads', () => {
 
     expect(item).toMatchObject({
       source: 'file', fileId: 'file-1', url: '/uploads/library.png',
-      type: 'image', width: 1200, height: 600,
+      type: 'image', width: 1200, height: 600, name: 'Library.png',
     });
     expect(data.has(STILL_IMAGE_DRAG_MIME)).toBe(true);
     expect(hasStillImageDrag(dataTransfer)).toBe(true);
@@ -97,6 +97,17 @@ describe('stock media drag payloads', () => {
     expect(mediaItemFromFileSelection({
       ...file, name: 'voice.mp3', metadata: null,
     }).type).toBe('audio');
+  });
+
+  it('keeps original upload names when private URLs and storage names are opaque', () => {
+    const file = {
+      id: 'video-1', name: 'storage-uuid.mp4', originalName: 'motion.mp4',
+      path: '/api/files/video-1/content', type: 'video', metadata: null,
+    } as FileItem;
+    expect(mediaItemFromFileSelection(file)).toMatchObject({
+      fileId: 'video-1', name: 'motion.mp4', type: 'video', url: file.path,
+    });
+    expect(mediaItemFromFileSelection({ ...file, originalName: null }).name).toBe('storage-uuid.mp4');
   });
 
   it('does not mark vectors, videos, or audio as replacement sources', () => {

@@ -34,6 +34,7 @@ interface AttachedMedia {
   alt?: string;
   thumbnail?: string;
   mime?: string;
+  kind?: MediaSelectorItem['type'];
 }
 
 interface ActionNotice {
@@ -295,7 +296,7 @@ export const AiContentStudioComponent: FC = () => {
       const selected = new Map(previous.map((file) => [file.id, file]));
       for (const { fileId, name, thumbnail, url, type } of items) {
         if (url && fileId && type !== 'audio' && !selected.has(fileId)) {
-          selected.set(fileId, { id: fileId, name: name || fileId, path: url, thumbnail });
+          selected.set(fileId, { id: fileId, name: name || fileId, path: url, thumbnail, kind: type });
         }
       }
       return Array.from(selected.values());
@@ -1062,7 +1063,7 @@ export const AiContentStudioComponent: FC = () => {
               {attachedMedia.length > 0 && (
                 <div className="grid grid-cols-2 gap-[8px]">
                   {attachedMedia.map((m) =>
-                    (m.mime?.startsWith('video/') || isVideoMedia(m.path)) ? (
+                    (m.kind === 'video' || m.mime?.startsWith('video/') || isVideoMedia(m.path)) ? (
                       <video
                         key={m.id}
                         src={m.path}
