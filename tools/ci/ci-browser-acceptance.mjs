@@ -503,6 +503,12 @@ try {
             await reviewer.goto(BASE_URL + '/approvals?draftId=' + draftId + '&reviewId=' + component.id,
               { waitUntil: 'domcontentloaded' });
             const mediaCard = reviewer.locator('article[id="' + component.id + '"]');
+            const originalPath = draftPath + '/reviews/' + component.id + '/attachments/' + file.fileId;
+            await Promise.all([
+              expectResponse(reviewer, originalPath, 'GET', 200),
+              mediaCard.getByRole('button', { name: /^(Preview|Xem tr\u01b0\u1edbc)$/i }).click(),
+            ]);
+            await mediaCard.getByRole('button', { name: /^(Close|\u0110\u00f3ng)$/i }).click();
             const decision = await checkedAction(reviewer, draftPath + '/reviews/' + component.id + '/decision', 'POST', 201, () =>
               mediaCard.getByRole('button', { name: /^(Approve|Ph\u00ea duy\u1ec7t)$/i }).click());
             assert.equal(decision.status, 'APPROVED');

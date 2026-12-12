@@ -16,6 +16,7 @@ import { LoadingRows } from '@postmill-ai/frontend/components/ui/loading-rows';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import {
   type DraftReview,
+  type DraftAttachment,
   type ReviewStatus,
   draftReviewChangeLabel,
   draftComponentRoleLabel,
@@ -27,7 +28,23 @@ const linkClass = 'text-sm font-medium text-btnPrimaryAccent underline';
 const fieldClass = 'rounded-lg border border-newTableBorder bg-newBgColor px-3 py-2 text-textColor';
 const reviewStatuses: ReviewStatus[] = ['PENDING', 'CHANGES_REQUESTED', 'APPROVED', 'INVALIDATED'];
 
-function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => Promise<unknown> }) {
+function ReviewOriginalPreview({ file, url }: { file: DraftAttachment; url: string }) {
+  const t = useT();
+  const [failed, setFailed] = useState(false);
+  if (failed) return <p role="status" className="text-sm text-dangerText">
+    {t('draft_review_preview_unavailable', 'Could not load this original. Reopen the preview to retry.')}
+  </p>;
+  return file.mime.startsWith('video/')
+    ? <video src={url} controls preload="metadata" aria-label={file.name} className="max-h-[240px] w-full object-contain" onError={() => setFailed(true)}>
+        <track kind="captions" label={t('no_captions', 'No captions')} />
+      </video>
+    : <Image src={url} alt={file.name} width={960} height={540} unoptimized className="max-h-[240px] w-full object-contain" onError={() => setFailed(true)} />;
+}
+
+function ReviewCard({ review, refresh, previewKey, setPreviewKey }: {
+  review: DraftReview; refresh: () => Promise<unknown>;
+  previewKey: string | null; setPreviewKey: (key: string | null) => void;
+}) {
   const t = useT();
   const fetch = useFetch();
   const user = useUser();
@@ -108,15 +125,17 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
         <ol className="grid gap-2 sm:grid-cols-2">
           {review.attachments.map((file) => {
             const url = (backendUrl || '').replace(/\/$/, '') + `${endpoint}/attachments/${encodeURIComponent(file.fileId)}`;
-            const previewUrl = url + '?inline=1';
+            const key = review.id + ':' + file.fileId;
+            const previewing = key === previewKey;
             return (
-              <li key={file.fileId} className="min-w-0 rounded-lg border border-newTableBorder p-2">
-                {file.mime.startsWith('video/')
-                  ? <video src={previewUrl} controls preload="metadata" aria-label={file.name} className="max-h-[240px] w-full object-contain">
-                      <track kind="captions" label={t('no_captions', 'No captions')} />
-                    </video>
-                  : <Image src={previewUrl} alt={file.name} width={960} height={540} unoptimized className="max-h-[240px] w-full object-contain" />}
-                <a className={linkClass + ' break-all'} href={url} download={file.name}>{t('download', 'Download')} {file.name}</a>
+              <li key={file.fileId} className="flex min-w-0 flex-col gap-2 rounded-lg border border-newTableBorder p-2">
+                {previewing && <ReviewOriginalPreview file={file} url={url + '?inline=1'} />}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button secondary aria-expanded={previewing} onClick={() => setPreviewKey(previewing ? null : key)}>
+                    {previewing ? t('close', 'Close') : t('preview', 'Preview')}
+                  </Button>
+                  <a className={linkClass + ' break-all'} href={url} download={file.name}>{t('download', 'Download')} {file.name}</a>
+                </div>
               </li>
             );
           })}
@@ -193,6 +212,7 @@ export function DraftReviewsWorkspace() {
   const draftId = search.get('draftId');
   const reviewId = search.get('reviewId');
   const [filter, setFilter] = useState<ReviewStatus | ''>('');
+  const [previewKey, setPreviewKey] = useState<string | null>(null);
   const statusLabel = useDraftReviewStatus();
   const [{ forDraft, page: requestedPage }, setPage] = useState<{ forDraft: string | null; page: number }>({ forDraft: draftId, page: 0 });
   const page = forDraft === draftId ? requestedPage : 0;
@@ -222,7 +242,8 @@ export function DraftReviewsWorkspace() {
       </label>
       {error ? <ErrorState onRetry={() => void mutate()} />
         : isLoading ? <LoadingRows />
-          : ordered.length ? ordered.map((review) => <ReviewCard key={review.id} review={review} refresh={mutate} />)
+          : ordered.length ? ordered.map((review) => <ReviewCard key={review.id} review={review} refresh={mutate}
+              previewKey={previewKey} setPreviewKey={setPreviewKey} />)
             : <EmptyState title={t('approvals_empty_title', 'No drafts to review')} />}
       {(page > 0 || data?.hasMore) && (
         <div className="flex gap-2">

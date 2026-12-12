@@ -6079,6 +6079,7 @@
   "drive_import_name": "Tên bản sao",
   "drive_import_action": "Nhập từ Google Drive",
   "drive_import_completed": "Đã sao chép tệp vào Google Drive của workspace.",
+  "draft_review_preview_unavailable": "Không thể tải tệp gốc này. Mở lại bản xem trước để thử lại.",
   "drive_import_pending": "Chưa xác nhận được kết quả. Thử lại với cùng liên kết và tên tệp để kiểm tra trạng thái.",
   "drive_import_source_access": "Tài khoản đã kết nối không thể sao chép tệp này. Kiểm tra quyền truy cập tệp gốc trên Google Drive.",
   "drive_import_source_changed": "Tệp gốc đã thay đổi trong lúc nhập. Chọn lại phiên bản cần dùng trên Drive.",
