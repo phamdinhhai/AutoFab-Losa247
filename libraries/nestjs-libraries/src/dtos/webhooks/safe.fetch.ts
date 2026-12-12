@@ -168,6 +168,10 @@ export async function safeFetch(
     }
 
     if (response.status >= 300 && response.status < 400) {
+      if (init?.redirect === 'error') {
+        await response.body?.cancel().catch(() => undefined);
+        throw new Error('Upstream redirect prohibited');
+      }
       const location = response.headers.get('location');
       if (!location) {
         throw new Error('Redirect without Location');

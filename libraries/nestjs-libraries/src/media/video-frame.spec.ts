@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Readable, Writable } from 'stream';
+import { join } from 'path';
 
 const mockSpawn = vi.fn();
 const mockMkdtempSync = vi.fn();
@@ -95,7 +96,7 @@ describe('extractVideoFrame', () => {
     // Probe, then the frame grab.
     expect(mockSpawn).toHaveBeenCalledTimes(2);
     const probeArgs = mockSpawn.mock.calls[0][1];
-    expect(probeArgs).toEqual(['-hide_banner', '-i', '/tmp/postmill-vframe-test/in.mp4']);
+    expect(probeArgs).toEqual(['-hide_banner', '-i', join('/tmp/postmill-vframe-test', 'in.mp4')]);
     const grabArgs = mockSpawn.mock.calls[1][1];
     expect(grabArgs).toContain('-ss');
     expect(grabArgs[grabArgs.indexOf('-ss') + 1]).toBe('0.100');
@@ -275,7 +276,7 @@ describe('extractVideoFrame', () => {
       hasAudioStream: false,
       detectedMime: 'video/mp4',
     });
-    expect(mockCreateWriteStream).toHaveBeenCalledWith('/tmp/postmill-vframe-test/in.mp4', { flags: 'wx' });
+    expect(mockCreateWriteStream).toHaveBeenCalledWith(join('/tmp/postmill-vframe-test', 'in.mp4'), { flags: 'wx' });
     expect(mockWriteFileSync).not.toHaveBeenCalled();
     expect(mockRmSync).toHaveBeenCalled();
   });

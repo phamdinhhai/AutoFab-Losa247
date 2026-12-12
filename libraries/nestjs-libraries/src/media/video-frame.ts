@@ -28,7 +28,7 @@ export const VIDEO_FRAME_MAX_BYTES = 256 * 1024 * 1024;
 export const VIDEO_FRAME_STREAM_MAX_BYTES = 2 * 1024 * 1024 * 1024 - 1;
 export const VIDEO_FRAME_TIMEOUT_MS = 30_000;
 export const VIDEO_FRAME_STREAM_TIMEOUT_MS = 120_000;
-const VIDEO_FRAME_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
+export const VIDEO_FRAME_MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const FFMPEG_STDERR_MAX_BYTES = 64 * 1024;
 const emptyFrame = (): VideoFrameInfo => ({
   frame: null,

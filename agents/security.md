@@ -43,6 +43,9 @@ enforcement point (exact file/symbol). Cross-refs: `agents/backend.md`,
   `ipFamily: 4 | 6` selects a cached dispatcher with the same DNS filtering/pinning.
   Credential-class headers (`authorization`, `cookie`, `x-api-key`, …
   `CREDENTIAL_HEADER_NAMES`, :41-49) are stripped once a redirect leaves the original origin.
+- Callers that require exactly one dispatch (including paid generation) pass
+  `redirect: 'error'`. `safeFetch` cancels a redirect response and rejects before
+  following it, including same-origin 307/308 responses that could replay a POST.
 - Must use **npm undici's** `fetch`, not the global one — the v8 `Agent` dispatcher is
   incompatible with Node's built-in undici (comment :93-98).
 - Timeouts: default 30 s (`OUTBOUND_HTTP_TIMEOUT_MS`), webhooks 10 s

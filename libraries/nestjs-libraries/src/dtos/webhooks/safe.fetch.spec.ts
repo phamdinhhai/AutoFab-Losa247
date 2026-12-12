@@ -91,4 +91,21 @@ describe('safeFetch IP family selection', () => {
     ).rejects.toThrow('Blocked URL');
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
+
+  it('rejects redirects without replaying a paid request when the caller prohibits them', async () => {
+    const cancel = vi.fn().mockResolvedValue(undefined);
+    mocks.fetch.mockResolvedValueOnce({
+      status: 307,
+      headers: new Map([['location', 'https://api.provider.example/other']]),
+      body: { cancel },
+    });
+
+    await expect(safeFetch('https://api.provider.example/generate', {
+      method: 'POST',
+      redirect: 'error',
+      body: '{}',
+    })).rejects.toThrow('Upstream redirect prohibited');
+    expect(mocks.fetch).toHaveBeenCalledTimes(1);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
 });

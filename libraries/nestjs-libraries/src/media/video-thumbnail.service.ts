@@ -6,11 +6,15 @@ import {
   extractVideoFrameInfo,
   extractVideoFrameInfoFromStream,
   VIDEO_FRAME_MAX_BYTES,
+  VIDEO_FRAME_MAX_OUTPUT_BYTES,
   VIDEO_FRAME_STREAM_MAX_BYTES,
 } from '@postmill-ai/nestjs-libraries/media/video-frame';
 import { fromBuffer } from '@postmill-ai/nestjs-libraries/upload/file-type.compat';
 import { ioRedis } from '@postmill-ai/nestjs-libraries/redis/redis.service';
 import { randomUUID } from 'crypto';
+import { tmpdir } from 'node:os';
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { assertStorageHeadroom } from '@postmill-ai/nestjs-libraries/upload/storage-headroom';
 import {
   inngest,
   isInngestEnabled,
@@ -103,6 +107,11 @@ export class VideoThumbnailService {
       if (!file || !isVideoType(file.type)) return { thumbnail: null };
       if (file.thumbnail && !opts?.force) return { thumbnail: file.thumbnail };
       if (file.fileSize > VIDEO_FRAME_STREAM_MAX_BYTES) return { thumbnail: null };
+      const marketingCore = isMarketingCore();
+      if (marketingCore) {
+        if (!file.fileSize || file.fileSize < 0) return { thumbnail: null };
+        await assertStorageHeadroom(tmpdir(), file.fileSize + VIDEO_FRAME_MAX_OUTPUT_BYTES);
+      }
 
       const adapter = await this._storageService.resolveAdapterForFolder(
         file.folderId,
@@ -124,10 +133,11 @@ export class VideoThumbnailService {
       const ext = extFromPath(file.path);
       let detectedMime: string | undefined;
       let info;
-      if (file.fileSize > VIDEO_FRAME_MAX_BYTES) {
+      if (marketingCore || file.fileSize > VIDEO_FRAME_MAX_BYTES) {
         info = await extractVideoFrameInfoFromStream(
           await adapter.readFileStream(file.path),
           ext,
+          ...(marketingCore ? [file.fileSize] : []),
         );
         detectedMime = info.detectedMime;
       } else {
@@ -152,6 +162,9 @@ export class VideoThumbnailService {
       }
       if (!info.frame) return { thumbnail: null };
 
+      if (adapter.type === StorageProviderType.LOCAL) {
+        await assertStorageHeadroom(process.env.UPLOAD_DIRECTORY, info.frame.length);
+      }
       const thumbnailPath = await adapter.writeBuffer(info.frame, 'image/jpeg');
       try {
         await this._fileService.saveMediaInformation(orgId, {

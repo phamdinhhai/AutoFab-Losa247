@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest';
 import { Readable } from 'stream';
 
 const mockExtractVideoFrame = vi.fn();
@@ -7,7 +7,13 @@ vi.mock('@postmill-ai/nestjs-libraries/media/video-frame', () => ({
   extractVideoFrameInfo: (...args: any[]) => mockExtractVideoFrame(...args),
   extractVideoFrameInfoFromStream: (...args: any[]) => mockExtractVideoFrameStream(...args),
   VIDEO_FRAME_MAX_BYTES: 256 * 1024 * 1024,
+  VIDEO_FRAME_MAX_OUTPUT_BYTES: 16 * 1024 * 1024,
   VIDEO_FRAME_STREAM_MAX_BYTES: 2 * 1024 * 1024 * 1024 - 1,
+}));
+
+const mockHeadroom = vi.hoisted(() => vi.fn());
+vi.mock('@postmill-ai/nestjs-libraries/upload/storage-headroom', () => ({
+  assertStorageHeadroom: mockHeadroom,
 }));
 
 const mockFromBuffer = vi.fn();
@@ -84,6 +90,7 @@ function makeService(over: {
 describe('VideoThumbnailService.generateForFile', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockHeadroom.mockResolvedValue(undefined);
     redis.clear();
     inngestEnabled = false;
     mockFromBuffer.mockResolvedValue(undefined);
@@ -99,6 +106,8 @@ describe('VideoThumbnailService.generateForFile', () => {
       detectedMime: 'video/mp4',
     });
   });
+
+  afterEach(() => vi.unstubAllEnvs());
 
   it('extracts a frame, stores it beside the video, and persists the thumbnail', async () => {
     const { service, adapter, fileService } = makeService();
@@ -118,6 +127,29 @@ describe('VideoThumbnailService.generateForFile', () => {
       alt: 'a video',
       thumbnailTimestamp: 0,
     });
+  });
+
+  it('blocks a Marketing Core cache before provider work when temporary space is unavailable', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    mockHeadroom.mockRejectedValueOnce(new Error('Storage headroom low'));
+    const { service, adapter, storageService, fileService } = makeService({ adapterType: 'S3' });
+
+    await expect(service.generateForFile('org-1', 'file-1')).resolves.toBeNull();
+    expect(mockHeadroom).toHaveBeenCalledWith(expect.any(String), 1024 + 16 * 1024 * 1024);
+    expect(storageService.resolveAdapterForFolder).not.toHaveBeenCalled();
+    expect(adapter.readFileStream).not.toHaveBeenCalled();
+    expect(fileService.saveMediaInformation).not.toHaveBeenCalled();
+  });
+
+  it('uses a size-bounded stream for a retained Marketing Core video and checks the output volume', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('UPLOAD_DIRECTORY', '/fixture-uploads');
+    const { service, adapter } = makeService();
+
+    await expect(service.generateForFile('org-1', 'file-1')).resolves.toBe('/uploads/org-1/thumb-1.jpg');
+    expect(adapter.readFile).not.toHaveBeenCalled();
+    expect(mockExtractVideoFrameStream).toHaveBeenCalledWith(expect.any(Readable), 'mp4', 1024);
+    expect(mockHeadroom).toHaveBeenNthCalledWith(2, '/fixture-uploads', fakeFrame.length);
   });
 
   it('is idempotent: an existing thumbnail is returned without work', async () => {
