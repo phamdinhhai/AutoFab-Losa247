@@ -11,6 +11,8 @@ let mockAiActive: boolean | undefined = true;
 let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
 let pickerOptions: any;
 
+vi.mock('./core-ai-panel', () => ({ CoreAiPanel: () => null }));
+
 vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({
   usePermissions: () => ({ hasPermission: () => true }),
 }));

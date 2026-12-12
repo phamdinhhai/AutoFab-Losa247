@@ -33,6 +33,16 @@ New authenticated pages go under `(app)/(site)/<feature>/page.tsx`.
 
 ### Components
 
+Marketing Core Studio uses `core-ai-panel.tsx` for verified Text/Image requests.
+Text suggestions require a saved canonical draft revision and explicit application.
+The panel retains the original content/revision and disables application after any
+local edit, save or draft switch. Applying changes the working editor, with the
+existing undo/save/history controls responsible for persistence. Generated images
+become stored files and require explicit attachment. Lost responses retain their
+exact command and payload for an explicit idempotent check. UNKNOWN executions
+block new generation and expose a user-triggered receipt reconciliation, never an
+automatic generation retry. Manual drafting remains usable when AI is unavailable.
+
 - `apps/frontend/src/components/ui/` — generic kit.
 - `apps/frontend/src/components/<feature>/` — feature components (`composer/`, `dashboard/`, `settings/`,
   `media-tools/`, `layout/`, `shared/`, `errors/`, …).

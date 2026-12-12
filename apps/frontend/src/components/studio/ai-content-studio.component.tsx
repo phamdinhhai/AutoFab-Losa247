@@ -20,6 +20,8 @@ import type { MediaSelectorItem } from '@postmill-ai/frontend/components/media-t
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { DraftReviewPanel, type DraftAttachment } from './draft-review-panel';
 import { DraftVersionsPanel } from './draft-versions-panel';
+import { BriefContext } from '../briefs/content-briefs.component';
+import { CoreAiPanel } from './core-ai-panel';
 import {
   CompetitorContentItemRecord,
   useBrandsForCompetitors,
@@ -100,7 +102,7 @@ export const AiContentStudioComponent: FC = () => {
   const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const textDraftMode = !requestedPostId && !copyPostId &&
     (marketingCore || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
-  const [textDraft, setTextDraft] = useState<{ id: string; revision: number; campaignId?: string | null } | null>(null);
+  const [textDraft, setTextDraft] = useState<{ id: string; revision: number; campaignId?: string | null; briefId?: string | null } | null>(null);
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
   const [loadedCopyId, setLoadedCopyId] = useState<string | null>(null);
@@ -188,7 +190,7 @@ export const AiContentStudioComponent: FC = () => {
         if (!response.ok) throw new Error();
         const draft = await response.json();
         if (abort.signal.aborted) return;
-        setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId });
+        setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId });
         setCanvasContent(draft.content);
         setBrandId(draft.brandId || '');
         setAttachedMedia(draftMedia(backendUrl, draft.id, draft.attachments ?? []));
@@ -445,7 +447,7 @@ export const AiContentStudioComponent: FC = () => {
     if (typeof draft.id !== 'string' || !Number.isInteger(draft.revision)) {
       throw new Error(t('studio_save_missing_id', 'Server did not return a saved draft identity.'));
     }
-    setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId });
+    setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId });
     setDraftDirty(Boolean(command && command.body !== body));
     if (!textDraft) router.replace('/studio?draftId=' + encodeURIComponent(draft.id));
     textDraftCommand.current = null;
@@ -795,6 +797,7 @@ export const AiContentStudioComponent: FC = () => {
 
       <div className="grid grid-cols-1 gap-[16px] xl:grid-cols-12">
         {/* Panel 1: Collapsible Context Panel (Google Docs + Gemini layout) */}
+        {textDraft?.briefId && <BriefContext id={textDraft.briefId} />}
         {!contextCollapsed && (
           <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
             <div className="flex items-center justify-between gap-[8px]">
@@ -1144,6 +1147,23 @@ export const AiContentStudioComponent: FC = () => {
             </div>
           )}
         </section>
+
+        {marketingCore && textDraftMode && <CoreAiPanel
+          draft={textDraft}
+          content={canvasContent}
+          brandId={brandId}
+          disabled={!canSaveDraft || draftUnavailable || loadingDraft || busyAction !== null}
+          dirty={draftDirty}
+          onApply={(text) => {
+            setPreviousCanvasContent(canvasContent);
+            setCanvasContent(text);
+            markDirty();
+          }}
+          onAttach={(file) => {
+            setAttachedMedia((previous) => previous.some(({ id }) => id === file.id) ? previous : [...previous, file]);
+            markDirty();
+          }}
+        />}
 
         {/* Panel 3: AI Assistant Panel (Gemini-style contextual sidebar) */}
         {!marketingCore && <section className="xl:col-span-3 flex flex-col gap-[12px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px]">
