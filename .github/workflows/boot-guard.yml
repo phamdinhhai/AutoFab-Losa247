@@ -46,6 +46,7 @@ jobs:
 
       - name: Install native dependencies for node-canvas
         run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           # azure.archive.ubuntu.com (the runner default) has been stalling/crawling for
           # days (2026-08-18/19). Try it once with bounded timeouts; on failure rewrite
           # the apt sources to archive.ubuntu.com and try again. apt's 25s socket timeouts
@@ -149,6 +150,7 @@ jobs:
 
       - name: Install native dependencies for node-canvas
         run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           # azure.archive.ubuntu.com (the runner default) has been stalling/crawling for
           # days (2026-08-18/19). Try it once with bounded timeouts; on failure rewrite
           # the apt sources to archive.ubuntu.com and try again. apt's 25s socket timeouts

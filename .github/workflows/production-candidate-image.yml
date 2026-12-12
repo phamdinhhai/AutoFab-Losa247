@@ -152,13 +152,7 @@ jobs:
       - name: Install Playwright Chromium & execute real browser acceptance + screenshots
         run: |
           pnpm --dir e2e install --ignore-workspace --frozen-lockfile
-          # Chromium uses Ubuntu packages only. Ignore unrelated Microsoft feeds
-          # provisioned by the hosted image so their outages cannot block APT.
-          for entry in /etc/apt/sources.list.d/*; do
-            if [ -f "$entry" ] && grep -q 'packages\.microsoft\.com' "$entry" && ! grep -Eq '(archive|security)\.ubuntu\.com' "$entry"; then
-              sudo mv "$entry" "$RUNNER_TEMP/$(basename "$entry").disabled"
-            fi
-          done
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           pnpm --dir e2e exec playwright install --with-deps chromium
           BASE_URL=http://localhost:4007 OUT_DIR="$RUNNER_TEMP/losa-browser-evidence" \
             node tools/ci/ci-browser-acceptance.mjs

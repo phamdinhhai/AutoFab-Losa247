@@ -39,7 +39,9 @@ export function DriveConnectionCard() {
       if (!response.ok) throw new Error('Drive request failed');
       if (action === 'oauth/start') {
         const { url } = await response.json();
-        if (URL.parse(url)?.origin !== 'https://accounts.google.com') throw new Error('Invalid OAuth URL');
+        if (typeof url !== 'string' || new URL(url).origin !== 'https://accounts.google.com') {
+          throw new Error('Invalid OAuth URL');
+        }
         window.location.assign(url);
       } else {
         await connection.mutate(await response.json(), { revalidate: false });
