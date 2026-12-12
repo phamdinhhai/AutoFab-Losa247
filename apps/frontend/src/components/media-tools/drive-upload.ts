@@ -77,7 +77,8 @@ async function requestProgress(
     return null;
   }
   // A dropped or unparseable response and transient provider claims leave an uncertain outcome.
-  if (response.status >= 500 || response.status === 408 || response.status === 409 || response.status === 429) return null;
+  if (response.status === 429) throw new DriveUploadClientError('pending');
+  if (response.status >= 500 || response.status === 408 || response.status === 409) return null;
   if (!response.ok) throw new DriveUploadClientError('rejected');
   const progress = await response.json().catch(() => null) as UploadProgress | null;
   if (!progress ||

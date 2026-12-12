@@ -87,9 +87,9 @@ describe('Drive storage setup', () => {
   const credentials = crypto.encrypt(JSON.stringify({ accountId: 'a', email: 'a@example.test', refreshToken: 'test-grant' }));
   const row = { id: 'connection', credentials, bucket: 'stable_root', lastHealthCheck: null };
   const missing = () => new Response(null, { status: 404 });
-  const root = (canAddChildren = true, shared = false) => Response.json({
+  const root = (canAddChildren = true, shared = false, ownedByMe = true) => Response.json({
     id: 'stable_root', mimeType: 'application/vnd.google-apps.folder', name: 'Losa247 Marketing',
-    trashed: false, shared, capabilities: { canAddChildren },
+    trashed: false, shared, ownedByMe, capabilities: { canAddChildren },
   });
   const testFolder = () => Response.json({
     id: 'checks', mimeType: 'application/vnd.google-apps.folder', parents: ['stable_root'],
@@ -204,10 +204,13 @@ describe('Drive storage setup', () => {
     expect(safeFetch).toHaveBeenCalledTimes(2);
   });
 
-  it('does not create probes in a shared root', async () => {
+  it.each([
+    ['shared', () => root(true, true)],
+    ['not owned by the connected account', () => root(true, false, false)],
+  ])('does not create probes in a root that is %s', async (_reason, rootResponse) => {
     const { repository, service } = fixture();
     repository.findDriveConnection.mockResolvedValue(row);
-    safeFetch.mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(root(true, true));
+    safeFetch.mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(rootResponse());
 
     await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_ROOT_NOT_PRIVATE' } });
     expect(safeFetch).toHaveBeenCalledTimes(2);

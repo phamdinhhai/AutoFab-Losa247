@@ -223,7 +223,7 @@ export class DriveStorageConnectionService {
             grant.probeFolderId || ['DRIVE_ROOT_READ_ONLY', 'DRIVE_ROOT_NOT_PRIVATE'].includes(row.lastHealthError ?? '')) throw error;
         root = await drive.createRoot(rootId, signal);
       }
-      if (!root.privateMyDrive) throw new ConflictException({ code: 'DRIVE_ROOT_NOT_PRIVATE' });
+      if (!root.privateMyDrive || !root.ownedByMe) throw new ConflictException({ code: 'DRIVE_ROOT_NOT_PRIVATE' });
       if (!root.canAddChildren) throw new ConflictException({ code: 'DRIVE_ROOT_READ_ONLY' });
 
       const testFolderId = grant.probeFolderId ?? await upload.reserveFileId(signal);

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Organization } from '@prisma/client';
 import { HttpException } from '@nestjs/common';
 import { ContentPackDailyCapError } from '@postmill-ai/nestjs-libraries/media/stock/content-packs/content-pack.interface';
@@ -147,6 +147,20 @@ describe('FilesController — tenant isolation & content-pack mint', () => {
         'item-123',
         clientType,
       );
+    });
+
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('blocks legacy URL imports before contacting a provider when managed Drive is required', async () => {
+      vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+      vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+      const { ctrl, stockMediaService, fileService } = makeController();
+
+      await expect(ctrl.importFromUrl(org, body('photo') as any)).rejects.toMatchObject({
+        response: { code: 'DRIVE_MANAGED_UPLOAD_REQUIRED' },
+      });
+      expect(stockMediaService.importContentPackAsset).not.toHaveBeenCalled();
+      expect(fileService.importFromUrl).not.toHaveBeenCalled();
     });
 
     it('rejects an unknown type with 400 (no silent default)', async () => {

@@ -25,7 +25,7 @@ import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/
 import { CheckPolicies } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@postmill-ai/backend/services/auth/permissions/permission.exception.class';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
-import { UploadSpoolInterceptor } from './upload-spool.interceptor';
+import { UploadSpoolInterceptor, assertLegacyFileUploadAllowed } from './upload-spool.interceptor';
 import { CustomFileValidationPipe } from '@postmill-ai/nestjs-libraries/upload/custom.upload.validation';
 import { StorageService } from '@postmill-ai/nestjs-libraries/database/prisma/storage/storage.service';
 import { VideoThumbnailService } from '@postmill-ai/nestjs-libraries/media/video-thumbnail.service';
@@ -504,6 +504,7 @@ export class FilesController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: ImportFromUrlDto
   ) {
+    assertLegacyFileUploadAllowed();
     if (body.aiDesigner) assertProductCapability('ai_designer');
     if (body.downloadLocation) assertProductCapability('stock_marketplace');
 

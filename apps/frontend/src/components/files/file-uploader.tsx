@@ -1,19 +1,59 @@
 'use client';
 
 import React, { FC, useCallback, useRef, useState } from 'react';
+import Link from 'next/link';
+import useSWR from 'swr';
 import clsx from 'clsx';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { getDriveUploadAvailability } from '@postmill-ai/frontend/components/media-tools/drive-upload';
 import { useUppyUploader } from '@postmill-ai/frontend/components/files/new.uploader';
 import { Dashboard } from '@uppy/react';
 import { PlusIcon } from '@postmill-ai/frontend/components/ui/icons';
 import { UPLOAD_ALLOWED_MIME_TYPES } from '@postmill-ai/helpers/upload-limits.client';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 
-export const FileUploader: FC<{
+type FileUploaderProps = {
   folderId: string | null;
   onUploadComplete: () => void;
   variant?: 'default' | 'header';
-}> = ({ folderId, onUploadComplete, variant = 'default' }) => {
+};
+
+export function FileUploader(props: FileUploaderProps) {
+  const user = useUser();
+  const permissions = usePermissions();
+  const fetch = useFetch();
+  const t = useT();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
+  const canUpload = permissions.hasPermission('media', 'create');
+  const { data, error, mutate } = useSWR(
+    marketingCore && canUpload ? ['drive-upload-availability', user?.orgId] : null,
+    () => getDriveUploadAvailability(fetch),
+  );
+  if (!marketingCore) return <LegacyFileUploader {...props} />;
+  if (!canUpload) return null;
+  if (error) {
+    return (
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        <span role="status">{t('drive_upload_unavailable', 'Drive uploads are unavailable. Check the storage connection and try again.')}</span>
+        <button type="button" className="text-btnPrimaryAccent underline" onClick={() => void mutate()}>{t('retry', 'Retry')}</button>
+      </div>
+    );
+  }
+  if (!data) return null;
+  if (data.enabled) {
+    return (
+      <Link href="/studio?draft=new" className="text-sm font-medium text-btnPrimaryAccent underline">
+        {t('library_open_in_studio', 'Open in AI Studio')}
+      </Link>
+    );
+  }
+  return <LegacyFileUploader {...props} />;
+}
+
+const LegacyFileUploader: FC<FileUploaderProps> = ({ folderId, onUploadComplete, variant = 'default' }) => {
   const uploaderRef = useRef<HTMLInputElement>(null);
   const [loading, setLoading] = useState(false);
   const t = useT();

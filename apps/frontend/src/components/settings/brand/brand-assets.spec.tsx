@@ -9,6 +9,7 @@ const toasterShow = vi.fn();
 const scrollIntoView = vi.fn();
 let logoPickerOnSelect: ((item: { fileId: string }) => void) | undefined;
 
+vi.mock('@postmill-ai/react/helpers/variable.context', () => ({ useVariables: () => ({ backendUrl: '/api' }) }));
 vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({ useFetch: () => fetchMock }));
 vi.mock('@postmill-ai/react/toaster/toaster', () => ({ useToaster: () => ({ show: toasterShow }) }));
 vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
@@ -188,6 +189,24 @@ describe('BrandAssets', () => {
       { fileId: 'legacy-logo', role: 'icon' },
       { fileId: 'main-logo', role: 'main' },
     ]);
+  });
+
+  it('previews managed Drive logo and reference images through authenticated original URLs', async () => {
+    const managedPath = 'drive-object:managed-image';
+    fetchMock.mockImplementation((url: string) => Promise.resolve(response(
+      url.startsWith('/files/by-ids')
+        ? { results: [{ id: 'logo-id', path: managedPath, name: 'Brand logo' }] }
+        : { templates: [], total: 0 },
+    )));
+    renderAssets({
+      ...initial,
+      logoFileIds: ['logo-id'],
+      logoRoles: [],
+      assets: [{ fileId: 'reference-id', url: managedPath, caption: 'Product photo' }],
+    });
+
+    expect((await screen.findByRole('img', { name: 'Brand logo' })).getAttribute('src')).toBe('/api/files/drive-uploads/originals/logo-id');
+    expect(screen.getByRole('img', { name: 'Product photo' }).getAttribute('src')).toBe('/api/files/drive-uploads/originals/reference-id');
   });
 
   it('renders literal special characters in logo-role accessible names', async () => {

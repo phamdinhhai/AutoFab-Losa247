@@ -88,6 +88,7 @@ export class ContentDraftRepository {
           organizationId,
           createdById: actorId,
           lastEditedById: actorId,
+          captionEditedById: actorId,
           createCommandId: commandId,
           createRequestHash: requestHash,
           attachments: attachments.map((asset) => ({ ...asset })),
@@ -136,6 +137,9 @@ export class ContentDraftRepository {
         data: {
           ...content,
           lastEditedById: actorId ?? current.lastEditedById ?? current.createdById,
+          captionEditedById: current.content === content.content
+            ? current.captionEditedById
+            : actorId ?? current.lastEditedById ?? current.createdById,
           ...(attachments ? { attachments: attachments.map((asset) => ({ ...asset })) } : {}),
           revision: { increment: 1 },
         },
@@ -280,7 +284,7 @@ export class ContentDraftRepository {
       if (!material) throw new BadRequestException({ code: 'PLAN_SLOT_MATERIAL_INVALID' });
       await this.pinAssets(tx, draft.id, material.attachments, verifyAssets);
 
-      let materialActorId: string | null = draft.lastEditedById ?? draft.createdById;
+      let materialActorId: string | null = draft.captionEditedById ?? draft.lastEditedById ?? draft.createdById;
       if (input.fileId) {
         const file = await tx.file.findUnique({
           where: { id: input.fileId, organizationId }, select: { metadata: true },
@@ -306,7 +310,8 @@ export class ContentDraftRepository {
         data: {
           organizationId, draftId, revision: draft.revision, commandId: input.commandId,
           requestHash, submittedById: actorId, scopeKey: 'COMPONENT:' + slot.id + ':' + input.commandId,
-          material, component: { ...component }, materialHash: expectedHash,
+          material: { ...material, attachments: material.attachments.map((asset) => ({ ...asset })) },
+          component: { ...component }, materialHash: expectedHash,
         },
         skipDuplicates: true,
       });
@@ -411,7 +416,7 @@ export class ContentDraftRepository {
       const component = componentReview(review);
       if (component) {
         if (changeTarget) throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
-        if (component.materialActorId === actorId) {
+        if (component.materialActorId === actorId || (component.role === 'TEXT' && draft.captionEditedById === actorId)) {
           throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
         }
         await this.assertCurrentComponent(tx, draft, review, component, verifyAssets);
@@ -493,6 +498,9 @@ export class ContentDraftRepository {
       throw new ConflictException({ code: 'DRAFT_REVIEW_MATERIAL_CHANGED' });
     }
     const selection = target ? await this.requireComponentSelection(tx, draft) : null;
+    if (review.decidedById && selection?.actors.has(review.decidedById) && review.status === 'APPROVED') {
+      throw new ConflictException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
+    }
     if ((selection?.hash ?? null) !== review.componentSelectionHash) {
       throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
     }
@@ -577,8 +585,14 @@ export class ContentDraftRepository {
         throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
       }
       approved.push([slot.id, review.id, review.materialHash]);
-      if (fileId) media.push(fileId);
-      else caption = true;
+      if (fileId) {
+        media.push(fileId);
+      } else {
+        caption = true;
+        const captionEditor = draft.captionEditedById ?? draft.lastEditedById ?? draft.createdById;
+        if (review.decidedById === captionEditor) throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
+        actors.add(captionEditor);
+      }
       actors.add(review.submittedById);
       if (component.materialActorId) actors.add(component.materialActorId);
     }

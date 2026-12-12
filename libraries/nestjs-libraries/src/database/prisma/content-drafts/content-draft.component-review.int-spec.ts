@@ -21,6 +21,7 @@ describe('Human component submissions (PostgreSQL)', () => {
     const org = randomUUID();
     const otherOrg = randomUUID();
     const writer = randomUUID();
+    const captionEditor = randomUUID();
     const creator = randomUUID();
     const reviewer = randomUUID();
     const plan = new CampaignItemRepository(db as never, db as never, prisma);
@@ -34,10 +35,10 @@ describe('Human component submissions (PostgreSQL)', () => {
 
     try {
       await prisma.organization.createMany({ data: [{ id: org, name: 'Plan fixture' }, { id: otherOrg, name: 'Other' }] });
-      await prisma.user.createMany({ data: [writer, creator, reviewer].map((id) => ({
+      await prisma.user.createMany({ data: [writer, creator, reviewer, captionEditor].map((id) => ({
         id, email: id + '@example.invalid', providerName: 'LOCAL', activated: true,
       })) });
-      await prisma.userOrganization.createMany({ data: [writer, creator, reviewer].map((userId) => ({ userId, organizationId: org })) });
+      await prisma.userOrganization.createMany({ data: [writer, creator, reviewer, captionEditor].map((userId) => ({ userId, organizationId: org })) });
       const campaign = await prisma.campaign.create({ data: { organizationId: org, name: 'Campaign' } });
       const item = await plan.createFacebookPlan(org, campaign.id, writer, randomUUID(), 'Managed release');
       const captionSlot = { id: randomUUID(), role: 'TEXT', required: true, position: 0, assignment: 'HUMAN', assigneeUserId: writer } as const;
@@ -62,26 +63,39 @@ describe('Human component submissions (PostgreSQL)', () => {
         },
       });
       const draft = await drafts.create(org, writer, randomUUID(), {
-        campaignId: campaign.id, plannedItemId: item.id, content: 'Original caption', attachmentIds: [firstFile.id],
+        campaignId: campaign.id, plannedItemId: item.id, content: 'Initial placeholder', attachmentIds: [firstFile.id],
       });
       expect(draft).toMatchObject({ plannedItemId: item.id, componentReviewRequired: true });
+      const edited = await drafts.save(org, draft.id, draft.revision, {
+        campaignId: campaign.id, content: 'Original caption',
+      }, captionEditor);
+      const attachmentEdit = await drafts.save(org, draft.id, edited.revision, {
+        campaignId: campaign.id, content: 'Original caption', attachmentIds: [firstFile.id],
+      }, creator);
+      const initialRevision = attachmentEdit.revision;
+      expect(await prisma.contentDraft.findUnique({ where: { id: draft.id } })).toMatchObject({
+        captionEditedById: captionEditor, lastEditedById: creator,
+      });
       const target = await drafts.createManualTarget(org, reviewer, {
         name: 'Manual target', kind: 'MANUAL', url: 'https://example.test/publish',
       });
       const release = (revision: number) => drafts.submitReview(org, draft.id, writer, {
         revision, commandId: randomUUID(), targetId: target.id,
       });
-      await expect(release(1)).rejects.toMatchObject({ response: { code: 'PLAN_SLOT_REVIEW_REQUIRED' } });
-      const captionCommand = { revision: 1, commandId: randomUUID() };
+      await expect(release(initialRevision)).rejects.toMatchObject({ response: { code: 'PLAN_SLOT_REVIEW_REQUIRED' } });
+      const captionCommand = { revision: initialRevision, commandId: randomUUID() };
       const caption = await drafts.submitComponentReview(org, draft.id, captionSlot.id, writer, captionCommand);
       await expect(drafts.submitComponentReview(org, draft.id, captionSlot.id, writer, captionCommand)).resolves.toEqual(caption);
       await expect(drafts.submitComponentReview(org, draft.id, captionSlot.id, creator, captionCommand))
         .rejects.toMatchObject({ response: { code: 'DRAFT_COMMAND_CONFLICT' } });
       await expect(drafts.submitComponentReview(otherOrg, draft.id, captionSlot.id, writer, captionCommand)).rejects.toMatchObject({ status: 404 });
       await expect(drafts.decideReview(org, draft.id, caption.id, writer, { decision: 'APPROVE' })).rejects.toMatchObject({ status: 403 });
+      expect(caption.component?.materialActorId).toBe(captionEditor);
+      await expect(drafts.decideReview(org, draft.id, caption.id, captionEditor, { decision: 'APPROVE' }))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' } });
       await drafts.decideReview(org, draft.id, caption.id, reviewer, { decision: 'APPROVE' });
 
-      const imageCommand = { revision: 1, commandId: randomUUID(), fileId: firstFile.id };
+      const imageCommand = { revision: initialRevision, commandId: randomUUID(), fileId: firstFile.id };
       await expect(drafts.submitComponentReview(org, draft.id, imageSlot.id, writer, imageCommand)).rejects.toMatchObject({ status: 403 });
       const attempts = await Promise.allSettled([
         drafts.submitComponentReview(org, draft.id, imageSlot.id, creator, imageCommand),
@@ -101,13 +115,13 @@ describe('Human component submissions (PostgreSQL)', () => {
       await expect(drafts.readHandoff(org, draft.id, image.id)).rejects.toMatchObject({ response: { code: 'DRAFT_TARGET_APPROVAL_REQUIRED' } });
       await drafts.decideReview(org, draft.id, image.id, reviewer, { decision: 'REQUEST_CHANGES', reason: 'Replace only the image' });
 
-      await drafts.save(org, draft.id, 1, {
+      const revised = await drafts.save(org, draft.id, initialRevision, {
         campaignId: campaign.id, content: 'Original caption', attachmentIds: [secondFile.id],
       }, creator);
       let currentPlan = await plan.findFacebookPlan(org, campaign.id, item.id);
       expect(currentPlan.componentSlots[0]).toMatchObject({ selectedReviewId: caption.id, selectedReview: { status: 'APPROVED' } });
       expect(currentPlan.componentSlots[1]).toMatchObject({ selectedReviewId: image.id, selectedReview: { status: 'CHANGES_REQUESTED' } });
-      const imageRevision = { revision: 2, commandId: randomUUID(), fileId: secondFile.id };
+      const imageRevision = { revision: revised.revision, commandId: randomUUID(), fileId: secondFile.id };
       await expect(drafts.submitComponentReview(org, draft.id, imageSlot.id, creator, imageRevision))
         .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_SELECTION_CHANGED' } });
       const replacement = await drafts.submitComponentReview(org, draft.id, imageSlot.id, creator, {
@@ -118,7 +132,9 @@ describe('Human component submissions (PostgreSQL)', () => {
       expect(changed.items).toEqual([expect.objectContaining({ id: image.id, reason: 'Replace only the image' })]);
       await drafts.decideReview(org, draft.id, replacement.id, reviewer, { decision: 'APPROVE' });
 
-      const firstRelease = await release(2);
+      const firstRelease = await release(revised.revision);
+      await expect(drafts.decideReview(org, draft.id, firstRelease.id, captionEditor, { decision: 'APPROVE' }))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' } });
       await drafts.decideReview(org, draft.id, firstRelease.id, reviewer, { decision: 'APPROVE' });
       await expect(drafts.readHandoff(org, draft.id, firstRelease.id))
         .resolves.toMatchObject({ handoffState: 'READY', attachments: [{ fileId: secondFile.id }] });
@@ -127,27 +143,27 @@ describe('Human component submissions (PostgreSQL)', () => {
       const optional = { ...imageSlot, id: randomUUID(), position: 2, required: false };
       await plan.replaceFacebookPlan(org, campaign.id, item.id, currentPlan.planningRevision, [...slots, optional]);
       await expect(drafts.readHandoff(org, draft.id, firstRelease.id)).rejects.toMatchObject({ status: 409 });
-      const addedRelease = await release(2);
+      const addedRelease = await release(revised.revision);
       currentPlan = await plan.findFacebookPlan(org, campaign.id, item.id);
       await plan.replaceFacebookPlan(org, campaign.id, item.id, currentPlan.planningRevision, slots);
       await expect(drafts.decideReview(org, draft.id, addedRelease.id, reviewer, { decision: 'APPROVE' }))
         .rejects.toMatchObject({ status: 409 });
-      const secondRelease = await release(2);
+      const secondRelease = await release(revised.revision);
       expect(secondRelease.id).not.toBe(firstRelease.id);
-      await expect(release(2)).rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_ALREADY_SUBMITTED' } });
+      await expect(release(revised.revision)).rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_ALREADY_SUBMITTED' } });
       await drafts.decideReview(org, draft.id, secondRelease.id, reviewer, { decision: 'APPROVE' });
       await expect(drafts.reportManualReceipt(org, draft.id, secondRelease.id, reviewer, 'https://example.test/post'))
         .resolves.toMatchObject({ receipt: { status: 'MANUAL_REPORTED' } });
 
       currentPlan = await plan.findFacebookPlan(org, campaign.id, item.id);
       await plan.replaceFacebookPlan(org, campaign.id, item.id, currentPlan.planningRevision, []);
-      await expect(release(2)).rejects.toMatchObject({ response: { code: 'PLAN_SLOT_MATERIAL_UNCOVERED' } });
+      await expect(release(revised.revision)).rejects.toMatchObject({ response: { code: 'PLAN_SLOT_MATERIAL_UNCOVERED' } });
     } finally {
       await prisma.campaignItem.deleteMany({ where: { organizationId: org } });
       await prisma.contentDraft.deleteMany({ where: { organizationId: org } });
       await prisma.campaign.deleteMany({ where: { organizationId: org } });
       await prisma.organization.deleteMany({ where: { id: { in: [org, otherOrg] } } });
-      await prisma.user.deleteMany({ where: { id: { in: [writer, creator, reviewer] } } });
+      await prisma.user.deleteMany({ where: { id: { in: [writer, creator, reviewer, captionEditor] } } });
       await prisma.$disconnect();
       await rm(temp, { recursive: true, force: true });
     }

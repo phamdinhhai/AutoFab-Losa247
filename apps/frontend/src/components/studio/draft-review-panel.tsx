@@ -282,8 +282,13 @@ export function DraftReviewPanel({
         }
         throw new Error(t('studio_submit_approval_failed', 'Could not submit for review.'));
       }
-      setMessage({ error: false, text: t('studio_draft_submitted_ok', 'Saved latest draft and submitted to Approval Center.') });
+      const saved: DraftReview = await response.json();
+      commands.current?.ids.delete(targetId);
       await reviews.mutate();
+      if (saved.status === 'INVALIDATED') {
+        throw new Error(t('draft_review_handoff_changed', 'The review changed. Refresh it before continuing.'));
+      }
+      setMessage({ error: false, text: t('studio_draft_submitted_ok', 'Saved latest draft and submitted to Approval Center.') });
     } catch (error) {
       setMessage({
         error: true,

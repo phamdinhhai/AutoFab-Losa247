@@ -51,6 +51,13 @@ For A38/A39, capture image inspect and layer history, OCI descriptor bytes, tran
 
 ### Transitional original uploads
 
+With `DRIVE_MANAGED_UPLOAD_ENABLED=true`, Marketing Core blocks the retained multipart
+upload routes before application staging and the legacy URL import before provider
+calls. Files links to Studio for new media, and the shared Brand image/video picker
+uses the managed upload path. Files reads and verified original downloads remain
+available. With the flag off, the existing bounded multipart upload is available.
+The flag-on path still needs current candidate and authorized Drive evidence.
+
 The Marketing Core backend admits at most two simultaneous requests across
 `/files/upload-server` and `/files/upload-simple` per process. Both paths
 check combined projected disk use before staging; each writes the original

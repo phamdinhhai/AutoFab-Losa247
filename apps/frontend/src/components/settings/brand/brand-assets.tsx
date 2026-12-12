@@ -3,6 +3,8 @@
 import React, { ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import useSWR from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
+import { useVariables } from '@postmill-ai/react/helpers/variable.context';
+import { withPrivateOriginalPath } from '@postmill-ai/frontend/components/files/drive-original-path';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { Slider } from '@postmill-ai/react/form/slider';
@@ -79,6 +81,7 @@ export const BrandAssets = ({
 }) => {
   const t = useT();
   const fetch = useFetch();
+  const { backendUrl } = useVariables();
   const toaster = useToaster();
   const permissions = usePermissions();
   const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
@@ -166,8 +169,8 @@ export const BrandAssets = ({
     { revalidateOnFocus: false },
   );
   const fileById = useMemo(
-    () => new Map((files?.results || []).map((file) => [file.id, file])),
-    [files],
+    () => new Map((files?.results || []).map((file) => [file.id, withPrivateOriginalPath(file, backendUrl)])),
+    [files, backendUrl],
   );
   const addColor = useCallback(() => {
     const hex = newColor.trim().toLowerCase();
@@ -505,7 +508,7 @@ export const BrandAssets = ({
           {assets.map((asset, index) => (
             <div key={asset.fileId || asset.url || index} className="border border-newTableBorder rounded-[10px] overflow-hidden bg-newBgColor flex flex-col">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={asset.url} alt={asset.caption || ''} className="w-full h-[100px] object-cover" />
+              <img src={asset.fileId ? withPrivateOriginalPath({ id: asset.fileId, path: asset.url }, backendUrl).path : asset.url} alt={asset.caption || ''} className="w-full h-[100px] object-cover" />
               <div className="p-[8px] flex flex-col gap-[6px]">
                 <input
                   type="text"

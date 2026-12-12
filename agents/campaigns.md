@@ -149,7 +149,10 @@ The Studio-private endpoint `POST /content-drafts/:draftId/component-reviews/:sl
 Omit `fileId` for the caption. Media selects one original from the current draft revision
 and the server verifies its type, bytes and workspace. A human with posts:update may submit
 to a HUMAN slot if unassigned or assigned to that account. The server records the submitting
-account and material actor when known. This does not establish external authorship or claim
+account and material actor when known. Caption attribution changes only if the exact text
+changes. Attachment-only saves preserve the last caption editor for independent review.
+Historical attribution is backfilled only from complete, coherent revision histories.
+This does not establish external authorship or claim
 that the caption did not use prior AI suggestions. Tracked AI file outputs require a
 separate provenance-aware path.
 

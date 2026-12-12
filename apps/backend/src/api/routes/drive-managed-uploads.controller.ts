@@ -3,6 +3,7 @@ import {
   Post, Put, Query, Req, StreamableFile,
 } from '@nestjs/common';
 import { ApiBody, ApiConsumes, ApiOkResponse, ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { IsInt, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 import type { Organization, User } from '@prisma/client';
 import type { Request } from 'express';
@@ -65,6 +66,7 @@ export class DriveManagedUploadsController {
   }
 
   @Post('/')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @HttpCode(200)
   @RequirePermission('media', 'create')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA], [AuthorizationActions.Create, Sections.STORAGE])
@@ -74,6 +76,7 @@ export class DriveManagedUploadsController {
   }
 
   @Put('/:commandId/reconcile')
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @RequirePermission('media', 'create')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA], [AuthorizationActions.Create, Sections.STORAGE])
   @ApiOkResponse({ type: DriveUploadProgressDto })
@@ -86,6 +89,7 @@ export class DriveManagedUploadsController {
   }
 
   @Put('/:commandId/chunk')
+  @Throttle({ default: { limit: 256, ttl: 60_000 } })
   @RequirePermission('media', 'create')
   @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA], [AuthorizationActions.Create, Sections.STORAGE])
   @ApiConsumes('application/octet-stream')

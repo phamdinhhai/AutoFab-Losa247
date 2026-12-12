@@ -1,5 +1,6 @@
 import {
   type CallHandler,
+  ConflictException,
   type ExecutionContext,
   HttpException,
   HttpStatus,
@@ -60,12 +61,19 @@ const legacySimpleUpload = FileInterceptor('file', {
   limits: { fileSize: UPLOAD_LIMITS.maxBytes },
 });
 
+export function assertLegacyFileUploadAllowed() {
+  if (isMarketingCore() && process.env.DRIVE_MANAGED_UPLOAD_ENABLED === 'true') {
+    throw new ConflictException({ code: 'DRIVE_MANAGED_UPLOAD_REQUIRED' });
+  }
+}
+
 export function UploadSpoolInterceptor(mode: 'server' | 'simple'): Type<NestInterceptor> {
   class ProfileUpload implements NestInterceptor {
     private readonly disk = new diskUpload();
     private readonly legacy = mode === 'server' ? new legacyServerUpload() : new legacySimpleUpload();
 
     intercept(context: ExecutionContext, next: CallHandler) {
+      assertLegacyFileUploadAllowed();
       if (!isMarketingCore()) return this.legacy.intercept(context, next);
 
       // Keep the reservation through both Multer parsing and the handler. The

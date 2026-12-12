@@ -511,6 +511,7 @@ model ContentDraft {
   briefId           String?
   createdById       String
   lastEditedById    String?
+  captionEditedById String?
   createCommandId   String        @db.VarChar(128)
   createRequestHash String        @db.VarChar(64)
   content           String

@@ -121,6 +121,32 @@ describe('Manual handoff target selection', () => {
 });
 
 
+describe('Planned target release commands', () => {
+  it('starts a fresh command after an earlier review of the same revision is invalidated', async () => {
+    request.mockReset();
+    let posts = 0;
+    request.mockImplementation(async (path, options) => {
+      if (path === targetEndpoint) return json({ items: [targetA], hasMore: false });
+      if (path === reviewEndpoint && options?.method === 'POST') {
+        posts++;
+        return json(review({ target: targetA }));
+      }
+      return json({ items: posts ? [review({ target: targetA, status: 'INVALIDATED' })] : [], hasMore: false });
+    });
+    renderPanel();
+    await screen.findByRole('option', { name: 'Page A' });
+    fireEvent.change(targetPicker(), { target: { value: targetA.id } });
+    await waitFor(() => expect(submitButton().disabled).toBe(false));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(submitRequests()).toHaveLength(1));
+    await waitFor(() => expect(submitButton().disabled).toBe(false));
+    fireEvent.click(submitButton());
+    await waitFor(() => expect(submitRequests()).toHaveLength(2));
+    const commands = submitRequests().map(([, options]) => JSON.parse(options.body).commandId);
+    expect(new Set(commands).size).toBe(2);
+  });
+});
+
 describe('Planned component submission', () => {
   it('submits the selected saved file to its own slot and references previous feedback', async () => {
     request.mockReset();

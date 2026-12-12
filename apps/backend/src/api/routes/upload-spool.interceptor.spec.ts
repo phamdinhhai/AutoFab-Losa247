@@ -17,8 +17,9 @@ type UploadRequest = IncomingMessage & { file?: Express.Multer.File };
 async function withUploadServer(
   handle: (request: UploadRequest) => Promise<void>,
   run: (upload: (form: FormData) => Promise<Response>) => Promise<void>,
+  mode: 'simple' | 'server' = 'simple',
 ) {
-  const Interceptor = UploadSpoolInterceptor('simple');
+  const Interceptor = UploadSpoolInterceptor(mode);
   const interceptor = new Interceptor();
   const server = createServer(async (request: UploadRequest, response) => {
     const context = {
@@ -62,6 +63,7 @@ function fixture(filename = 'original.mp4') {
 describe('original upload spool', () => {
   beforeEach(() => {
     vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'false');
     vi.clearAllMocks();
   });
   afterEach(() => vi.unstubAllEnvs());
@@ -116,6 +118,20 @@ describe('original upload spool', () => {
         await expect(readFile(stagedPath)).rejects.toMatchObject({ code: 'ENOENT' });
       }
     });
+  });
+
+  it.each(['simple', 'server'] as const)('rejects flag-on %s upload before disk admission', async (mode) => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    const handle = vi.fn();
+
+    await withUploadServer(handle, async (upload) => {
+      const response = await upload(fixture());
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: 'DRIVE_MANAGED_UPLOAD_REQUIRED' });
+    }, mode);
+
+    expect(assertStorageHeadroom).not.toHaveBeenCalled();
+    expect(handle).not.toHaveBeenCalled();
   });
 
   it('preserves the simple in-memory upload for local legacy callers', async () => {
