@@ -654,6 +654,7 @@ model ContentDraftReview {
   submittedById  String
   decidedById    String?
   reason         String?
+  changeTarget   String? @db.VarChar(133)
   decidedAt      DateTime?
   invalidatedAt  DateTime?
   receipt        Json?

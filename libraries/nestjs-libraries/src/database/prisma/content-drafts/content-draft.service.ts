@@ -1,6 +1,6 @@
 
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
-import type { ContentDraft, ContentDraftReview, Prisma } from '@prisma/client';
+import type { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { mkdtemp, open, rmdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -39,7 +39,7 @@ function draftResponse({ id, revision, content, brandId, campaignId, briefId, at
 function reviewResponse(review: ContentDraftReview & { draft?: { revision: number } }) {
   const {
     id, draftId, revision, status, material, materialHash, submittedById, decidedById, reason,
-    createdAt, decidedAt, invalidatedAt, receipt, target,
+    createdAt, decidedAt, invalidatedAt, receipt, target, changeTarget,
   } = review;
   const snapshot = material as unknown as DraftMaterial;
   const manualReceipt = receipt as unknown as DraftReceipt | null;
@@ -49,7 +49,7 @@ function reviewResponse(review: ContentDraftReview & { draft?: { revision: numbe
       snapshot.attachments, '/content-drafts/' + encodeURIComponent(draftId) + '/reviews/' + encodeURIComponent(id),
     ),
     target: target as unknown as DraftTarget | null, materialHash, submittedById, decidedById,
-    reason, createdAt, decidedAt, invalidatedAt, receipt: manualReceipt,
+    reason, changeTarget, createdAt, decidedAt, invalidatedAt, receipt: manualReceipt,
     handoffState: manualReceipt?.status ?? (
       target && status === 'APPROVED' && (!review.draft || review.draft.revision === revision) ? 'READY' : 'NOT_READY'
     ),
@@ -178,9 +178,9 @@ export class ContentDraftService {
     return { ...await this.repository.createManualTarget(organizationId, actorId, name, url), kind: 'MANUAL' };
   }
 
-  async reviews(organizationId: string, draftId: string | undefined, page: number) {
+  async reviews(organizationId: string, draftId: string | undefined, page: number, status?: ContentDraftReviewStatus) {
     if (draftId) await this.read(organizationId, draftId);
-    const rows = await this.repository.listReviews(organizationId, draftId, this.offset(page), PAGE_SIZE + 1);
+    const rows = await this.repository.listReviews(organizationId, draftId, this.offset(page), PAGE_SIZE + 1, status);
     return this.page(rows, reviewResponse);
   }
 
@@ -201,14 +201,19 @@ export class ContentDraftService {
 
   async decideReview(
     organizationId: string, id: string, reviewId: string, actorId: string,
-    { decision, reason }: { decision: 'APPROVE' | 'REQUEST_CHANGES'; reason?: string },
+    { decision, reason, changeTarget }: { decision: 'APPROVE' | 'REQUEST_CHANGES'; reason?: string; changeTarget?: string },
   ) {
     const feedback = reason?.trim() || null;
     if (decision === 'REQUEST_CHANGES' && !feedback) throw new BadRequestException({ code: 'DRAFT_REVIEW_REASON_REQUIRED' });
+    if (changeTarget !== undefined && decision !== 'REQUEST_CHANGES') {
+      throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
+    }
     const review = await this.requireReview(organizationId, id, reviewId);
-    const verify = await this.checkSnapshotAssets(organizationId, reviewAssets(review));
+    const verify = decision === 'APPROVE'
+      ? await this.checkSnapshotAssets(organizationId, reviewAssets(review))
+      : async () => {};
     return reviewResponse(await this.repository.decideReview(
-      organizationId, id, reviewId, actorId, decision, feedback, this.targetResolver(organizationId), verify,
+      organizationId, id, reviewId, actorId, decision, feedback, changeTarget ?? null, this.targetResolver(organizationId), verify,
     ));
   }
 

@@ -1,4 +1,9 @@
 {
+  "draft_review_status_filter": "Trạng thái xét duyệt",
+  "draft_review_change_target": "Phần cần chỉnh sửa",
+  "draft_review_change_caption": "Nội dung chữ",
+  "draft_review_change_attachment": "Tệp đính kèm",
+  "draft_review_change_package": "Toàn bộ bản gửi duyệt",
   "drive_connection_error": "Không thể hoàn tất yêu cầu Google Drive.",
   "drive_oauth_unavailable": "Máy chủ chưa được cấu hình để kết nối Google Drive.",
   "drive_open_folder": "Mở thư mục workspace trên Drive",

@@ -17,7 +17,7 @@ export interface DraftAttachment {
   size: number;
 }
 
-type ReviewStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'INVALIDATED';
+export type ReviewStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'INVALIDATED';
 
 interface ManualTarget {
   id: string;
@@ -40,6 +40,7 @@ export interface DraftReview {
   submittedById: string;
   decidedById: string | null;
   reason: string | null;
+  changeTarget?: string | null;
   createdAt: string;
   handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED';
   receipt: { url: string; status: 'MANUAL_REPORTED'; reportedAt: string } | null;
@@ -52,10 +53,11 @@ const labelForStatus = (status: ReviewStatus, t: ReturnType<typeof useT>) => ({
   INVALIDATED: t('draft_review_invalidated', 'Invalidated'),
 })[status];
 
-export function useDraftReviews(draftId: string | null, page = 0) {
+export function useDraftReviews(draftId: string | null, page = 0, status?: ReviewStatus) {
   const fetch = useFetch();
   const path = draftId ? `/content-drafts/${encodeURIComponent(draftId)}/reviews` : '/content-drafts/reviews';
-  return useSWR<{ items: DraftReview[]; hasMore: boolean }>(`${path}?page=${page}`, async (url: string) => {
+  const query = new URLSearchParams({ page: String(page), ...(status ? { status } : {}) });
+  return useSWR<{ items: DraftReview[]; hasMore: boolean }>(`${path}?${query}`, async (url: string) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
@@ -65,6 +67,15 @@ export function useDraftReviews(draftId: string | null, page = 0) {
 export function useDraftReviewStatus() {
   const t = useT();
   return (status: ReviewStatus) => labelForStatus(status, t);
+}
+
+export function draftReviewChangeLabel(review: DraftReview, t: ReturnType<typeof useT>) {
+  if (review.changeTarget === 'caption') return t('draft_review_change_caption', 'Caption');
+  if (review.changeTarget?.startsWith('file:')) {
+    return review.attachments.find(({ fileId }) => review.changeTarget === `file:${fileId}`)?.name
+      ?? t('draft_review_change_attachment', 'Attachment');
+  }
+  return t('draft_review_change_package', 'Entire submission');
 }
 
 const controlClass = 'rounded-lg border border-newTableBorder bg-newBgColor px-3 py-2 text-textColor';
@@ -221,7 +232,11 @@ export function DraftReviewPanel({
               </Link>
               <span>{t('draft_review_revision', 'Revision {{number}}', { number: review.revision })}</span>
               <span>{review.receipt ? t('draft_review_reported', 'Reported manually') : labelForStatus(review.status, t)}</span>
-              {review.reason && <span className="text-newTableText">{review.reason}</span>}
+              {review.reason && (
+                <span className="text-newTableText">
+                  <strong>{draftReviewChangeLabel(review, t)}</strong>{' '}{review.reason}
+                </span>
+              )}
             </li>
           ))}
         </ul>

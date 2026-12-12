@@ -1,6 +1,6 @@
 
 import {
-  Body, Controller, DefaultValuePipe, Get, Header, Param, ParseIntPipe, Post, Put, Query,
+  Body, Controller, DefaultValuePipe, Get, Header, Param, ParseEnumPipe, ParseIntPipe, Post, Put, Query,
   StreamableFile, UseGuards,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -9,7 +9,7 @@ import {
   ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
   ValidateIf,
 } from 'class-validator';
-import { Organization, User } from '@prisma/client';
+import { ContentDraftReviewStatus, Organization, User } from '@prisma/client';
 import type { Readable } from 'node:stream';
 import {
   DRAFT_COMMAND_ID, DRAFT_MAX_ATTACHMENTS,
@@ -78,6 +78,10 @@ class DecideDraftReviewDto {
   @IsString()
   @MaxLength(4096)
   reason?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Matches(/^(caption|file:[A-Za-z0-9_-]{1,128})$/)
+  changeTarget?: string;
 }
 
 class RecordDraftReceiptDto {
@@ -191,8 +195,9 @@ export class ContentDraftsController {
   reviewQueue(
     @GetOrgFromRequest() org: Organization,
     @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+    @Query('status', new ParseEnumPipe(ContentDraftReviewStatus, { optional: true })) status?: ContentDraftReviewStatus,
   ) {
-    return this.drafts.reviews(org.id, undefined, page);
+    return this.drafts.reviews(org.id, undefined, page, status);
   }
 
   @Get('/ai-models')
@@ -299,8 +304,9 @@ export class ContentDraftsController {
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
     @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+    @Query('status', new ParseEnumPipe(ContentDraftReviewStatus, { optional: true })) status?: ContentDraftReviewStatus,
   ) {
-    return this.drafts.reviews(org.id, id, page);
+    return this.drafts.reviews(org.id, id, page, status);
   }
 
   @Post('/:id/reviews')

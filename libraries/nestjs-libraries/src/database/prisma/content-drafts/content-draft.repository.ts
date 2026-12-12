@@ -1,6 +1,6 @@
 
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ContentDraft, ContentDraftReview, Prisma } from '@prisma/client';
+import { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import {
   DRAFT_COMMAND_ID, DraftAttachment, DraftInput, DraftReceipt, DraftTarget, draftHash, materialHash,
@@ -156,9 +156,9 @@ export class ContentDraftRepository {
     });
   }
 
-  listReviews(organizationId: string, draftId: string | undefined, skip: number, take: number) {
+  listReviews(organizationId: string, draftId: string | undefined, skip: number, take: number, status?: ContentDraftReviewStatus) {
     return this.prisma.contentDraftReview.findMany({
-      where: { organizationId, draft: { organizationId }, ...(draftId ? { draftId } : {}) },
+      where: { organizationId, draft: { organizationId }, ...(draftId ? { draftId } : {}), ...(status ? { status } : {}) },
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip,
       take,
@@ -229,7 +229,7 @@ export class ContentDraftRepository {
 
   decideReview(
     organizationId: string, draftId: string, reviewId: string, actorId: string,
-    decision: 'APPROVE' | 'REQUEST_CHANGES', reason: string | null,
+    decision: 'APPROVE' | 'REQUEST_CHANGES', reason: string | null, changeTarget: string | null,
     resolveTarget: ResolveTarget, verifyAssets: VerifyAssets,
   ) {
     return this.prisma.$transaction(async (tx) => {
@@ -239,13 +239,21 @@ export class ContentDraftRepository {
       if (actorId === draft.createdById || actorId === draft.lastEditedById || actorId === review.submittedById) {
         throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
       }
-      if (review.status === status && review.decidedById === actorId && review.reason === reason) return review;
+      if (review.status === status && review.decidedById === actorId &&
+          review.reason === reason && review.changeTarget === changeTarget) return review;
       if (review.status !== 'PENDING') throw new ConflictException({ code: 'DRAFT_REVIEW_NOT_PENDING' });
+
+      const material = review.material as { content?: string; attachments?: unknown };
+      if (changeTarget !== null && (
+        changeTarget === 'caption'
+          ? !material.content?.trim()
+          : !storedAttachments(material.attachments).some(({ fileId }) => changeTarget === `file:${fileId}`)
+      )) throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
 
       await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
       return tx.contentDraftReview.update({
         where: { id: reviewId, organizationId },
-        data: { status, reason, decidedById: actorId, decidedAt: new Date() },
+        data: { status, reason, changeTarget, decidedById: actorId, decidedAt: new Date() },
       });
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }

@@ -1,4 +1,9 @@
 {
+  "draft_review_status_filter": "Review status",
+  "draft_review_change_target": "What needs changes?",
+  "draft_review_change_caption": "Caption",
+  "draft_review_change_attachment": "Attachment",
+  "draft_review_change_package": "Entire submission",
   "drive_connection_error": "Could not complete the Google Drive request.",
   "drive_oauth_unavailable": "Google Drive connection is not configured on this server.",
   "drive_open_folder": "Open workspace folder in Drive",

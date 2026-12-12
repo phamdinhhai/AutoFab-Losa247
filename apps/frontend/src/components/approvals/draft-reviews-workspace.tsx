@@ -16,12 +16,15 @@ import { LoadingRows } from '@postmill-ai/frontend/components/ui/loading-rows';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import {
   type DraftReview,
+  type ReviewStatus,
+  draftReviewChangeLabel,
   useDraftReviews,
   useDraftReviewStatus,
 } from '@postmill-ai/frontend/components/studio/draft-review-panel';
 
 const linkClass = 'text-sm font-medium text-btnPrimaryAccent underline';
 const fieldClass = 'rounded-lg border border-newTableBorder bg-newBgColor px-3 py-2 text-textColor';
+const reviewStatuses: ReviewStatus[] = ['PENDING', 'CHANGES_REQUESTED', 'APPROVED', 'INVALIDATED'];
 
 function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => Promise<unknown> }) {
   const t = useT();
@@ -34,6 +37,7 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
   const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById;
   const handoffReady = review.handoffState === 'READY';
   const [reason, setReason] = useState('');
+  const [changeTarget, setChangeTarget] = useState('');
   const [receiptUrl, setReceiptUrl] = useState('');
   const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<'approve' | 'changes' | 'receipt' | null>(null);
@@ -51,7 +55,10 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
         method: 'POST',
         body: JSON.stringify(isReceipt ? { url: receiptUrl.trim() } : {
           decision: action === 'approve' ? 'APPROVE' : 'REQUEST_CHANGES',
-          ...(action === 'changes' ? { reason: reason.trim() } : {}),
+          ...(action === 'changes' ? {
+            reason: reason.trim(),
+            ...(changeTarget ? { changeTarget } : {}),
+          } : {}),
         }),
       });
       if (!response.ok) throw new Error();
@@ -108,13 +115,25 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
           })}
         </ol>
       )}
-      {review.reason && <p className="break-words whitespace-pre-wrap text-sm">{review.reason}</p>}
+      {review.reason && (
+        <p className="break-words whitespace-pre-wrap text-sm">
+          <strong>{draftReviewChangeLabel(review, t)}</strong>{' '}{review.reason}
+        </p>
+      )}
       <Link href={`/studio?draftId=${encodeURIComponent(review.draftId)}`} className={linkClass}>
         {t('approvals_edit_in_studio', 'Open in Studio')}
       </Link>
       {canDecide && (
         <div className="flex flex-wrap items-end gap-2">
           <Button loading={busy === 'approve'} disabled={busy !== null} onClick={() => void update('approve')}>{t('approve', 'Approve')}</Button>
+          <label className="flex flex-col gap-1 text-sm">
+            {t('draft_review_change_target', 'What needs changes?')}
+            <select className={fieldClass} value={changeTarget} onChange={(event) => setChangeTarget(event.target.value)}>
+              <option value="">{t('draft_review_change_package', 'Entire submission')}</option>
+              {review.content.trim() && <option value="caption">{t('draft_review_change_caption', 'Caption')}</option>}
+              {review.attachments.map((file) => <option key={file.fileId} value={`file:${file.fileId}`}>{file.name}</option>)}
+            </select>
+          </label>
           <label className="flex flex-col gap-1 text-sm">
             {t('approvals_rejection_reason', 'Reason')}
             <input className={fieldClass} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
@@ -166,9 +185,11 @@ export function DraftReviewsWorkspace() {
   const search = useSearchParams();
   const draftId = search.get('draftId');
   const reviewId = search.get('reviewId');
+  const [filter, setFilter] = useState<ReviewStatus | ''>('');
+  const statusLabel = useDraftReviewStatus();
   const [{ forDraft, page: requestedPage }, setPage] = useState<{ forDraft: string | null; page: number }>({ forDraft: draftId, page: 0 });
   const page = forDraft === draftId ? requestedPage : 0;
-  const { data, error, isLoading, mutate } = useDraftReviews(draftId, page);
+  const { data, error, isLoading, mutate } = useDraftReviews(draftId, page, filter || undefined);
   const items = data?.items ?? [];
   const focused = reviewId ? items.find((review) => review.id === reviewId) : null;
   const ordered = focused ? [focused, ...items.filter((review) => review.id !== focused.id)] : items;
@@ -181,6 +202,17 @@ export function DraftReviewsWorkspace() {
           {draftId ? t('approvals_tab_all', 'All Drafts') : t('draft_review_legacy', 'Previous post approvals')}
         </Link>}
       />
+      <label className="flex w-fit flex-col gap-1 text-sm">
+        {t('draft_review_status_filter', 'Review status')}
+        <select className={fieldClass} value={filter} onChange={(event) => {
+          const value = event.target.value;
+          setFilter(reviewStatuses.find((status) => status === value) ?? '');
+          setPage({ forDraft: draftId, page: 0 });
+        }}>
+          <option value="">{t('approvals_tab_all', 'All Drafts')}</option>
+          {reviewStatuses.map((status) => <option key={status} value={status}>{statusLabel(status)}</option>)}
+        </select>
+      </label>
       {error ? <ErrorState onRetry={() => void mutate()} />
         : isLoading ? <LoadingRows />
           : ordered.length ? ordered.map((review) => <ReviewCard key={review.id} review={review} refresh={mutate} />)

@@ -331,11 +331,15 @@ try {
       assert.equal((await rejectedSelf.json()).code, 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER');
       await reviewer.goto(pageFor(initial), { waitUntil: 'domcontentloaded' });
       const original = reviewer.locator('article').filter({ hasText: 'Nội dung gốc cần duyệt.' });
+      await original.getByLabel(/What needs changes|Phần cần chỉnh sửa/i).selectOption('caption');
       await original.getByLabel(/Reason|Lý do từ chối/i).fill('Bổ sung ngày công bố.');
-      await Promise.all([
+      const [changes] = await Promise.all([
         expectResponse(reviewer, reviewPath(initial) + '/decision', 'POST', 201),
         original.getByRole('button', { name: /Request changes|Yêu cầu chỉnh sửa/i }).click(),
       ]);
+      assert.equal((await changes.json()).changeTarget, 'caption');
+      await writer.reload({ waitUntil: 'domcontentloaded' });
+      await writer.getByText(/Bổ sung ngày công bố\./i).waitFor();
 
       await caption.fill('Đã bổ sung ngày công bố.');
       await Promise.all([

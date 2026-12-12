@@ -109,8 +109,18 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
         .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_ALREADY_SUBMITTED' } });
       await expect(drafts.decideReview(otherOrgId, draft.id, first.id, reviewer, { decision: 'APPROVE' }))
         .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_NOT_FOUND' } });
-      const feedback = await drafts.decideReview(orgId, draft.id, first.id, reviewer, { decision: 'REQUEST_CHANGES', reason: 'Check the date' });
-      expect(feedback).toMatchObject({ status: 'CHANGES_REQUESTED', reason: 'Check the date' });
+      const changeRequest = { decision: 'REQUEST_CHANGES' as const, reason: 'Replace the inaccessible video', changeTarget: `file:${videoId}` };
+      await expect(drafts.decideReview(orgId, draft.id, first.id, reviewer, { ...changeRequest, changeTarget: `file:${foreignId}` }))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' } });
+      await expect(drafts.decideReview(orgId, draft.id, first.id, reviewer, { decision: 'APPROVE', changeTarget: 'caption' }))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' } });
+      await rm(videoPath);
+      const feedback = await drafts.decideReview(orgId, draft.id, first.id, reviewer, changeRequest);
+      expect(feedback).toMatchObject({ status: 'CHANGES_REQUESTED', reason: changeRequest.reason, changeTarget: changeRequest.changeTarget });
+      await expect(drafts.decideReview(orgId, draft.id, first.id, reviewer, changeRequest)).resolves.toEqual(feedback);
+      await expect(drafts.decideReview(orgId, draft.id, first.id, reviewer, { ...changeRequest, changeTarget: 'caption' }))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_NOT_PENDING' } });
+      await writeFile(videoPath, originalVideo);
       const saved = await drafts.save(orgId, draft.id, 1, { content: 'Updated text', attachmentIds: [fileId, videoId] }, author);
       expect(saved.revision).toBe(2);
       expect(saved.attachments.map(({ fileId }) => fileId)).toEqual([fileId, videoId]);
@@ -159,7 +169,12 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
       const { items } = await drafts.reviews(orgId, draft.id, 0);
       expect(items.find(({ id }) => id === groupApproval.id)).toMatchObject({ status: 'INVALIDATED', handoffState: 'NOT_READY' });
       expect(items.find(({ id }) => id === next.id)).toMatchObject({ receipt: reported.receipt, content: 'Updated text' });
-      expect(items.find(({ id }) => id === first.id)?.attachments.map(({ fileId }) => fileId)).toEqual(attachmentIds);
+      const earlierReview = items.find(({ id }) => id === first.id);
+      expect(earlierReview?.attachments.map(({ fileId }) => fileId)).toEqual(attachmentIds);
+      expect(earlierReview?.changeTarget).toBe(changeRequest.changeTarget);
+      const changesQueue = await drafts.reviews(orgId, undefined, 0, 'CHANGES_REQUESTED');
+      expect(changesQueue.items.map(({ id }) => id)).toEqual([first.id]);
+      expect((await drafts.reviews(otherOrgId, undefined, 0, 'CHANGES_REQUESTED')).items).toEqual([]);
       const versions = await drafts.versions(orgId, draft.id, 0);
       expect(versions.items.map(({ revision }) => revision)).toEqual([3, 2, 1]);
       expect(versions.items[2].content).toBe('Original text');
