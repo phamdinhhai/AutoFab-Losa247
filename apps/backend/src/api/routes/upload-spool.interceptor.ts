@@ -6,6 +6,7 @@ import {
   Logger,
   mixin,
   type NestInterceptor,
+  type Type,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request } from 'express';
@@ -59,7 +60,7 @@ const legacySimpleUpload = FileInterceptor('file', {
   limits: { fileSize: UPLOAD_LIMITS.maxBytes },
 });
 
-export function UploadSpoolInterceptor(mode: 'server' | 'simple') {
+export function UploadSpoolInterceptor(mode: 'server' | 'simple'): Type<NestInterceptor> {
   class ProfileUpload implements NestInterceptor {
     private readonly disk = new diskUpload();
     private readonly legacy = mode === 'server' ? new legacyServerUpload() : new legacySimpleUpload();
