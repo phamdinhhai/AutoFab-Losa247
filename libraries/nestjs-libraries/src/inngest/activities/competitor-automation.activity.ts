@@ -1,5 +1,5 @@
-import { Injectable } from '@nestjs/common';
-import { CompetitorsService } from '@postmill-ai/nestjs-libraries/database/prisma/competitors/competitors.service';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { CompetitorsService, type SourceSyncCommand } from '@postmill-ai/nestjs-libraries/database/prisma/competitors/competitors.service';
 
 @Injectable()
 export class CompetitorAutomationActivity {
@@ -17,7 +17,18 @@ export class CompetitorAutomationActivity {
     return this._competitorsService.getDueAutoSyncSources();
   }
 
-  syncSource(organizationId: string, sourceId: string) {
-    return this._competitorsService.syncSource(organizationId, sourceId);
+  async syncSource(organizationId: string, sourceId: string, command: SourceSyncCommand) {
+    try {
+      return await this._competitorsService.syncSource(organizationId, sourceId, command);
+    } catch (error) {
+      if (command.schedule && (
+        error instanceof ConflictException ||
+        error instanceof ForbiddenException ||
+        error instanceof NotFoundException
+      )) {
+        return { status: 'skipped', warning: error.message };
+      }
+      throw error;
+    }
   }
 }

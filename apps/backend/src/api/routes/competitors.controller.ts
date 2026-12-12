@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,8 +8,10 @@ import {
   Post,
   Put,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
@@ -138,8 +141,13 @@ export class CompetitorsController {
   syncSource(
     @GetOrgFromRequest() org: Organization,
     @Param('id') id: string,
+    @Req() request?: Request,
   ) {
-    return this._competitorsService.syncSource(org.id, id);
+    const key = request?.headers['x-idempotency-key'];
+    if (key !== undefined && (typeof key !== 'string' || !/^[a-zA-Z0-9_-]{1,128}$/.test(key))) {
+      throw new BadRequestException('Invalid X-Idempotency-Key for source sync.');
+    }
+    return this._competitorsService.syncSource(org.id, id, key ? { key: 'manual:' + key } : undefined);
   }
 
   @Post('/sources/:id/verify')

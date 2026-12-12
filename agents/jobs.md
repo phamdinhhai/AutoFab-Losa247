@@ -94,6 +94,21 @@ drafts. Invalid legacy expressions are skipped until corrected in Automation
 Center. The sweep evaluates its own trigger minute and has no historical backfill.
 Manual Run Now works for paused rules.
 
+Source acquisition has a separate command receipt. The scheduled fan-out sends
+the UTC occurrence and exact source revision. Manual sync in Marketing Core
+requires a stable X-Idempotency-Key, and the browser reuses its pending key after
+a lost response or reload. The service derives the scoped receipt ID from the
+organization, source, and command. The repository locks CompetitorSource and
+checks authorization and revision before recording a running intent.
+
+Normalized items and the successful receipt commit in one PostgreSQL
+transaction. Revocation or a source change discards a stale response.
+An ambiguous provider failure or abandoned worker keeps the source on hold in
+CompetitorExecutionLog. A late known response may settle the original receipt
+only while its source revision remains current. The sweep and subsequent
+claims classify abandoned running intents as unknown after 15 minutes.
+Review the receipt in research history before any operator reconciliation.
+
 Cron does **no per-org work**. It reads org ids in one `step.run('get-org-ids', ...)`, then
 `step.sendEvent('fan-out-*', orgIds.map(organizationId => ({ name: '<domain>/sync-org', data: { organizationId } })))`.
 The per-org event function runs with its own concurrency cap, so a slow org never blocks the

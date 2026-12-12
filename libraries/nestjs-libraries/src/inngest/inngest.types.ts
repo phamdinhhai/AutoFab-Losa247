@@ -159,6 +159,8 @@ export type InngestEvents = {
     data: {
       organizationId: string;
       sourceId: string;
+      scheduledAt?: string;
+      sourceRevision?: string;
     };
   };
 

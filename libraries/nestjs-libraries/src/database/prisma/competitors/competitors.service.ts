@@ -7,9 +7,11 @@ import {
   NotFoundException,
   Optional,
 } from '@nestjs/common';
+import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { CompetitorSource, Prisma } from '@prisma/client';
-import { CompetitorsRepository } from './competitors.repository';
+import { CompetitorsRepository, type SourceSyncSchedule } from './competitors.repository';
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { CompetitorAdapterRegistry } from '@postmill-ai/nestjs-libraries/competitors/competitor-adapter.registry';
 import {
   canonicalizeUrl,
@@ -49,6 +51,14 @@ import type {
   UpdateCompetitorSourceAuthorizationDto,
   UpdateCompetitorSourceDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
+
+export type SourceSyncCommand = {
+  key: string;
+  schedule?: SourceSyncSchedule;
+};
+
+const SOURCE_SYNC_UNKNOWN =
+  'The source sync may have reached its provider. Reconcile the operation before retrying.';
 
 const competitorAnalysisSchema = z.object({
   overallScore: z.number().min(0).max(100),
@@ -511,7 +521,11 @@ export class CompetitorsService {
     };
   }
 
-  async syncSource(orgId: string, sourceId: string) {
+  async syncSource(orgId: string, sourceId: string, command?: SourceSyncCommand) {
+    if (!command && isMarketingCore()) {
+      throw new BadRequestException('A source sync requires a stable command key.');
+    }
+
     const source = await this._repo.findSourceById(orgId, sourceId);
     if (!source) {
       throw new NotFoundException('Competitor source not found');
@@ -529,42 +543,52 @@ export class CompetitorsService {
 
     this.assertSourceAccess(source);
 
-    if (
-      source.tokenExpiresAt &&
-      source.tokenExpiresAt.getTime() <= Date.now() &&
-      Boolean(source.encryptedCredentials)
-    ) {
-      await this._repo.updateSource(orgId, source.id, {
-        authStatus: 'EXPIRED',
-        lastSyncedAt: new Date(),
-        lastSyncStatus: 'error',
-        lastSyncError: 'Access token has expired. Please reconnect credentials.',
-      });
-      return {
-        sourceId: source.id,
-        status: 'error',
-        authStatus: 'EXPIRED',
-        warning: 'Access token has expired. Please reconnect credentials.',
-        inserted: 0,
-        duplicates: 0,
-      };
-    }
-
     let decryptedAccessToken: string | null = null;
     if (source.encryptedCredentials) {
       try {
         decryptedAccessToken = this._encryption.decrypt(source.encryptedCredentials);
       } catch {
-        await this._repo.updateSource(orgId, source.id, {
+        await this._repo.updateCurrentSource(orgId, source, {
           authStatus: 'ERROR',
-          lastSyncedAt: new Date(),
-          lastSyncStatus: 'error',
           lastSyncError: 'Stored credentials could not be decrypted. Please re-enter token.',
         });
         throw new BadRequestException(
           'Stored credentials could not be decrypted. Please reconnect this source.',
         );
       }
+    }
+
+    const runId = 'source-sync-' + createHash('sha256')
+      .update(JSON.stringify([orgId, source.id, command?.key ?? randomUUID()]))
+      .digest('hex');
+    const claim = await this._repo.claimSourceSync(orgId, source, runId, command?.schedule);
+    if (claim.kind === 'stale') {
+      throw new ConflictException('Source changed or access was revoked before dispatch.');
+    }
+    if (claim.kind === 'not_due') {
+      return {
+        sourceId,
+        status: 'skipped',
+        authStatus: source.authStatus,
+        warning: 'The source sync schedule is paused or no longer due.',
+        inserted: 0,
+        duplicates: 0,
+      };
+    }
+    if (claim.kind === 'replay' || claim.kind === 'held') {
+      const { run } = claim;
+      return {
+        sourceId,
+        status: run.status,
+        authStatus: source.authStatus,
+        warning: run.error ?? (run.status === 'partial' ? run.summary : null),
+        runId: run.id,
+        replayed: claim.kind === 'replay',
+        totalReceived: run.itemsReceived,
+        inserted: run.itemsInserted,
+        updated: run.itemsUpdated,
+        duplicates: run.duplicatesSkipped,
+      };
     }
 
     try {
@@ -578,7 +602,8 @@ export class CompetitorsService {
         metadata: (source.metadata as Record<string, unknown> | null) ?? null,
       });
 
-      const syncStatus = result.warning && result.items.length === 0 ? 'partial' : 'success';
+      const warning = result.warning?.slice(0, 1000) ?? null;
+      const syncStatus = warning && result.items.length === 0 ? 'partial' : 'success';
       const inputs = result.items.filter((raw) => Boolean(raw.content?.trim())).map<
         Omit<Prisma.CompetitorContentItemUncheckedCreateInput, 'organizationId'>
       >((raw) => {
@@ -599,53 +624,39 @@ export class CompetitorsService {
       const ingested = await this._repo.persistAcquiredItems(orgId, source, inputs, {
         lastSyncedAt: new Date(),
         lastSyncStatus: syncStatus,
-        lastSyncError: result.warning ?? null,
+        lastSyncError: warning,
         ...(result.authStatus ? { authStatus: result.authStatus } : {}),
-      }, result.items.length);
-
-      await this._repo
-        .createExecutionLog(orgId, {
-          kind: 'SOURCE_SYNC',
-          entityId: source.id,
-          entityName: source.name,
-          status: syncStatus,
-          itemsReceived: ingested.totalReceived,
-          itemsInserted: ingested.inserted,
-          itemsUpdated: ingested.updated,
-          duplicatesSkipped: ingested.duplicates,
-          summary:
-            result.warning ??
-            `Synced +${ingested.inserted} new, ${ingested.updated} metrics refreshed, ${ingested.duplicates} duplicates`,
-          completedAt: new Date(),
-        })
-        .catch(() => {});
+      }, result.items.length, { runId, status: syncStatus, warning });
 
       return {
         sourceId: source.id,
         status: syncStatus,
         authStatus: result.authStatus ?? source.authStatus,
-        warning: result.warning ?? null,
+        warning,
+        runId,
         ...ingested,
       };
     } catch (err: unknown) {
-      if (err instanceof ConflictException) throw err;
-      const errorMessage = this.sourceFailureMessage(err);
-      await this._repo.updateCurrentSource(orgId, source, {
-        lastSyncedAt: new Date(),
-        lastSyncStatus: 'error',
-        lastSyncError: errorMessage.slice(0, 1000),
-      });
-      await this._repo
-        .createExecutionLog(orgId, {
-          kind: 'SOURCE_SYNC',
-          entityId: source.id,
-          entityName: source.name,
-          status: 'error',
-          error: errorMessage.slice(0, 1000),
-          completedAt: new Date(),
-        })
-        .catch(() => {});
-      throw new BadRequestException(errorMessage);
+      // A source-management revision change discards a known response. All
+      // other post-dispatch failures retain a hold on the source, including a
+      // timeout, lost worker, or database failure before receipt commit.
+      if (err instanceof ConflictException) {
+        await this._repo.settleSourceSync(orgId, source.id, runId, 'skipped', err.message);
+        throw err;
+      }
+      await this._repo.settleSourceSync(orgId, source.id, runId, 'unknown', SOURCE_SYNC_UNKNOWN)
+        .catch(() => {
+          // The committed running intent is itself a hold if PostgreSQL is unreachable.
+        });
+      return {
+        sourceId,
+        status: 'unknown',
+        authStatus: source.authStatus,
+        warning: SOURCE_SYNC_UNKNOWN,
+        runId,
+        inserted: 0,
+        duplicates: 0,
+      };
     }
   }
 
@@ -1196,7 +1207,7 @@ export class CompetitorsService {
   createAutomationRule(orgId: string, dto: CreateAutomationRuleDto) {
     return this._repo.createRule(orgId, {
       name: dto.name.trim(),
-      active: dto.active ?? (process.env.PRODUCT_PROFILE !== 'MARKETING_CORE'),
+      active: dto.active ?? !isMarketingCore(),
       brandId: dto.brandId ?? null,
       sourceIds: dto.sourceIds ? (dto.sourceIds as any) : undefined,
       integrationIds: dto.integrationIds as any,
@@ -1286,7 +1297,7 @@ export class CompetitorsService {
       );
     }
 
-    const syncBeforeDrafting = process.env.PRODUCT_PROFILE !== 'MARKETING_CORE';
+    const syncBeforeDrafting = !isMarketingCore();
     let syncedCount = 0;
     let newlyIngested = 0;
     let analyzedCount = 0;
@@ -1297,9 +1308,14 @@ export class CompetitorsService {
       const sources = await this._repo.findActiveSyncableSources(orgId, sourceIds);
       for (const src of sources) {
         try {
-          const res = await this.syncSource(orgId, src.id);
-          syncedCount++;
-          newlyIngested += res.inserted ?? 0;
+          const command = scheduledAt ? { key: JSON.stringify(['rule', rule.id, scheduledAt]) } : undefined;
+          const res = await this.syncSource(orgId, src.id, command);
+          if (res.status === 'success' || res.status === 'partial') {
+            syncedCount++;
+            newlyIngested += res.inserted ?? 0;
+          } else {
+            errors.push('Sync ' + src.name + ': ' + (res.warning || res.status));
+          }
         } catch (err: any) {
           errors.push(`Sync ${src.name}: ${err?.message || 'failed'}`);
         }

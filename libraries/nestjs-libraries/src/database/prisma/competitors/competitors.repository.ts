@@ -1,10 +1,22 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { CompetitorSource, Prisma } from '@prisma/client';
+import { CompetitorExecutionLog, CompetitorSource, Prisma } from '@prisma/client';
 import { PrismaRepository, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 import type {
   CompetitorItemStatus,
   QueryCompetitorItemsDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
+
+const SOURCE_SYNC_KIND = 'SOURCE_SYNC';
+const SOURCE_SYNC_STALE_MS = 15 * 60_000;
+const SOURCE_SYNC_UNRESOLVED = ['running', 'unknown'];
+const SOURCE_SYNC_LOST =
+  'The previous source sync has no confirmed result. Reconcile it before retrying.';
+
+export type SourceSyncSchedule = { occurrence: Date; sourceRevision: Date };
+type SourceSyncClaim =
+  | { kind: 'claimed' }
+  | { kind: 'stale' | 'not_due' }
+  | { kind: 'replay' | 'held'; run: CompetitorExecutionLog };
 
 export type AcquiredSourceSnapshot = Pick<CompetitorSource, 'id' | 'updatedAt' | 'encryptedCredentials'>;
 
@@ -59,6 +71,15 @@ export class CompetitorsRepository {
   }
 
   async findDueAutoSyncSources() {
+    await this._log.model.competitorExecutionLog.updateMany({
+      where: {
+        kind: SOURCE_SYNC_KIND,
+        id: { startsWith: 'source-sync-' },
+        status: 'running',
+        startedAt: { lte: new Date(Date.now() - SOURCE_SYNC_STALE_MS) },
+      },
+      data: { status: 'unknown', error: SOURCE_SYNC_LOST },
+    });
     const candidates = await this._source.model.competitorSource.findMany({
       where: {
         active: true,
@@ -82,6 +103,7 @@ export class CompetitorsRepository {
         name: true,
         syncIntervalMinutes: true,
         lastSyncedAt: true,
+        updatedAt: true,
       },
     });
 
@@ -110,13 +132,112 @@ export class CompetitorsRepository {
     return this._transaction.model.$transaction(async (tx) => {
       // Serialize management changes and make the existing revision timestamp
       // strictly monotonic, including rapid revoke/re-authorize in one clock tick.
-      await tx.$queryRaw`SELECT "id" FROM "CompetitorSource" WHERE "id" = ${id} AND "organizationId" = ${orgId} FOR UPDATE`;
+      await this.lockSourceRow(tx, orgId, id);
       const current = await tx.competitorSource.findFirst({ where: { id, organizationId: orgId }, select: { updatedAt: true } });
       if (!current) return { count: 0 };
       return tx.competitorSource.updateMany({
         where: { id, organizationId: orgId },
         data: { ...data, updatedAt: new Date(Math.max(Date.now(), current.updatedAt.getTime() + 1)) },
       });
+    });
+  }
+
+
+  private lockSourceRow(tx: Prisma.TransactionClient, orgId: string, sourceId: string) {
+    return tx.$queryRaw`
+      SELECT "id" FROM "CompetitorSource"
+      WHERE "id" = ${sourceId} AND "organizationId" = ${orgId}
+      FOR UPDATE
+    `;
+  }
+
+  /**
+   * Persist dispatch intent under the source row lock. A second command
+   * cannot overtake an unresolved operation after an executor restart.
+   */
+  claimSourceSync(
+    orgId: string,
+    source: AcquiredSourceSnapshot,
+    runId: string,
+    schedule?: SourceSyncSchedule,
+  ): Promise<SourceSyncClaim> {
+    return this._transaction.model.$transaction<SourceSyncClaim>(async (tx) => {
+      await this.lockSourceRow(tx, orgId, source.id);
+      const scope = { organizationId: orgId, kind: SOURCE_SYNC_KIND, entityId: source.id };
+      const previous = await tx.competitorExecutionLog.findFirst({ where: { ...scope, id: runId } });
+      if (previous) {
+        return { kind: 'replay', run: await this.markStaleSyncUnknown(tx, previous) };
+      }
+
+      const current = await tx.competitorSource.findFirst({ where: this.currentSourceWhere(orgId, source) });
+      if (!current || (schedule && current.updatedAt.getTime() !== schedule.sourceRevision.getTime())) {
+        return { kind: 'stale' };
+      }
+
+      if (schedule) {
+        const intervalMs = Math.max(current.syncIntervalMinutes || 360, 15) * 60_000;
+        if (!current.autoSyncEnabled ||
+            (current.lastSyncedAt && schedule.occurrence.getTime() - current.lastSyncedAt.getTime() < intervalMs)) {
+          return { kind: 'not_due' };
+        }
+      }
+
+      const unresolved = await tx.competitorExecutionLog.findFirst({
+        where: { ...scope, status: { in: SOURCE_SYNC_UNRESOLVED } },
+        orderBy: { startedAt: 'asc' },
+      });
+      if (unresolved) {
+        return { kind: 'held', run: await this.markStaleSyncUnknown(tx, unresolved) };
+      }
+
+      await tx.competitorExecutionLog.create({
+        data: {
+          ...scope,
+          id: runId,
+          entityName: current.name,
+          status: 'running',
+        },
+      });
+      return { kind: 'claimed' };
+    });
+  }
+
+  private async markStaleSyncUnknown(tx: Prisma.TransactionClient, run: CompetitorExecutionLog) {
+    if (run.status !== 'running' || Date.now() - run.startedAt.getTime() < SOURCE_SYNC_STALE_MS) {
+      return run;
+    }
+    const error = SOURCE_SYNC_LOST;
+    const updated = await tx.competitorExecutionLog.updateMany({
+      where: { id: run.id, organizationId: run.organizationId, status: 'running' },
+      data: { status: 'unknown', error },
+    });
+    return updated.count === 1
+      ? { ...run, status: 'unknown', error }
+      : await tx.competitorExecutionLog.findFirstOrThrow({
+        where: { id: run.id, organizationId: run.organizationId },
+      });
+  }
+
+  settleSourceSync(
+    orgId: string,
+    sourceId: string,
+    runId: string,
+    status: 'unknown' | 'skipped',
+    reason: string,
+  ) {
+    return this._log.model.competitorExecutionLog.updateMany({
+      where: {
+        id: runId,
+        organizationId: orgId,
+        kind: SOURCE_SYNC_KIND,
+        entityId: sourceId,
+        status: { in: SOURCE_SYNC_UNRESOLVED },
+      },
+      data: {
+        status,
+        error: reason,
+        ...(status === 'skipped' ? { completedAt: new Date() } : {}),
+      },
     });
   }
 
@@ -131,6 +252,7 @@ export class CompetitorsRepository {
     inputs: Array<Omit<Prisma.CompetitorContentItemUncheckedCreateInput, 'organizationId'>>,
     sourceResult: Prisma.CompetitorSourceUncheckedUpdateInput,
     totalReceived: number,
+    receipt: { runId: string; status: 'success' | 'partial'; warning: string | null },
   ) {
     return this._transaction.model.$transaction(async (tx) => {
       const claimed = await tx.competitorSource.updateMany({
@@ -177,6 +299,28 @@ export class CompetitorsRepository {
         where: { id: source.id, organizationId: orgId },
         data: { ...sourceResult, updatedAt: new Date(Math.max(Date.now(), source.updatedAt.getTime() + 2)) },
       });
+      const completed = await tx.competitorExecutionLog.updateMany({
+        where: {
+          id: receipt.runId,
+          organizationId: orgId,
+          kind: SOURCE_SYNC_KIND,
+          entityId: source.id,
+          status: { in: SOURCE_SYNC_UNRESOLVED },
+        },
+        data: {
+          status: receipt.status,
+          itemsReceived: totalReceived,
+          itemsInserted: inserted,
+          itemsUpdated: updated,
+          duplicatesSkipped: duplicates,
+          summary: receipt.warning ?? `Synced +${inserted} new, ${updated} metrics refreshed, ${duplicates} duplicates`,
+          completedAt: new Date(),
+          error: null,
+        },
+      });
+      if (completed.count !== 1) {
+        throw new ConflictException('The source sync receipt is no longer open.');
+      }
       return { totalReceived, inserted, updated, duplicates, skipped: totalReceived - inputs.length, createdIds };
     });
   }

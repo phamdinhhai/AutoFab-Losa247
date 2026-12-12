@@ -154,7 +154,7 @@ describe('CompetitorsService', () => {
       sourceIds: ['source'], integrationIds: ['channel'], maxDraftsPerRun: 2,
     });
     repo.findActiveSyncableSources.mockResolvedValue([{ id: 'source' }]);
-    const syncSource = vi.spyOn(service, 'syncSource').mockResolvedValue({ inserted: 1 } as any);
+    const syncSource = vi.spyOn(service, 'syncSource').mockResolvedValue({ status: 'success', inserted: 1 } as any);
 
     for (const scheduledAt of [undefined, '2026-12-11T02:00:00.000Z']) {
       const result = await service.runAutomationRule('org', 'rule', scheduledAt);

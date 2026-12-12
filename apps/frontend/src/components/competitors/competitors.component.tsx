@@ -529,11 +529,19 @@ export const CompetitorsComponent: FC = () => {
   const handleSyncSource = async (id: string) => {
     setBusyId(`sync-${id}`);
     try {
-      const res = await fetch(`/competitors/sources/${id}/sync`, { method: 'POST' });
+      const storageKey = 'research:sync-command:' + id;
+      const command = sessionStorage.getItem(storageKey) ?? crypto.randomUUID();
+      sessionStorage.setItem(storageKey, command);
+      const res = await fetch(`/competitors/sources/${id}/sync`, {
+        method: 'POST',
+        headers: { 'x-idempotency-key': command },
+      });
       const data = await res.json().catch(() => ({}));
+      const unresolved = data.status === 'running' || data.status === 'unknown';
+      if (res.status < 500 && !unresolved) sessionStorage.removeItem(storageKey);
       if (!res.ok) throw new Error(researchErrorMessage(t, data?.message) || t('research_sync_failed', 'Sync failed'));
-      notify('ok', researchSyncNotice(t, data));
-      await Promise.all([mutateSources(), mutateItems()]);
+      notify(data.status === 'unknown' ? 'err' : 'ok', researchSyncNotice(t, data));
+      await Promise.all([mutateSources(), mutateItems(), mutateHistory()]);
     } catch (err: any) {
       notify('err', researchErrorMessage(t, err?.message) || t('research_sync_failed', 'Sync failed'));
     } finally {
@@ -1642,11 +1650,15 @@ export const CompetitorsComponent: FC = () => {
                           ? 'green'
                           : log.status === 'partial' || log.status === 'running'
                             ? 'amber'
-                            : log.status === 'error'
+                            : log.status === 'error' || log.status === 'unknown'
                               ? 'red'
                               : 'blue'
                       }
-                      label={log.status}
+                      label={log.status === 'unknown'
+                        ? t('research_sync_status_unknown', 'Unknown result')
+                        : log.status === 'running'
+                          ? t('processing_label', 'In progress')
+                          : log.status}
                     />
                     <span className="text-[11px] font-[600] uppercase text-newTableText">{log.kind}</span>
                     {log.entityName && <span className="text-[13px] font-[600]">{log.entityName}</span>}
@@ -1658,6 +1670,11 @@ export const CompetitorsComponent: FC = () => {
                 <div className="text-[12px] text-newTableText">
                   +{log.itemsInserted} new · {log.itemsUpdated} refreshed · {log.duplicatesSkipped} duplicates · {log.draftsCreated} draft(s)
                 </div>
+                {log.kind === 'SOURCE_SYNC' && (
+                  <div className="break-all text-[12px] text-newTableText">
+                    {t('research_sync_receipt', 'Run ID')} <code>{log.id}</code>
+                  </div>
+                )}
                 {log.summary && <div className="text-[12px] text-textColor">{log.summary}</div>}
                 {log.error && <div className="text-[12px] text-dangerText">{log.error}</div>}
               </div>

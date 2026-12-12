@@ -48,8 +48,17 @@ export function researchErrorMessage(t: Translate, message: unknown) {
 
 export function researchSyncNotice(
   t: Translate,
-  result: { warning?: string | null; inserted?: number; duplicates?: number },
+  result: { status?: string; runId?: string; warning?: string | null; inserted?: number; duplicates?: number },
 ) {
+  if (result.status === 'unknown') {
+    return t('research_sync_unknown', 'Result unknown. Reconcile run {{id}} in history before syncing again.', { id: result.runId });
+  }
+  if (result.status === 'running') {
+    return t('research_sync_running', 'Run {{id}} is already in progress. Check history for its result.', { id: result.runId });
+  }
+  if (result.status === 'skipped') {
+    return t('research_sync_skipped', 'The source changed or its schedule is paused. Check its settings before syncing.');
+  }
   if (result.warning) {
     return t('research_sync_warning', 'Sync finished with a notice. Check the source status for details.');
   }

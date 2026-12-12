@@ -1,3 +1,4 @@
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { inngest } from '@postmill-ai/nestjs-libraries/inngest/inngest.client';
 import {
   competitorRunRuleEvent,
@@ -47,6 +48,8 @@ export const createCompetitorSourceSyncSweep = (
               data: {
                 organizationId: src.organizationId,
                 sourceId: src.id,
+                scheduledAt,
+                sourceRevision: new Date(src.updatedAt).toISOString(),
               },
             })),
           );
@@ -65,9 +68,26 @@ export const createCompetitorSyncSource = (
       triggers: [competitorSyncSourceEvent],
     },
     async ({ event, step }) => {
-      const { organizationId, sourceId } = event.data;
-      return step.run(`sync-competitor-source-${sourceId}`, () =>
-        activity.syncSource(organizationId, sourceId),
+      const { organizationId, sourceId, scheduledAt, sourceRevision } = event.data;
+      if (!scheduledAt || !sourceRevision) {
+        if (isMarketingCore() || !event.id) {
+          return { status: 'skipped', warning: 'Queued source sync has no schedule revision.' };
+        }
+        return step.run('sync-competitor-source-' + sourceId, () =>
+          activity.syncSource(organizationId, sourceId, { key: 'legacy-event:' + event.id }),
+        );
+      }
+
+      const occurrence = new Date(scheduledAt);
+      const revision = new Date(sourceRevision);
+      if (!Number.isFinite(occurrence.getTime()) || !Number.isFinite(revision.getTime())) {
+        return { status: 'skipped', warning: 'Queued source sync has an invalid schedule revision.' };
+      }
+      return step.run('sync-competitor-source-' + sourceId, () =>
+        activity.syncSource(organizationId, sourceId, {
+          key: 'scheduled:' + occurrence.toISOString(),
+          schedule: { occurrence, sourceRevision: revision },
+        }),
       );
     },
   );
