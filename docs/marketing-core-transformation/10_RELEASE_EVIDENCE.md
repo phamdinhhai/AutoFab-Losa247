@@ -1,5 +1,7 @@
 # Release evidence
 
+[Owner decision, 2026-12-12](./OWNER-DECISION-20261212-FRESH-INSTALL.md) supersedes historical old-production backup/restore/rollback blockers. Exact-SHA product and Fresh Installation Acceptance gates remain. Earlier observations below describe their recorded revision and time.
+
 ## B0 GitHub Actions
 
 Build 48713426959, ESLint 48713427076, Boot Guard 48713426981, Test 48713427037 and Production Candidate Image 48713426989 passed at B0. Designer Browser 48713427059 failed. Error-context artifacts 16487666953 and 16487461212 show that six export/sell and five Brand Studio tests expected English controls rendered in Vietnamese. The export tests stopped before renderer assertions. Shared Brand Studio and legacy export acceptance remain pending. Editing timed out at 45 minutes, and Designer video 48713426948 was cancelled overall. No suite has been removed.

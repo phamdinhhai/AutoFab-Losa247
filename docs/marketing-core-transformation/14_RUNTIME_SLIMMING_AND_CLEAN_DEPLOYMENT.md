@@ -1,5 +1,7 @@
 # Marketing Core runtime and clean deployment
 
+**Current authority, 2026-12-12:** [Owner fresh-install decision and cleanup evidence](./OWNER-DECISION-20261212-FRESH-INSTALL.md) replaces historical old-data backup, restore and rollback gates below. Preserve infrastructure and use Fresh Installation Acceptance. New-data recovery policy remains required before important business use.
+
 ## Bizfly attestation and disk incident
 
 Read-only host observations and approved reclaim ran on 2026-12-11 UTC (2026-12-12 UTC+7). Git OpenSSH retrieved the pinned ED25519 key. Its fingerprint and the existing known-hosts entry matched. Windows OpenSSH then authenticated as root through the existing SSH agent with strict checking and curve25519 key exchange.

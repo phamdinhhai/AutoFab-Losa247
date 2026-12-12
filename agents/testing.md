@@ -1,5 +1,7 @@
 # Testing & lint
 
+Marketing Core candidate packaging also runs `tools/ci/ci-fresh-install.sh` in GitHub Actions. It verifies the archive checksum and image revision, recreates only disposable CI project volumes, applies all migrations to an empty database, repeats authenticated browser acceptance, then restarts app and Inngest and checks readiness. It refuses non-Actions execution. Production cleanup is a separately authorized operator action; never invoke this CI helper against production.
+
 Vitest per package (vitest 4, `@vitest/ui ^4.1.0` at root). Specs are **co-located** with
 source: `*.spec.ts` / `*.test.ts` (unit) and `*.int-spec.ts` (integration). There is **no
 root `vitest.config.ts`** — each package has its own. The old root `jest.config.ts` has been
