@@ -1,4 +1,6 @@
 import { metadata as providerMetadata } from './metadata';
+import { OPENROUTER_API } from './budgeted-openrouter-http';
+import { executeOpenRouterImage, quoteOpenRouterImage } from './verified-image';
 import {
   MediaProviderAdapter,
   MediaProviderCapabilities,
@@ -13,12 +15,15 @@ import {
   ProviderModule,
   mediaUpstreamError,
   mediaUpstreamFromUnknown,
+  type VerifiedImageGeneration,
+  type VerifiedImageRequest,
+  type VerifiedImageQuote,
 } from '@postmill-ai/provider-kernel';
 
 // OpenRouter — same key as the OpenRouter LLM provider (registry id `openrouter`), reused via
 // the universal-credential fallback. Image generation uses OpenRouter's dedicated
 // `POST /api/v1/images` endpoint (response `data[].b64_json`). No video/audio generation.
-const BASE = 'https://openrouter.ai/api/v1';
+const BASE = OPENROUTER_API;
 
 interface OpenRouterImageResponse {
   data?: { b64_json?: string; url?: string; media_type?: string }[];
@@ -39,7 +44,7 @@ interface OpenRouterChatImageResponse {
   }[];
 }
 
-export class OpenRouterMediaAdapter implements MediaProviderAdapter {
+export class OpenRouterMediaAdapter implements MediaProviderAdapter, VerifiedImageGeneration {
   constructor(private readonly _fetch: SafeFetchPort) {}
   readonly identifier = 'openrouter';
   readonly name = 'OpenRouter';
@@ -62,6 +67,13 @@ export class OpenRouterMediaAdapter implements MediaProviderAdapter {
     return { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` };
   }
 
+  quoteTextToImage(request: VerifiedImageRequest, credentials: Record<string, string>) {
+    return quoteOpenRouterImage(this._fetch, request, credentials);
+  }
+
+  executeTextToImage(request: VerifiedImageRequest, quote: VerifiedImageQuote, credentials: Record<string, string>) {
+    return executeOpenRouterImage(this._fetch, request, quote, credentials);
+  }
   async generateImage(prompt: string, options?: MediaGenerateOptions): Promise<MediaGenerationResult> {
     const model = options?.model;
     if (!model) throw new Error('OpenRouter image generation requires a model');

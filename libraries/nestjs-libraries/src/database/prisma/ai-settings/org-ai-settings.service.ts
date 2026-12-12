@@ -307,8 +307,9 @@ export class OrgAiSettingsService {
     identifier: string,
     credentials?: Record<string, string>,
   ) {
-    // The legacy adapter's credential check makes a billable generation request.
-    assertProductCapability('legacy_text_generation');
+    // OpenRouter verifies the key with a read-only request. Other adapters
+    // may still verify credentials with billable inference.
+    if (identifier !== 'openrouter') assertProductCapability('legacy_text_generation');
     const adapter = this._resolveAdapter(identifier);
     if (!adapter) {
       throw new BadRequestException('Unknown provider');

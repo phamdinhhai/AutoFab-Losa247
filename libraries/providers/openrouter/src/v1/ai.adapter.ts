@@ -2,6 +2,8 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider';
 import { ChatOpenAI } from '@langchain/openai';
 import type { BaseChatModel } from '@langchain/core/language_models/chat_models';
 import { metadata as providerMetadata } from './metadata';
+import { OPENROUTER_API, OpenRouterExecutionError, readOpenRouterGenerationReceipt, verifyOfficialOpenRouterKey, verifyOpenRouterSpendLimit } from './budgeted-openrouter-http';
+import { executeOpenRouterText, quoteOpenRouterText } from './verified-text';
 import {
   fetchOpenAIStyleModels,
   mergeLiveModels,
@@ -15,9 +17,12 @@ import {
   type EmbeddingModel,
   type ProviderModule,
   type SafeFetchPort,
+  type VerifiedTextGeneration,
+  type VerifiedTextQuote,
+  type VerifiedTextRequest,
 } from '@postmill-ai/provider-kernel';
 
-const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
+const OPENROUTER_BASE_URL = OPENROUTER_API;
 
 const OPENROUTER_MODELS: ModelInfo[] = [
   { id: 'openai/gpt-4o', label: 'OpenAI GPT-4o', kind: 'text', capabilities: { text: true, image: true, vision: true, embeddings: false, speech: false, tools: true } },
@@ -33,7 +38,7 @@ const OPENROUTER_MODELS: ModelInfo[] = [
   { id: 'openai/text-embedding-3-large', label: 'OpenAI Embedding 3 Large', kind: 'embedding', dimension: 3072, capabilities: { text: false, image: false, vision: false, embeddings: true, speech: false, tools: false } },
 ];
 
-export class OpenRouterAdapter implements AIProviderAdapter {
+export class OpenRouterAdapter implements AIProviderAdapter, VerifiedTextGeneration {
   private _providerCache = new Map<string, ReturnType<typeof createOpenRouter>>();
 
   // 0.4: SSRF-safe fetch, injected by the provider module's create/validate.
@@ -80,21 +85,27 @@ export class OpenRouterAdapter implements AIProviderAdapter {
     return mergeLiveModels(live, OPENROUTER_MODELS, this.capabilities);
   }
 
-  async validateCredentials(creds: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
-    if (!creds.apiKey) return { ok: false, error: 'API key is required' };
-    try {
-      const provider = this._getProvider(creds);
-      const model = provider.languageModel('openai/gpt-4o-mini');
-      await (model as any).doGenerate({
-        prompt: [{ role: 'user', content: [{ type: 'text' as const, text: 'ping' }] }],
-        maxOutputTokens: 1,
-      });
-      return { ok: true };
-    } catch (err: any) {
-      return { ok: false, error: err.message || 'Unknown error' };
-    }
+  validateCredentials(creds: Record<string, string>) {
+    return verifyOfficialOpenRouterKey(this._safeFetch, creds);
   }
 
+  verifySpendLimit(quoteUsd: number, credentials: Record<string, string>) {
+    if (!this._safeFetch) throw new OpenRouterExecutionError('AI_CATALOG_UNAVAILABLE');
+    return verifyOpenRouterSpendLimit(this._safeFetch, quoteUsd, credentials);
+  }
+  readGenerationReceipt(requestId: string, credentials: Record<string, string>) {
+    if (!this._safeFetch) throw new OpenRouterExecutionError('AI_CATALOG_UNAVAILABLE');
+    return readOpenRouterGenerationReceipt(this._safeFetch, requestId, credentials);
+  }
+  quoteText(request: VerifiedTextRequest, credentials: Record<string, string>) {
+    if (!this._safeFetch) throw new OpenRouterExecutionError('AI_CATALOG_UNAVAILABLE');
+    return quoteOpenRouterText(this._safeFetch, request, credentials);
+  }
+
+  executeText(request: VerifiedTextRequest, quote: VerifiedTextQuote, credentials: Record<string, string>) {
+    if (!this._safeFetch) throw new OpenRouterExecutionError('AI_CATALOG_UNAVAILABLE');
+    return executeOpenRouterText(this._safeFetch, request, quote, credentials);
+  }
   createLanguageModel(creds: Record<string, string>, modelId: string, _opts?: AIModelOptions): LanguageModel {
     return this._getProvider(creds).languageModel(modelId) as unknown as LanguageModel;
   }

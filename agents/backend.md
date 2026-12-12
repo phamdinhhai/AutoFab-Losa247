@@ -150,6 +150,18 @@ and the registered target. Current caption handoff checks the stored material an
 before returning the approved snapshot. A manual URL receipt records the reporter and time and
 does not prove a remote publication. Group targets reuse the native group registry.
 
+Marketing Core contextual AI uses the private draft controller and `MarketingCoreAiService`.
+Only text suggestions and new text-to-image files are admitted. Suggestions carry the base draft
+revision and never mutate the draft. OpenRouter resolves through the kernel with encrypted org
+credentials and explicit `OrgDefaultModel` selections. `AIExecutionRepository` locks the org before
+reserving a shared text/image quote against org and provider budgets. UNKNOWN dispatches retain
+their hold across budget periods and cannot retry. An observed provider generation ID may be
+reconciled through the actor-scoped POST `/content-drafts/ai-executions/:id/reconcile` route using
+read-only provider receipt metadata. Reconciliation accounts the charge once and does not pretend
+to recover a lost output. Model settings use `ai-config` read/update permissions. The optional
+`MARKETING_CORE_AI_ENABLED=false` operator switch disables inference; missing credentials, explicit
+models or bounded budgets also prevent dispatch while the manual draft workflow remains available.
+
 ## 3. Recipe: add a DTO
 
 1. File in `libraries/nestjs-libraries/src/dtos/<domain>/<name>.dto.ts` (31 domain dirs exist:

@@ -53,6 +53,7 @@ model Organization {
   orgDefaultModels    OrgDefaultModel[]
   aiBrandProfiles     AIBrandProfile[]
   aiPromptTemplates   AIPromptTemplate[]
+  aiExecutions        AIExecution[]
   aiSpendLogs         AISpendLog[]     // only includes rows where organizationId IS NOT null (nullable FK means null-org rows are excluded from back-relation)
   aiMediaJobs         AIMediaJob[]
   aiPromptLibraryItems AIPromptLibraryItem[]
@@ -1246,6 +1247,58 @@ model AISystemSettings {
 }
 
 // Cost-control spend ledger
+enum AIExecutionOperation {
+  TEXT
+  IMAGE
+}
+
+enum AIExecutionStatus {
+  RESERVED
+  DISPATCHING
+  UNKNOWN
+  SETTLED
+  NOT_EXECUTED
+}
+
+// Durable budget hold and receipt shared by Marketing Core text and image generation.
+model AIExecution {
+  id                  String               @id @default(cuid())
+  organizationId      String
+  actorId             String
+  commandId           String               @db.VarChar(128)
+  requestHash         String               @db.VarChar(64)
+  operation           AIExecutionOperation
+  task                String               @db.VarChar(32)
+  provider            String
+  providerVersion     String
+  providerConfigId    String
+  providerConfigAt    DateTime
+  modelConfigId       String?
+  modelConfigAt       DateTime?
+  requestedModel      String
+  actualModel         String?
+  promptVersion       String
+  quoteUsd            Decimal              @db.Decimal(24, 12)
+  costUsd             Decimal?             @db.Decimal(24, 12)
+  providerRequestId   String?
+  inputTokens         Int?
+  outputTokens        Int?
+  status              AIExecutionStatus    @default(RESERVED)
+  fenceToken          String               @db.Uuid
+  expiresAt           DateTime
+  dispatchedAt        DateTime?
+  settledAt           DateTime?
+  outcomeCode         String?              @db.VarChar(64)
+  result              Json?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  organization        Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, commandId])
+  @@unique([organizationId, provider, providerRequestId])
+  @@index([organizationId, status, expiresAt])
+  @@index([organizationId, provider, status])
+}
 model AISpendLog {
   id             String       @id @default(cuid())
   organizationId String?

@@ -4,6 +4,7 @@ import {
   StreamableFile, UseGuards,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import {
   ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min,
   ValidateIf,
@@ -14,6 +15,7 @@ import {
   DRAFT_COMMAND_ID, DRAFT_MAX_ATTACHMENTS,
 } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft-material';
 import { ContentDraftService } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.service';
+import { MarketingCoreAiService } from '@postmill-ai/nestjs-libraries/ai/marketing-core/marketing-core-ai.service';
 import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
 import { GetUserFromRequest } from '@postmill-ai/nestjs-libraries/user/user.from.request';
 import { OrgRbacGuard } from '@postmill-ai/backend/services/auth/rbac/org-rbac.guard';
@@ -93,6 +95,52 @@ class CreateDraftTargetDto extends RecordDraftReceiptDto {
   kind!: 'MANUAL' | 'FACEBOOK_GROUP';
 }
 
+class StudioTextDto {
+  @Matches(DRAFT_COMMAND_ID)
+  commandId!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  revision!: number;
+
+  @IsIn(['AI_DRAFT', 'AI_REFINE'])
+  task!: 'AI_DRAFT' | 'AI_REFINE';
+
+  @IsString()
+  @MaxLength(4096)
+  instructions!: string;
+}
+
+class StudioImageDto {
+  @Matches(DRAFT_COMMAND_ID)
+  commandId!: string;
+
+  @IsString()
+  @MaxLength(4096)
+  prompt!: string;
+
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  brandId?: string;
+
+  @Matches(/^\d{1,2}(?:\.\d)?:\d{1,2}(?:\.\d)?$/)
+  aspectRatio!: string;
+
+  @IsIn(['512', '768', '1K', '1.5K', '2K'])
+  resolution!: string;
+
+  @IsIn(['png', 'jpeg', 'webp'])
+  format!: 'png' | 'jpeg' | 'webp';
+}
+
+class StudioModelSettingsDto {
+  @Matches(/^[a-z0-9][a-z0-9_.-]{0,63}\/[a-z0-9][a-z0-9_.-]{0,127}$/)
+  textModel!: string;
+
+  @Matches(/^[a-z0-9][a-z0-9_.-]{0,63}\/[a-z0-9][a-z0-9_.-]{0,127}$/)
+  imageModel!: string;
+}
 function attachmentDisposition(name: string, inline: boolean) {
   const encoded = encodeURIComponent(Buffer.from(name).toString());
   return (inline ? 'inline' : 'attachment') + "; filename*=UTF-8''" + encoded.replace(/['()*]/g, (char) =>
@@ -105,7 +153,10 @@ function attachmentDisposition(name: string, inline: boolean) {
 @Controller('/content-drafts')
 @UseGuards(OrgRbacGuard)
 export class ContentDraftsController {
-  constructor(private readonly drafts: ContentDraftService) {}
+  constructor(
+    private readonly drafts: ContentDraftService,
+    private readonly studioAi: MarketingCoreAiService,
+  ) {}
 
   @Get('/')
   @RequirePermission('posts', 'read')
@@ -144,6 +195,67 @@ export class ContentDraftsController {
     return this.drafts.reviews(org.id, undefined, page);
   }
 
+  @Get('/ai-models')
+  @RequirePermission('ai-config', 'read')
+  studioAiModels(@GetOrgFromRequest() org: Organization) {
+    return this.studioAi.settings(org.id);
+  }
+
+  @Put('/ai-models')
+  @RequirePermission('ai-config', 'update')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  setStudioAiModels(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: StudioModelSettingsDto,
+  ) {
+    return this.studioAi.updateSettings(org.id, user.id, body.textModel, body.imageModel);
+  }
+
+  @Get('/ai-executions/:id')
+  @RequirePermission('posts', 'read')
+  @Header('Cache-Control', 'private, no-store')
+  studioAiExecution(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+  ) {
+    return this.studioAi.status(org.id, user.id, id);
+  }
+
+  @Post('/ai-executions/:id/reconcile')
+  @RequirePermission('posts', 'update')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  reconcileStudioAiExecution(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+  ) {
+    return this.studioAi.reconcile(org.id, user.id, id);
+  }
+
+  @Post('/ai-images')
+  @RequirePermission('media', 'create')
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  generateStudioImage(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: StudioImageDto,
+  ) {
+    return this.studioAi.generateImage(org.id, user.id, body);
+  }
+
+  @Post('/:id/ai-suggestions')
+  @RequirePermission('posts', 'update')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  suggestDraftText(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: StudioTextDto,
+  ) {
+    return this.studioAi.suggest(org.id, user.id, id, body);
+  }
   @Get('/:id')
   @RequirePermission('posts', 'read')
   read(@GetOrgFromRequest() org: Organization, @Param('id') id: string) {

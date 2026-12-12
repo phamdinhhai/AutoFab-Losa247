@@ -80,6 +80,8 @@ import { AiSettingsManager } from '@postmill-ai/nestjs-libraries/ai/ai-settings.
 import { SocialCommentsService } from '@postmill-ai/nestjs-libraries/database/prisma/social-comments/social.comments.service';
 import { SocialCommentsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/social-comments/social.comments.repository';
 import { AiSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-settings.service';
+import { AIExecutionRepository } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-execution.repository';
+import { MarketingCoreAiService } from '@postmill-ai/nestjs-libraries/ai/marketing-core/marketing-core-ai.service';
 import { AiSettingsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/ai-settings.repository';
 import { OrgAiSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/org-ai-settings.service';
 import { OrgAiSettingsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/ai-settings/org-ai-settings.repository';
@@ -216,6 +218,8 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     SocialCommentsRepository,
     AiSettingsService,
     AiSettingsRepository,
+    AIExecutionRepository,
+    MarketingCoreAiService,
     OrgAiSettingsService,
     OrgAiSettingsRepository,
     AiRagRepository,

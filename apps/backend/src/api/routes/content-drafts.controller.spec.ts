@@ -3,6 +3,7 @@ import 'reflect-metadata';
 import { REQUIRE_PERMISSION_KEY } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
 import type { ContentDraft, Organization, User } from '@prisma/client';
 import { ContentDraftRepository } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.repository';
+import type { MarketingCoreAiService } from '@postmill-ai/nestjs-libraries/ai/marketing-core/marketing-core-ai.service';
 import type { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
 import type { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database/prisma/group-distribution/group-distribution.service';
 import { ContentDraftService } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.service';
@@ -11,26 +12,32 @@ import { ContentDraftsController } from './content-drafts.controller';
 describe('ContentDraftsController', () => {
   it('assigns explicit post permissions to content, review, handoff and original-file routes', () => {
     const permissions = {
-      list: 'read',
-      manualTargets: 'read',
-      createManualTarget: 'manage',
-      reviewQueue: 'read',
-      read: 'read',
-      create: 'create',
-      save: 'update',
-      versions: 'read',
-      reviews: 'read',
-      submitReview: 'update',
-      decideReview: 'manage',
-      reportManualReceipt: 'manage',
-      readHandoff: 'read',
-      draftAttachment: 'read',
-      versionAttachment: 'read',
-      reviewAttachment: 'read',
-    } satisfies Record<keyof ContentDraftsController, string>;
-    for (const [method, action] of Object.entries(permissions)) {
+      list: ['posts', 'read'],
+      studioAiModels: ['ai-config', 'read'],
+      setStudioAiModels: ['ai-config', 'update'],
+      studioAiExecution: ['posts', 'read'],
+      reconcileStudioAiExecution: ['posts', 'update'],
+      generateStudioImage: ['media', 'create'],
+      suggestDraftText: ['posts', 'update'],
+      manualTargets: ['posts', 'read'],
+      createManualTarget: ['posts', 'manage'],
+      reviewQueue: ['posts', 'read'],
+      read: ['posts', 'read'],
+      create: ['posts', 'create'],
+      save: ['posts', 'update'],
+      versions: ['posts', 'read'],
+      reviews: ['posts', 'read'],
+      submitReview: ['posts', 'update'],
+      decideReview: ['posts', 'manage'],
+      reportManualReceipt: ['posts', 'manage'],
+      readHandoff: ['posts', 'read'],
+      draftAttachment: ['posts', 'read'],
+      versionAttachment: ['posts', 'read'],
+      reviewAttachment: ['posts', 'read'],
+    } satisfies Record<keyof ContentDraftsController, [string, string]>;
+    for (const [method, [resource, action]] of Object.entries(permissions)) {
       const handler = ContentDraftsController.prototype[method as keyof ContentDraftsController];
-      expect(Reflect.getMetadata(REQUIRE_PERMISSION_KEY, handler)).toEqual({ resource: 'posts', action });
+      expect(Reflect.getMetadata(REQUIRE_PERMISSION_KEY, handler)).toEqual({ resource, action });
     }
   });
   it('uses the authenticated scope and exposes only the editor fields', async () => {
@@ -46,7 +53,7 @@ describe('ContentDraftsController', () => {
     };
     const controller = new ContentDraftsController(new ContentDraftService(
       repository as unknown as ContentDraftRepository, {} as FileService, {} as GroupDistributionService,
-    ));
+    ), {} as MarketingCoreAiService);
     const org = { id: 'org-1' } as Organization;
     const user = { id: 'user-1' } as User;
 
