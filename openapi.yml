@@ -6123,6 +6123,97 @@ paths:
                 type: object
       tags:
         - Storage Settings
+  /files/drive-uploads/availability:
+    get:
+      operationId: DriveManagedUploadsController_availability
+      parameters: []
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Files
+  /files/drive-uploads:
+    post:
+      operationId: DriveManagedUploadsController_begin
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeginDriveUploadDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriveUploadProgressDto"
+      tags:
+        - Files
+  /files/drive-uploads/{commandId}/reconcile:
+    put:
+      operationId: DriveManagedUploadsController_reconcile
+      parameters:
+        - name: commandId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriveUploadProgressDto"
+      tags:
+        - Files
+  /files/drive-uploads/{commandId}/chunk:
+    put:
+      operationId: DriveManagedUploadsController_chunk
+      parameters:
+        - name: commandId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: offset
+          required: true
+          in: query
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: Up to 4 MiB per request. A non-final chunk uses 256 KiB alignment.
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriveUploadProgressDto"
+      tags:
+        - Files
+  /files/drive-uploads/originals/{id}:
+    get:
+      operationId: DriveManagedUploadsController_original
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Files
   /channels/config/providers:
     get:
       operationId: ChannelConfigPerTenantController_listProviders
@@ -14178,6 +14269,33 @@ components:
     SetDefaultFolderDto:
       type: object
       properties: {}
+    BeginDriveUploadDto:
+      type: object
+      properties: {}
+    DriveUploadProgressDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - UPLOADING
+            - UNKNOWN
+            - READY_VERIFIED
+            - FAILED_SAFE
+        fileId:
+          type: string
+          nullable: true
+        reason:
+          type: string
+          enum:
+            - OBJECT_NOT_VISIBLE
+            - SESSION_NOT_VISIBLE
+            - ACCESS_DENIED
+            - INTEGRITY_MISMATCH
+            - PROVIDER_UNKNOWN
+      required:
+        - status
+        - fileId
     ChannelVpnSelectionDto:
       type: object
       properties:
