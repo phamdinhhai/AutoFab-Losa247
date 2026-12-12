@@ -71,16 +71,18 @@ try {
     viewport: { width: 1440, height: 900 },
     locale: 'vi-VN',
   });
+  const observePage = (observedPage) => {
+    observedPage.on('pageerror', (err) => {
+      results.pageErrors.push({ url: observedPage.url(), message: String(err?.message || err) });
+    });
+    observedPage.on('response', (res) => {
+      if (res.status() >= 500) {
+        results.http5xx.push({ url: res.url(), status: res.status() });
+      }
+    });
+  };
+  context.on('page', observePage);
   const page = await context.newPage();
-
-  page.on('pageerror', (err) => {
-    results.pageErrors.push({ url: page.url(), message: String(err?.message || err) });
-  });
-  page.on('response', (res) => {
-    if (res.status() >= 500) {
-      results.http5xx.push({ url: res.url(), status: res.status() });
-    }
-  });
 
   // 1. Login page & AGPL-3.0 Source link
   await page.goto(`${BASE_URL}/auth/login`, { waitUntil: 'domcontentloaded', timeout: 30000 });
@@ -197,6 +199,7 @@ try {
   if (marketingCore) {
     const writer = await context.newPage();
     const reviewerContext = await browser.newContext({ locale: 'vi-VN', acceptDownloads: true });
+    reviewerContext.on('page', observePage);
     const reviewer = await reviewerContext.newPage();
     try {
       const reviewerEmail = 'reviewer-ci@losa247.internal';
@@ -253,6 +256,9 @@ try {
       await picker.getByText(videoName, { exact: true }).click();
       await picker.getByRole('button', { name: /^(Confirm|Xác nhận)\s*\(2\)/i }).click();
       await writer.getByRole('button', { name: new RegExp(`(Move up|Di chuyển lên) ${videoName}`, 'i') }).click();
+      await writer.getByRole('button', { name: /^(Preview|Xem trước)$/i }).click();
+      await writer.locator('video').waitFor({ state: 'visible' });
+      assert.equal(await writer.locator('video').count(), 1, 'Original video must remain previewable before save');
 
       const [saved] = await Promise.all([
         expectResponse(writer, '/content-drafts', 'POST', 201),
@@ -348,6 +354,7 @@ try {
       await snap(reviewer, '19-review-manual-handoff.png');
       record('original-files-four-eyes-and-manual-receipt', true, 'Isolated PG17 and two authenticated browser sessions');
     } catch (error) {
+      await snap(writer, '19-manual-handoff-failure.png').catch(() => {});
       record('original-files-four-eyes-and-manual-receipt', false, String(error));
     } finally {
       await reviewerContext.close();
