@@ -81,8 +81,11 @@ export class ContentDraftService {
     private readonly groups: GroupDistributionService,
   ) {}
 
-  async list(organizationId: string, page: number) {
-    const rows = await this.repository.list(organizationId, this.offset(page), PAGE_SIZE + 1);
+  async list(organizationId: string, page: number, campaignId?: string) {
+    if (campaignId !== undefined && (typeof campaignId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(campaignId))) {
+      throw new BadRequestException('Invalid campaign ID');
+    }
+    const rows = await this.repository.list(organizationId, this.offset(page), PAGE_SIZE + 1, campaignId);
     return this.page(rows, ({ id, content, updatedAt }) => ({ id, content: content.slice(0, 1024), updatedAt }));
   }
 

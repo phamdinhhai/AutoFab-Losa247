@@ -26,3 +26,17 @@ export interface StorageCapability extends StorageUploadProvider {
   readFile(pathOrKey: string): Promise<Buffer>;
   readFileStream(pathOrKey: string): Promise<Readable>;
 }
+
+/** For stored originals accessed through an explicit, organization-scoped connection. */
+export interface PrivateOriginalStorageCapability {
+  readPrivateOriginal(locator: string, expectedSize: number, accessToken: string): Promise<Readable>;
+}
+
+export interface PrivateOriginalStorageManifest {
+  storageAccess: 'private-original-read';
+}
+
+export function isPrivateOriginalStorageManifest(manifest: { domain: string; capabilities: unknown }): boolean {
+  return manifest.domain === 'storage' &&
+    (manifest.capabilities as Partial<PrivateOriginalStorageManifest> | null)?.storageAccess === 'private-original-read';
+}

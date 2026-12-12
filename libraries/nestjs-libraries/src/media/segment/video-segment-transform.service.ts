@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -97,6 +98,7 @@ export class VideoSegmentTransformService {
    * stored artifact URL (same contract as AiDefaultsService.videoToVideo).
    */
   async transformSegment(orgId: string, options: VideoSegmentTransformOptions): Promise<string> {
+    assertProductCapability('media_transform');
     const { videoUrl, prompt, userId } = options;
     let { trimStartMs, trimEndMs } = options;
 

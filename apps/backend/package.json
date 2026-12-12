@@ -60,6 +60,7 @@
     "@postmill-ai/provider-gmihub": "workspace:*",
     "@postmill-ai/provider-google": "workspace:*",
     "@postmill-ai/provider-google-ai": "workspace:*",
+    "@postmill-ai/provider-google-drive": "workspace:*",
     "@postmill-ai/provider-gotosocial": "workspace:*",
     "@postmill-ai/provider-groq": "workspace:*",
     "@postmill-ai/provider-hashnode": "workspace:*",

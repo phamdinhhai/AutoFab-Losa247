@@ -18,9 +18,12 @@ export class ContentDraftRepository {
     return this.prisma.contentDraft.findUnique({ where: { id, organizationId } });
   }
 
-  list(organizationId: string, skip: number, take: number) {
+  list(organizationId: string, skip: number, take: number, campaignId?: string) {
     return this.prisma.contentDraft.findMany({
-      where: { organizationId },
+      where: {
+        organizationId,
+        ...(campaignId !== undefined ? { campaignId, campaign: { organizationId, deletedAt: null } } : {}),
+      },
       select: { id: true, content: true, updatedAt: true },
       orderBy: [{ updatedAt: 'desc' }, { id: 'desc' }],
       skip,
@@ -52,6 +55,15 @@ export class ContentDraftRepository {
       }
 
       await this.assertReferences(tx, organizationId, content);
+      const item = input.plannedItemId
+        ? await this.lockPlannedItem(tx, organizationId, content.campaignId, input.plannedItemId)
+        : undefined;
+      if (item?.plannedDraftId) {
+        const replay = await tx.contentDraft.findUnique({ where });
+        if (replay?.id !== item.plannedDraftId) throw new ConflictException({ code: 'PLAN_DRAFT_ALREADY_LINKED' });
+        this.assertReplay(replay.createRequestHash, requestHash);
+        return replay;
+      }
       const created = await tx.contentDraft.createMany({
         data: {
           ...content,
@@ -69,6 +81,12 @@ export class ContentDraftRepository {
       if (created.count) {
         await this.pinAssets(tx, draft.id, attachments, verifyAssets);
         await this.storeRevision(tx, draft);
+        if (item) {
+          await tx.campaignItem.update({
+            where: { id: item.id },
+            data: { plannedDraftId: draft.id, planningRevision: { increment: 1 } },
+          });
+        }
       }
       return draft;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
@@ -86,6 +104,10 @@ export class ContentDraftRepository {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.lockDraft(tx, organizationId, id);
       if (current.revision !== expectedRevision) this.revisionConflict(current.revision);
+      if (current.campaignId !== content.campaignId) {
+        const item = await tx.campaignItem.findUnique({ where: { plannedDraftId: id }, select: { id: true } });
+        if (item) throw new ConflictException({ code: 'PLAN_DRAFT_CAMPAIGN_FIXED' });
+      }
       await this.assertReferences(tx, organizationId, content);
       if (attachments) await this.pinAssets(tx, id, attachments, verifyAssets);
       await this.storeRevision(tx, current);
@@ -322,6 +344,7 @@ export class ContentDraftRepository {
     const { content, brandId, campaignId } = normalizeDraft(input);
     const fields = [actorId, content, brandId, campaignId];
     if (input.briefId) fields.push('brief-v1', input.briefId);
+    if (input.plannedItemId) fields.push('planned-item-v1', input.plannedItemId);
     // Existing text-only command replays retain their original request digest.
     return draftHash(input.attachmentIds?.length ? [...fields, input.attachmentIds] : fields);
   }
@@ -373,6 +396,20 @@ export class ContentDraftRepository {
       },
       skipDuplicates: true,
     });
+  }
+
+  private async lockPlannedItem(tx: Prisma.TransactionClient, organizationId: string, campaignId: string | null, id: string) {
+    if (!campaignId) throw new BadRequestException({ code: 'PLAN_CAMPAIGN_REQUIRED' });
+    const [item] = await tx.$queryRaw<{ id: string; plannedDraftId: string | null }[]>`
+      SELECT item."id", item."plannedDraftId" FROM "CampaignItem" item
+      JOIN "Campaign" campaign ON campaign."id" = item."campaignId"
+      WHERE item."id" = ${id} AND item."organizationId" = ${organizationId} AND item."campaignId" = ${campaignId}
+        AND item."entityType" = 'FACEBOOK_PLAN'
+        AND campaign."organizationId" = ${organizationId} AND campaign."deletedAt" IS NULL AND NOT campaign."archived"
+      FOR UPDATE OF item FOR SHARE OF campaign
+    `;
+    if (!item) throw new NotFoundException({ code: 'PLAN_ITEM_NOT_FOUND' });
+    return item;
   }
 
   private async assertReferences(

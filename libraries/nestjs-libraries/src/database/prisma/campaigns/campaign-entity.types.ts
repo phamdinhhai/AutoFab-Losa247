@@ -13,9 +13,10 @@ export const ENTITY_SLUG_TO_ENUM: Record<string, CampaignEntityType> = {
   signature: 'SIGNATURES',
 };
 
-export const ENTITY_ENUM_TO_SLUG: Record<CampaignEntityType, string> = Object.entries(
-  ENTITY_SLUG_TO_ENUM
-).reduce((acc, [slug, en]) => ({ ...acc, [en]: slug }), {} as Record<CampaignEntityType, string>);
+// Internal planned items do not have a public tag slug.
+export const ENTITY_ENUM_TO_SLUG: Partial<Record<CampaignEntityType, string>> = Object.fromEntries(
+  Object.entries(ENTITY_SLUG_TO_ENUM).map(([slug, type]) => [type, slug])
+);
 
 export const ENTITY_SLUGS = Object.keys(ENTITY_SLUG_TO_ENUM);
 

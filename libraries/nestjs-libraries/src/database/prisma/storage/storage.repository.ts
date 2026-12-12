@@ -33,7 +33,12 @@ export class StorageRepository {
   }
 
   findDriveConnection(orgId: string) {
-    return this.findByFingerprint(orgId, DRIVE_CONNECTION_KEY);
+    return this._storage.model.storageProviderConfig.findUnique({
+      where: {
+        organizationId_accountFingerprint: { organizationId: orgId, accountFingerprint: DRIVE_CONNECTION_KEY },
+        type: StorageProviderType.GOOGLE_DRIVE,
+      },
+    });
   }
 
   createDriveConnection(orgId: string, credentials: string) {
@@ -50,10 +55,17 @@ export class StorageRepository {
     });
   }
 
-  reserveDriveRoot(orgId: string, id: string, fileId: string) {
+  reserveDriveRoot(orgId: string, id: string, credentials: string, fileId: string) {
     return this._storage.model.storageProviderConfig.updateMany({
-      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, bucket: null },
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials, bucket: null },
       data: { bucket: fileId },
+    });
+  }
+
+  finishDriveCheck(orgId: string, id: string, expectedCredentials: string, credentials: string, error: string | null) {
+    return this._storage.model.storageProviderConfig.updateMany({
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials: expectedCredentials },
+      data: { credentials, lastHealthError: error, ...(error === null ? { lastHealthCheck: new Date() } : {}) },
     });
   }
 

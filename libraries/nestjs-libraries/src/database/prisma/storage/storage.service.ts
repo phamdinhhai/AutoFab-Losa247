@@ -1,6 +1,8 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { Prisma, StorageProviderType } from '@prisma/client';
 import { StorageRepository } from './storage.repository';
+import { DriveStorageConnectionService } from './drive-storage-connection.service';
+import type { PrivateOriginalStorageCapability } from '@postmill-ai/provider-kernel';
 import { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
 import { EncryptionService } from '@postmill-ai/nestjs-libraries/encryption/encryption.service';
 import { IStorageAdapter } from '@postmill-ai/nestjs-libraries/upload/upload.interface';
@@ -47,6 +49,7 @@ export class StorageService {
     // crashes Nest at boot. The repository is a pure leaf with no back-edge, so read it directly.
     private _subscriptionRepository: SubscriptionRepository,
     private _fileRepository: FileRepository,
+    private readonly drive: DriveStorageConnectionService,
   ) {}
 
   // Strip the (encrypted) credential blob from anything returned to a client (#54).
@@ -104,6 +107,7 @@ export class StorageService {
   }
 
   #buildAdapter(config: StorageConfigRow): IStorageAdapter {
+    if (config.type === StorageProviderType.GOOGLE_DRIVE) throw new NotFoundException('Storage config not found');
     const decrypted = config.credentials
       ? (JSON.parse(this._encryptionService.decrypt(config.credentials)) as Record<string, string>)
       : {};
@@ -422,6 +426,17 @@ export class StorageService {
   async getAdapter(id: string, orgId: string): Promise<IStorageAdapter> {
     const config = await this.#getOrgScopedConfig(id, orgId);
     return this.#buildAdapter(config);
+  }
+
+  async readPinnedDriveOriginal(id: string, orgId: string, path: string, fileSize?: number) {
+    if (fileSize === undefined || !Number.isSafeInteger(fileSize) || fileSize <= 0) {
+      throw new BadRequestException('Drive original size is unavailable');
+    }
+    const { accessToken, rootId, version } = await this.drive.resolveReadGrant(orgId, id);
+    const { capability } = this._resolution.resolveProvider<PrivateOriginalStorageCapability>('storage', 'google_drive', {
+      orgId, version, extras: { rootId, connectionId: id },
+    });
+    return capability.readPrivateOriginal(path, fileSize, accessToken);
   }
 
   async getBaseAdapterForOrg(orgId: string, createIfMissing = false): Promise<IStorageAdapter> {

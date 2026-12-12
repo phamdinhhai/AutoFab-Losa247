@@ -1,4 +1,5 @@
 import type { SafeFetchPort } from '@postmill-ai/provider-kernel';
+import { parseUrl } from './parse-url';
 
 const uploadEndpoint = 'https://www.googleapis.com/upload/drive/v3/files';
 const idPattern = /^[A-Za-z0-9_-]{1,256}$/;
@@ -25,7 +26,7 @@ export class DriveUploadError extends Error {
 }
 
 function sessionUrl(value: string) {
-  const url = URL.parse(value);
+  const url = parseUrl(value);
   if (url?.href.length && url.href.length <= 4096 &&
       url.origin === 'https://www.googleapis.com' && url.pathname === '/upload/drive/v3/files' &&
       !url.username && !url.password && !url.hash && url.searchParams.getAll('upload_id').length === 1 &&

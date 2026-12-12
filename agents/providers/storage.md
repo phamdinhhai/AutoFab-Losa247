@@ -190,10 +190,26 @@ Icon (optional): `apps/frontend/src/components/shared/provider-icon.tsx`. Withou
 ## Google Drive
 
 See [the Marketing Core Drive ADR](../../docs/marketing-core-transformation/DRIVE_STORAGE_ADR.md)
-for the private root and object identity contract. The versioned Google Drive package has OAuth,
-source verification and resumable upload protocol code. Keep it unregistered until the storage adapter can write and verify
-managed files under an organization-bound root. The adapter must use the kernel's safe fetch port.
-An opaque Drive file ID is not authorization or a public download URL.
+for the private root and object identity contract. The versioned Google Drive package registers `storage/google_drive@v1` as a preview
+module with the private-original read capability. It stays outside the catalog and
+the generic adapter resolver. Settings root checks are a separate OAuth operation.
+The check persists private test folder and file IDs on the encrypted grant before
+writing. It checks the test file bytes against an expected SHA-256 and only removes
+a matching marked probe under the reserved test folder. A lost cleanup result
+holds the pending ID for reconciliation.
+
+`FileService.readStoredOriginal` reads an opaque Drive locator only through the
+explicit organization-scoped connection pinned on that File row. The connection
+must have passed the writable root probe. The preview adapter currently accepts
+managed files directly under that private My Drive root with the
+`losa247ManagedRoot` app property. The format is
+`drive-object:v1:<fileId>:<driveVersion>:<byteSize>:<sha256>`. A short-lived access
+token is passed per call, outside the cached kernel capability. The adapter
+checks Drive metadata before and after streaming, bounds reads to the stored
+size and verifies the complete bytes. Consumers must finish reading into
+private staging before returning reviewed bytes or making external side effects.
+The generic storage paths still cannot create, upload, mount, or migrate Drive
+objects. No writer issues these locators yet.
 
 Marketing Core server uploads through explicit mounted connections record the
 connection on the File row. Draft reads resolve that organization-scoped

@@ -29,6 +29,7 @@ export interface OverflowTabItem {
   key: string;
   label: ReactNode;
   id?: string;
+  testId?: string;
   icon?: ReactNode;
   /** Renders a `Link` (navigation strips). Mutually exclusive with `onClick`. */
   href?: string;
@@ -215,7 +216,7 @@ export const OverflowTabs: FC<OverflowTabsProps> = ({
           ? { 'aria-pressed': active }
           : { 'aria-current': active ? ('page' as const) : undefined };
     // jsdom renders both copies (no CSS), so specs need this to tell them apart.
-    const slot = { 'data-overflow-slot': hideOnMobile ? 'desktop-only' : 'inline' };
+    const slot = { 'data-overflow-slot': hideOnMobile ? 'desktop-only' : 'inline', ...(item.testId ? { 'data-testid': item.testId } : {}) };
 
     return item.href ? (
       <Link key={item.key} href={item.href} className={cls} {...a11y} {...slot}>

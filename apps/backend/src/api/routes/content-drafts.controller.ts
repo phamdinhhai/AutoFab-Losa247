@@ -45,6 +45,10 @@ class DraftTextDto {
 }
 
 class CreateContentDraftDto extends DraftTextDto {
+  @ValidateIf((_, value) => value !== undefined)
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  plannedItemId?: string;
+
   @Matches(DRAFT_COMMAND_ID)
   commandId!: string;
 }
@@ -167,8 +171,9 @@ export class ContentDraftsController {
   list(
     @GetOrgFromRequest() org: Organization,
     @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+    @Query('campaignId') campaignId?: string,
   ) {
-    return this.drafts.list(org.id, page);
+    return this.drafts.list(org.id, page, campaignId);
   }
 
   @Get('/manual-targets')

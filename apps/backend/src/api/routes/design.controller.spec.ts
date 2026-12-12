@@ -2,7 +2,10 @@ import 'reflect-metadata';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { CHECK_POLICIES_KEY } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import { REQUIRE_PERMISSION_KEY } from '@postmill-ai/backend/services/auth/rbac/require-permission.decorator';
-import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { GUARDS_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import { type ExecutionContext } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ProductCapabilityGuard } from '@postmill-ai/backend/services/product-capability.guard';
 import { RouteParamtypes } from '@nestjs/common/enums/route-paramtypes.enum';
 import { DesignImportValidationPipe } from '@postmill-ai/nestjs-libraries/upload/design-import.validation';
 import { ImportLibraryDesignDto } from '@postmill-ai/nestjs-libraries/dtos/design/import-library-design.dto';
@@ -1075,6 +1078,31 @@ describe('DesignController', () => {
       expect(designService.moveTemplate).toHaveBeenCalledWith('org-1', 't1', 'f1');
     });
   });
+});
+
+describe('DesignRenderFrameController product profile', () => {
+  const guard = new ProductCapabilityGuard(new Reflector());
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it.each(['renderProgress', 'renderAsset', 'renderFrame'] as const)(
+    'rejects %s in Marketing Core and leaves token validation reachable in local legacy',
+    (method) => {
+      const context = {
+        getClass: () => DesignRenderFrameController,
+        getHandler: () => DesignRenderFrameController.prototype[method],
+      } as ExecutionContext;
+
+      vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+      expect(Reflect.getMetadata(GUARDS_METADATA, DesignRenderFrameController)).toContain(ProductCapabilityGuard);
+      expect(() => guard.canActivate(context)).toThrow(expect.objectContaining({
+        response: expect.objectContaining({ capability: 'designer_edit' }),
+      }));
+
+      vi.stubEnv('PRODUCT_PROFILE', 'LEGACY');
+      expect(guard.canActivate(context)).toBe(true);
+    },
+  );
 });
 
 describe('DesignRenderFrameController render-progress route', () => {

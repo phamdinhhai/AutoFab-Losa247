@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { OrgMediaProviderSettingsService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/org-media-provider-settings.service';
 import { MediaJobLifecycleService } from '@postmill-ai/nestjs-libraries/database/prisma/media-providers/media-job-lifecycle.service';
@@ -75,6 +76,7 @@ export class DeepgramService {
     orgId: string,
     params: { fileId: string; model?: string; language?: string },
   ): Promise<TranscriptResult> {
+    assertProductCapability('media_audio_video');
     const config = await this._orgMediaProviderSettings.getConfigForProvider(orgId, 'deepgram');
     const credentials = config?.credentials;
     if (!credentials || Object.keys(credentials).length === 0) {
@@ -114,6 +116,7 @@ export class DeepgramService {
     userId: string | undefined,
     params: { text: string; segments?: TranscriptSegment[] },
   ): Promise<{ jobId: string; path: string }> {
+    assertProductCapability('media_audio_video');
     const config = await this._orgMediaProviderSettings.getConfigForProvider(orgId, 'deepgram');
     const job = await this._lifecycle.createPendingJob({
       organizationId: orgId,

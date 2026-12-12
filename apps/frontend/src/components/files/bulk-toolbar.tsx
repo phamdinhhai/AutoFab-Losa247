@@ -8,6 +8,8 @@ import { hasExtension } from '@postmill-ai/helpers/utils/has.extension';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import clsx from 'clsx';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import type { FileItem } from './file-manager';
 
 const loadDims = (src: string) =>
@@ -37,6 +39,7 @@ export const BulkToolbar: FC<{
 }> = ({ selectedFiles, onClearSelection, onRefresh, foldersData }) => {
   const fetch = useFetch();
   const router = useRouter();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const mediaDirectory = useMediaDirectory();
   const toaster = useToaster();
   const t = useT();
@@ -93,7 +96,7 @@ export const BulkToolbar: FC<{
     } finally {
       setOpening(false);
     }
-  }, [selectedFiles, mediaDirectory, router, toaster]);
+  }, [selectedFiles, mediaDirectory, router, toaster, t]);
 
   const handleBulkDelete = useCallback(async () => {
     if (selectedFiles.length === 0) return;
@@ -104,7 +107,7 @@ export const BulkToolbar: FC<{
     onClearSelection();
     onRefresh();
     toaster.show(t('files_deleted_count', '{{count}} files deleted', { count: selectedFiles.length }), 'success');
-  }, [selectedFiles, fetch, onClearSelection, onRefresh, toaster]);
+  }, [selectedFiles, fetch, onClearSelection, onRefresh, toaster, t]);
 
   const handleBulkMove = useCallback(async () => {
     if (selectedFiles.length === 0) return;
@@ -119,7 +122,7 @@ export const BulkToolbar: FC<{
     onClearSelection();
     onRefresh();
     toaster.show(t('files_moved_count', '{{count}} files moved', { count: selectedFiles.length }), 'success');
-  }, [selectedFiles, targetFolderId, fetch, onClearSelection, onRefresh, toaster]);
+  }, [selectedFiles, targetFolderId, fetch, onClearSelection, onRefresh, toaster, t]);
 
   const collectFolders = (items: FolderItem[], depth = 0): { id: string; name: string; depth: number }[] => {
     const result: { id: string; name: string; depth: number }[] = [];
@@ -138,17 +141,19 @@ export const BulkToolbar: FC<{
         {t('selected_files_count', '{{count}} selected', { count: selectedFiles.length })}
       </div>
       <div className="flex-1" />
-      <button
-        onClick={handleOpenAllInDesigner}
-        disabled={opening}
-        className="px-[12px] py-[6px] rounded-[6px] text-[12px] text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 transition-all flex items-center gap-[6px]"
-      >
-        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 20h9" />
-          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
-        </svg>
-        {opening ? t('opening_ellipsis', 'Opening…') : t('open_all_in_designer', 'Open all in Designer')}
-      </button>
+      {!marketingCore && (
+        <button
+          onClick={handleOpenAllInDesigner}
+          disabled={opening}
+          className="px-[12px] py-[6px] rounded-[6px] text-[12px] text-white bg-green-600 hover:bg-green-700 disabled:opacity-50 transition-all flex items-center gap-[6px]"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+          </svg>
+          {opening ? t('opening_ellipsis', 'Opening…') : t('open_all_in_designer', 'Open all in Designer')}
+        </button>
+      )}
       <button
         onClick={() => setShowMoveDialog(true)}
         className="px-[12px] py-[6px] rounded-[6px] text-[12px] text-textColor border border-newColColor hover:bg-boxHover transition-all"

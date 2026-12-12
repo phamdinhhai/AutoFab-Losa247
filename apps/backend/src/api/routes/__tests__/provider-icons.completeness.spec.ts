@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
+import { isPrivateOriginalStorageManifest } from '@postmill-ai/provider-kernel';
 import { providerModules } from '@postmill-ai/backend/providers.generated';
 import {
   PUBLIC_CATALOG_DOMAINS,
@@ -18,6 +19,7 @@ describe('provider icons — every publicly listed provider has a static icon', 
     const seen = new Set<string>();
     for (const mod of providerModules) {
       const { domain, providerId } = mod.manifest;
+      if (isPrivateOriginalStorageManifest(mod.manifest)) continue;
       if (!(PUBLIC_CATALOG_DOMAINS as readonly string[]).includes(domain)) continue;
       const rel = publicProviderIconPath(domain, providerId);
       if (seen.has(rel)) continue;

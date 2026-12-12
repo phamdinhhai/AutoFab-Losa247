@@ -18,10 +18,11 @@ vi.mock('@postmill-ai/frontend/components/new-layout/jakarta-sans', () => ({
 
 const mockReplace = vi.fn();
 const mockPush = vi.fn();
+let mockPathname = '/dashboard';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(''),
-  usePathname: () => '/dashboard',
+  usePathname: () => mockPathname,
   useRouter: () => ({ replace: mockReplace, push: mockPush }),
 }));
 
@@ -286,7 +287,34 @@ describe('LayoutComponent header', () => {
     expect(settingSvg).toBeNull();
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    mockPathname = '/dashboard';
+    vi.unstubAllEnvs();
+  });
+
+  it.each(['/media/designer', '/media/ai-designer', '/media/openrouter'])(
+    'shows the file library destination instead of mounting %s in Marketing Core',
+    (path) => {
+      mockPathname = path;
+      vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+      render(<LayoutComponent><div>Editor surface</div></LayoutComponent>);
+
+      expect(screen.queryByText('Editor surface')).toBeNull();
+      expect(screen.getByRole('heading', { name: 'This feature is unavailable in this workspace' })).toBeDefined();
+      expect(within(screen.getByRole('main')).getByRole('link', { name: 'My Files' }).getAttribute('href')).toBe('/files');
+    },
+  );
+
+  it.each(['/studio', '/files', '/brands/brand-id/knowledge', '/media/designer'])(
+    'mounts retained workspaces and the local legacy editor on %s',
+    (path) => {
+      mockPathname = path;
+      vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', path.startsWith('/media/') ? 'LEGACY' : 'MARKETING_CORE');
+      render(<LayoutComponent><div>Workspace content</div></LayoutComponent>);
+
+      expect(screen.getByText('Workspace content')).toBeDefined();
+    },
+  );
 
   it.each([
     { profile: undefined, href: '/posts/post', creative: true },

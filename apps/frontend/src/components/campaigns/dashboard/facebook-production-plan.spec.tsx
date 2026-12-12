@@ -1,0 +1,125 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { SWRConfig } from 'swr';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FacebookProductionPlan } from './facebook-production-plan';
+
+const fetchMock = vi.fn();
+const hasPermission = vi.fn();
+vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({ useFetch: () => fetchMock }));
+vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({ usePermissions: () => ({ hasPermission }) }));
+vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
+  useT: () => (_key: string, fallback: string) => fallback,
+}));
+
+const planPath = '/campaigns/campaign-1/planned-items';
+const listPath = planPath + '?page=0';
+const slotsPath = planPath + '/item-1/slots';
+const planned = { draftId: null, plannedItemId: 'item-1', revision: 1, title: 'Launch', target: 'FACEBOOK' };
+const response = (data: unknown) => ({ ok: true, json: async () => data });
+
+function renderPlan() {
+  return render(
+    <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0, shouldRetryOnError: false }}>
+      <FacebookProductionPlan campaignId="campaign-1" />
+    </SWRConfig>,
+  );
+}
+
+function slotGroups(role: string) {
+  return screen.getAllByTestId(/^production-slot-[\da-f-]+$/)
+    .filter((slot) => slot.getAttribute('data-slot-role') === role)
+    .map((slot) => within(slot));
+}
+
+describe('Facebook production plan', () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    hasPermission.mockReset().mockReturnValue(true);
+  });
+
+  it('creates an item before writing a draft, then persists independent media slots with the revision and Vietnam time', async () => {
+    let persisted = { ...planned, slots: [] };
+    fetchMock.mockImplementation(async (path: string, request?: RequestInit) => {
+      if (path === listPath) return response({ items: [], hasMore: false });
+      if (path === planPath && request?.method === 'POST') return response(persisted);
+      if (path !== slotsPath) return { ok: false };
+      if (request?.method === 'PUT') {
+        persisted = { ...persisted, revision: 2, slots: JSON.parse(String(request.body)).slots };
+      }
+      return response(persisted);
+    });
+    renderPlan();
+    await screen.findByText('No planned content yet.');
+    fireEvent.change(screen.getByTestId('production-plan-create-title'), { target: { value: 'Launch' } });
+    fireEvent.click(screen.getByTestId('production-plan-create'));
+    const link = await screen.findByTestId('production-plan-new-draft');
+    expect(link.getAttribute('href')).toBe('/studio?draft=new&campaignId=campaign-1&plannedItemId=item-1');
+    expect(fetchMock.mock.calls.some(([path]) => path.startsWith('/content-drafts'))).toBe(false);
+    fireEvent.click(screen.getByTestId('production-plan-add-IMAGE'));
+    fireEvent.click(screen.getByTestId('production-plan-add-IMAGE'));
+    const [first, second] = slotGroups('IMAGE');
+    fireEvent.change(first.getByTestId('production-slot-assignment'), { target: { value: 'AI' } });
+    fireEvent.change(second.getByLabelText('Due date (Vietnam time)'), { target: { value: '2027-01-05T10:00' } });
+    fireEvent.click(screen.getByTestId('production-plan-save'));
+    await screen.findByText('Production plan saved.');
+
+    const put = fetchMock.mock.calls.find(([, request]) => request?.method === 'PUT');
+    const command = JSON.parse(put?.[1].body);
+    expect(put?.[0]).toBe(slotsPath);
+    expect(command).toEqual({ expectedRevision: 1, slots: [
+      { id: expect.any(String), role: 'IMAGE', required: true, dueAt: null, assignment: 'AI', assigneeUserId: null },
+      { id: expect.any(String), role: 'IMAGE', required: true, dueAt: '2027-01-05T03:00:00.000Z', assignment: 'HUMAN', assigneeUserId: null },
+    ] });
+    expect(command.slots[0].id).not.toBe(command.slots[1].id);
+    fireEvent.click(screen.getByTestId('production-plan-view-ai'));
+    expect(screen.getByTestId('production-work-slot-' + command.slots[0].id)).toBeTruthy();
+    expect(screen.queryByTestId('production-work-slot-' + command.slots[1].id)).toBeNull();
+  });
+
+  it('keeps stale edits visible and discards them only when the user reloads the current revision', async () => {
+    let persisted = { ...planned, slots: [] };
+    fetchMock.mockImplementation(async (path: string, request?: RequestInit) => {
+      if (path === listPath) return response({ items: [persisted], hasMore: false });
+      if (request?.method === 'PUT') {
+        persisted = { ...persisted, revision: 2 };
+        return { ok: false, status: 409 };
+      }
+      return response(persisted);
+    });
+    renderPlan();
+    fireEvent.click(await screen.findByTestId('production-plan-add-USER_VIDEO'));
+    const [video] = slotGroups('USER_VIDEO');
+    expect((video.getByTestId('production-slot-assignment') as HTMLSelectElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('production-plan-save'));
+    expect((await screen.findByRole('alert')).textContent).toContain('Your edits are still here');
+    expect(slotGroups('USER_VIDEO')).toHaveLength(1);
+    expect((screen.getByTestId('production-plan-save') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Reload current plan' }));
+    await waitFor(() => expect(screen.queryByTestId(/^production-slot-[\da-f-]+$/)).toBeNull());
+    fireEvent.click(screen.getByTestId('production-plan-add-IMAGE'));
+    fireEvent.click(screen.getByTestId('production-plan-save'));
+    await waitFor(() => {
+      const updates = fetchMock.mock.calls.filter(([, request]) => request?.method === 'PUT');
+      expect(JSON.parse(updates[1][1].body).expectedRevision).toBe(2);
+    });
+  });
+
+  it('retries an uncertain creation with the same command ID', async () => {
+    fetchMock.mockImplementation(async (path: string, request?: RequestInit) => {
+      if (path === listPath) return response({ items: [], hasMore: false });
+      if (request?.method === 'POST' && fetchMock.mock.calls.filter(([, options]) => options?.method === 'POST').length === 1) {
+        throw new Error('Response lost');
+      }
+      return response({ ...planned, slots: [] });
+    });
+    renderPlan();
+    fireEvent.change(screen.getByTestId('production-plan-create-title'), { target: { value: 'Launch' } });
+    fireEvent.click(screen.getByTestId('production-plan-create'));
+    await screen.findByRole('alert');
+    fireEvent.click(screen.getByTestId('production-plan-create'));
+    await screen.findByTestId('production-plan-new-draft');
+    const posts = fetchMock.mock.calls.filter(([, request]) => request?.method === 'POST');
+    expect(posts).toHaveLength(2);
+    expect(posts[0][1].body).toBe(posts[1][1].body);
+  });
+});

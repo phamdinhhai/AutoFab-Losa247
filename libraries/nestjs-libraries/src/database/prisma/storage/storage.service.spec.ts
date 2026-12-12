@@ -23,6 +23,7 @@ vi.mock(
 
 import { ProviderResolutionService } from '@postmill-ai/nestjs-libraries/providers/provider-resolution.service';
 import { StorageService } from './storage.service';
+import type { DriveStorageConnectionService } from './drive-storage-connection.service';
 import type { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
 
 const encryption = {
@@ -44,7 +45,8 @@ const mockFileRepository = {
 function makeStorageService(
   repo: any,
   auditService?: AuditService,
-  resolution?: ProviderResolutionService
+  resolution?: ProviderResolutionService,
+  drive?: DriveStorageConnectionService,
 ) {
   return new StorageService(
     repo,
@@ -53,6 +55,7 @@ function makeStorageService(
     resolution ?? makeResolution(),
     mockSubscriptionService as any,
     mockFileRepository as any,
+    drive ?? ({} as DriveStorageConnectionService),
   );
 }
 
@@ -1071,5 +1074,39 @@ describe('StorageService — operator-selected S3 base', () => {
     );
 
     expect(quota).toHaveBeenCalledWith('org-1', 100);
+  });
+});
+
+
+describe('pinned private originals', () => {
+  const locator = 'drive-object:v1:file:1:5:' + 'a'.repeat(64);
+
+  it('uses only the verified Drive connection and passes the token outside the adapter cache', async () => {
+    const readPrivateOriginal = vi.fn();
+    const resolveProvider = vi.fn().mockReturnValue({ capability: { readPrivateOriginal } });
+    const resolveReadGrant = vi.fn().mockResolvedValue({ accessToken: 'short-lived', rootId: 'root-id', version: 'v1' });
+    const repo = makeRepo();
+    const service = makeStorageService(repo, undefined, makeResolution({ resolveProvider }), {
+      resolveReadGrant,
+    } as unknown as DriveStorageConnectionService);
+    await service.readPinnedDriveOriginal('drive-config', 'org-a', locator, 5);
+    expect(resolveReadGrant).toHaveBeenCalledWith('org-a', 'drive-config');
+    expect(resolveProvider).toHaveBeenCalledWith('storage', 'google_drive', {
+      orgId: 'org-a', version: 'v1', extras: { rootId: 'root-id', connectionId: 'drive-config' },
+    });
+    expect(readPrivateOriginal).toHaveBeenCalledWith(locator, 5, 'short-lived');
+    expect(repo.findById).not.toHaveBeenCalled();
+  });
+
+  it('does not fall back to general adapters when the pinned Drive grant fails', async () => {
+    const resolveProvider = vi.fn();
+    const resolveReadGrant = vi.fn().mockRejectedValue(new NotFoundException());
+    const repo = makeRepo();
+    const service = makeStorageService(repo, undefined, makeResolution({ resolveProvider }), {
+      resolveReadGrant,
+    } as unknown as DriveStorageConnectionService);
+    await expect(service.readPinnedDriveOriginal('wrong-config', 'org-a', locator, 5)).rejects.toBeInstanceOf(NotFoundException);
+    expect(resolveProvider).not.toHaveBeenCalled();
+    expect(repo.findById).not.toHaveBeenCalled();
   });
 });

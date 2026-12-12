@@ -72,6 +72,7 @@ Public share report (unauthenticated):
 token **before** any analytics work. Frontend consumes it at
 `apps/frontend/src/app/share/campaign/[token]/page.tsx`.
 
+
 ## UTM handling
 
 Two unrelated "utm" codepaths — do not conflate:
@@ -119,6 +120,24 @@ Two unrelated "utm" codepaths — do not conflate:
 - Calendar/composer integration: `components/launches/campaign-filter-select.tsx`,
   `calendar.context.tsx`; dashboard widget under `components/dashboard/widgets/`.
 
+## Facebook production planning
+
+`FACEBOOK_PLAN` rows reuse `CampaignItem`. The idempotent creation command is the tag entity ID.
+`GET/POST /campaigns/:id/planned-items` lists or creates plan items before a draft exists.
+The creation command is scoped to its campaign, and replay requires the same actor and title.
+`GET/PUT /campaigns/:id/planned-items/:itemId/slots` reads or edits an existing item.
+Slot writes require the expected planning revision. A stale writer receives HTTP 409 and the
+UI retains unsaved edits until explicit reload. Slots have stable UUIDs and ordered positions.
+Removing a slot archives its identity. Its role cannot be changed later by reusing its ID.
+Every new human assignee must be an active workspace member. User video remains HUMAN.
+The Campaign Hub separately filters Human and AI assignments from the same loaded items.
+Deadlines are entered and displayed in Vietnam time and stored as UTC timestamps.
+
+A Studio draft created with the matching `campaignId` and `plannedItemId` links to the item in
+its existing create transaction. Draft retries preserve their command receipt. A concurrent
+create cannot attach a second draft. Changing the campaign of a linked draft conflicts.
+Planning writes update assignment metadata only.
+
 ## Key rules
 
 - Campaign logic belongs in `libraries/nestjs-libraries/src/database/prisma/campaigns/`;
@@ -130,8 +149,9 @@ Two unrelated "utm" codepaths — do not conflate:
 - Every query path must filter `organizationId` (and `deletedAt: null` where applicable);
   the public share controller must never expose `shareToken`/`shareEnabled` or org
   internals — extend `CampaignReportService.toPublicJson`, not a new serializer.
-- `CampaignItem` has no FKs: never join it; resolve through
-  `CampaignItemResolverRepository`, skip orphans, let the purge cron reap them.
+- Generic `CampaignItem` tags have no FK to their source entities; resolve them through
+  `CampaignItemResolverRepository`, skip orphans, and let the purge cron reap them. Keep
+  `FACEBOOK_PLAN` scoped to the owning tenant and campaign.
 - Changing the UTM format requires editing both `post.activity.ts` and
   `posts.service.ts` implementations plus their specs.
 - Schema changes to campaign models follow the migration workflow in

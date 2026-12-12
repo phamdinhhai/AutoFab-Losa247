@@ -1,3 +1,4 @@
+import { DRIVE_OBJECT_SCHEME } from '@postmill-ai/provider-google-drive';
 import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger } from '@nestjs/common';
 import { FileRepository, mediaCategoryFromMime } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.repository';
 import { Organization, Prisma } from '@prisma/client';
@@ -174,7 +175,13 @@ export class FileService {
     return this._fileRepository.lockDraftAssetFiles(tx, organizationId, ids);
   }
 
-  async readStoredOriginal(org: string, file: { path: string; folderId: string | null; storageConfigId?: string | null }) {
+  async readStoredOriginal(org: string, file: {
+    path: string; folderId: string | null; storageConfigId?: string | null; fileSize?: number;
+  }) {
+    if (file.path.startsWith(DRIVE_OBJECT_SCHEME)) {
+      if (!file.storageConfigId) throw new HttpException('Storage connection not found', 404);
+      return this._storageService.readPinnedDriveOriginal(file.storageConfigId, org, file.path, file.fileSize);
+    }
     const adapter = file.storageConfigId
       ? await this._storageService.getAdapter(file.storageConfigId, org)
       : await this._storageService.resolveAdapterForFolder(file.folderId, org);

@@ -4,6 +4,7 @@ import {
   ProviderDomain,
   ProviderKernel,
   isProviderVerified,
+  isPrivateOriginalStorageManifest,
   LanguageCode,
 } from '@postmill-ai/provider-kernel';
 import { FeaturedProviderService } from '@postmill-ai/nestjs-libraries/database/prisma/featured-providers/featured-provider.service';
@@ -47,7 +48,7 @@ export class ProviderCatalogService {
 
   async buildCatalog(domainFilter?: ProviderDomain): Promise<CatalogEntry[]> {
     const manifests = this._kernel.listManifests(domainFilter)
-      .filter((manifest) => isProductProviderVisible(manifest.domain, manifest.providerId));
+      .filter((manifest) => !isPrivateOriginalStorageManifest(manifest) && isProductProviderVisible(manifest.domain, manifest.providerId));
     // Featured curation, keyed by `${domain}/${providerId}` (version-agnostic —
     // all version-entries of a featured provider carry the badge/order).
     const featured = await this._featured.getFeaturedKeyed(domainFilter);

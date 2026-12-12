@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import type { SafeFetchPort } from '@postmill-ai/provider-kernel';
+import { parseUrl } from './parse-url';
 
 export const DRIVE_FILE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
@@ -19,7 +20,7 @@ export class DriveOAuthError extends Error {
 
 export class DriveOAuth {
   constructor(private readonly fetch: SafeFetchPort, private readonly client: WebClient) {
-    const redirect = URL.parse(client.redirectUri);
+    const redirect = parseUrl(client.redirectUri);
     if (!redirect || redirect.protocol !== 'https:' || redirect.username || redirect.password || redirect.hash) {
       throw new Error('Invalid Drive OAuth redirect configuration');
     }
@@ -58,20 +59,20 @@ export class DriveOAuth {
     return { ...tokens, refreshToken: tokens.refreshToken };
   }
 
-  async refresh(refreshToken: string) {
-    const tokens = await this.#token({ refresh_token: refreshToken, grant_type: 'refresh_token' });
+  async refresh(refreshToken: string, signal?: AbortSignal) {
+    const tokens = await this.#token({ refresh_token: refreshToken, grant_type: 'refresh_token' }, signal);
     if (tokens.scope && !tokens.scope.split(/\s+/).includes(DRIVE_FILE_SCOPE)) {
       throw new DriveOAuthError('DRIVE_GRANT_REQUIRED');
     }
     return { ...tokens, refreshToken: tokens.refreshToken ?? refreshToken };
   }
 
-  async #token(fields: Record<string, string>) {
+  async #token(fields: Record<string, string>, signal?: AbortSignal) {
     let response: Response;
     try {
       response = await this.fetch('https://oauth2.googleapis.com/token', {
         method: 'POST',
-        redirect: 'error',
+        redirect: 'error', signal,
         body: new URLSearchParams({
           ...fields,
           client_id: this.client.clientId,

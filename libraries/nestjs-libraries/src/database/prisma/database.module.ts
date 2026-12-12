@@ -1,3 +1,4 @@
+import { CampaignComponentSlotsService } from './campaigns/campaign-component-slots.service';
 import { ContentDraftRepository } from './content-drafts/content-draft.repository';
 import { ContentDraftService } from './content-drafts/content-draft.service';
 import { ContentBriefRepository } from './content-briefs/content-brief.repository';
@@ -239,6 +240,7 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     CampaignsRepository,
     CampaignsService,
     CampaignItemRepository,
+    CampaignComponentSlotsService,
     CampaignItemResolverRepository,
     CampaignTagService,
     CampaignReportService,

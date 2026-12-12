@@ -28,8 +28,10 @@ export interface RoleItem {
 
 export interface TeamMemberItem {
   roleId: string | null;
+  disabled?: boolean;
   user: {
     id: string;
+    activated?: boolean;
     email: string;
     profile?: { name?: string | null } | null;
   };
@@ -59,7 +61,7 @@ export const usePermissionsCatalog = () => {
   });
 };
 
-export const useTeamMembers = () => {
+export const useTeamMembers = (enabled = true) => {
   const fetch = useFetch();
   const load = useCallback(async (): Promise<TeamMemberItem[]> => {
     const res = await fetch('/settings/team');
@@ -67,7 +69,7 @@ export const useTeamMembers = () => {
     const data: { users?: TeamMemberItem[] } = await res.json();
     return data.users || [];
   }, [fetch]);
-  return useSWR<TeamMemberItem[]>('/settings/team/roles-tab', load, {
+  return useSWR<TeamMemberItem[]>(enabled ? '/settings/team/roles-tab' : null, load, {
     revalidateOnFocus: false,
   });
 };

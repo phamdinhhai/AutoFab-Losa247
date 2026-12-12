@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SlideService } from './slide.service';
+import { join } from 'node:path';
 
 const mockSafeFetch = vi.fn();
 
@@ -245,7 +246,7 @@ describe('SlideService', () => {
     expect(normCall).toBeTruthy();
     const normArgs = normCall![1] as string[];
     expect(normArgs).toContain('scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,setsar=1');
-    expect(normArgs[normArgs.length - 1]).toBe('/tmp/postmill-slide-xxx/slide-0.norm.png');
+    expect(normArgs[normArgs.length - 1]).toBe(join('/tmp/postmill-slide-xxx', 'slide-0.norm.png'));
 
     // The concat demuxer consumes the normalized frame, not the raw download.
     const concatWrite = mockWriteFileSync.mock.calls.find((call) => String(call[0]).endsWith('concat.txt'));

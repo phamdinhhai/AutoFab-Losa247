@@ -4,8 +4,12 @@ import type { EncryptionService } from '../../../encryption/encryption.service';
 import type { StorageRepository } from './storage.repository';
 import { DriveStorageConnectionService } from './drive-storage-connection.service';
 
-const { safeFetch, states } = vi.hoisted(() => ({ safeFetch: vi.fn(), states: new Map<string, string>() }));
+const { safeFetch, states, acquireLock } = vi.hoisted(() => ({ safeFetch: vi.fn(), acquireLock: vi.fn(), states: new Map<string, string>() }));
 vi.mock('../../../dtos/webhooks/safe.fetch', () => ({ safeFetch }));
+vi.mock('../../../redis/redis-lock', () => ({
+  acquireLockWithOwner: acquireLock,
+  releaseLock: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('../../../redis/redis.service', () => ({
   ioRedis: {
     set: async (key: string, value: string) => states.set(key, value),
@@ -28,7 +32,7 @@ function fixture() {
     createDriveConnection: vi.fn().mockResolvedValue({}),
     updateDriveConnection: vi.fn().mockResolvedValue({ count: 1 }),
     reserveDriveRoot: vi.fn().mockResolvedValue({ count: 1 }),
-    updateHealthCheck: vi.fn().mockResolvedValue(undefined),
+    finishDriveCheck: vi.fn().mockResolvedValue({ count: 1 }),
   };
   return { repository, service: new DriveStorageConnectionService(repository as unknown as StorageRepository, crypto) };
 }
@@ -37,6 +41,7 @@ const tokens = { access_token: 'access-token', refresh_token: 'test-grant', toke
 
 beforeEach(() => {
   states.clear();
+  acquireLock.mockReset().mockResolvedValue('owner');
   safeFetch.mockReset();
   vi.stubEnv('FRONTEND_URL', 'https://studio.example');
   vi.stubEnv('GOOGLE_DRIVE_OAUTH_CLIENT_ID', 'test-client');
@@ -79,27 +84,131 @@ describe('Drive storage setup', () => {
     expect(repository.updateDriveConnection).not.toHaveBeenCalled();
   });
 
-  it('reserves the root ID before writing and does not recreate a previously verified root', async () => {
+  const credentials = crypto.encrypt(JSON.stringify({ accountId: 'a', email: 'a@example.test', refreshToken: 'test-grant' }));
+  const row = { id: 'connection', credentials, bucket: 'stable_root', lastHealthCheck: null };
+  const missing = () => new Response(null, { status: 404 });
+  const root = (canAddChildren = true, shared = false) => Response.json({
+    id: 'stable_root', mimeType: 'application/vnd.google-apps.folder', name: 'Losa247 Marketing',
+    trashed: false, shared, capabilities: { canAddChildren },
+  });
+  const testFolder = () => Response.json({
+    id: 'checks', mimeType: 'application/vnd.google-apps.folder', parents: ['stable_root'],
+    trashed: false, capabilities: { canAddChildren: true },
+    appProperties: { losa247Purpose: 'storage-probe-folder' },
+  });
+  const probe = () => Response.json({
+    id: 'test_file', mimeType: 'text/plain', parents: ['checks'], trashed: false,
+    capabilities: { canDelete: true }, appProperties: { losa247Purpose: 'storage-probe' },
+  });
+  const content = 'Losa247 Drive storage verification\n';
+  const metadata = () => Response.json({
+    id: 'test_file', mimeType: 'text/plain', size: String(Buffer.byteLength(content)), version: '1',
+    trashed: false, capabilities: { canDownload: true },
+  });
+
+  it('persists IDs before writes, checks actual bytes, and deletes only the private probe', async () => {
     const { repository, service } = fixture();
-    const credentials = crypto.encrypt(JSON.stringify({ accountId: 'a', email: 'a@example.test', refreshToken: 'test-grant' }));
-    const row = { id: 'connection', credentials, bucket: null, lastHealthCheck: null };
-    repository.findDriveConnection.mockResolvedValue(row);
+    repository.findDriveConnection.mockResolvedValue({ ...row, bucket: null });
     safeFetch.mockResolvedValueOnce(Response.json(tokens))
       .mockResolvedValueOnce(Response.json({ ids: ['stable_root'] }))
-      .mockResolvedValueOnce(new Response(null, { status: 404 }))
+      .mockResolvedValueOnce(missing())
       .mockResolvedValueOnce(Response.json({ id: 'stable_root' }))
-      .mockResolvedValueOnce(Response.json({
-        id: 'stable_root', mimeType: 'application/vnd.google-apps.folder', name: 'Losa247 Marketing',
-        trashed: false, capabilities: { canAddChildren: true },
-      }));
+      .mockResolvedValueOnce(root())
+      .mockResolvedValueOnce(Response.json({ ids: ['checks'] }))
+      .mockResolvedValueOnce(missing())
+      .mockResolvedValueOnce(Response.json({ id: 'checks' }))
+      .mockResolvedValueOnce(testFolder())
+      .mockResolvedValueOnce(Response.json({ ids: ['test_file'] }))
+      .mockResolvedValueOnce(missing())
+      .mockResolvedValueOnce(Response.json({ id: 'test_file' }))
+      .mockResolvedValueOnce(probe())
+      .mockResolvedValueOnce(metadata())
+      .mockResolvedValueOnce(new Response(content))
+      .mockResolvedValueOnce(metadata())
+      .mockResolvedValueOnce(probe())
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
     await service.prepareRoot('org-a');
-    expect(repository.reserveDriveRoot).toHaveBeenCalledWith('org-a', 'connection', 'stable_root');
-    expect(repository.reserveDriveRoot.mock.invocationCallOrder[0]).toBeLessThan(safeFetch.mock.invocationCallOrder[3]);
-    expect(repository.updateHealthCheck).toHaveBeenCalledWith('org-a', 'connection', true);
 
-    repository.findDriveConnection.mockResolvedValue({ ...row, bucket: 'stable_root', lastHealthCheck: new Date() });
-    safeFetch.mockClear().mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(new Response(null, { status: 404 }));
+    expect(repository.reserveDriveRoot).toHaveBeenCalledWith('org-a', 'connection', credentials, 'stable_root');
+    expect(repository.reserveDriveRoot.mock.invocationCallOrder[0]).toBeLessThan(safeFetch.mock.invocationCallOrder[3]);
+    const pending = JSON.parse(crypto.decrypt(repository.updateDriveConnection.mock.calls[1][3]));
+    expect(pending).toMatchObject({ probeFolderId: 'checks', pendingProbeId: 'test_file', probeVerified: false });
+    expect(repository.updateDriveConnection.mock.invocationCallOrder[1]).toBeLessThan(safeFetch.mock.invocationCallOrder[11]);
+    expect(safeFetch.mock.calls[11][1].body).toContain('"parents":["checks"]');
+    const deletes = safeFetch.mock.calls.filter(([, init]) => init?.method === 'DELETE');
+    expect(deletes).toHaveLength(1);
+    expect(deletes[0][0]).toBe('https://www.googleapis.com/drive/v3/files/test_file?supportsAllDrives=true');
+    const [, , , saved, health] = repository.finishDriveCheck.mock.calls[0];
+    expect(health).toBeNull();
+    expect(JSON.parse(crypto.decrypt(saved))).toMatchObject({ verifiedRootId: 'stable_root', probeFolderId: 'checks' });
+    expect(JSON.parse(crypto.decrypt(saved))).not.toHaveProperty('pendingProbeId');
+  });
+
+  it('reuses a pending ID after an uncertain create and refuses to remove unmarked files', async () => {
+    const { repository, service } = fixture();
+    const grant = { ...JSON.parse(crypto.decrypt(credentials)), probeFolderId: 'checks',
+      pendingProbeId: 'test_file', probeVerified: false };
+    repository.findDriveConnection.mockResolvedValue({ ...row, credentials: crypto.encrypt(JSON.stringify(grant)) });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens))
+      .mockResolvedValueOnce(root())
+      .mockResolvedValueOnce(testFolder())
+      .mockResolvedValueOnce(probe())
+      .mockResolvedValueOnce(metadata())
+      .mockResolvedValueOnce(new Response(content))
+      .mockResolvedValueOnce(metadata())
+      .mockResolvedValueOnce(Response.json({
+        id: 'test_file', mimeType: 'text/plain', parents: ['checks'], trashed: false, capabilities: { canDelete: true },
+      }));
+    await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_ROOT_UNAVAILABLE' } });
+    expect(safeFetch.mock.calls.filter(([, init]) => ['DELETE', 'POST'].includes(init?.method))).toHaveLength(1); // OAuth only
+    const [, , , saved, health] = repository.finishDriveCheck.mock.calls[0];
+    expect(health).toBe('DRIVE_ROOT_UNAVAILABLE');
+    expect(JSON.parse(crypto.decrypt(saved))).toMatchObject({ pendingProbeId: 'test_file', probeVerified: true });
+  });
+
+  it('reports read-only roots and does not recreate an inaccessible checked root', async () => {
+    const { repository, service } = fixture();
+    repository.findDriveConnection.mockResolvedValue({ ...row, lastHealthCheck: new Date() });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(root(false));
+    await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_ROOT_READ_ONLY' } });
+    expect(repository.finishDriveCheck.mock.calls[0][4]).toBe('DRIVE_ROOT_READ_ONLY');
+    expect(safeFetch).toHaveBeenCalledTimes(2);
+
+    safeFetch.mockClear().mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(missing());
     await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_ROOT_UNAVAILABLE' } });
     expect(safeFetch).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not create probes in a shared root', async () => {
+    const { repository, service } = fixture();
+    repository.findDriveConnection.mockResolvedValue(row);
+    safeFetch.mockResolvedValueOnce(Response.json(tokens)).mockResolvedValueOnce(root(true, true));
+
+    await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_ROOT_NOT_PRIVATE' } });
+    expect(safeFetch).toHaveBeenCalledTimes(2);
+    expect(repository.updateDriveConnection).not.toHaveBeenCalled();
+  });
+
+  it('holds the verified probe when a missing file makes cleanup ambiguous', async () => {
+    const { repository, service } = fixture();
+    const grant = { ...JSON.parse(crypto.decrypt(credentials)), probeFolderId: 'checks',
+      pendingProbeId: 'test_file', probeVerified: true };
+    repository.findDriveConnection.mockResolvedValue({ ...row, credentials: crypto.encrypt(JSON.stringify(grant)) });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens))
+      .mockResolvedValueOnce(root())
+      .mockResolvedValueOnce(testFolder())
+      .mockResolvedValueOnce(missing());
+
+    await expect(service.prepareRoot('org-a')).rejects.toMatchObject({ response: { code: 'DRIVE_PROBE_CLEANUP_UNKNOWN' } });
+    const [, , , saved, health] = repository.finishDriveCheck.mock.calls[0];
+    expect(health).toBe('DRIVE_PROBE_CLEANUP_UNKNOWN');
+    expect(JSON.parse(crypto.decrypt(saved))).toEqual(grant);
+    expect(safeFetch).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not promote the previous metadata-only health check to write verification', async () => {
+    const { repository, service } = fixture();
+    repository.findDriveConnection.mockResolvedValue({ ...row, lastHealthCheck: new Date() });
+    expect(await service.status('org-a')).toMatchObject({ rootAccess: 'UNVERIFIED', lastCheckedAt: null, storageActive: false });
   });
 });

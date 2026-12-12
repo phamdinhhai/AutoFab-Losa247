@@ -986,6 +986,7 @@ export class DesignerProxyController {
 
 @ApiTags('Design Render')
 @Controller('/media/designs')
+@RequireProductCapability('designer_edit')
 export class DesignRenderFrameController {
   constructor(private _brandsService: BrandsService) {}
 

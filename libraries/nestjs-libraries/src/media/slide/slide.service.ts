@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -58,6 +59,7 @@ export class SlideService {
   ) {}
 
   async generateSlide(options: SlideGenerationOptions): Promise<string> {
+    assertProductCapability('designer_edit');
     const { orgId, userId, prompt, imageUrls } = options;
 
     // Resolve the sub-defaults required by the pipeline. The TTS availability

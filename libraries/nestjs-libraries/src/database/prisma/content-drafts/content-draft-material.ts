@@ -19,6 +19,7 @@ export interface DraftInput {
   brandId?: string | null;
   campaignId?: string | null;
   briefId?: string;
+  plannedItemId?: string;
   attachmentIds?: string[];
 }
 

@@ -1,8 +1,15 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
+import { Readable } from 'node:stream';
 import type { SafeFetchPort } from '@postmill-ai/provider-kernel';
+import { parseUrl } from './parse-url';
 
 const identifier = /^[A-Za-z0-9_-]{1,256}$/;
 const driveApi = 'https://www.googleapis.com/drive/v3/files';
+const probeMime = 'text/plain';
+const probeContent = 'Losa247 Drive storage verification\n';
+const probeChecksum = createHash('sha256').update(probeContent).digest('hex');
+const probeProperties = { losa247Purpose: 'storage-probe' };
+const probeMimeTypes = new Set([probeMime]);
 
 export interface DriveSourceId {
   fileId: string;
@@ -11,7 +18,7 @@ export interface DriveSourceId {
 
 export function parseDriveFileLink(input: string): DriveSourceId | null {
   if (input.length > 2048) return null;
-  const url = URL.parse(input);
+  const url = parseUrl(input);
   if (url?.origin !== 'https://drive.google.com' || url.username || url.password) return null;
   const ids = url.searchParams.getAll('id');
   const keys = url.searchParams.getAll('resourcekey');
@@ -30,7 +37,7 @@ export class DriveSourceError extends Error {
   }
 }
 
-/** Read-only Drive operations for an access token already scoped to the requesting organization. */
+/** Drive operations for an access token already scoped to the requesting organization. */
 export class DriveSource {
   constructor(private readonly fetch: SafeFetchPort, private readonly accessToken: string) {}
 
@@ -54,21 +61,116 @@ export class DriveSource {
 
   /** The caller must durably reserve the generated ID before creating the folder. */
   async createRoot(fileId: string, signal: AbortSignal) {
+    await this.#createFolder(fileId, 'Losa247 Marketing', signal);
+    return this.inspectRoot({ fileId }, signal);
+  }
+
+  async ensureProbeFolder(fileId: string, rootId: string, signal: AbortSignal) {
+    if (!identifier.test(rootId) || rootId === fileId) throw new DriveSourceError('INVALID_SOURCE');
+    const inspect = async () => {
+      const response = await this.#get({ fileId }, { fields: 'id,mimeType,parents,appProperties,trashed,capabilities(canAddChildren)' }, signal);
+      const info = await response.json().catch(() => null);
+      if (info?.id !== fileId || info.mimeType !== 'application/vnd.google-apps.folder' || info.trashed !== false ||
+          info.appProperties?.losa247Purpose !== 'storage-probe-folder' ||
+          !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId ||
+          info.capabilities?.canAddChildren !== true) {
+        throw new DriveSourceError('INVALID_SOURCE');
+      }
+    };
+    try {
+      await inspect();
+      return;
+    } catch (error) {
+      if (!(error instanceof DriveSourceError) || error.status !== 404) throw error;
+    }
+    await this.#createFolder(fileId, '.losa247-storage-checks', signal, {
+      parents: [rootId], appProperties: { losa247Purpose: 'storage-probe-folder' },
+    });
+    await inspect();
+  }
+
+  async #createFolder(fileId: string, name: string, signal: AbortSignal, extra?: {
+    parents: string[]; appProperties: Record<string, string>;
+  }) {
     if (!identifier.test(fileId)) throw new DriveSourceError('INVALID_SOURCE');
     const response = await this.fetch(driveApi + '?supportsAllDrives=true&fields=id', {
       method: 'POST', redirect: 'error', signal,
       headers: { Authorization: `Bearer ${this.accessToken}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: fileId, name: 'Losa247 Marketing', mimeType: 'application/vnd.google-apps.folder' }),
+      body: JSON.stringify({ id: fileId, name, mimeType: 'application/vnd.google-apps.folder', ...extra }),
     });
     if (!response.ok) {
       await response.body?.cancel().catch(() => undefined);
       // A previous create may have succeeded with the reserved ID.
-      if (response.status === 409) return this.inspectRoot({ fileId }, signal);
+      if (response.status === 409) return;
       throw new DriveSourceError('UNAVAILABLE', response.status);
     }
     const result = await response.json().catch(() => null);
     if (result?.id !== fileId) throw new DriveSourceError('UNAVAILABLE');
-    return this.inspectRoot({ fileId }, signal);
+  }
+
+  /** The caller must persist the generated probe ID before creating this temporary file. */
+  async ensureProbe(fileId: string, rootId: string, signal: AbortSignal) {
+    try {
+      await this.#probeMetadata(fileId, rootId, signal);
+      return;
+    } catch (error) {
+      if (!(error instanceof DriveSourceError) || error.status !== 404) throw error;
+    }
+
+    const boundary = 'losa247_' + randomUUID();
+    const metadata = { id: fileId, parents: [rootId], name: '.losa247-storage-check.txt', mimeType: probeMime,
+      appProperties: probeProperties };
+    const url = new URL('https://www.googleapis.com/upload/drive/v3/files');
+    url.search = new URLSearchParams({ uploadType: 'multipart', supportsAllDrives: 'true', fields: 'id' }).toString();
+    const response = await this.fetch(url, {
+      method: 'POST', redirect: 'error', signal,
+      headers: { Authorization: `Bearer ${this.accessToken}`, 'Content-Type': `multipart/related; boundary=${boundary}` },
+      body: [
+        `--${boundary}`, 'Content-Type: application/json; charset=UTF-8', '', JSON.stringify(metadata),
+        `--${boundary}`, `Content-Type: ${probeMime}`, '', probeContent,
+        `--${boundary}--`, '',
+      ].join('\r\n'),
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      if (response.status !== 409) throw new DriveSourceError('UNAVAILABLE', response.status);
+    } else {
+      const result = await response.json().catch(() => null);
+      if (result?.id !== fileId) throw new DriveSourceError('UNAVAILABLE');
+    }
+    await this.#probeMetadata(fileId, rootId, signal);
+  }
+
+  async verifyProbe(fileId: string, signal: AbortSignal) {
+    const verified = await this.verify({ fileId }, Buffer.byteLength(probeContent), probeMimeTypes, signal);
+    if (verified.checksum !== probeChecksum) throw new DriveSourceError('SOURCE_CHANGED');
+  }
+
+  async removeProbe(fileId: string, rootId: string, signal: AbortSignal) {
+    const info = await this.#probeMetadata(fileId, rootId, signal);
+    if (info.capabilities?.canDelete !== true) throw new DriveSourceError('UNAVAILABLE', 403);
+
+    const url = new URL(`${driveApi}/${fileId}?supportsAllDrives=true`);
+    const response = await this.fetch(url, {
+      method: 'DELETE', redirect: 'error', signal,
+      headers: { Authorization: `Bearer ${this.accessToken}` },
+    });
+    await response.body?.cancel().catch(() => undefined);
+    if (!response.ok) throw new DriveSourceError('UNAVAILABLE', response.status);
+  }
+
+  async #probeMetadata(fileId: string, rootId: string, signal: AbortSignal) {
+    if (!identifier.test(rootId) || rootId === fileId) throw new DriveSourceError('INVALID_SOURCE');
+    const response = await this.#get({ fileId }, {
+      fields: 'id,mimeType,parents,appProperties,trashed,capabilities(canDelete)',
+    }, signal);
+    const info = await response.json().catch(() => null);
+    if (info?.id !== fileId || info.mimeType !== probeMime || info.trashed !== false ||
+        info.appProperties?.losa247Purpose !== probeProperties.losa247Purpose ||
+        !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId) {
+      throw new DriveSourceError('INVALID_SOURCE');
+    }
+    return info;
   }
 
   async #get(source: DriveSourceId, query: Record<string, string>, signal: AbortSignal) {
@@ -114,7 +216,7 @@ export class DriveSource {
   /** Check the proposed managed root without promoting it or modifying it. */
   async inspectRoot(source: DriveSourceId, signal: AbortSignal) {
     const response = await this.#get(source, {
-      fields: 'id,driveId,name,mimeType,trashed,capabilities(canAddChildren)',
+      fields: 'id,driveId,name,mimeType,trashed,shared,capabilities(canAddChildren)',
     }, signal);
     const info = await response.json().catch(() => null);
     if (info?.id !== source.fileId || info.mimeType !== 'application/vnd.google-apps.folder' ||
@@ -127,7 +229,66 @@ export class DriveSource {
       name: info.name as string,
       driveId: (info.driveId ?? null) as string | null,
       canAddChildren: info.capabilities?.canAddChildren === true,
+      privateMyDrive: info.driveId === undefined && info.shared === false,
     };
+  }
+
+  async readManagedOriginal(rootId: string, fileId: string, expected: {
+    version: string; size: number; checksum: string;
+  }, signal: AbortSignal) {
+    const root = await this.inspectRoot({ fileId: rootId }, signal);
+    if (!root.privateMyDrive || rootId === fileId) throw new DriveSourceError('INVALID_SOURCE');
+
+    const inspect = async () => {
+      const response = await this.#get({ fileId }, {
+        fields: 'id,parents,appProperties,shared,mimeType,trashed,size,version,sha256Checksum,capabilities(canDownload)',
+      }, signal);
+      const info = await response.json().catch(() => null);
+      if (info?.id !== fileId || info.trashed !== false || info.shared !== false ||
+          info.appProperties?.losa247ManagedRoot !== rootId ||
+          !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId ||
+          info.capabilities?.canDownload !== true || typeof info.mimeType !== 'string' ||
+          info.mimeType.startsWith('application/vnd.google-apps.')) {
+        throw new DriveSourceError('NOT_DOWNLOADABLE');
+      }
+      if (info.version !== expected.version || info.size !== String(expected.size) ||
+          (info.sha256Checksum !== undefined && info.sha256Checksum !== expected.checksum)) {
+        throw new DriveSourceError('SOURCE_CHANGED');
+      }
+    };
+
+    await inspect();
+    const open = () => this.#get({ fileId }, { alt: 'media' }, signal);
+    async function* verifyStream() {
+      const response = await open();
+      if (response.status !== 200 || !response.body) {
+        await response.body?.cancel();
+        throw new DriveSourceError('UNAVAILABLE', response.status);
+      }
+      const reader = response.body.getReader();
+      const hash = createHash('sha256');
+      let size = 0;
+      try {
+        while (true) {
+          signal.throwIfAborted();
+          const { value, done } = await reader.read();
+          if (done) break;
+          size += value.byteLength;
+          if (size > expected.size) throw new DriveSourceError('SOURCE_CHANGED');
+          hash.update(value);
+          yield Buffer.from(value.buffer, value.byteOffset, value.byteLength);
+        }
+        if (size !== expected.size || hash.digest('hex') !== expected.checksum) {
+          throw new DriveSourceError('SOURCE_CHANGED');
+        }
+        // A consumer must complete this stream before treating the staged bytes as accepted.
+        await inspect();
+      } finally {
+        await reader.cancel().catch(() => undefined);
+        reader.releaseLock();
+      }
+    }
+    return Readable.from(verifyStream(), { objectMode: false });
   }
 
   /** Hash actual bytes without persisting or buffering the original. */

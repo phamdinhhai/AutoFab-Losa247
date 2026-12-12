@@ -27,10 +27,10 @@ export interface MediaToolsStatusData {
   tools: Record<string, MediaToolEntry>;
 }
 
-export const useMediaToolsStatus = () => {
+export const useMediaToolsStatus = (enabled = true) => {
   const fetch = useFetch();
   const { data, isLoading } = useSWR<MediaToolsStatusData>(
-    '/media/tools/status',
+    enabled ? '/media/tools/status' : null,
     (url: string) =>
       fetch(url).then((r) => {
         if (!r.ok) throw new Error('status unavailable');

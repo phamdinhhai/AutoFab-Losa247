@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
 import { AIMediaJob } from '@prisma/client';
 import { safeFetch } from '@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch';
@@ -131,6 +132,7 @@ export class HeyGenService {
     userId: string,
     params: CreateAvatarVideoParams,
   ): Promise<{ jobId: string }> {
+    assertProductCapability('media_audio_video');
     if (!params.scenes?.length) {
       throw new ForbiddenException('At least one scene is required');
     }
@@ -206,6 +208,7 @@ export class HeyGenService {
     userId: string,
     params: { fileId: string; voiceId: string; inputText: string; dimension?: { width: number; height: number }; title?: string; folderId?: string | null },
   ): Promise<{ jobId: string }> {
+    assertProductCapability('media_audio_video');
     const assetId = await this._uploadTalkingPhoto(orgId, params.fileId);
     return this._createVideoJob(orgId, userId, {
       folderId: params.folderId,
@@ -248,6 +251,7 @@ export class HeyGenService {
     userId: string,
     params: { voiceId: string; text: string; folderId?: string | null },
   ): Promise<{ jobId: string }> {
+    assertProductCapability('media_audio_video');
     const { key: apiKey, version } = await this._getConfig(orgId);
 
     const job = await this._lifecycle.createPendingJob({
@@ -303,6 +307,7 @@ export class HeyGenService {
     userId: string,
     params: { fileId?: string; url?: string; languages: string[]; folderId?: string | null },
   ): Promise<{ jobs: Array<{ language: string; jobId: string }> }> {
+    assertProductCapability('media_audio_video');
     if (!params.languages?.length) throw new ForbiddenException('Pick at least one language');
     const { key: apiKey, version } = await this._getConfig(orgId);
     const sourceUrl = params.url || (params.fileId ? await this._resolvePublicUrl(orgId, params.fileId) : null);

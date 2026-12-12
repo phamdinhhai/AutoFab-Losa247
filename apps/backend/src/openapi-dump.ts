@@ -1,4 +1,4 @@
-// Dumps the OpenAPI document to stdout as JSON, without starting an HTTP listener.
+// Writes the OpenAPI JSON to a dedicated pipe without an HTTP listener.
 //
 // Invoked by tools/codegen/generate-openapi.mjs, which serializes the result to
 // openapi.yml. Constructing AppModule instantiates every provider, so this needs the
@@ -8,6 +8,8 @@
 // Must be first: installs the runtime resolver for bare `@postmill-ai/provider-*`
 // imports before any transitive require of a provider package (mirrors main.ts).
 import './register-provider-paths';
+
+import { writeFileSync } from 'node:fs';
 
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
@@ -31,17 +33,9 @@ async function dump() {
 
   await app.close();
 
-  // stdout is the transport — keep it clean. Anything diagnostic goes to stderr.
-  //
-  // Await the flush explicitly: when stdout is a pipe (which it is under the
-  // generator's spawn) writes are asynchronous, so a process.exit() immediately
-  // after would truncate this ~400KB payload and the consumer would see invalid
-  // JSON. Writing to a file happens to be synchronous, which makes the bug look
-  // like it isn't there when you test by redirecting.
-  const json = JSON.stringify(document, null, 2);
-  await new Promise<void>((resolve, reject) => {
-    process.stdout.write(json, (err) => (err ? reject(err) : resolve()));
-  });
+  // AppModule and its dependencies may log during import or shutdown. The
+  // generator gives the document its own pipe so diagnostics can use stdout.
+  writeFileSync(3, JSON.stringify(document, null, 2));
 }
 
 dump().then(

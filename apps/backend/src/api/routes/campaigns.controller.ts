@@ -2,11 +2,13 @@ import { RequireProductCapability } from '@postmill-ai/backend/services/product-
 import {
   Body,
   Controller,
+  DefaultValuePipe,
   Delete,
   ForbiddenException,
   Get,
   NotFoundException,
   Param,
+  ParseIntPipe,
   Post,
   Put,
   Query,
@@ -18,7 +20,9 @@ import dayjs from 'dayjs';
 import { AnalyticsService } from '@postmill-ai/nestjs-libraries/analytics/analytics.service';
 import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
 import { GetUserFromRequest } from '@postmill-ai/nestjs-libraries/user/user.from.request';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CampaignComponentPlanDto, CampaignPlannedItemsPageDto, CreateCampaignPlannedItemDto, SetCampaignComponentSlotsDto } from '@postmill-ai/nestjs-libraries/dtos/campaigns/campaign-component-slots.dto';
+import { CampaignComponentSlotsService } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaign-component-slots.service';
 import { CampaignsService } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaigns.service';
 import { CampaignTagService } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaign-item.service';
 import { PostsService } from '@postmill-ai/nestjs-libraries/database/prisma/posts/posts.service';
@@ -61,6 +65,7 @@ export class CampaignsController {
     private _reportService: CampaignReportService,
     private _noteService: CampaignNoteService,
     private _analyticsService: AnalyticsService,
+    private readonly componentSlots: CampaignComponentSlotsService,
   ) {}
 
   private _parseGoals(goals?: CampaignGoalDto[]): any {
@@ -241,6 +246,65 @@ export class CampaignsController {
     @Body() body: CopyCampaignDto,
   ) {
     return this._campaignsService.copy(id, org.id, user?.id, body);
+  }
+
+  @Get('/:id/planned-items')
+  @RequirePermission('posts', 'read')
+  @CheckPolicies([AuthorizationActions.Read, Sections.POSTS_PER_MONTH])
+  @ApiOperation({ summary: 'List planned Facebook content in a campaign' })
+  @ApiOkResponse({ type: CampaignPlannedItemsPageDto })
+  listPlannedItems(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
+  ) {
+    return this.componentSlots.list(org.id, id, page);
+  }
+
+  @Post('/:id/planned-items')
+  @RequirePermission('posts', 'create')
+  @CheckPolicies([AuthorizationActions.Create, Sections.POSTS_PER_MONTH])
+  @ApiOperation({ summary: 'Plan Facebook content before creating a draft' })
+  @ApiCreatedResponse({ type: CampaignComponentPlanDto })
+  @ApiConflictResponse({ description: 'The command ID was used for a different request.' })
+  createPlannedItem(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: CreateCampaignPlannedItemDto,
+  ) {
+    return this.componentSlots.create(org.id, id, user.id, body);
+  }
+
+  @Get('/:id/planned-items/:itemId/slots')
+  @RequirePermission('posts', 'read')
+  @CheckPolicies([AuthorizationActions.Read, Sections.POSTS_PER_MONTH])
+  @ApiOperation({ summary: 'Read the assignments and current revision of a planned item' })
+  @ApiOkResponse({ type: CampaignComponentPlanDto })
+  @ApiNotFoundResponse({ description: 'The planned item is unavailable in this campaign.' })
+  listComponentSlots(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+  ) {
+    return this.componentSlots.read(org.id, id, itemId);
+  }
+
+  @Put('/:id/planned-items/:itemId/slots')
+  @RequirePermission('posts', 'update')
+  @CheckPolicies([AuthorizationActions.Update, Sections.POSTS_PER_MONTH])
+  @ApiOperation({ summary: 'Save planning assignments against the expected revision' })
+  @ApiOkResponse({ type: CampaignComponentPlanDto })
+  @ApiNotFoundResponse({ description: 'The planned item is unavailable in this campaign.' })
+  @ApiBadRequestResponse({ description: 'Invalid slots, revision, date, or assignee.' })
+  @ApiConflictResponse({ description: 'The planned item has changed or the slot was archived.' })
+  setComponentSlots(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+    @Body() body: SetCampaignComponentSlotsDto,
+  ) {
+    return this.componentSlots.set(org.id, id, itemId, body);
   }
 
   @Get('/:id/drafts')

@@ -67,3 +67,14 @@ Before any app replacement, close the shared product CI, manual journey, approva
 Measure and approve a deployment manifest for the exact named containers, images and staging files. Preserve OS, SSH, Caddy, TLS, firewall, database, Redis, Inngest, collector, uploads and encryption keys. Pause new work and resolve pending and ambiguous job outcomes under the existing receipt policy before switching the image. Apply only the committed migrations with Prisma `migrate deploy`. Verify the running image identity, registration policy, storage and worker receipt evidence, then complete an authenticated manual journey on the accepted release. Confirm free space and handled staging files after rollout. Roll back to the attested prior image if a release gate fails.
 
 **Current rollout verdict NO-GO.** Reclaim preserved availability. Candidate CI, off-host recovery, measured peak capacity and authenticated production smoke still have open gates.
+
+
+## Development workspace on Bizfly
+
+The development PostgreSQL and Redis containers listen on loopback. An operator
+manages those containers. The losadev account owns the source checkout and has
+no Docker group membership. The source-transfer bundle directory is restricted
+to root. Production Candidate Image builds and packages the candidate in hosted
+CI. Use the exact archive and image identity for an approved fresh install.
+Measure remaining host storage before transferring the archive and loading its
+layers.

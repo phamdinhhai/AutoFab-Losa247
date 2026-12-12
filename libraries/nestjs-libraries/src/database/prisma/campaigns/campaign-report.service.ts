@@ -110,6 +110,7 @@ export class CampaignReportService {
     const itemInventory: Record<string, any[]> = {};
     for (const row of itemCounts) {
       const slug = ENTITY_ENUM_TO_SLUG[row.entityType];
+      if (!slug) continue;
       const ids = allItems.filter((i) => i.entityType === row.entityType).map((i) => i.entityId);
       const resolved = await this._campaignItemResolver.resolveBatch(organizationId, row.entityType, ids);
       itemInventory[slug] = Array.from(resolved.values()).map((r) => ({ ...r, entityType: slug }));

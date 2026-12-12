@@ -117,6 +117,7 @@ export class CampaignTagService {
     for (const [entityType, list] of byType) {
       const resolved = await this._resolver.resolveBatch(orgId, entityType, list.map((l) => l.entityId));
       const slug = ENTITY_ENUM_TO_SLUG[entityType];
+      if (!slug) continue;
       out[slug] = list
         .map((l) => {
           const r = resolved.get(l.entityId);

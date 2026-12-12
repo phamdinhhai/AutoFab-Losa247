@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import {
   BadRequestException,
   ForbiddenException,
@@ -412,6 +413,7 @@ export class ReplicateRunnerService {
     },
     opts?: { creditType?: string },
   ): Promise<RunSyncResult> {
+    assertProductCapability('provider_studio_generate');
     this._assertModelAllowed(params.modelId);
     this._validateModelInput(params.modelId, params.input);
     return this._withCredit(orgId, opts?.creditType, async () => {
@@ -484,6 +486,7 @@ export class ReplicateRunnerService {
     },
     opts?: { creditType?: string },
   ): Promise<RunAsyncResult> {
+    assertProductCapability('provider_studio_generate');
     this._assertModelAllowed(params.modelId);
     this._validateModelInput(params.modelId, params.input);
     return this._withCredit(orgId, opts?.creditType, async () => {
@@ -610,6 +613,7 @@ export class ReplicateRunnerService {
       folderId?: string | null;
     },
   ): Promise<{ jobId: string }> {
+    assertProductCapability('media_transform');
     const job = await this._lifecycle.createPendingJob({
       organizationId: orgId,
       userId,

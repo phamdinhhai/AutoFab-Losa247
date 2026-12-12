@@ -14,6 +14,8 @@ interface DriveConnection {
   rootId: string | null;
   lastCheckedAt: string | null;
   needsAttention: boolean;
+  healthCode?: string | null;
+  rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
 }
 
 export function DriveConnectionCard() {
@@ -28,6 +30,13 @@ export function DriveConnectionCard() {
     return response.json();
   });
   const connected = !!connection.data?.accountEmail;
+  const healthMessage = connection.data?.rootAccess === 'READ_ONLY'
+    ? t('drive_folder_read_only', 'This folder is read-only. Restore write access and check again.')
+    : connection.data?.healthCode === 'DRIVE_ROOT_NOT_PRIVATE'
+    ? t('drive_folder_not_private', 'Use a private My Drive folder. Check sharing settings and try again.')
+    : connection.data?.healthCode === 'DRIVE_PROBE_CLEANUP_UNKNOWN'
+    ? t('drive_probe_cleanup_unknown', 'The last test file could not be confirmed removed. Restore access before checking again.')
+    : t('drive_root_unavailable', 'The workspace folder needs attention. Check access and try again.');
 
   async function run(action: 'oauth/start' | 'root/prepare') {
     if (inFlight.current) return;
@@ -69,9 +78,9 @@ export function DriveConnectionCard() {
           {t('drive_open_folder', 'Open workspace folder in Drive')}
         </a>
       )}
-      {connection.data?.needsAttention && <p role="status">{t('drive_root_unavailable', 'The workspace folder needs attention. Check access and try again.')}</p>}
+      {connection.data?.needsAttention && <p role="status">{healthMessage}</p>}
       {connection.data?.lastCheckedAt && (
-        <p role="status">{t('drive_folder_checked', 'Folder access verified. Media storage is not active yet.')}</p>
+        <p role="status">{t('drive_folder_checked', 'Folder write and read verified. Media storage is not active yet.')}</p>
       )}
       {connection.data?.configured && (
         <div className="flex flex-wrap gap-2">

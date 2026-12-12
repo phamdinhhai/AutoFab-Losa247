@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { BadRequestException } from '@nestjs/common';
 import {
   VideoSegmentTransformService,
@@ -97,6 +97,27 @@ describe('VideoSegmentTransformService', () => {
     mockMkdtempSync.mockReturnValue('/tmp/postmill-segment-xxx');
     mockReadFileSync.mockReturnValue(fakeSegmentBuffer);
     mockFfmpeg('Input #0, mov,mp4\n  Duration: 00:00:10.00, start: 0.000000\n  Stream #0:0: Video');
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('rejects a Marketing Core transform before staging or starting a provider job', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    const { service, mocks } = makeService();
+
+    await expect(service.transformSegment('org-1', {
+      videoUrl: 'https://example.com/video.mp4',
+      prompt: 'Replace the background',
+      trimStartMs: 0,
+      trimEndMs: 2000,
+    })).rejects.toMatchObject({
+      response: { code: 'PRODUCT_CAPABILITY_DISABLED', capability: 'media_transform' },
+    });
+    expect(mockMkdtempSync).not.toHaveBeenCalled();
+    expect(mockSpawn).not.toHaveBeenCalled();
+    expect(mockSafeFetch).not.toHaveBeenCalled();
+    expect(mocks.lifecycle.storeInputArtifact).not.toHaveBeenCalled();
+    expect(mocks.aiDefaults.videoToVideo).not.toHaveBeenCalled();
   });
 
   it('rejects trimEndMs <= trimStartMs before touching the network', async () => {

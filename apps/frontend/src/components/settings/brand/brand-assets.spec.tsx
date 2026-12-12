@@ -59,8 +59,8 @@ vi.mock('@postmill-ai/frontend/components/media-tools/designer/panels/font-catal
 }));
 vi.mock('@postmill-ai/frontend/components/media-tools/designer/panels/use-brand-fonts', () => ({
   fontServerRenderable: () => true,
-  useCustomFonts: () => ({
-    fonts: [{ fileId: 'custom-font', family: 'Uploaded Sans', path: '/font.ttf', weights: [400] }],
+  useCustomFonts: (brandId?: string | false) => ({
+    fonts: brandId === false ? [] : [{ fileId: 'custom-font', family: 'Uploaded Sans', path: '/font.ttf', weights: [400] }],
     mutate: vi.fn(),
   }),
   useUploadCustomFont: () => ({ uploadMany: vi.fn(), uploading: false }),
@@ -109,7 +109,25 @@ describe('BrandAssets', () => {
     });
   });
 
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it('keeps logos and reference files in Marketing Core without offering legacy template or font uploads', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    renderAssets();
+
+    expect(screen.getByRole('button', { name: 'Add logo' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add asset' })).toBeTruthy();
+    expect(screen.getByText('Legacy Sans')).toBeTruthy();
+    expect(screen.queryByText('Brand templates')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Upload font/ })).toBeNull();
+    expect(screen.queryByText('Keep me on-brand')).toBeNull();
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalled());
+    expect(fetchMock.mock.calls.some(([path]) => path.startsWith('/media/design-templates'))).toBe(false);
+  });
 
   it('keeps every section mounted and retains unsaved roles across deep-link navigation', async () => {
     renderAssets();

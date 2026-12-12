@@ -6,6 +6,20 @@ FFmpeg) or in a resource-capped Podman container, and the artifact lands in org 
 with one `video_export` credit charged. Sibling docs: `agents/backend.md`,
 `agents/frontend.md`, `agents/jobs.md`, `agents/billing.md`.
 
+## Product profile
+
+Marketing Core excludes legacy Designer editing, video renders, captions and clip transforms.
+The application shell blocks direct media editor pages and points users to the Files workspace.
+Token-authenticated render helpers on `/media/designs/render-{progress,asset,frame}` also require the
+`designer_edit` product capability before touching Redis or render files. Media producer services
+check the profile before staging source bytes, spawning render processes, creating new jobs or
+calling providers. Legacy routes still perform their usual token and permission checks in the
+local Legacy profile. Keep token-based completion and historical job reads for already submitted
+external provider work available for reconciliation.
+
+The original upload and playback paths and the bounded thumbnail job remain available.
+Marketing Core Studio text and new image generation use `AIExecution`.
+
 ## Render ops
 
 | Op | Job marker | What it does | Entry |

@@ -60,7 +60,10 @@ describe('ContentDraftsController', () => {
     await expect(controller.list(org, 1)).resolves.toEqual({
       items: [{ id: 'draft-1', content: 'Text', updatedAt: new Date(0) }], hasMore: false,
     });
-    expect(repository.list).toHaveBeenCalledWith('org-1', 50, 51);
+    expect(repository.list).toHaveBeenCalledWith('org-1', 50, 51, undefined);
+    await expect(controller.list(org, 2, 'campaign-1')).resolves.toMatchObject({ hasMore: false });
+    expect(repository.list).toHaveBeenLastCalledWith('org-1', 100, 51, 'campaign-1');
+    await expect(controller.list(org, 0, '')).rejects.toMatchObject({ status: 400 });
     await expect(controller.list(org, -1)).rejects.toMatchObject({ response: { code: 'DRAFT_INVALID_PAGE' } });
     await expect(controller.create(org, user, { content: 'Text', commandId: 'request-1' }))
       .resolves.toEqual({ id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [] });

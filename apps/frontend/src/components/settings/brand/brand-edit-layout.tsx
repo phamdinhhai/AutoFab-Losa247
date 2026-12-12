@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useBrands } from '@postmill-ai/frontend/components/settings/brand/use-brands';
 import { CampaignSelector } from '@postmill-ai/frontend/components/campaigns/selector/campaign-selector';
 import { SettingsGate } from '@postmill-ai/frontend/components/settings/settings-gate';
@@ -12,6 +13,7 @@ import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs'
 
 function BrandEditLayoutInner({ children }: { children: React.ReactNode }) {
   const t = useT();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const params = useParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -52,12 +54,14 @@ function BrandEditLayoutInner({ children }: { children: React.ReactNode }) {
         </Link>
         <h3 className="text-[20px]">{brand?.name ?? t('brand', 'Brand')}</h3>
       </div>
-      <p className="text-[13px] text-newTableText mb-[16px] max-w-[640px] leading-relaxed">
-        {t(
-          'brand_studio_editor_intro',
-          'This Brand Kit is the source of truth for this brand. Its voice, visuals, formats, templates, and knowledge are used across Designer, AI Designer, and AI copy.'
-        )}
-      </p>
+      {!marketingCore && (
+        <p className="text-[13px] text-newTableText mb-[16px] max-w-[640px] leading-relaxed">
+          {t(
+            'brand_studio_editor_intro',
+            'This Brand Kit is the source of truth for this brand. Its voice, visuals, formats, templates, and knowledge are used across Designer, AI Designer, and AI copy.'
+          )}
+        </p>
+      )}
 
       <div className="mb-[16px] max-w-[640px]">
         <CampaignSelector entityType="brand" entityId={id} />

@@ -152,15 +152,29 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     expect(screen.getByRole('button', { name: /submit for approval/i })).toBeDefined();
   });
 
+  it('creates a campaign-linked draft from the new-draft route without a connected Page', async () => {
+    queryString = 'draft=new&campaignId=campaign-1&plannedItemId=item-1';
+    mockAiActive = false;
+    integrations = [];
+    mockFetch.mockResolvedValue({ ok: true, json: async () => ({ id: 'text-draft', revision: 1, campaignId: 'campaign-1' }) });
+    render(<AiContentStudioComponent />);
+    fireEvent.change(screen.getByPlaceholderText(/draft your post here/i), { target: { value: 'Campaign draft' } });
+    fireEvent.click(screen.getByRole('button', { name: /save draft/i }));
+    await expect.poll(() => mockReplace.mock.lastCall?.[0]).toBe('/studio?draftId=text-draft');
+    const create = mockFetch.mock.calls.find(([path]) => path === '/content-drafts');
+    expect(create?.[1].method).toBe('POST');
+    expect(JSON.parse(create?.[1].body)).toMatchObject({ campaignId: 'campaign-1', plannedItemId: 'item-1' });
+  });
+
   it('reopens a text draft and preserves edits after a revision conflict', async () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
-    queryString = 'draftId=text-draft';
+    queryString = 'draft=new&draftId=text-draft&campaignId=other-campaign';
     mockFetch.mockImplementation(async (path: string, options?: RequestInit) => {
       if (path !== '/content-drafts/text-draft') return { ok: true, json: async () => ({ items: [] }) };
       if (options?.method === 'PUT') {
         return { ok: false, status: 409, json: async () => ({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: 3 }) };
       }
-      return { ok: true, json: async () => ({ id: 'text-draft', revision: 2, content: 'Saved version' }) };
+      return { ok: true, json: async () => ({ id: 'text-draft', revision: 2, content: 'Saved version', campaignId: 'original-campaign' }) };
     });
 
     render(<AiContentStudioComponent />);
@@ -171,7 +185,7 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     expect(screen.getByDisplayValue('My edit')).toBeDefined();
     const update = mockFetch.mock.calls.find(([, options]) => options?.method === 'PUT');
     expect(update?.[0]).toBe('/content-drafts/text-draft');
-    expect(JSON.parse(update?.[1].body).revision).toBe(2);
+    expect(JSON.parse(update?.[1].body)).toMatchObject({ revision: 2, campaignId: 'original-campaign' });
   });
 
   it('persists one native draft identity across repeated saves and fails honestly when submit-approval errors', async () => {

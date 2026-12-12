@@ -16,9 +16,21 @@ repeat after an uncertain response checks the same ID.
 
 The production redirect is `<FRONTEND_URL>/settings/storage/drive/callback`. Configure
 `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through server deployment
-settings. Enable Drive API and consent for the deployment in Google Cloud. The folder check
-currently verifies access and `canAddChildren`. The write/read/delete probe, Picker, managed
-write orchestration and kernel provider registration remain open. Under no circumstances
-should a connection in setup be used as the media default.
+settings. Enable Drive API and consent for the deployment in Google Cloud.
+
+The folder check requires a private My Drive root and verifies create, streamed SHA-256 readback, and cleanup in
+`.losa247-storage-checks` under the managed root. The encrypted connection records the test
+folder and pending file identities before Drive writes. Retries look up those IDs. The
+service deletes only its own marked test file under that folder and requires Drive to
+confirm the delete. If deletion is uncertain (including an inaccessible file after a lost
+delete response), the pending identity is retained for reconciliation, and the root remains
+unverified. A readable folder without write permission is shown as read-only. A successful
+probe verifies the root for setup only. The internal kernel preview supports reading pinned originals through `FileService`.
+An explicit organization-scoped connection and a successful root probe are required.
+This first capability only accepts direct children stamped with the managed root ID.
+The opaque locator pins Drive ID, version, size and SHA-256. The reader verifies the
+stream and rechecks provider metadata before returning EOF. Review/download must use
+the existing verified staging boundary. Picker, managed hierarchy traversal, and a
+durable managed-write receipt are still required before activating media storage.
 
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

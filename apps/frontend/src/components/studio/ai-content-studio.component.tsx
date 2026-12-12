@@ -99,6 +99,9 @@ export const AiContentStudioComponent: FC = () => {
   const requestedPostId = searchParams.get('postId');
   const copyPostId = requestedPostId ? null : searchParams.get('copyPostId');
   const requestedTextDraftId = requestedPostId || copyPostId ? null : searchParams.get('draftId');
+  const newDraftCampaignId = !requestedPostId && !copyPostId && !requestedTextDraftId &&
+    searchParams.get('draft') === 'new' ? searchParams.get('campaignId') : null;
+  const newDraftPlannedItemId = newDraftCampaignId ? searchParams.get('plannedItemId') : null;
   const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const textDraftMode = !requestedPostId && !copyPostId &&
     (marketingCore || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
@@ -424,7 +427,8 @@ export const AiContentStudioComponent: FC = () => {
     const body = JSON.stringify({
       content: canvasContent,
       brandId: brandId || null,
-      campaignId: textDraft?.campaignId ?? null,
+      campaignId: textDraft ? textDraft.campaignId ?? null : newDraftCampaignId,
+      ...(!textDraft && newDraftPlannedItemId ? { plannedItemId: newDraftPlannedItemId } : {}),
       attachmentIds: attachedMedia.map((file) => file.id),
     });
     const command = textDraft ? null : (textDraftCommand.current ??= { id: crypto.randomUUID(), body });

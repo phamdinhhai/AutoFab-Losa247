@@ -251,6 +251,7 @@ export class CampaignsService {
     await Promise.all(
       itemCounts.map(async (row) => {
         const slug = ENTITY_ENUM_TO_SLUG[row.entityType];
+        if (!slug) return;
         const capped = await this._campaignsRepository.getCappedItemsByCampaign(
           id,
           organizationId,

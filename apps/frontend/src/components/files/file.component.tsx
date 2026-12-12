@@ -16,6 +16,7 @@ import clsx from 'clsx';
 import { VideoFrame } from '@postmill-ai/react/helpers/video.frame';
 import dynamic from 'next/dynamic';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { AiImage } from '@postmill-ai/frontend/components/launches/ai.image';
 import { useMediaToolsStatus } from '@postmill-ai/frontend/components/layout/use-media-tools-status';
@@ -226,6 +227,7 @@ export const MultiFileComponent: FC<{
     mediaNotAvailable,
   } = props;
   const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const permissions = usePermissions();
   const modals = useModals();
   const t = useT();
@@ -235,7 +237,7 @@ export const MultiFileComponent: FC<{
   // Per-tool media availability — optimistic while loading, fail-open on error (a status
   // outage must not silently kill the AI buttons). Gates AI Image / AI Video so we don't
   // offer a generation the org has no provider for (it would 409 server-side).
-  const { operationAvailable } = useMediaToolsStatus();
+  const { operationAvailable } = useMediaToolsStatus(!marketingCore);
   const [pendingMedia, setPendingMedia] = useState<
     { key: string; url: string; thumbnail?: string }[]
   >([]);
@@ -418,40 +420,42 @@ export const MultiFileComponent: FC<{
                     <DragHandleIcon className="z-20 dragging absolute pe-px pb-[3px] inset-s-[-4px] top-[-4px] cursor-move" />
 
                     <div className="w-full h-full relative group">
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          modals.openModal({
-                            title: t('media_settings', 'Media Settings'),
-                            children: (close) => (
-                              <MediaComponentInner
-                                media={media as any}
-                                onClose={close}
-                                onSelect={(selectedValue: any) => {
-                                  onChange({
-                                    target: {
-                                      name,
-                                      value: (value || []).map((p) => {
-                                        if (p.id === media.id) {
-                                          return {
-                                            ...p,
-                                            ...selectedValue,
-                                          };
-                                        }
-                                        return p;
-                                      }),
-                                    },
-                                  });
-                                }}
-                              />
-                            ),
-                          });
-                        }}
-                        className="absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-9 p-0 border-0"
-                        aria-label={t('media_settings', 'Media Settings')}
-                      >
-                        <MediaSettingsIcon className="cursor-pointer relative z-200" />
-                      </button>
+                      {!marketingCore && (
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            modals.openModal({
+                              title: t('media_settings', 'Media Settings'),
+                              children: (close) => (
+                                <MediaComponentInner
+                                  media={media as any}
+                                  onClose={close}
+                                  onSelect={(selectedValue: any) => {
+                                    onChange({
+                                      target: {
+                                        name,
+                                        value: (value || []).map((p) => {
+                                          if (p.id === media.id) {
+                                            return {
+                                              ...p,
+                                              ...selectedValue,
+                                            };
+                                          }
+                                          return p;
+                                        }),
+                                      },
+                                    });
+                                  }}
+                                />
+                              ),
+                            });
+                          }}
+                          className="absolute top-[50%] left-[50%] translate-x-[-50%] translate-y-[-50%] bg-black/80 rounded-[10px] opacity-0 group-hover:opacity-100 transition-opacity z-9 p-0 border-0"
+                          aria-label={t('media_settings', 'Media Settings')}
+                        >
+                          <MediaSettingsIcon className="cursor-pointer relative z-200" />
+                        </button>
+                      )}
                       {hasExtension(media?.path, 'mp4') ? (
                         <VideoFrame url={mediaDirectory.set(media?.path)} />
                       ) : hasExtension(media?.path, 'mp3', 'wav', 'ogg', 'm4a') ? (
@@ -512,7 +516,7 @@ export const MultiFileComponent: FC<{
                   </div>
                 </div>
               </button>
-              {!!user?.tier && (
+              {!marketingCore && !!user?.tier && (
                 <ToolbarDropdown
                   label={t('ai_tools', 'AI')}
                   icon={<SparkleIcon />}
@@ -600,6 +604,7 @@ export const FileComponent: FC<{
 
   const { name, type, label, description, onChange, value, width, height } =
     props;
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const permissions = usePermissions();
   const fetch = useFetch();
   const toaster = useToaster();
@@ -619,7 +624,7 @@ export const FileComponent: FC<{
   );
 
   const showDesignModal = useCallback(() => {
-    if (!permissions.hasPermission('media', 'read')) return;
+    if (marketingCore || !permissions.hasPermission('media', 'read')) return;
     modals.openModal({
       title: t('media_editor', 'Media Editor'),
       askClose: false,
@@ -636,7 +641,7 @@ export const FileComponent: FC<{
         />
       ),
     });
-  }, [t, permissions, width, height, modals, changeMedia]);
+  }, [t, marketingCore, permissions, width, height, modals, changeMedia]);
 
   // `requireFile` does the stock import that used to be re-implemented here.
   const mediaPicker = useMediaPicker({
@@ -698,7 +703,7 @@ export const FileComponent: FC<{
       )}
       <div className="flex gap-[5px]">
         <Button onClick={mediaPicker.open}>{t('select', 'Select')}</Button>
-        {permissions.hasPermission('media', 'read') && (
+        {!marketingCore && permissions.hasPermission('media', 'read') && (
           <Button onClick={showDesignModal} className="bg-btnPrimary!">
             {t('editor', 'Editor')}
           </Button>

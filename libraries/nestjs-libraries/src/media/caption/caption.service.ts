@@ -1,3 +1,4 @@
+import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { Injectable, Logger } from '@nestjs/common';
 import * as fs from 'fs';
 import * as os from 'os';
@@ -69,6 +70,7 @@ export class CaptionService {
   ) {}
 
   async captionVideo(options: CaptionOptions): Promise<string> {
+    assertProductCapability('media_audio_video');
     const { orgId, userId, videoUrl, style = 'ass' } = options;
 
     // video-caption resolves the org's STT default (e.g. Deepgram).

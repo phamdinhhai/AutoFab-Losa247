@@ -44,6 +44,7 @@ import gmbModules from '@postmill-ai/provider-gmb';
 import gmihubModules from '@postmill-ai/provider-gmihub';
 import googleModules from '@postmill-ai/provider-google';
 import googleaiModules from '@postmill-ai/provider-google-ai';
+import googledriveModules from '@postmill-ai/provider-google-drive';
 import gotosocialModules from '@postmill-ai/provider-gotosocial';
 import groqModules from '@postmill-ai/provider-groq';
 import hashnodeModules from '@postmill-ai/provider-hashnode';
@@ -212,6 +213,7 @@ export const providerModules: ProviderModule<any, any>[] = [
   ...gmihubModules,
   ...googleModules,
   ...googleaiModules,
+  ...googledriveModules,
   ...gotosocialModules,
   ...groqModules,
   ...hashnodeModules,

@@ -50,10 +50,11 @@ async function settle(page, ms = 1200) {
   await page.waitForTimeout(ms);
 }
 
-async function sessionCommand(context, endpoint, data) {
+async function sessionCommand(context, endpoint, data, method = 'POST') {
   const csrf = (await context.cookies(BASE_URL)).find((cookie) => cookie.name === 'csrf_token');
   assert.ok(csrf, 'The authenticated context must have a CSRF cookie');
-  return context.request.post(BASE_URL + '/api' + endpoint, {
+  return context.request.fetch(BASE_URL + '/api' + endpoint, {
+    method,
     headers: { 'x-csrf-token': decodeURIComponent(csrf.value) },
     data,
   });
@@ -154,6 +155,20 @@ try {
   record('marketing-core-runtime-profile', marketingCore, `status=${self.status()}`);
 
   if (marketingCore) {
+    for (const editorPath of ['/media/designer', '/media/ai-designer', '/media/openrouter']) {
+      try {
+        await page.goto(BASE_URL + editorPath, { waitUntil: 'domcontentloaded' });
+        const fallback = page.locator('main');
+        await fallback.getByRole('heading', { level: 1 }).filter({
+          hasText: /This feature is unavailable in this workspace|không khả dụng|không có trong/i,
+        }).waitFor();
+        await fallback.locator('a[href="/files"]').click();
+        await page.waitForURL((url) => url.pathname === '/files', { timeout: 15000 });
+        record('marketing-core-editor-offers-files-' + editorPath.split('/').at(-1), true);
+      } catch (error) {
+        record('marketing-core-editor-offers-files-' + editorPath.split('/').at(-1), false, String(error));
+      }
+    }
     await verifyKnowledge({ context, page, baseUrl: BASE_URL, record, snap, sessionCommand });
     try {
       await page.goto(BASE_URL + '/settings/storage/providers', { waitUntil: 'domcontentloaded' });
@@ -210,6 +225,123 @@ try {
   } finally {
     await otherEditor.close();
     await draftPage.close();
+  }
+
+  if (marketingCore) {
+    const planner = await context.newPage();
+    const otherPlanner = await context.newPage();
+    const check = 'campaign-facebook-plan-before-draft-with-revision-fence';
+    try {
+      const created = await sessionCommand(context, '/campaigns', { name: 'Facebook Planning CI' });
+      assert.equal(created.status(), 201);
+      const campaign = await created.json();
+      assert.ok(campaign.id);
+      const itemsPath = `/campaigns/${campaign.id}/planned-items`;
+      const openPlanning = async (tab) => {
+        await tab.goto(`${BASE_URL}/campaigns/${campaign.id}`, { waitUntil: 'domcontentloaded' });
+        await settle(tab, 400);
+        const planningName = /^(Planning|Lập kế hoạch|Kế hoạch)$/i;
+        await tab.getByRole('tablist').waitFor();
+        const planningTab = tab.getByRole('tab', { name: planningName });
+        if (await planningTab.isVisible()) {
+          await planningTab.click();
+        } else {
+          await tab.getByRole('button', { name: /More sections|Thêm mục/i }).click();
+          await tab.getByRole('menuitem', { name: planningName }).click();
+        }
+        await tab.getByTestId('facebook-production-plan').waitFor();
+      };
+
+      await openPlanning(planner);
+      await planner.getByTestId('production-plan-create-title').fill('Facebook plan before writing');
+      const [itemResponse] = await Promise.all([
+        expectResponse(planner, itemsPath, 'POST', 201),
+        planner.getByTestId('production-plan-create').click(),
+      ]);
+      const item = await itemResponse.json();
+      assert.ok(item.plannedItemId);
+      assert.equal(item.draftId, null);
+      assert.deepEqual(item.slots, []);
+      const endpoint = `${itemsPath}/${item.plannedItemId}/slots`;
+
+      // The same command must resolve to the same planned item.
+      const replay = await sessionCommand(context, itemsPath, itemResponse.request().postDataJSON());
+      assert.equal(replay.status(), 201);
+      assert.equal((await replay.json()).plannedItemId, item.plannedItemId);
+
+      // Start both tabs with the same persisted revision.
+      await openPlanning(otherPlanner);
+      await otherPlanner.getByTestId('production-plan-item').selectOption(item.plannedItemId);
+      await otherPlanner.getByTestId('production-plan-add-TEXT').click();
+
+      const slotRows = (tab, role) => tab.locator(`fieldset[data-slot-role="${role}"]`);
+      await planner.getByTestId('production-plan-add-IMAGE').click();
+      await planner.getByTestId('production-plan-add-IMAGE').click();
+      await slotRows(planner, 'IMAGE').nth(1).getByTestId('production-slot-assignment').selectOption('AI');
+      await planner.getByTestId('production-plan-add-USER_VIDEO').click();
+      assert.deepEqual(await slotRows(planner, 'USER_VIDEO').getByTestId('production-slot-assignment')
+        .locator('option').evaluateAll((options) => options.map((option) => option.value)), ['HUMAN']);
+
+      const [saveResponse] = await Promise.all([
+        expectResponse(planner, endpoint, 'PUT', 200),
+        planner.getByTestId('production-plan-save').click(),
+      ]);
+      const saved = await saveResponse.json();
+      assert.ok(saved.revision > item.revision);
+      assert.equal(saved.draftId, null);
+      const images = saved.slots.filter((slot) => slot.role === 'IMAGE');
+      assert.equal(images.length, 2);
+      assert.notEqual(images[0].id, images[1].id);
+      const humanImage = images.find((slot) => slot.assignment === 'HUMAN');
+      const aiImage = images.find((slot) => slot.assignment === 'AI');
+      const video = saved.slots.find((slot) => slot.role === 'USER_VIDEO');
+      assert.ok(humanImage && aiImage && video);
+
+      await Promise.all([
+        expectResponse(otherPlanner, endpoint, 'PUT', 409),
+        otherPlanner.getByTestId('production-plan-save').click(),
+      ]);
+      await slotRows(otherPlanner, 'TEXT').waitFor();
+      const afterConflict = await context.request.get(BASE_URL + '/api' + endpoint);
+      assert.equal(afterConflict.status(), 200);
+      assert.deepEqual(await afterConflict.json(), saved);
+
+      await openPlanning(planner);
+      await planner.getByTestId('production-plan-item').selectOption(item.plannedItemId);
+      const workPlan = planner.getByTestId('facebook-production-plan');
+      const workRow = (slot) => workPlan.getByTestId(`production-work-slot-${slot.id}`);
+      await workPlan.getByTestId('production-plan-view-human').click();
+      await workRow(humanImage).waitFor();
+      await workRow(video).waitFor();
+      assert.equal(await workRow(aiImage).count(), 0);
+      await workPlan.getByTestId('production-plan-view-ai').click();
+      await workRow(aiImage).waitFor();
+      assert.equal(await workRow(humanImage).count(), 0);
+      assert.equal(await workRow(video).count(), 0);
+      await snap(planner, '21-campaign-facebook-production-plan.png');
+
+      await openPlanning(planner);
+      await planner.getByTestId('production-plan-item').selectOption(item.plannedItemId);
+      await planner.getByTestId('production-plan-new-draft').click();
+      await planner.locator('textarea[rows="13"]').fill('Canonical draft linked after planning');
+      const [draftResponse] = await Promise.all([
+        expectResponse(planner, '/content-drafts', 'POST', 201),
+        planner.getByRole('button', { name: /^(Save Draft|Lưu bản nháp)$/i }).click(),
+      ]);
+      const draft = await draftResponse.json();
+      assert.equal(draft.campaignId, campaign.id);
+      const linked = await context.request.get(BASE_URL + '/api' + endpoint);
+      assert.equal(linked.status(), 200);
+      const linkedPlan = await linked.json();
+      assert.equal(linkedPlan.draftId, draft.id);
+      assert.deepEqual(linkedPlan.slots, saved.slots);
+      record(check, true, 'Plan before draft, command replay, independent image slots, conflict, separated views and canonical Studio link');
+    } catch (error) {
+      record(check, false, String(error));
+    } finally {
+      await otherPlanner.close();
+      await planner.close();
+    }
   }
 
   // Two independent sessions exercise original bytes, review feedback, CAS resubmission and manual receipts.

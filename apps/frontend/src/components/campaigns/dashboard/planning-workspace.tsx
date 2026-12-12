@@ -20,6 +20,7 @@ import { useCampaignDrafts } from '@postmill-ai/frontend/components/campaigns/ho
 import { Composer } from '@postmill-ai/frontend/components/composer/composer';
 import { CloseModalButton } from '@postmill-ai/frontend/components/shared/close-modal-button';
 import { useLaunchStore } from '@postmill-ai/frontend/components/composer/store';
+import { FacebookProductionPlan } from './facebook-production-plan';
 
 const ListIcon = (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
@@ -459,6 +460,8 @@ export const PlanningWorkspace: FC<{ campaignId: string; onMutate: () => void }>
           {groups.length > 0 && viewToggle('flex')}
         </div>
       </div>
+
+      <FacebookProductionPlan campaignId={campaignId} />
 
       {/* Mobile: selection actions on their own row, kept together. */}
       {selectedIds.length > 0 && (

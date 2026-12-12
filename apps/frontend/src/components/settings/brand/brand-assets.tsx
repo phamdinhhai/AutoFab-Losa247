@@ -8,6 +8,8 @@ import { useT } from '@postmill-ai/react/translation/get.transation.service.clie
 import { Slider } from '@postmill-ai/react/form/slider';
 import { useMediaPicker } from '@postmill-ai/frontend/components/media-tools/use-media-picker';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
 import { CHANNEL_PRESETS } from '@postmill-ai/nestjs-libraries/integrations/social/channel-presets';
 import type { BrandColorRole, BrandLogoRole } from '@postmill-ai/nestjs-libraries/brands/brand-kit';
@@ -79,6 +81,7 @@ export const BrandAssets = ({
   const fetch = useFetch();
   const toaster = useToaster();
   const permissions = usePermissions();
+  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const canEdit = !permissions.isResolved || permissions.hasPermission('brands', 'update');
   const [palette, setPalette] = useState<PaletteEntry[]>(() => (initial?.palette || []).map((hex, index) => ({
     hex,
@@ -99,7 +102,7 @@ export const BrandAssets = ({
   const [saving, setSaving] = useState(false);
   const [activeSection, setActiveSection] = useState('colors');
   const fontInputRef = useRef<HTMLInputElement>(null);
-  const { fonts: customFonts, mutate: mutateCustomFonts } = useCustomFonts(brandId);
+  const { fonts: customFonts, mutate: mutateCustomFonts } = useCustomFonts(marketingCore ? false : brandId);
   const { uploadMany: uploadCustomFonts, uploading } = useUploadCustomFont(brandId);
 
   const sections = useMemo(() => [
@@ -108,8 +111,8 @@ export const BrandAssets = ({
     { key: 'logos', label: t('brand_kit_section_logos', 'Logos') },
     { key: 'images', label: t('brand_kit_section_images', 'Images') },
     { key: 'formats', label: t('brand_kit_section_formats', 'Formats') },
-    { key: 'templates', label: t('brand_kit_section_templates', 'Templates') },
-  ], [t]);
+    ...(!marketingCore ? [{ key: 'templates', label: t('brand_kit_section_templates', 'Templates') }] : []),
+  ], [marketingCore, t]);
 
   useEffect(() => {
     const openHash = () => {
@@ -343,9 +346,11 @@ export const BrandAssets = ({
     <div className="my-[16px] flex flex-col gap-[16px]">
       <section className="bg-newBgColorInner border-newTableBorder border rounded-[12px] p-[24px]">
         <div className="text-[14px]">{t('brand_assets', 'Brand Kit')}</div>
-        <div className="text-[12px] text-newTableText mt-[4px]">
-          {t('brand_assets_description_v3', 'The visual source of truth for this brand. Designer and AI Designer use these colors, fonts, logos, images, formats, and templates.')}
-        </div>
+        {!marketingCore && (
+          <div className="text-[12px] text-newTableText mt-[4px]">
+            {t('brand_assets_description_v3', 'The visual source of truth for this brand. Designer and AI Designer use these colors, fonts, logos, images, formats, and templates.')}
+          </div>
+        )}
       </section>
 
       <div className="sticky top-0 z-20 bg-newBgColor py-[4px]">
@@ -365,7 +370,7 @@ export const BrandAssets = ({
       <BrandKitSection
         id="colors"
         title={t('color_palette', 'Your brand colours')}
-        description={t('brand_color_roles_hint', 'Optionally tell AI Designer how to use each colour. Colours can share a role as ordered choices; unassigned colours stay in the palette.')}
+        description={marketingCore ? undefined : t('brand_color_roles_hint', 'Optionally tell AI Designer how to use each colour. Colours can share a role as ordered choices; unassigned colours stay in the palette.')}
       >
         <div className="flex flex-wrap items-start gap-[10px]">
           {palette.map((entry, index) => (
@@ -440,7 +445,7 @@ export const BrandAssets = ({
             </div>
           ))}
         </div>
-        {canEdit && (
+        {!marketingCore && canEdit && (
           <>
             <input
               ref={fontInputRef}
@@ -494,7 +499,7 @@ export const BrandAssets = ({
       <BrandKitSection
         id="images"
         title={t('attached_assets', 'Reference images')}
-        description={t('reference_images_hint', 'Product photos, mascots, screenshots, and other imagery the Designer and AI Designer can use as references.')}
+        description={marketingCore ? undefined : t('reference_images_hint', 'Product photos, mascots, screenshots, and other imagery the Designer and AI Designer can use as references.')}
       >
         <div className="grid grid-cols-2 md:grid-cols-3 gap-[12px]">
           {assets.map((asset, index) => (
@@ -554,15 +559,17 @@ export const BrandAssets = ({
         ))}
       </BrandKitSection>
 
-      <BrandTemplates brandId={brandId} canEdit={canEdit} />
+      {!marketingCore && <BrandTemplates brandId={brandId} canEdit={canEdit} />}
 
-      <section className="bg-newBgColorInner border-newTableBorder border rounded-[12px] p-[24px] flex items-center justify-between">
-        <div className="flex flex-col">
-          <div className="text-[14px]">{t('brand_enforcement', 'Keep me on-brand')}</div>
-          <div className="text-[12px] text-newTableText">{t('brand_enforcement_description_v2', "When on, you'll get a gentle heads-up before saving a design that uses colours or fonts outside your brand.")}</div>
-        </div>
-        <Slider value={enforcementEnabled ? 'on' : 'off'} onChange={(value) => canEdit && setEnforcementEnabled(value === 'on')} fill={true} />
-      </section>
+      {!marketingCore && (
+        <section className="bg-newBgColorInner border-newTableBorder border rounded-[12px] p-[24px] flex items-center justify-between">
+          <div className="flex flex-col">
+            <div className="text-[14px]">{t('brand_enforcement', 'Keep me on-brand')}</div>
+            <div className="text-[12px] text-newTableText">{t('brand_enforcement_description_v2', "When on, you'll get a gentle heads-up before saving a design that uses colours or fonts outside your brand.")}</div>
+          </div>
+          <Slider value={enforcementEnabled ? 'on' : 'off'} onChange={(value) => canEdit && setEnforcementEnabled(value === 'on')} fill={true} />
+        </section>
+      )}
 
       {canEdit && (
         <div className="flex items-center justify-end gap-[12px]">

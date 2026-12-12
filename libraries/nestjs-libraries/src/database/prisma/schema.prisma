@@ -525,6 +525,7 @@ model ContentDraft {
   versions          ContentDraftRevision[]
   reviews           ContentDraftReview[]
   fileReferences    ContentDraftFileReference[]
+  planningItem      CampaignItem?
 
   @@unique([organizationId, createCommandId])
   @@index([organizationId, updatedAt])
@@ -2144,6 +2145,12 @@ model CampaignItem {
   createdAt      DateTime           @default(now())
   campaign       Campaign           @relation(fields: [campaignId], references: [id])
 
+  plannedTitle     String?
+  planningRevision Int        @default(1)
+  plannedDraftId   String?    @unique
+  plannedDraft     ContentDraft? @relation(fields: [plannedDraftId], references: [id], onDelete: SetNull)
+  componentSlots   CampaignItemComponentSlot[]
+
   @@unique([campaignId, entityType, entityId])
   @@index([organizationId, entityType, entityId])
   @@index([campaignId, entityType])
@@ -2159,6 +2166,34 @@ enum CampaignEntityType {
   FILE
   SETS
   SIGNATURES
+  FACEBOOK_PLAN
+}
+
+// Planning metadata only; this neither changes a draft nor approves a deliverable.
+model CampaignItemComponentSlot {
+  campaignItemId String
+  id             String
+  role           CampaignComponentRole
+  required       Boolean
+  position       Int
+  archivedAt     DateTime?
+  dueAt          DateTime?
+  assignment     CampaignComponentAssignment
+  assigneeUserId String?
+  campaignItem   CampaignItem @relation(fields: [campaignItemId], references: [id], onDelete: Cascade)
+
+  @@id([campaignItemId, id])
+}
+
+enum CampaignComponentRole {
+  TEXT
+  IMAGE
+  USER_VIDEO
+}
+
+enum CampaignComponentAssignment {
+  HUMAN
+  AI
 }
 
 // Editable design documents — one per org-scoped design

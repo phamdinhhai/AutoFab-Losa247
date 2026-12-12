@@ -1,6 +1,21 @@
-import { Injectable } from '@nestjs/common';
-import { CampaignEntityType } from '@prisma/client';
-import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { CampaignEntityType, Prisma } from '@prisma/client';
+import { PrismaRepository, PrismaService } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
+
+const plannedItemSelect = {
+  id: true, plannedTitle: true, planningRevision: true, plannedDraftId: true,
+} satisfies Prisma.CampaignItemSelect;
+
+const facebookPlanSelect = {
+  ...plannedItemSelect,
+  componentSlots: {
+    where: { archivedAt: null },
+    orderBy: [{ position: 'asc' }, { id: 'asc' }],
+    select: { id: true, role: true, required: true, dueAt: true, assignment: true, assigneeUserId: true },
+  },
+} satisfies Prisma.CampaignItemSelect;
+
+type ComponentSlotInput = Omit<Prisma.CampaignItemComponentSlotCreateManyInput, 'campaignItemId' | 'archivedAt'>;
 
 // Polymorphic campaign↔entity tags for the 8 non-post types. The POST type is
 // special-cased onto Post.campaignId (this repo also owns that write, since a
@@ -9,8 +24,125 @@ import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/
 export class CampaignItemRepository {
   constructor(
     private _item: PrismaRepository<'campaignItem'>,
-    private _post: PrismaRepository<'post'>
+    private _post: PrismaRepository<'post'>,
+    private readonly prisma: PrismaService
   ) {}
+
+  listFacebookPlans(organizationId: string, campaignId: string, skip: number, take: number) {
+    return this.prisma.campaignItem.findMany({
+      where: this.facebookPlanScope(organizationId, campaignId),
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip,
+      take,
+      select: facebookPlanSelect,
+    });
+  }
+
+  createFacebookPlan(organizationId: string, campaignId: string, actorId: string, commandId: string, title: string) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockPlanningCampaign(tx, organizationId, campaignId);
+      const identity = { campaignId, entityType: 'FACEBOOK_PLAN', entityId: commandId } as const;
+      await tx.campaignItem.createMany({
+        data: { ...identity, organizationId, createdById: actorId, plannedTitle: title },
+        skipDuplicates: true,
+      });
+      const item = await tx.campaignItem.findUniqueOrThrow({
+        where: { organizationId, campaignId_entityType_entityId: identity },
+        select: { ...facebookPlanSelect, createdById: true },
+      });
+      if (item.createdById !== actorId || item.plannedTitle !== title) {
+        throw new ConflictException({ code: 'PLAN_COMMAND_CONFLICT' });
+      }
+      return item;
+    });
+  }
+
+  async findFacebookPlan(organizationId: string, campaignId: string, itemId: string) {
+    const item = await this.prisma.campaignItem.findUnique({
+      where: { id: itemId, ...this.facebookPlanScope(organizationId, campaignId) },
+      select: facebookPlanSelect,
+    });
+    if (!item) throw new NotFoundException({ code: 'PLAN_ITEM_NOT_FOUND' });
+    return item;
+  }
+
+  replaceFacebookPlan(
+    organizationId: string, campaignId: string, itemId: string, expectedRevision: number, slots: ComponentSlotInput[],
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockPlanningCampaign(tx, organizationId, campaignId);
+      const where = { id: itemId, ...this.facebookPlanScope(organizationId, campaignId) };
+      const updated = await tx.campaignItem.updateMany({
+        where: { ...where, planningRevision: expectedRevision },
+        data: { planningRevision: { increment: 1 } },
+      });
+      if (!updated.count) {
+        const item = await tx.campaignItem.findUnique({ where, select: { planningRevision: true } });
+        if (!item) throw new NotFoundException({ code: 'PLAN_ITEM_NOT_FOUND' });
+        throw new ConflictException({ code: 'PLAN_REVISION_CONFLICT', currentRevision: item.planningRevision });
+      }
+
+      const previous = await tx.campaignItemComponentSlot.findMany({
+        where: { campaignItemId: itemId, archivedAt: null },
+        select: { id: true, role: true, assigneeUserId: true },
+      });
+      const active = new Map(previous.map((slot) => [slot.id, slot]));
+      await this.validateNewAssignees(tx, organizationId, slots.filter((slot) => {
+        const existing = active.get(slot.id);
+        return !existing || existing.assigneeUserId !== slot.assigneeUserId;
+      }));
+
+      // Archive removed slots so their identities cannot be reallocated to other work.
+      await tx.campaignItemComponentSlot.updateMany({
+        where: { campaignItemId: itemId, archivedAt: null, id: { notIn: slots.map((slot) => slot.id) } },
+        data: { archivedAt: new Date() },
+      });
+      for (const { id, role, ...slot } of slots) {
+        const existing = active.get(id);
+        if (existing && existing.role !== role) throw new BadRequestException({ code: 'PLAN_SLOT_ROLE_IMMUTABLE' });
+        if (existing) {
+          await tx.campaignItemComponentSlot.update({
+            where: { campaignItemId_id: { campaignItemId: itemId, id } },
+            data: slot,
+          });
+        } else {
+          const created = await tx.campaignItemComponentSlot.createMany({
+            data: { campaignItemId: itemId, id, role, ...slot },
+            skipDuplicates: true,
+          });
+          if (!created.count) throw new ConflictException({ code: 'PLAN_SLOT_ARCHIVED' });
+        }
+      }
+      return tx.campaignItem.findUniqueOrThrow({ where, select: facebookPlanSelect });
+    });
+  }
+
+  private facebookPlanScope(organizationId: string, campaignId: string) {
+    return { campaignId, organizationId, entityType: 'FACEBOOK_PLAN' as const, campaign: { organizationId, deletedAt: null } };
+  }
+
+  private async lockPlanningCampaign(tx: Prisma.TransactionClient, organizationId: string, campaignId: string) {
+    const campaign = await tx.$queryRaw<{ id: string }[]>`
+      SELECT "id" FROM "Campaign"
+      WHERE "id" = ${campaignId} AND "organizationId" = ${organizationId} AND "deletedAt" IS NULL AND NOT "archived"
+      FOR SHARE
+    `;
+    if (!campaign.length) throw new NotFoundException({ code: 'PLAN_CAMPAIGN_NOT_FOUND' });
+  }
+
+  private async validateNewAssignees(tx: Prisma.TransactionClient, organizationId: string, slots: ComponentSlotInput[]) {
+    const assignees = [...new Set(slots.flatMap(({ assigneeUserId }) => assigneeUserId ? [assigneeUserId] : []))];
+    if (!assignees.length) return;
+    const members = await tx.$queryRaw<{ userId: string }[]>`
+      SELECT membership."userId" FROM "UserOrganization" membership
+      JOIN "User" u ON u."id" = membership."userId"
+      WHERE membership."organizationId" = ${organizationId}
+        AND membership."userId" IN (${Prisma.join(assignees)})
+        AND NOT membership."disabled" AND u."activated"
+      FOR SHARE OF membership, u
+    `;
+    if (members.length !== assignees.length) throw new BadRequestException({ code: 'PLAN_ASSIGNEE_NOT_ACTIVE' });
+  }
 
   tag(data: {
     campaignId: string;
@@ -45,7 +177,7 @@ export class CampaignItemRepository {
 
   listByCampaign(campaignId: string, organizationId: string) {
     return this._item.model.campaignItem.findMany({
-      where: { campaignId, organizationId },
+      where: { campaignId, organizationId, entityType: { not: 'FACEBOOK_PLAN' } },
       orderBy: [{ entityType: 'asc' }, { createdAt: 'desc' }],
     });
   }
@@ -66,7 +198,7 @@ export class CampaignItemRepository {
   countByCampaignGroupedByType(campaignId: string, organizationId: string) {
     return this._item.model.campaignItem.groupBy({
       by: ['entityType'],
-      where: { campaignId, organizationId },
+      where: { campaignId, organizationId, entityType: { not: 'FACEBOOK_PLAN' } },
       _count: { _all: true },
     });
   }
@@ -78,7 +210,7 @@ export class CampaignItemRepository {
     createdById?: string
   ) {
     const rows = await this._item.model.campaignItem.findMany({
-      where: { campaignId: fromCampaignId, organizationId },
+      where: { campaignId: fromCampaignId, organizationId, entityType: { not: 'FACEBOOK_PLAN' } },
     });
     if (rows.length === 0) return 0;
     const result = await this._item.model.campaignItem.createMany({
@@ -99,7 +231,7 @@ export class CampaignItemRepository {
   deleteExpired(days: number, now: Date) {
     const cutoff = new Date(now.getTime() - days * 86400000);
     return this._item.model.campaignItem.deleteMany({
-      where: { campaign: { endDate: { not: null, lt: cutoff } } },
+      where: { entityType: { not: 'FACEBOOK_PLAN' }, campaign: { endDate: { not: null, lt: cutoff } } },
     });
   }
 

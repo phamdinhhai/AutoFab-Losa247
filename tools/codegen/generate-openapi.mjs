@@ -64,7 +64,7 @@ function buildDocument() {
       encoding: 'utf8',
       maxBuffer: 256 * 1024 * 1024,
       env: { ...process.env, OPENAPI_VERSION: readVersion() },
-      stdio: ['ignore', 'pipe', 'inherit'],
+      stdio: ['ignore', 'inherit', 'inherit', 'pipe'],
     },
   );
 
@@ -74,10 +74,10 @@ function buildDocument() {
   }
 
   try {
-    return JSON.parse(res.stdout);
+    return JSON.parse(res.output[3]);
   } catch {
     console.error(
-      'openapi generator: dump entrypoint did not emit valid JSON on stdout.',
+      'openapi generator: dump entrypoint did not write valid JSON to the document pipe.',
     );
     process.exit(1);
   }

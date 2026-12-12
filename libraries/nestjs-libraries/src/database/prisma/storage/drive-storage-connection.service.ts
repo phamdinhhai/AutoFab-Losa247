@@ -1,9 +1,10 @@
 import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DriveOAuth, DriveResumableUpload, DriveSource, DriveSourceError } from '@postmill-ai/provider-google-drive';
+import { DriveOAuth, DriveResumableUpload, DriveSource, DriveSourceError, parseUrl } from '@postmill-ai/provider-google-drive';
 import { safeFetch } from '../../../dtos/webhooks/safe.fetch';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { ioRedis } from '../../../redis/redis.service';
+import { acquireLockWithOwner, releaseLock } from '../../../redis/redis-lock';
 import { StorageRepository } from './storage.repository';
 
 const driveFetch = (url: URL | string, init?: RequestInit) => safeFetch(String(url), init);
@@ -13,6 +14,10 @@ interface Grant {
   accountId: string;
   email: string;
   refreshToken: string;
+  probeFolderId?: string;
+  pendingProbeId?: string;
+  probeVerified?: boolean;
+  verifiedRootId?: string;
 }
 
 @Injectable()
@@ -22,7 +27,7 @@ export class DriveStorageConnectionService {
   private clientConfig() {
     const clientId = process.env.GOOGLE_DRIVE_OAUTH_CLIENT_ID;
     const clientSecret = process.env.GOOGLE_DRIVE_OAUTH_CLIENT_SECRET;
-    const frontend = URL.parse(process.env.FRONTEND_URL || '');
+    const frontend = parseUrl(process.env.FRONTEND_URL || '');
     if (!clientId || !clientSecret || frontend?.protocol !== 'https:' || frontend.username || frontend.password) return null;
     return { clientId, clientSecret, redirectUri: new URL('/settings/storage/drive/callback', frontend).href };
   }
@@ -39,12 +44,17 @@ export class DriveStorageConnectionService {
 
   async status(org: string) {
     const row = await this.storage.findDriveConnection(org);
+    const grant = row?.credentials ? this.grant(row.credentials) : null;
+    const verified = !!row?.bucket && grant?.verifiedRootId === row.bucket && !row.lastHealthError;
     return {
       configured: !!this.clientConfig() && !!process.env.REDIS_URL,
-      accountEmail: row?.credentials ? this.grant(row.credentials).email : null,
+      accountEmail: grant?.email ?? null,
       rootId: row?.bucket ?? null,
-      lastCheckedAt: row?.lastHealthError ? null : row?.lastHealthCheck ?? null,
+      lastCheckedAt: verified ? row?.lastHealthCheck ?? null : null,
       needsAttention: !!row?.lastHealthError,
+      healthCode: row?.lastHealthError ?? null,
+      rootAccess: verified ? 'WRITABLE' : row?.lastHealthError === 'DRIVE_ROOT_READ_ONLY' ? 'READ_ONLY' : 'UNVERIFIED',
+      storageActive: false,
     };
   }
 
@@ -60,16 +70,17 @@ export class DriveStorageConnectionService {
     if (!verifier) throw new ForbiddenException({ code: 'DRIVE_OAUTH_STATE_INVALID' });
     const grant = await this.exchangeGrant(oauth, code, verifier);
     const row = await this.storage.findDriveConnection(org);
-    const encrypted = this.crypto.encrypt(JSON.stringify(grant));
     if (row?.credentials) {
-      if (this.grant(row.credentials).accountId !== grant.accountId) {
+      const previous = this.grant(row.credentials);
+      if (previous.accountId !== grant.accountId) {
         throw new ConflictException({ code: 'DRIVE_RECONNECT_WRONG_ACCOUNT' });
       }
+      const encrypted = this.crypto.encrypt(JSON.stringify({ ...previous, ...grant, verifiedRootId: undefined }));
       const updated = await this.storage.updateDriveConnection(org, row.id, row.credentials, encrypted, !!row.bucket);
       if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
     } else if (!row) {
       try {
-        await this.storage.createDriveConnection(org, encrypted);
+        await this.storage.createDriveConnection(org, this.crypto.encrypt(JSON.stringify(grant)));
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
           throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
@@ -92,43 +103,107 @@ export class DriveStorageConnectionService {
     }
   }
 
-  async prepareRoot(org: string) {
+  async resolveReadGrant(org: string, connectionId: string) {
     const row = await this.storage.findDriveConnection(org);
-    if (!row?.credentials) throw new ConflictException({ code: 'DRIVE_ACCOUNT_REQUIRED' });
+    if (!row?.credentials || row.id !== connectionId || !row.bucket || !row.lastHealthCheck || row.lastHealthError) {
+      throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+    }
     const grant = this.grant(row.credentials);
+    if (grant.verifiedRootId !== row.bucket) throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+
+    const tokens = await this.oauth().refresh(grant.refreshToken, AbortSignal.timeout(15_000)).catch(() => {
+      throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+    });
+    if (tokens.refreshToken !== grant.refreshToken) {
+      const rotated = this.crypto.encrypt(JSON.stringify({ ...grant, refreshToken: tokens.refreshToken }));
+      const updated = await this.storage.updateDriveConnection(org, row.id, row.credentials, rotated);
+      if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+    }
+    return { accessToken: tokens.accessToken, rootId: row.bucket, version: row.version };
+  }
+
+  async prepareRoot(org: string) {
+    const oauth = this.oauth();
+    const lock = `drive:root-check:${org}`;
+    const owner = await acquireLockWithOwner(lock, 120);
+    if (!owner) throw new ConflictException({ code: 'DRIVE_ROOT_CHECK_IN_PROGRESS' });
     try {
-      const tokens = await this.oauth().refresh(grant.refreshToken);
-      if (tokens.refreshToken !== grant.refreshToken) {
-        const updated = await this.storage.updateDriveConnection(
-          org, row.id, row.credentials, this.crypto.encrypt(JSON.stringify({ ...grant, refreshToken: tokens.refreshToken })),
-        );
-        if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
-      }
-      const drive = new DriveSource(driveFetch, tokens.accessToken);
-      let fileId = row.bucket;
-      if (!fileId) {
-        const upload = new DriveResumableUpload(driveFetch, tokens.accessToken);
-        const reserved = await upload.reserveFileId(AbortSignal.timeout(15_000));
-        const result = await this.storage.reserveDriveRoot(org, row.id, reserved);
-        fileId = result.count ? reserved : (await this.storage.findDriveConnection(org))?.bucket ?? null;
-      }
-      if (!fileId) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
-      let root;
-      try {
-        root = await drive.inspectRoot({ fileId }, AbortSignal.timeout(15_000));
-      } catch (error) {
-        // Reconcile a lost creation result against the same provider-generated ID.
-        // An already checked root that becomes inaccessible must never be recreated.
-        if (!(error instanceof DriveSourceError) || error.status !== 404 || row.lastHealthCheck) throw error;
-        root = await drive.createRoot(fileId, AbortSignal.timeout(15_000));
-      }
-      if (!root.canAddChildren) throw new ConflictException({ code: 'DRIVE_ROOT_READ_ONLY' });
-      await this.storage.updateHealthCheck(org, row.id, true);
-    } catch (error) {
-      await this.storage.updateHealthCheck(org, row.id, false, 'DRIVE_ROOT_UNAVAILABLE');
-      if (error instanceof ConflictException) throw error;
-      throw new ServiceUnavailableException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+      await this.checkRoot(org, oauth, AbortSignal.timeout(45_000));
+    } finally {
+      await releaseLock(lock, owner);
     }
     return this.status(org);
+  }
+
+  private async checkRoot(org: string, oauth: DriveOAuth, signal: AbortSignal) {
+    const row = await this.storage.findDriveConnection(org);
+    if (!row?.credentials) throw new ConflictException({ code: 'DRIVE_ACCOUNT_REQUIRED' });
+    let credentials = row.credentials;
+    let grant = this.grant(credentials);
+
+    const persist = async (next: Grant, health?: string | null) => {
+      const encrypted = this.crypto.encrypt(JSON.stringify(next));
+      const result = health === undefined
+        ? await this.storage.updateDriveConnection(org, row.id, credentials, encrypted)
+        : await this.storage.finishDriveCheck(org, row.id, credentials, encrypted, health);
+      if (!result.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+      credentials = encrypted;
+      grant = next;
+    };
+
+    try {
+      const tokens = await oauth.refresh(grant.refreshToken, signal);
+      if (tokens.refreshToken !== grant.refreshToken) await persist({ ...grant, refreshToken: tokens.refreshToken });
+      const drive = new DriveSource(driveFetch, tokens.accessToken);
+      const upload = new DriveResumableUpload(driveFetch, tokens.accessToken);
+
+      let rootId = row.bucket;
+      if (!rootId) {
+        const reserved = await upload.reserveFileId(signal);
+        const result = await this.storage.reserveDriveRoot(org, row.id, credentials, reserved);
+        if (!result.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+        rootId = reserved;
+      }
+
+      let root;
+      try {
+        root = await drive.inspectRoot({ fileId: rootId }, signal);
+      } catch (error) {
+        // Once a root has been reached, a later access failure must never recreate it.
+        if (!(error instanceof DriveSourceError) || error.status !== 404 || row.lastHealthCheck ||
+            grant.probeFolderId || ['DRIVE_ROOT_READ_ONLY', 'DRIVE_ROOT_NOT_PRIVATE'].includes(row.lastHealthError ?? '')) throw error;
+        root = await drive.createRoot(rootId, signal);
+      }
+      if (!root.privateMyDrive) throw new ConflictException({ code: 'DRIVE_ROOT_NOT_PRIVATE' });
+      if (!root.canAddChildren) throw new ConflictException({ code: 'DRIVE_ROOT_READ_ONLY' });
+
+      const testFolderId = grant.probeFolderId ?? await upload.reserveFileId(signal);
+      if (!grant.probeFolderId) await persist({ ...grant, probeFolderId: testFolderId });
+      await drive.ensureProbeFolder(testFolderId, rootId, signal);
+      const probeId = grant.pendingProbeId ?? await upload.reserveFileId(signal);
+      if (!grant.pendingProbeId) await persist({ ...grant, pendingProbeId: probeId, probeVerified: false });
+      if (!grant.probeVerified) {
+        await drive.ensureProbe(probeId, testFolderId, signal);
+        await drive.verifyProbe(probeId, signal);
+        await persist({ ...grant, probeVerified: true });
+      }
+      try {
+        await drive.removeProbe(probeId, testFolderId, signal);
+      } catch (error) {
+        // A lost delete response followed by 404 is ambiguous. Keep the receipt and fail closed.
+        if (error instanceof DriveSourceError && error.status === 404) {
+          throw new ConflictException({ code: 'DRIVE_PROBE_CLEANUP_UNKNOWN' });
+        }
+        throw error;
+      }
+      await persist({ ...grant, pendingProbeId: undefined, probeVerified: undefined, verifiedRootId: rootId }, null);
+    } catch (error) {
+      const code = error instanceof ConflictException
+        ? (error.getResponse() as { code: string }).code
+        : 'DRIVE_ROOT_UNAVAILABLE';
+      if (code !== 'DRIVE_CONNECTION_CHANGED') await persist(grant, code);
+      if (error instanceof ConflictException) throw error;
+      throw new ServiceUnavailableException({ code });
+    }
   }
 }

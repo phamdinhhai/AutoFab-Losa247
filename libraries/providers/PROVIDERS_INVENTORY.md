@@ -6,12 +6,12 @@ kernel vitest alias. One row per **module** (multi-module packages — e.g. `ope
 get multiple rows). The `has-spec?` column reflects whether the **package** contains any
 `*.spec.ts` / `*.int-spec.ts` under `src/**`.
 
-- **Modules:** 193  (== `providerModules.length`)
+- **Modules:** 194  (== `providerModules.length`)
 - **Packages:** 165  (== real package dirs under `libraries/providers/`, excluding `kernel` and `node_modules`)
   - Note: `ls -d libraries/providers/*/ | grep -v kernel | wc -l` = **166** on a clean checkout because it also counts the `node_modules/` dir; **165** are real packages. (After a local `--coverage` run a gitignored `coverage/` dir also appears, making the raw count **167** — both `node_modules/` and `coverage/` are non-package artifacts.)
 - **Packages with at least one spec:** 140 / 165  (media adapters + the magnific content pack gained recorded-fixture `*.int-spec.ts` behavioral tests via the shared `kernel/src/testing/media-int-helpers.ts`)
 
-Modules per domain: ai=31, auth=10, comms=5, contentpack=4, email=7, media=37, payments=4, shortlink=20, social=45, storage=14, vpn=16
+Modules per domain: ai=31, auth=10, comms=5, contentpack=4, email=7, media=37, payments=4, shortlink=20, social=45, storage=15, vpn=16
 
 | package | domain | providerId | version | status | has-spec? |
 |---|---|---|---|---|---|
@@ -181,6 +181,7 @@ Modules per domain: ai=31, auth=10, comms=5, contentpack=4, email=7, media=37, p
 | backblaze-b2 | storage | backblaze_b2 | v1 | active | no |
 | cloudflare-r2 | storage | cloudflare_r2 | v1 | active | yes |
 | digitalocean-spaces | storage | digitalocean_spaces | v1 | active | no |
+| google-drive | storage | google_drive | v1 | preview | yes |
 | hetzner | storage | hetzner | v1 | active | no |
 | idrive-e2 | storage | idrive_e2 | v1 | active | no |
 | linode | storage | linode | v1 | active | no |
