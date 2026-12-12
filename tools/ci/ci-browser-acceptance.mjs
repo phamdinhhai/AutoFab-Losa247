@@ -287,14 +287,14 @@ try {
         await unauthenticated.close();
       }
       await writer.waitForURL((u) => u.searchParams.get('draftId') === draft.id);
-      await writer.reload({ waitUntil: 'domcontentloaded' });
-      await writer.getByText(videoName, { exact: true }).waitFor();
-
       const targetResult = await sessionCommand(context, '/content-drafts/manual-targets', {
         name: 'Bảng tin nội bộ CI', url: 'https://example.invalid/marketing', kind: 'MANUAL',
       });
       assert.ok(targetResult.ok(), `create manual target status ${targetResult.status()}`);
       const target = await targetResult.json();
+      // Seed the target before Studio loads its target list on the new page.
+      await writer.reload({ waitUntil: 'domcontentloaded' });
+      await writer.getByText(videoName, { exact: true }).waitFor();
       const targetSelect = writer.getByLabel(/Target Channel|Kênh xuất bản mục tiêu/i);
       const submit = writer.getByRole('button', { name: /Submit for Approval|Gửi phê duyệt/i });
       const draftPath = `/content-drafts/${draft.id}`;
