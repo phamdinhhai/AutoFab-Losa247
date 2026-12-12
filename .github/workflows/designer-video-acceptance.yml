@@ -37,6 +37,7 @@ jobs:
           run_install: false
       - name: Install dependencies
         run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           ok=0
           for i in 1 2; do
             if [ "$i" = "2" ]; then
@@ -96,6 +97,7 @@ jobs:
           run_install: false
       - name: Install renderer dependencies
         run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           ok=0
           for i in 1 2; do
             if [ "$i" = "2" ]; then

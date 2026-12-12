@@ -69,6 +69,7 @@ jobs:
 
       - name: Install native dependencies for node-canvas
         run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
           ok=0
           for i in 1 2; do
             if [ "$i" = "2" ]; then
@@ -154,7 +155,9 @@ jobs:
         run: pnpm --dir e2e install --ignore-workspace --frozen-lockfile
 
       - name: Install Chromium
-        run: pnpm --dir e2e exec playwright install --with-deps chromium
+        run: |
+          bash tools/ci/disable-unneeded-microsoft-apt.sh
+          pnpm --dir e2e exec playwright install --with-deps chromium
 
       - name: Run legacy Designer browser specs against the production build
         run: pnpm --dir e2e exec playwright test --config playwright.designer-export-ci.config.ts
@@ -215,7 +218,9 @@ jobs:
 
       - name: Install Chromium
         working-directory: e2e
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/disable-unneeded-microsoft-apt.sh"
+          pnpm exec playwright install --with-deps chromium
 
       - name: Run Brand Studio acceptance against the production build
         working-directory: e2e
@@ -282,7 +287,9 @@ jobs:
 
       - name: Install Chromium
         working-directory: e2e
-        run: pnpm exec playwright install --with-deps chromium
+        run: |
+          bash "$GITHUB_WORKSPACE/tools/ci/disable-unneeded-microsoft-apt.sh"
+          pnpm exec playwright install --with-deps chromium
 
       - name: Run legacy Designer editing against the production build
         run: |
