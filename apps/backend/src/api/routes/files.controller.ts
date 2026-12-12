@@ -5,6 +5,8 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
+  HttpCode,
   BadRequestException,
   HttpException,
   Logger,
@@ -22,7 +24,7 @@ import { Organization } from '@prisma/client';
 import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
 import { CheckPolicies } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@postmill-ai/backend/services/auth/permissions/permission.exception.class';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { CustomFileValidationPipe } from '@postmill-ai/nestjs-libraries/upload/custom.upload.validation';
 import { StorageService } from '@postmill-ai/nestjs-libraries/database/prisma/storage/storage.service';
@@ -80,6 +82,17 @@ export class FilesController {
   }
 
   // ── File CRUD ────────────────────────────────────────────
+
+  @Get('/authorize-local-read')
+  @HttpCode(204)
+  @ApiExcludeEndpoint()
+  @RequirePermission('media', 'read')
+  authorizeLocalRead(
+    @GetOrgFromRequest() org: Organization,
+    @Headers('x-postmill-upload-path') uploadPath: string | undefined,
+  ) {
+    return this._fileService.authorizeLocalUploadRead(org.id, uploadPath);
+  }
 
   @Get('/by-ids')
   @CheckPolicies([AuthorizationActions.Read, Sections.MEDIA])
@@ -200,6 +213,8 @@ export class FilesController {
   ) {
     const folderId = body.folderId;
     const preventSave = body.preventSave ?? false;
+    if (preventSave) assertProductCapability('legacy_api_upload');
+    if (body.aiDesigner) assertProductCapability('ai_designer');
     const { adapter, configId } = await this._storageService.resolveAdapterForFolderWithConfigId(folderId, org.id);
     await this._storageService.assertWithinProviderQuota(adapter, org.id, file?.size || 0, configId);
     const originalName = file.originalname;
@@ -248,6 +263,7 @@ export class FilesController {
   }
 
   @Post('/save-media')
+  @RequireProductCapability('legacy_api_upload')
   @CheckPolicies(
     [AuthorizationActions.Create, Sections.MEDIA],
     [AuthorizationActions.Create, Sections.STORAGE]
@@ -454,6 +470,7 @@ export class FilesController {
   }
 
   @Post('/bulk/save')
+  @RequireProductCapability('legacy_api_upload')
   @CheckPolicies(
     [AuthorizationActions.Create, Sections.MEDIA],
     [AuthorizationActions.Create, Sections.STORAGE]

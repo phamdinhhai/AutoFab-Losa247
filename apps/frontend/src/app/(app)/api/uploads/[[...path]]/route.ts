@@ -5,6 +5,7 @@ import {
   getPlatformS3PublicUrl,
   getPlatformStorageProvider,
 } from '@postmill-ai/helpers/storage/platform-storage';
+import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 // @ts-ignore
 import mime from 'mime';
 async function* nodeStreamToIterator(stream: any) {
@@ -57,8 +58,22 @@ export const GET = async (
   }
 ) => {
   const { path } = await context.params;
-  // No-auth is intentional: /uploads/* is a public bucket with unguessable
-  // stored filenames served with cache headers — do not gate it.
+  const marketingCore = isMarketingCore();
+  if (marketingCore) {
+    const cookie = request.headers.get('cookie');
+    if (!cookie) return new NextResponse(null, { status: 401 });
+    const backend = process.env.BACKEND_INTERNAL_URL || 'http://127.0.0.1:3000';
+    const result = await fetch(new URL('/files/authorize-local-read', backend), {
+      headers: { cookie, 'x-postmill-upload-path': '/uploads/' + (path ?? []).join('/') },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => null);
+    if (result?.status !== 204) {
+      const status = result?.status === 401 || result?.status === 403 ? result.status : 503;
+      return new NextResponse(null, { status, headers: { 'Cache-Control': 'private, no-store' } });
+    }
+  }
   let platform: { provider: 'local' | 's3'; publicUrl?: string };
   try {
     const provider = getPlatformStorageProvider();
@@ -71,6 +86,7 @@ export const GET = async (
   }
 
   if (platform.provider === 's3') {
+    if (marketingCore) return new NextResponse(null, { status: 404 });
     const segments = path ?? [];
     if (
       !segments.length ||
@@ -134,12 +150,12 @@ export const GET = async (
   const headers: Record<string, string> = {
     'Content-Type': contentType,
     'Last-Modified': fileStats.mtime.toUTCString(),
-    'Cache-Control': 'public, max-age=31536000, immutable',
+    'Cache-Control': marketingCore ? 'private, no-store' : 'public, max-age=31536000, immutable',
     'Accept-Ranges': 'bytes',
-    // Public no-auth bucket: allow cross-origin anonymous reads so the
-    // headless video-render frame page (api origin) can draw these files
-    // to canvas via crossOrigin='anonymous'.
-    'Access-Control-Allow-Origin': '*',
+    ...(marketingCore ? {
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; sandbox",
+    } : { 'Access-Control-Allow-Origin': '*' }),
   };
   const byteRange = parseByteRange(request.headers.get('range'), fileStats.size);
   if (byteRange.kind === 'unsatisfiable') {

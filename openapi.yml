@@ -4044,6 +4044,10 @@ paths:
       responses:
         "200":
           description: ""
+          content:
+            application/json:
+              schema:
+                type: object
       tags:
         - Files
   /files/{id}/rename:
@@ -11537,8 +11541,8 @@ components:
         provider:
           type: string
           enum:
-            - X
             - LOCAL
+            - X
             - GITHUB
             - GOOGLE
             - FARCASTER
@@ -11602,8 +11606,8 @@ components:
         provider:
           type: string
           enum:
-            - X
             - LOCAL
+            - X
             - GITHUB
             - GOOGLE
             - FARCASTER
@@ -11782,8 +11786,8 @@ components:
           description: "AI/media only: `direct` (own models) | `hub` (aggregator) | `action` (no model list)."
           enum:
             - direct
-            - hub
             - action
+            - hub
         storageKind:
           type: string
           description: Storage only.
@@ -13434,10 +13438,10 @@ components:
         digestFrequency:
           type: string
           enum:
+            - never
             - instant
             - daily
             - weekly
-            - never
     RegisterPushTokenDto:
       type: object
       properties:

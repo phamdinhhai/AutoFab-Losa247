@@ -228,12 +228,30 @@ try {
       const attach = writer.getByRole('button', { name: /Attach Media|Đính kèm Media/i });
       await attach.click();
       const picker = writer.getByRole('dialog');
-      await picker.locator('input[type="file"]').first().setInputFiles([
-        path.resolve('e2e/fixtures', imageName), path.resolve('e2e/fixtures', videoName),
-      ]);
+      const uploadStatuses = [];
+      const recordUpload = (response) => {
+        if (new URL(response.url()).pathname === '/api/files/upload-simple' &&
+            response.request().method() === 'POST') {
+          uploadStatuses.push(response.status());
+        }
+      };
+      writer.on('response', recordUpload);
+      try {
+        await picker.locator('input[type="file"]').first().setInputFiles([
+          path.resolve('e2e/fixtures', imageName), path.resolve('e2e/fixtures', videoName),
+        ]);
+        // Upload stops on the first error, so wait for both receipts or that failure.
+        for (let attempt = 0; attempt < 50; attempt++) {
+          if (uploadStatuses.length === 2 || uploadStatuses.some((status) => status !== 201)) break;
+          await new Promise((resolve) => setTimeout(resolve, 200));
+        }
+        assert.deepEqual(uploadStatuses, [201, 201], 'Both original uploads must commit');
+      } finally {
+        writer.off('response', recordUpload);
+      }
       await picker.getByText(imageName, { exact: true }).click();
-      await attach.click();
       await picker.getByText(videoName, { exact: true }).click();
+      await picker.getByRole('button', { name: /^(Confirm|Xác nhận)\s*\(2\)/i }).click();
       await writer.getByRole('button', { name: new RegExp(`(Move up|Di chuyển lên) ${videoName}`, 'i') }).click();
 
       const [saved] = await Promise.all([
@@ -243,6 +261,25 @@ try {
       const draft = await saved.json();
       assert.equal(draft.brandId, brand.id);
       assert.deepEqual(draft.attachments.map((asset) => asset.name), [videoName, imageName]);
+      const ids = draft.attachments.map((asset) => asset.fileId).join(',');
+      const originalFiles = await context.request.get(BASE_URL + '/api/files/by-ids?ids=' + encodeURIComponent(ids));
+      assert.ok(originalFiles.ok(), `inspect stored originals status ${originalFiles.status()}`);
+      const originals = (await originalFiles.json()).results;
+      assert.equal(originals.length, 2);
+      const unauthenticated = await browser.newContext();
+      try {
+        for (const asset of originals) {
+          const originalUrl = new URL(asset.path, BASE_URL);
+          assert.equal(originalUrl.origin, BASE_URL);
+          const publicRead = await unauthenticated.request.get(originalUrl.href);
+          assert.ok([401, 403].includes(publicRead.status()), `Anonymous download status ${publicRead.status()}`);
+          const privateRead = await context.request.get(originalUrl.href, { headers: { Range: 'bytes=0-3' } });
+          assert.equal(privateRead.status(), 206);
+          assert.match(privateRead.headers()['cache-control'], /private/);
+        }
+      } finally {
+        await unauthenticated.close();
+      }
       await writer.waitForURL((u) => u.searchParams.get('draftId') === draft.id);
       await writer.reload({ waitUntil: 'domcontentloaded' });
       await writer.getByText(videoName, { exact: true }).waitFor();

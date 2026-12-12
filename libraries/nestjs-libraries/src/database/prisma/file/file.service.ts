@@ -1,4 +1,4 @@
-import { BadRequestException, ConflictException, HttpException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, HttpException, Injectable, Logger } from '@nestjs/common';
 import { FileRepository, mediaCategoryFromMime } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.repository';
 import { Organization, Prisma } from '@prisma/client';
 import { SaveMediaInformationDto } from '@postmill-ai/nestjs-libraries/dtos/file/save.media.information.dto';
@@ -108,6 +108,18 @@ export class FileService {
     private _fileRepository: FileRepository,
     private _storageService: StorageService
   ) {}
+
+  async authorizeLocalUploadRead(organizationId: string, uploadPath?: string): Promise<void> {
+    const storedKey = /^\/uploads\/(?:[A-Za-z0-9_-][A-Za-z0-9._-]*\/)*[A-Za-z0-9_-][A-Za-z0-9._-]*$/;
+    if (!uploadPath || uploadPath.length > 1024 || !storedKey.test(uploadPath)) {
+      throw new ForbiddenException('Asset unavailable');
+    }
+    const frontend = process.env.FRONTEND_URL?.replace(/\/$/, '');
+    const paths = frontend ? [uploadPath, frontend + uploadPath] : [uploadPath];
+    if (!await this._fileRepository.hasActiveUploadPath(organizationId, paths)) {
+      throw new ForbiddenException('Asset unavailable');
+    }
+  }
 
   /**
    * Permanently delete a file after PostgreSQL confirms that no draft or

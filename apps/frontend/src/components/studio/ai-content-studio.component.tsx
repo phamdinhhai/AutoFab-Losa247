@@ -16,6 +16,7 @@ import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { PageHeader } from '@postmill-ai/frontend/components/ui/page-header';
 import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import { useMediaPicker } from '@postmill-ai/frontend/components/media-tools/use-media-picker';
+import type { MediaSelectorItem } from '@postmill-ai/frontend/components/media-tools/media-selector-modal';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { DraftReviewPanel, type DraftAttachment } from './draft-review-panel';
 import { DraftVersionsPanel } from './draft-versions-panel';
@@ -289,19 +290,26 @@ export const AiContentStudioComponent: FC = () => {
     }
   };
 
+  const attachFiles = (items: MediaSelectorItem[]) => {
+    setAttachedMedia((previous) => {
+      const selected = new Map(previous.map((file) => [file.id, file]));
+      for (const { fileId, name, thumbnail, url, type } of items) {
+        if (url && fileId && type !== 'audio' && !selected.has(fileId)) {
+          selected.set(fileId, { id: fileId, name: name || fileId, path: url, thumbnail });
+        }
+      }
+      return Array.from(selected.values());
+    });
+    markDirty();
+  };
+
   const mediaPicker = useMediaPicker({
     title: t('studio_pick_media', 'Select Media for Post'),
     kinds: ['image', 'video'],
     requireFile: true,
-    ...(textDraftMode ? { tabs: ['My Files'] as const } : {}),
-    onSelect: (item) => {
-      if (!item.url || !item.fileId || item.type === 'audio') return;
-      const { fileId, name, thumbnail, url } = item;
-      setAttachedMedia((prev) => prev.some((file) => file.id === fileId)
-        ? prev
-        : [...prev, { id: fileId, name: name || fileId, path: url, thumbnail }]);
-      markDirty();
-    },
+    ...(textDraftMode
+      ? { tabs: ['My Files'] as const, multiple: true, onConfirm: attachFiles }
+      : { onSelect: (item: MediaSelectorItem) => attachFiles([item]) }),
   });
 
   const moveAttachment = (position: number, offset: -1 | 1) => {

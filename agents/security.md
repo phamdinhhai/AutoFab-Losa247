@@ -57,6 +57,16 @@ enforcement point (exact file/symbol). Cross-refs: `agents/backend.md`,
   acceptance flow without permitting loopback redirects from a public store or relaxing any
   other `safeFetch` caller. The CIDR allowlist and DNS-pinned dispatcher still apply.
 
+## Marketing Core local files
+
+Production nginx authorizes each local `/uploads/` range or full read through the authenticated
+`GET /files/authorize-local-read` endpoint. File ownership comes from an active `File` or associated
+thumbnail in the session organization, with the `media:read` permission. The Next.js upload route
+applies the same check in a standalone Marketing Core development server. The internal authorization
+request uses the configured backend address. It carries the cookie and upload path to that service.
+Both entry points serve private responses and deny access if the authorization lookup fails.
+The Marketing Core profile gates client registration of arbitrary existing storage paths.
+
 ## Secrets at rest — EncryptionService
 
 - **Never store secrets plaintext.** Encrypt via `EncryptionService`

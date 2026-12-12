@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
   mkdtempSync,
   mkdirSync,
@@ -28,10 +28,10 @@ const ORIGINAL_STORAGE_ENV = Object.fromEntries(
   STORAGE_ENV_KEYS.map((key) => [key, process.env[key]]),
 );
 
-const callGet = (path?: string[], range?: string, search = '') =>
+const callGet = (path?: string[], range?: string, search = '', cookie?: string) =>
   GET(
     {
-      headers: new Headers(range ? { Range: range } : {}),
+      headers: new Headers({ ...(range ? { Range: range } : {}), ...(cookie ? { cookie } : {}) }),
       nextUrl: { search },
     } as any,
     { params: Promise.resolve({ path }) },
@@ -49,6 +49,8 @@ describe('/api/uploads serve route containment (F8)', () => {
   });
 
   afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
     for (const key of STORAGE_ENV_KEYS) {
       const value = ORIGINAL_STORAGE_ENV[key];
       if (value === undefined) delete process.env[key];
@@ -56,6 +58,40 @@ describe('/api/uploads serve route containment (F8)', () => {
     }
     rmSync(root, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
+  });
+
+  it('denies anonymous Marketing Core reads of existing files', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    writeFileSync(join(root, 'fixture.png'), 'private fixture');
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    expect((await callGet(['fixture.png'])).status).toBe(401);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('forwards only the session and exact upload path and serves private range reads after authorization', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('BACKEND_INTERNAL_URL', 'http://backend:3000');
+    writeFileSync(join(root, 'fixture.mp4'), '0123456789');
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+    vi.stubGlobal('fetch', fetch);
+    const response = await callGet(['fixture.mp4'], 'bytes=0-3', '', 'auth=test-session');
+    expect(response.status).toBe(206);
+    expect(response.headers.get('cache-control')).toBe('private, no-store');
+    expect(await response.text()).toBe('0123');
+    expect(fetch).toHaveBeenCalledWith(new URL('http://backend:3000/files/authorize-local-read'), expect.objectContaining({
+      headers: { cookie: 'auth=test-session', 'x-postmill-upload-path': '/uploads/fixture.mp4' },
+      redirect: 'error',
+    }));
+  });
+
+  it('does not disclose local bytes when the active workspace lacks access', async () => {
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    writeFileSync(join(root, 'fixture.png'), 'owner only');
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 403 })));
+    const response = await callGet(['fixture.png'], undefined, '', 'auth=other-workspace');
+    expect(response.status).toBe(403);
+    expect(await response.text()).toBe('');
   });
 
   it('serves a legitimately stored file (200 + immutable cache headers)', async () => {

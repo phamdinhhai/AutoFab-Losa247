@@ -261,6 +261,18 @@ export class FileRepository {
     });
   }
 
+  async hasActiveUploadPath(organizationId: string, paths: string[]): Promise<boolean> {
+    const file = await this._file.model.file.findFirst({
+      where: {
+        organizationId,
+        deletedAt: null,
+        OR: [{ path: { in: paths } }, { thumbnail: { in: paths } }],
+      },
+      select: { id: true },
+    });
+    return file !== null;
+  }
+
   findDesignFilesForMetadataBackfill(org: string, limit: number, cursor?: string) {
     return this._file.model.file.findMany({
       where: {

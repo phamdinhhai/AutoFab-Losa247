@@ -89,8 +89,21 @@ function serialize(document) {
   return HEADER + YAML.stringify(document, { lineWidth: 0 });
 }
 
+function withStableEnumOrder(document) {
+  return JSON.stringify(document, (key, value) =>
+    key === 'enum' && Array.isArray(value)
+      ? [...value].sort((left, right) => {
+          const a = JSON.stringify(left);
+          const b = JSON.stringify(right);
+          return a < b ? -1 : a > b ? 1 : 0;
+        })
+      : value,
+  );
+}
+
 function main() {
-  const text = serialize(buildDocument());
+  const document = buildDocument();
+  const text = serialize(document);
 
   if (CHECK) {
     if (!fs.existsSync(OUT_FILE)) {
@@ -98,7 +111,13 @@ function main() {
       process.exit(1);
     }
     const current = fs.readFileSync(OUT_FILE, 'utf8');
-    if (current.trim() !== text.trim()) {
+    // Nest's Swagger plugin can reorder TypeScript union members after an unrelated
+    // type change. JSON Schema enum membership is independent of array order.
+    if (
+      current.trim() !== text.trim() &&
+      (!current.replaceAll('\r\n', '\n').startsWith(HEADER) ||
+        withStableEnumOrder(YAML.parse(current)) !== withStableEnumOrder(document))
+    ) {
       console.error(
         `DRIFT: ${path.relative(REPO_ROOT, OUT_FILE)} does not match the controllers.`,
       );

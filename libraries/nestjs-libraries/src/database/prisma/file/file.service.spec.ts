@@ -102,8 +102,33 @@ describe('FileService — trashed file lifecycle', () => {
 
     await expect(service.deleteFile('org-1', 'file-1')).resolves.toEqual({ id: 'file-1' });
     expect(model.file.delete).toHaveBeenCalledWith({
-      where: { id: 'file-1', organizationId: 'org-1' },
+      where: { id: 'file-1', organizationId: 'org-1', path: '/uploads/org/file-1.png', folderId: null },
     });
+  });
+});
+
+describe('FileService — local file read authorization', () => {
+  it('looks up the exact path or thumbnail within the session organization', async () => {
+    vi.stubEnv('FRONTEND_URL', 'https://workspace.example');
+    try {
+      const { fileRepo, model } = makeRepo();
+      model.file.findFirst.mockResolvedValue({ id: 'file-1' });
+      const service = makeService(fileRepo);
+      await expect(service.authorizeLocalUploadRead('org-1', '/uploads/file.png')).resolves.toBeUndefined();
+      const paths = ['/uploads/file.png', 'https://workspace.example/uploads/file.png'];
+      expect(model.file.findFirst).toHaveBeenCalledWith({
+        where: {
+          organizationId: 'org-1',
+          deletedAt: null,
+          OR: [{ path: { in: paths } }, { thumbnail: { in: paths } }],
+        },
+        select: { id: true },
+      });
+      model.file.findFirst.mockResolvedValue(null);
+      await expect(service.authorizeLocalUploadRead('other-org', '/uploads/file.png')).rejects.toMatchObject({ status: 403 });
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });
 

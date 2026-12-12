@@ -69,6 +69,9 @@ jobs:
             test ! -d /app/e2e
             test -x /app/node_modules/.bin/prisma
             node -e "const fs = require(\"node:fs\"); fs.accessSync(require(\"ffmpeg-static\"), fs.constants.X_OK)"
+            nginx -V 2>&1 | grep -F -- --with-http_auth_request_module >/dev/null
+            mkdir -p /tmp/nginx
+            nginx -t -c /app/docker/nginx.prod.conf
             for path in /app/node_modules /app/apps/frontend/.next /app/apps/backend/dist; do
               du --apparent-size -sx -B1 "$path"
             done
@@ -153,16 +156,10 @@ jobs:
           BASE_URL=http://localhost:4007 OUT_DIR="$RUNNER_TEMP/losa-browser-evidence" \
             node tools/ci/ci-browser-acceptance.mjs
 
-      - name: Execute PostgreSQL backup & isolated restore rehearsal
+      - name: Restore synthetic Marketing Core records and original media
         run: |
           set -euo pipefail
-          export COMPOSE_FILE=docker/docker-compose.production.yaml
-          export ENV_FILE="$RUNNER_TEMP/.env.ci-prod"
-          export BACKUP_DIR="$RUNNER_TEMP/losa-backup-test"
-          bash tools/ops/backup-postgres.sh | tee "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
-          BACKUP_FILE=$(ls -1 "$BACKUP_DIR"/losa247-pg-*.sql.gz | head -n 1)
-          bash tools/ops/restore-postgres.sh "$BACKUP_FILE" | tee -a "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
-          grep -q "Restore and integrity check completed cleanly" "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
+          bash tools/ci/ci-restore-rehearsal.sh | tee "$RUNNER_TEMP/losa-browser-evidence/restore-rehearsal.log"
 
       - name: Package and hash exact candidate image
         run: |
