@@ -21,6 +21,29 @@ export interface DraftInput {
   briefId?: string;
   plannedItemId?: string;
   attachmentIds?: string[];
+  aiExecutionId?: string;
+  restoreCaptionRevision?: number;
+}
+
+export interface DraftCaptionProvenance {
+  origin: 'AI' | 'HYBRID';
+  executionId: string;
+  initiatingActorId: string;
+  provider: string;
+  model: string;
+  promptVersion: string;
+  sourceSha256: string;
+}
+
+export function readCaptionProvenance(value: unknown): DraftCaptionProvenance | null {
+  const record = value as Partial<DraftCaptionProvenance> | null;
+  if (!record || (record.origin !== 'AI' && record.origin !== 'HYBRID') ||
+      typeof record.executionId !== 'string' || typeof record.initiatingActorId !== 'string' ||
+      typeof record.provider !== 'string' || typeof record.model !== 'string' ||
+      typeof record.promptVersion !== 'string' || typeof record.sourceSha256 !== 'string' ||
+      !/^[a-f0-9]{64}$/.test(record.sourceSha256)) return null;
+  const { origin, executionId, initiatingActorId, provider, model, promptVersion, sourceSha256 } = record;
+  return { origin, executionId, initiatingActorId, provider, model, promptVersion, sourceSha256 };
 }
 
 export interface DraftMaterial {
@@ -28,6 +51,7 @@ export interface DraftMaterial {
   brandId: string | null;
   campaignId: string | null;
   attachments: DraftAttachment[];
+  captionProvenance?: DraftCaptionProvenance;
 }
 
 export type DraftComponentRole = 'TEXT' | 'IMAGE' | 'USER_VIDEO';
@@ -53,10 +77,15 @@ export function draftComponentHash(
   briefId: string | null,
   material: DraftMaterial,
 ) {
-  return draftHash([
-    'draft-component-v1', component.plannedItemId, component.slotId, component.role,
+  const materialParts = [
     material.brandId, material.campaignId, briefId, material.content,
     material.attachments.map(({ fileId, path, mime, checksum, size }) => [fileId, path, mime, checksum, size]),
+  ];
+  const caption = component.role === 'TEXT' ? material.captionProvenance : undefined;
+  return draftHash([
+    caption ? 'draft-component-v2' : 'draft-component-v1', component.plannedItemId, component.slotId, component.role,
+    ...materialParts,
+    ...(caption ? [[caption.origin, caption.executionId, caption.initiatingActorId, caption.sourceSha256]] : []),
   ]);
 }
 
@@ -72,7 +101,7 @@ export function draftComponentMaterial(
   if (!attachment || !(role === 'IMAGE' ? attachment.mime.startsWith('image/') : attachment.mime.startsWith('video/'))) {
     return null;
   }
-  return { ...draft, content: '', attachments: [attachment] };
+  return { content: '', brandId: draft.brandId, campaignId: draft.campaignId, attachments: [attachment] };
 }
 
 export interface DraftTarget {
@@ -94,8 +123,9 @@ export function draftHash(input: unknown): string {
 }
 
 export function materialHash(draftId: string, revision: number, draft: DraftMaterial, target: DraftTarget | null) {
+  const caption = draft.captionProvenance;
   return draftHash([
-    'content-draft-review-v1',
+    caption ? 'content-draft-review-v2' : 'content-draft-review-v1',
     draftId,
     revision,
     draft.content,
@@ -103,6 +133,7 @@ export function materialHash(draftId: string, revision: number, draft: DraftMate
     draft.campaignId,
     draft.attachments.map(({ fileId, path, mime, checksum, size }) => [fileId, path, mime, checksum, size]),
     target && [target.kind, target.id, target.name, target.url],
+    ...(caption ? [[caption.origin, caption.executionId, caption.initiatingActorId, caption.sourceSha256]] : []),
   ]);
 }
 

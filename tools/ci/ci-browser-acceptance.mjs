@@ -84,7 +84,7 @@ async function checkedAction(page, endpoint, method, status, click) {
 const imageName = 'asymmetric-8x2.png';
 const videoName = 'motion.mp4';
 const originalNames = [imageName, videoName];
-const fixtureBytes = (name) => fs.readFileSync(path.resolve('e2e/fixtures', name));
+const fixtureBytes = (name) => fs.readFileSync(path.resolve('e2e/fixtures', name.replace(/^planned-/, '')));
 
 async function attachOriginals(writer, names) {
   await writer.getByRole('button', { name: /Attach Media|\u0110\u00ednh k\u00e8m Media/i }).click();
@@ -97,7 +97,11 @@ async function attachOriginals(writer, names) {
   };
   writer.on('response', recordUpload);
   try {
-    await picker.locator('input[type="file"]').first().setInputFiles(names.map((name) => path.resolve('e2e/fixtures', name)));
+    await picker.locator('input[type="file"]').first().setInputFiles(names.map((name) => ({
+      name,
+      mimeType: name.endsWith('.png') ? 'image/png' : 'video/mp4',
+      buffer: fixtureBytes(name),
+    })));
     for (let attempt = 0; attempt < 50; attempt++) {
       if (uploadStatuses.length === names.length || uploadStatuses.some((status) => status !== 201)) break;
       await new Promise((resolve) => setTimeout(resolve, 200));
@@ -482,12 +486,13 @@ try {
           assert.equal(blocked.status(), 409);
           assert.equal((await blocked.json()).code, 'PLAN_SLOT_REVIEW_REQUIRED');
 
-          await attachOriginals(writer, originalNames);
+          const plannedNames = originalNames.map((name) => 'planned-' + name);
+          await attachOriginals(writer, plannedNames);
           const enriched = await checkedAction(writer, draftPath, 'PUT', 200, () =>
             writer.getByRole('button', { name: /^(Save Changes|L\u01b0u thay \u0111\u1ed5i)$/i }).click());
-          assert.deepEqual(enriched.attachments.map(({ name }) => name), originalNames);
+          assert.deepEqual(enriched.attachments.map(({ name }) => name), plannedNames);
 
-          for (const [mediaSlotId, name] of [[humanImageId, imageName], [videoSlotId, videoName]]) {
+          for (const [mediaSlotId, name] of [[humanImageId, plannedNames[0]], [videoSlotId, plannedNames[1]]]) {
             const mediaSlot = writer.getByTestId('component-review-slot-' + mediaSlotId);
             const file = enriched.attachments.find((asset) => asset.name === name);
             await mediaSlot.getByRole('combobox').selectOption(file.fileId);
@@ -511,7 +516,7 @@ try {
             targetControls.getByRole('button', { name: /Submit for Approval|G\u1eedi ph\u00ea duy\u1ec7t/i }).click());
           assert.equal(finalReview.target.id, target.id);
           assert.equal(finalReview.revision, enriched.revision);
-          assert.deepEqual(finalReview.attachments.map(({ name }) => name), originalNames);
+          assert.deepEqual(finalReview.attachments.map(({ name }) => name), plannedNames);
           const reviewPath = draftPath + '/reviews/' + finalReview.id;
           await reviewer.goto(BASE_URL + '/approvals?draftId=' + draftId + '&reviewId=' + finalReview.id,
             { waitUntil: 'domcontentloaded' });
@@ -524,7 +529,7 @@ try {
           const verified = await handoff.json();
           assert.equal(verified.content, 'Caption revised after specific feedback');
           assert.equal(verified.materialHash, finalReview.materialHash);
-          for (const name of originalNames) {
+          for (const name of plannedNames) {
             const href = await finalCard.getByRole('link', { name: new RegExp(name) }).getAttribute('href');
             const download = await reviewerContext.request.get(new URL(href, BASE_URL).href);
             assert.equal(download.status(), 200);

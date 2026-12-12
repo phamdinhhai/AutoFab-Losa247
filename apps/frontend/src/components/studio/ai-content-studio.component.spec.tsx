@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
+import type { CoreAiPanelProps } from './core-ai-panel';
 
 const mockFetch = vi.fn();
 const mockToast = vi.fn();
@@ -10,8 +11,9 @@ let queryString = '';
 let mockAiActive: boolean | undefined = true;
 let directItemState: { data?: any; error?: any; isLoading?: boolean } = {};
 let pickerOptions: any;
+let aiPanel: CoreAiPanelProps | undefined;
 
-vi.mock('./core-ai-panel', () => ({ CoreAiPanel: () => null }));
+vi.mock('./core-ai-panel', () => ({ CoreAiPanel: (props: CoreAiPanelProps) => { aiPanel = props; return null; } }));
 
 vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({
   usePermissions: () => ({ hasPermission: () => true }),
@@ -105,9 +107,29 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
     integrations = [{ id: 'int-fb-1', name: 'Losa247 Page', identifier: 'facebook', disabled: false }];
     directItemState = {};
     pickerOptions = undefined;
+    aiPanel = undefined;
   });
 
   afterEach(() => vi.unstubAllEnvs());
+
+  it('applies a settled suggestion in a revision-bound save and shows its persisted provenance', async () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    queryString = 'draftId=draft-1';
+    mockFetch.mockImplementation(async (endpoint, init) => {
+      if (endpoint !== '/content-drafts/draft-1') return { ok: true, json: async () => ({ items: [] }) };
+      return { ok: true, json: async () => init.method === 'PUT'
+        ? { id: 'draft-1', revision: 2, captionProvenance: { origin: 'AI', model: 'fixture/text' } }
+        : { id: 'draft-1', revision: 1, content: 'Original caption' } };
+    });
+    render(<AiContentStudioComponent />);
+    await screen.findByDisplayValue('Original caption');
+    await act(async () => expect(aiPanel?.onApply('Settled suggestion', 'execution-1')).resolves.toBe(true));
+    const save = mockFetch.mock.calls.find(([endpoint, init]) => endpoint === '/content-drafts/draft-1' && init.method === 'PUT');
+    expect(JSON.parse(save![1].body)).toMatchObject({ revision: 1, aiExecutionId: 'execution-1', content: 'Settled suggestion' });
+    expect(screen.getByDisplayValue('Settled suggestion')).toBeTruthy();
+    expect(screen.getByText(/AI caption/)).toBeTruthy();
+    expect(mockFetch.mock.calls.some(([endpoint]) => endpoint.endsWith('/ai-suggestions'))).toBe(false);
+  });
 
   it('previews private video URLs and saves the selected original file order', async () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');

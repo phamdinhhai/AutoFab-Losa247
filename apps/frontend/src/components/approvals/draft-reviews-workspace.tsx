@@ -98,6 +98,11 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
           {t('draft_review_revision', 'Revision {{number}}', { number: review.revision })} · {status(review.status)}
         </p>
       </div>
+      {review.captionProvenance && <p className="text-sm text-newTableText">
+        {review.captionProvenance.origin === 'AI'
+          ? t('studio_caption_origin_ai', 'AI caption · {{model}}', { model: review.captionProvenance.model })
+          : t('studio_caption_origin_hybrid', 'AI caption edited by a person · {{model}}', { model: review.captionProvenance.model })}
+      </p>}
       {review.content && <p className="whitespace-pre-wrap break-words rounded-lg bg-newBgColor p-3">{review.content}</p>}
       {review.attachments.length > 0 && (
         <ol className="grid gap-2 sm:grid-cols-2">

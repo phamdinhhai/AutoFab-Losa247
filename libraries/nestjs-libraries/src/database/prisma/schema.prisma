@@ -512,6 +512,7 @@ model ContentDraft {
   createdById       String
   lastEditedById    String?
   captionEditedById String?
+  captionProvenance Json?
   createCommandId   String        @db.VarChar(128)
   createRequestHash String        @db.VarChar(64)
   content           String

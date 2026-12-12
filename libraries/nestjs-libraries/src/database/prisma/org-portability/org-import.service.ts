@@ -738,6 +738,7 @@ export class OrgImportService {
       if (target) row.entityId = maps.ids[target]?.get(row.entityId) ?? null;
     }
     if (model === 'FileFolder') row.storageProviderId = null;
+    if (model === 'ContentDraft') delete row.captionProvenance;
     if (model === 'AIPromptTemplate') row.globalKey = null;
     if (model === 'AIBrandProfile' && Array.isArray(row.customFonts)) {
       const stagedPaths = new Set(maps.paths.values());

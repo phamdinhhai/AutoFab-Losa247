@@ -34,7 +34,7 @@ const response = (value: unknown, ok = true, status = 200) => ({ ok, status, jso
 function setup(overrides: Partial<CoreAiPanelProps> = {}) {
   const props: CoreAiPanelProps = {
     draft: { id: 'draft-1', revision: 3 }, content: 'Original caption', dirty: false, disabled: false,
-    onApply: vi.fn(), onAttach: vi.fn(), ...overrides,
+    onApply: vi.fn().mockResolvedValue(false), onAttach: vi.fn(), ...overrides,
   };
   const cache = new Map();
   const view = render(<SWRConfig value={{ provider: () => cache, dedupingInterval: 0 }}><CoreAiPanel {...props} /></SWRConfig>);
@@ -59,8 +59,8 @@ describe('Marketing Core contextual AI', () => {
     expect(props.onApply).not.toHaveBeenCalled();
     const request = fetchMock.mock.calls.find(([path]) => path.endsWith('/ai-suggestions'))!;
     expect(JSON.parse(request[1].body)).toMatchObject({ revision: 3, task: 'AI_REFINE', instructions: 'Make the CTA clearer' });
-    fireEvent.click(screen.getByRole('button', { name: 'Apply suggestion to editor' }));
-    expect(props.onApply).toHaveBeenCalledWith('Suggested caption');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply and save suggestion' }));
+    expect(props.onApply).toHaveBeenCalledWith('Suggested caption', 'execution-1');
   });
 
   it('preserves edits made while the provider response is in flight', async () => {
@@ -74,7 +74,7 @@ describe('Marketing Core contextual AI', () => {
     update({ content: 'New local edits', dirty: true });
     await act(async () => resolveRequest(response({ id: 'execution-1', status: 'SETTLED', quotedUsd: '0.01',
       requestedModel: 'verified/text', result: { text: 'Late result', draftId: 'draft-1', baseRevision: 3 } })));
-    expect((screen.getByRole('button', { name: 'Apply suggestion to editor' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Apply and save suggestion' }) as HTMLButtonElement).disabled).toBe(true);
     expect(props.onApply).not.toHaveBeenCalled();
   });
 

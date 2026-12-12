@@ -13,7 +13,7 @@ import { FileService } from '../file/file.service';
 import { GroupDistributionService } from '../group-distribution/group-distribution.service';
 import {
   DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftMaterial, DraftReceipt,
-  DraftTarget, draftLink,
+  DraftTarget, draftLink, readCaptionProvenance,
   normalizeDraft, storedAttachments,
 } from './content-draft-material';
 import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
@@ -35,8 +35,11 @@ function privateAttachmentLinks(value: unknown, resourcePath: string) {
 function reviewAssets(review: ContentDraftReview) {
   return storedAttachments((review.material as unknown as DraftMaterial).attachments);
 }
-function draftResponse({ id, revision, content, brandId, campaignId, briefId, attachments }: ContentDraft) {
-  return { id, revision, content, brandId, campaignId, briefId, attachments: privateAttachmentLinks(attachments, '/content-drafts/' + encodeURIComponent(id)) };
+function draftResponse({ id, revision, content, brandId, campaignId, briefId, attachments, captionProvenance }: ContentDraft) {
+  return {
+    id, revision, content, brandId, campaignId, briefId, captionProvenance: readCaptionProvenance(captionProvenance),
+    attachments: privateAttachmentLinks(attachments, '/content-drafts/' + encodeURIComponent(id)),
+  };
 }
 
 function reviewResponse(review: ContentDraftReview & { draft?: { revision: number } }) {
@@ -48,6 +51,7 @@ function reviewResponse(review: ContentDraftReview & { draft?: { revision: numbe
   const manualReceipt = receipt as unknown as DraftReceipt | null;
   return {
     id, draftId, revision, status, content: snapshot.content, brandId: snapshot.brandId,
+    captionProvenance: readCaptionProvenance(snapshot.captionProvenance),
     campaignId: snapshot.campaignId, attachments: privateAttachmentLinks(
       snapshot.attachments, '/content-drafts/' + encodeURIComponent(draftId) + '/reviews/' + encodeURIComponent(id),
     ),
@@ -169,6 +173,7 @@ export class ContentDraftService {
       const { content, brandId, campaignId, attachments } = material as unknown as DraftMaterial;
       return {
         revision, editedById, createdAt, content, brandId, campaignId,
+        captionProvenance: readCaptionProvenance((material as unknown as DraftMaterial).captionProvenance),
         attachments: privateAttachmentLinks(attachments, '/content-drafts/' + encodeURIComponent(id) + '/versions/' + revision),
       };
     });

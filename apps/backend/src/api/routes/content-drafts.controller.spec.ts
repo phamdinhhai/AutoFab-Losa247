@@ -69,11 +69,13 @@ describe('ContentDraftsController', () => {
     await expect(controller.create(org, user, { content: 'Text', commandId: 'request-1' }))
       .resolves.toEqual({
         id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [],
-        briefId: null, plannedItemId: null, componentReviewRequired: false, driveSnapshots: [],
+        briefId: null, plannedItemId: null, componentReviewRequired: false, driveSnapshots: [], captionProvenance: null,
       });
     expect(repository.create).toHaveBeenCalledWith('org-1', 'user-1', 'request-1', { content: 'Text' });
     await controller.save(org, user, 'draft-1', { revision: 1, content: 'Text' });
     expect(repository.save).toHaveBeenCalledWith('org-1', 'draft-1', 1, { content: 'Text' }, 'user-1');
+    await controller.save(org, user, 'draft-1', { revision: 1, content: 'Text', aiExecutionId: 'saved-execution' });
+    expect(repository.save).toHaveBeenLastCalledWith('org-1', 'draft-1', 1, { content: 'Text', aiExecutionId: 'saved-execution' }, 'user-1');
     await expect(controller.read(org, 'draft-1')).resolves.toMatchObject({ id: 'draft-1' });
     await expect(controller.read({ id: 'org-2' } as Organization, 'draft-1'))
       .rejects.toMatchObject({ response: { code: 'DRAFT_NOT_FOUND' } });

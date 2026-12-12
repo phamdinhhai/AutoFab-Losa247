@@ -54,6 +54,16 @@ class CreateContentDraftDto extends DraftTextDto {
 }
 
 class SaveContentDraftDto extends DraftTextDto {
+  @ValidateIf((_, value) => value !== undefined)
+  @Matches(DRAFT_COMMAND_ID)
+  aiExecutionId?: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @IsInt()
+  @Min(1)
+  @Max(2147483646)
+  restoreCaptionRevision?: number;
+
   @IsInt()
   @Min(1)
   @Max(2147483646)

@@ -186,6 +186,7 @@ export class MarketingCoreAiService {
           text: generated.text, draftId, baseRevision: input.revision,
           context: {
             brandId: draft.brandId, brandUpdatedAt: brand?.updatedAt ?? null, campaignId: draft.campaignId,
+            briefId: draft.briefId ?? null,
             knowledge: brand?.knowledge.map(({ id, revision, source }) => ({ id, revision, source })) ?? [],
           },
         } : null,

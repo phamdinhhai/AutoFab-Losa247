@@ -34,6 +34,7 @@ export interface DraftReview {
   revision: number;
   status: ReviewStatus;
   content: string;
+  captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string } | null;
   attachments: DraftAttachment[];
   brandId: string | null;
   campaignId: string | null;

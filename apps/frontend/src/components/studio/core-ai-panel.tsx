@@ -38,7 +38,7 @@ export interface CoreAiPanelProps {
   brandId?: string;
   disabled: boolean;
   dirty: boolean;
-  onApply: (text: string) => void;
+  onApply: (text: string, executionId: string) => Promise<boolean>;
   onAttach: (file: { id: string; name: string; path: string; mime?: string; kind: 'image' }) => void;
 }
 
@@ -213,11 +213,10 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
           <pre className="whitespace-pre-wrap break-words">{execution.result.text}</pre>
         </div>
         {stale && <p>{t('studio_ai_stale', 'The draft changed. This suggestion cannot replace your current edits. Copy text manually or request a new suggestion after saving.')}</p>}
-        <Button secondary disabled={disabled || stale || applied || execution.result.draftId !== draft?.id || execution.result.baseRevision !== draft?.revision} onClick={() => {
+        <Button secondary disabled={disabled || stale || applied || execution.result.draftId !== draft?.id || execution.result.baseRevision !== draft?.revision} onClick={async () => {
           if (stale || !execution.result?.text) return;
-          onApply(execution.result.text);
-          setApplied(true);
-        }}>{t('studio_ai_apply', 'Apply suggestion to editor')}</Button>
+          if (await onApply(execution.result.text, execution.id)) setApplied(true);
+        }}>{t('studio_ai_apply_save', 'Apply and save suggestion')}</Button>
       </>}
       {execution.status === 'SETTLED' && execution.result?.fileId && <>
         <Link href="/files" className="underline">{t('studio_ai_image_in_files', 'Generated image saved in Files')}</Link>

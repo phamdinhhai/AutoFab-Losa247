@@ -36,24 +36,29 @@ class BeginDriveUploadDto {
 }
 
 class BeginDriveImportDto {
+  @ApiProperty({ type: String, format: 'uuid' })
   @IsUUID('4')
   commandId!: string;
 
+  @ApiProperty({ type: String, minLength: 1, maxLength: 2048, description: 'A Google Drive file link accessible to this workspace connection.' })
   @IsString()
   @Length(1, 2048)
   link!: string;
 
+  @ApiProperty({ type: String, minLength: 1, maxLength: 255 })
   @IsString()
   @Length(1, 255)
   name!: string;
 }
 
 class DriveUploadProgressDto {
+  @ApiProperty({ type: String, format: 'uuid' })
   commandId!: string;
 
   @ApiProperty({ enum: ['UPLOADING', 'UNKNOWN', 'READY_VERIFIED', 'FAILED_SAFE'] })
   status!: string;
 
+  @ApiProperty({ type: Number, minimum: 0 })
   nextByte!: number;
 
   @ApiProperty({ type: String, nullable: true })

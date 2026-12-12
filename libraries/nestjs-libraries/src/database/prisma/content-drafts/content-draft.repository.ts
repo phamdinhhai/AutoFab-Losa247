@@ -6,8 +6,8 @@ import { PrismaService } from '../prisma.service';
 import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
 import { DRIVE_CONNECTION_KEY } from '../storage/storage.repository';
 import {
-  DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
-  DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, storedAttachments,
+  DRAFT_COMMAND_ID, DraftAttachment, DraftCaptionProvenance, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
+  DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, readCaptionProvenance, storedAttachments,
   type DraftMaterial,
 } from './content-draft-material';
 
@@ -159,6 +159,7 @@ export class ContentDraftRepository {
       }
       await this.assertReferences(tx, organizationId, content);
       const plan = await this.lockReviewPlan(tx, current);
+      const captionProvenance = await this.resolveCaptionProvenance(tx, current, content, actorId, input);
       if (attachments) await this.pinAssets(tx, id, attachments, verifyAssets);
       await this.storeRevision(tx, current);
 
@@ -167,9 +168,10 @@ export class ContentDraftRepository {
         data: {
           ...content,
           lastEditedById: actorId ?? current.lastEditedById ?? current.createdById,
-          captionEditedById: current.content === content.content
+          captionEditedById: current.content === content.content && !input.aiExecutionId && input.restoreCaptionRevision === undefined
             ? current.captionEditedById
             : actorId ?? current.lastEditedById ?? current.createdById,
+          captionProvenance: captionProvenance ? { ...captionProvenance } : Prisma.DbNull,
           ...(attachments ? { attachments: attachments.map((asset) => ({ ...asset })) } : {}),
           revision: { increment: 1 },
         },
@@ -341,7 +343,10 @@ export class ContentDraftRepository {
         data: {
           organizationId, draftId, revision: draft.revision, commandId: input.commandId,
           requestHash, submittedById: actorId, scopeKey: 'COMPONENT:' + slot.id + ':' + input.commandId,
-          material: { ...material, attachments: material.attachments.map((asset) => ({ ...asset })) },
+          material: {
+            ...material, attachments: material.attachments.map((asset) => ({ ...asset })),
+            captionProvenance: material.captionProvenance ? { ...material.captionProvenance } : undefined,
+          },
           component: { ...component }, materialHash: expectedHash,
         },
         skipDuplicates: true,
@@ -451,7 +456,9 @@ export class ContentDraftRepository {
       const component = componentReview(review);
       if (component) {
         if (changeTarget) throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
-        if (component.materialActorId === actorId || (component.role === 'TEXT' && draft.captionEditedById === actorId)) {
+        const captionInitiator = readCaptionProvenance(draft.captionProvenance)?.initiatingActorId;
+        if (component.materialActorId === actorId || (component.role === 'TEXT' &&
+            (draft.captionEditedById === actorId || captionInitiator === actorId))) {
           throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
         }
         await this.assertCurrentComponent(tx, draft, review, component, verifyAssets);
@@ -464,6 +471,10 @@ export class ContentDraftRepository {
       }
 
       const material = review.material as { content?: string; attachments?: unknown };
+      const captionInitiator = readCaptionProvenance(draft.captionProvenance)?.initiatingActorId;
+      if (material.content?.trim() && (actorId === draft.captionEditedById || actorId === captionInitiator)) {
+        throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
+      }
       if (changeTarget !== null && (
         changeTarget === 'caption'
           ? !material.content?.trim()
@@ -753,8 +764,12 @@ export class ContentDraftRepository {
       } else {
         caption = true;
         const captionEditor = draft.captionEditedById ?? draft.lastEditedById ?? draft.createdById;
-        if (review.decidedById === captionEditor) throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
+        const captionInitiator = readCaptionProvenance(draft.captionProvenance)?.initiatingActorId;
+        if (review.decidedById === captionEditor || (captionInitiator && review.decidedById === captionInitiator)) {
+          throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
+        }
         actors.add(captionEditor);
+        if (captionInitiator) actors.add(captionInitiator);
       }
       actors.add(review.submittedById);
       if (component.materialActorId) actors.add(component.materialActorId);
@@ -802,8 +817,71 @@ export class ContentDraftRepository {
     return rows[0];
   }
 
-  private snapshot({ content, brandId, campaignId, attachments }: ContentDraft) {
-    return { content, brandId, campaignId, attachments: storedAttachments(attachments).map((asset) => ({ ...asset })) };
+  private async resolveCaptionProvenance(
+    tx: Prisma.TransactionClient, draft: ContentDraft, content: ReturnType<typeof normalizeDraft>,
+    actorId: string | undefined, input: Pick<DraftInput, 'aiExecutionId' | 'restoreCaptionRevision'>,
+  ): Promise<DraftCaptionProvenance | null> {
+    const { aiExecutionId: executionId, restoreCaptionRevision } = input;
+    if (restoreCaptionRevision !== undefined) {
+      if (executionId !== undefined) throw new BadRequestException({ code: 'DRAFT_CAPTION_SOURCE_CONFLICT' });
+      if (!actorId || !Number.isSafeInteger(restoreCaptionRevision) ||
+          restoreCaptionRevision < 1 || restoreCaptionRevision >= draft.revision) {
+        throw new ConflictException({ code: 'DRAFT_CAPTION_RESTORE_MISMATCH' });
+      }
+      const version = await tx.contentDraftRevision.findUnique({
+        where: { draftId_revision: { draftId: draft.id, revision: restoreCaptionRevision } },
+        select: { material: true },
+      });
+      const material = version?.material as unknown as DraftMaterial | undefined;
+      if (material?.content !== content.content) throw new ConflictException({ code: 'DRAFT_CAPTION_RESTORE_MISMATCH' });
+      return readCaptionProvenance(material.captionProvenance);
+    }
+
+    const existing = readCaptionProvenance(draft.captionProvenance);
+    if (executionId === undefined) {
+      if (!existing) return null;
+      return draft.content === content.content ? existing : { ...existing, origin: 'HYBRID' };
+    }
+    if (!actorId || !DRAFT_COMMAND_ID.test(executionId)) {
+      throw new BadRequestException({ code: 'DRAFT_AI_EXECUTION_INVALID' });
+    }
+
+    // AIExecution owns the charge and result. A settled receipt can be applied
+    // while AI is disabled because this path performs only a tenant-scoped read.
+    const execution = await tx.aIExecution.findFirst({
+      where: {
+        id: executionId, organizationId: draft.organizationId, actorId,
+        operation: 'TEXT', status: 'SETTLED', outcomeCode: null,
+      },
+      select: {
+        result: true, actorId: true, provider: true, actualModel: true, promptVersion: true,
+        providerRequestId: true, costUsd: true, settledAt: true,
+      },
+    });
+    const result = execution?.result as {
+      text?: unknown; draftId?: unknown; baseRevision?: unknown;
+      context?: { brandId?: unknown; campaignId?: unknown; briefId?: unknown };
+    } | null | undefined;
+    if (!execution?.providerRequestId || !execution.actualModel || execution.costUsd === null || !execution.settledAt ||
+        result?.draftId !== draft.id || result?.baseRevision !== draft.revision || result.text !== content.content ||
+        !content.content.trim() || content.brandId !== draft.brandId || content.campaignId !== draft.campaignId ||
+        (content.briefId !== undefined && content.briefId !== draft.briefId) ||
+        result.context?.brandId !== draft.brandId || result.context?.campaignId !== draft.campaignId ||
+        (result.context?.briefId ?? null) !== draft.briefId) {
+      throw new ConflictException({ code: 'DRAFT_AI_CANDIDATE_MISMATCH' });
+    }
+    return {
+      origin: 'AI', executionId, initiatingActorId: execution.actorId, provider: execution.provider,
+      model: execution.actualModel, promptVersion: execution.promptVersion, sourceSha256: textSha256(content.content),
+    };
+  }
+
+  private snapshot({ content, brandId, campaignId, attachments, captionProvenance }: ContentDraft) {
+    const provenance = readCaptionProvenance(captionProvenance);
+    return {
+      content, brandId, campaignId, attachments: storedAttachments(attachments).map((asset) => ({ ...asset })),
+      ...(provenance ? { captionProvenance: { ...provenance } } : {}),
+    };
   }
 
   private async pinAssets(

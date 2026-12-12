@@ -172,6 +172,23 @@ the existing draft and target hash. Changing a material slot rule invalidates pe
 approved release reviews with no receipt. The plan-to-draft lock order is draft first when
 both are needed. Plan-only writes lock the item without trying to lock the draft.
 
+### Caption AI provenance
+
+Studio applies text from an existing settled AI execution through the canonical draft save.
+The server validates tenant, initiating actor, draft ID, expected base revision, context IDs
+and exact result text. The save does not call the provider. The execution detects paid or
+uncertain work through the existing ledger. The draft and its immutable revision retain a
+safe provenance projection with execution ID, initiating account, provider, model, prompt
+version and SHA-256 of the accepted source. An attachment-only save keeps the origin.
+Editing the caption afterward records HYBRID and preserves the originating execution.
+
+An explicit historical caption restore copies the scoped revision's attribution after
+matching submitted text exactly. It cannot be combined with applying a separate AI result.
+Historical captions with no trustworthy attribution remain unknown. Component caption
+hashes bind provenance when present and use the previous format for older material.
+Human proof and four-eyes rules still apply. AI-produced slot selection requires
+independent integration with the production assignment and approval path.
+
 ### Drive text snapshots
 
 For the enabled Drive pilot workspace, a previously verified managed connection enables text

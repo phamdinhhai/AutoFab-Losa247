@@ -109,9 +109,11 @@ export const AiContentStudioComponent: FC = () => {
     id: string; revision: number; campaignId?: string | null; briefId?: string | null;
     plannedItemId?: string | null; componentReviewRequired?: boolean;
     driveSnapshots?: { kind: string; status: string }[];
+    captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string } | null;
   } | null>(null);
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
+  const restoredCaption = useRef<{ draftId: string; revision: number; content: string } | null>(null);
   const [loadedCopyId, setLoadedCopyId] = useState<string | null>(null);
   const [loadedPostContext, setLoadedPostContext] = useState<LoadedPostContext | null>(null);
   const aiActive = useAiActive();
@@ -201,6 +203,7 @@ export const AiContentStudioComponent: FC = () => {
           id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
           plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
           driveSnapshots: draft.driveSnapshots,
+          captionProvenance: draft.captionProvenance,
         });
         setCanvasContent(draft.content);
         setBrandId(draft.brandId || '');
@@ -430,10 +433,11 @@ export const AiContentStudioComponent: FC = () => {
     return savedId;
   };
 
-  const persistTextDraft = async () => {
-    if (!canvasContent.trim()) throw new Error(t('studio_empty_canvas', 'Write or generate content before saving.'));
+  const persistTextDraft = async (candidate?: { text: string; aiExecutionId: string }) => {
+    const content = candidate?.text ?? canvasContent;
+    if (!content.trim()) throw new Error(t('studio_empty_canvas', 'Write or generate content before saving.'));
     const body = JSON.stringify({
-      content: canvasContent,
+      content,
       brandId: brandId || null,
       campaignId: textDraft ? textDraft.campaignId ?? null : newDraftCampaignId,
       ...(!textDraft && newDraftPlannedItemId ? { plannedItemId: newDraftPlannedItemId } : {}),
@@ -441,10 +445,13 @@ export const AiContentStudioComponent: FC = () => {
     });
     const command = textDraft ? null : (textDraftCommand.current ??= { id: crypto.randomUUID(), body });
     const endpoint = textDraft ? '/content-drafts/' + encodeURIComponent(textDraft.id) : '/content-drafts';
+    const restoration = restoredCaption.current;
+    const restoreCaptionRevision = !candidate && restoration && restoration.draftId === textDraft?.id &&
+      restoration.content === content ? restoration.revision : undefined;
     const response = await fetch(endpoint, {
       method: textDraft ? 'PUT' : 'POST',
       body: textDraft
-        ? JSON.stringify({ ...JSON.parse(body), revision: textDraft.revision })
+        ? JSON.stringify({ ...JSON.parse(body), revision: textDraft.revision, aiExecutionId: candidate?.aiExecutionId, restoreCaptionRevision })
         : JSON.stringify({ ...JSON.parse(command!.body), commandId: command!.id }),
     });
     const draft = await response.json().catch(() => ({}));
@@ -452,6 +459,9 @@ export const AiContentStudioComponent: FC = () => {
       if (draft.code === 'DRAFT_REVISION_CONFLICT') {
         setTextDraftConflict(true);
         throw new Error(t('studio_text_draft_conflict', 'Someone saved a newer revision. Copy your edits before reloading.'));
+      }
+      if (candidate && draft.code === 'DRAFT_AI_CANDIDATE_MISMATCH') {
+        throw new Error(t('studio_ai_candidate_mismatch', 'This suggestion no longer matches the saved draft. Reload the draft to check its latest revision.'));
       }
       if (response.status >= 400 && response.status < 500 && response.status !== 409) textDraftCommand.current = null;
       throw new Error(t('studio_save_failed', 'Could not save draft.'));
@@ -463,10 +473,13 @@ export const AiContentStudioComponent: FC = () => {
       id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
       plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
       driveSnapshots: draft.driveSnapshots,
+      captionProvenance: draft.captionProvenance,
     });
+    if (candidate) setCanvasContent(content);
     setDraftDirty(Boolean(command && command.body !== body));
     if (!textDraft) router.replace('/studio?draftId=' + encodeURIComponent(draft.id));
     textDraftCommand.current = null;
+    restoredCaption.current = null;
     return draft.id;
   };
 
@@ -482,15 +495,15 @@ export const AiContentStudioComponent: FC = () => {
 
   const draftWriteInFlight = useRef(false);
 
-  const handleSaveDraft = async () => {
-    if (!canSaveDraft || draftUnavailable || draftWriteInFlight.current) return;
+  const handleSaveDraft = async (candidate?: { text: string; aiExecutionId: string }) => {
+    if (!canSaveDraft || draftUnavailable || draftWriteInFlight.current || (candidate && (!textDraft || draftDirty))) return false;
     draftWriteInFlight.current = true;
     setBusyAction('save');
     setActionNotice(null);
     try {
       const wasUpdate = Boolean(draftPostId || textDraft);
-      const savedId = textDraftMode ? await persistTextDraft() : await persistNativeDraft();
-      if (!savedId) return;
+      const savedId = textDraftMode ? await persistTextDraft(candidate) : await persistNativeDraft();
+      if (!savedId) return false;
       const msg = textDraftMode
         ? t('studio_text_draft_saved', 'Draft saved. Copy the current page link to reopen it.')
         : wasUpdate
@@ -498,10 +511,12 @@ export const AiContentStudioComponent: FC = () => {
         : t('studio_draft_created_ok', 'Saved new native draft.');
       setActionNotice({ tone: 'success', message: msg });
       toaster.show(msg, 'success');
+      return true;
     } catch (err: any) {
       const msg = err?.message || t('studio_save_failed', 'Could not save draft.');
       setActionNotice({ tone: 'error', message: msg });
       toaster.show(msg, 'warning');
+      return false;
     } finally {
       draftWriteInFlight.current = false;
       setBusyAction(null);
@@ -749,7 +764,7 @@ export const AiContentStudioComponent: FC = () => {
               secondary
               loading={busyAction === 'save'}
               disabled={!canSaveDraft || draftUnavailable || (busyAction !== null && busyAction !== 'save')}
-              onClick={handleSaveDraft}
+              onClick={() => void handleSaveDraft()}
             >
               {draftPostId || textDraft
                 ? t('studio_update_draft', 'Save Changes')
@@ -1024,6 +1039,11 @@ export const AiContentStudioComponent: FC = () => {
               {driveSaveStatus === 'READY' && (
                 <StatusPill status="green" label={t('studio_drive_snapshot_ready', 'Saved to Drive')} />
               )}
+              {textDraft?.captionProvenance && !draftDirty && (
+                <StatusPill status="green" label={textDraft.captionProvenance.origin === 'AI'
+                  ? t('studio_caption_origin_ai', 'AI caption · {{model}}', { model: textDraft.captionProvenance.model })
+                  : t('studio_caption_origin_hybrid', 'AI caption edited by a person · {{model}}', { model: textDraft.captionProvenance.model })} />
+              )}
             </div>
             <div className="flex items-center gap-[6px]">
               <Button secondary={previewMode} onClick={() => setPreviewMode(false)}>
@@ -1180,11 +1200,7 @@ export const AiContentStudioComponent: FC = () => {
           brandId={brandId}
           disabled={!canSaveDraft || draftUnavailable || loadingDraft || busyAction !== null}
           dirty={draftDirty}
-          onApply={(text) => {
-            setPreviousCanvasContent(canvasContent);
-            setCanvasContent(text);
-            markDirty();
-          }}
+          onApply={(text, aiExecutionId) => handleSaveDraft({ text, aiExecutionId })}
           onAttach={(file) => {
             setAttachedMedia((previous) => previous.some(({ id }) => id === file.id) ? previous : [...previous, file]);
             markDirty();
@@ -1304,6 +1320,7 @@ export const AiContentStudioComponent: FC = () => {
             content={canvasContent}
             canRestore={canSaveDraft && !draftDirty && busyAction === null}
             onRestore={(version) => {
+              restoredCaption.current = { draftId: textDraft.id, revision: version.revision, content: version.content };
               setCanvasContent(version.content);
               setBrandId(version.brandId ?? '');
               setTextDraft({ ...textDraft, campaignId: version.campaignId });

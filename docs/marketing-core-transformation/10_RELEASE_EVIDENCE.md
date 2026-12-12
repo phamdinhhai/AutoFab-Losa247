@@ -86,3 +86,12 @@ feedback, independent approval, preservation of unchanged sibling decisions,
 and invalidation of obsolete release material. Hosted CI for those changes
 and a Drive-authorized browser run are separate acceptance gates. Bizfly
 deployment and new-data recovery approval remain open.
+
+Candidate `274f80f01e9e7d205c348aaef6aea5d35d9064fb` packaged image
+`sha256:156473be163c923da0a2511bf1523318f95cb5d01e26562a8fd02293676b8224`.
+Hosted Chromium passed 37 checks before and after a checksum-verified install
+on empty PostgreSQL, including the planned caption correction and resubmission.
+App and Inngest reached readiness in 29 seconds. The app used 1.064 GiB idle and
+the image totaled 3,452,972,769 uncompressed bytes. The separate Test workflow
+failed one outdated controller field assertion. This candidate used the
+transitional Drive-off path. [Browser and reinstall](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49000975857) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49000976011)
