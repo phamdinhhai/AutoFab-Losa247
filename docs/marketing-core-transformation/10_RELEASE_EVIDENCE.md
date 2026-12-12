@@ -65,3 +65,24 @@ C4 dd48645bf87c4ad1223ddd81599f4ce782fb6391 Build, ESLint, Boot Guard, Designer 
 - Production Operations AUDITED for INCIDENT-DISK-001. At 18:41:33 UTC on 2026-12-11, root had 15,388,672 bytes available, readiness 200. The scoped reclaim manifest awaits explicit approval. No production changes.
 
 Delivery states in 08_ACCEPTANCE_MATRIX.csv track implementation progress separately from test results. INTEGRATED indicates that product layers are wired. ACCEPTED requires the scenario's specified runtime evidence; DEPLOYED requires the exact artifact on Bizfly. No new end-to-end requirement is claimed accepted or deployed at this checkpoint.
+
+
+## V3 candidate with managed upload disabled
+
+GitHub Actions candidate 37fe9c20520f1b2860efd8559d2fc276a8b242d6 built image
+sha256:008632eeed5ae253fa63c99f53923d9c387ada61f04aefb2397896777b7b12ba.
+The image was 3,452,364,772 bytes on the runner and the gzip archive was
+1,011,888,875 bytes. The app and Inngest became ready in 30 seconds and the
+app used 1.055 GiB in the idle sample. The browser passed all 36 checks on
+the first run and after reinstalling the checksum-verified artifact from an
+empty PostgreSQL database. App and Inngest restarted successfully. Covered
+journeys include planning before a draft exists, revision conflict, original
+file handoff with independent approval, and the settings state without Drive
+credentials. [Exact candidate and fresh-install evidence](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/48999377501)
+
+The isolated PostgreSQL 17 run after that checkpoint applied 61 migrations
+and reported no schema drift. It exercised per-slot submission, targeted
+feedback, independent approval, preservation of unchanged sibling decisions,
+and invalidation of obsolete release material. Hosted CI for those changes
+and a Drive-authorized browser run are separate acceptance gates. Bizfly
+deployment and new-data recovery approval remain open.

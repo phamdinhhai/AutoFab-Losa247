@@ -12586,6 +12586,21 @@ components:
           type: boolean
         resetSchedule:
           type: boolean
+    SelectedCampaignComponentReviewDto:
+      type: object
+      properties:
+        status:
+          enum:
+            - PENDING
+            - APPROVED
+            - CHANGES_REQUESTED
+            - INVALIDATED
+          type: string
+        revision:
+          type: number
+      required:
+        - status
+        - revision
     CampaignComponentSlotDto:
       type: object
       properties:
@@ -12607,6 +12622,14 @@ components:
         assigneeUserId:
           type: string
           nullable: true
+        selectedReviewId:
+          type: string
+          nullable: true
+        selectedReview:
+          nullable: true
+          type: object
+          allOf:
+            - $ref: "#/components/schemas/SelectedCampaignComponentReviewDto"
         id:
           type: string
         required:
@@ -12616,6 +12639,8 @@ components:
         - dueAt
         - assignment
         - assigneeUserId
+        - selectedReviewId
+        - selectedReview
         - id
         - required
     CampaignComponentPlanDto:
