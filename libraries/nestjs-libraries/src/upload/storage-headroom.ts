@@ -1,4 +1,5 @@
 import { HttpException, HttpStatus } from '@nestjs/common';
+import type { BigIntStatsFs } from 'node:fs';
 import { statfs } from 'node:fs/promises';
 import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 
@@ -31,7 +32,7 @@ export async function assertStorageHeadroom(
 
   // A missing default local root will be created by the adapter. A configured
   // mount must already be readable so its absence cannot redirect writes.
-  const stats = await statfs(directory ?? './uploads', { bigint: true }).catch(async (error) => {
+  const stats: BigIntStatsFs | null = await statfs(directory ?? './uploads', { bigint: true }).catch(async (error) => {
     if (directory !== undefined || error?.code !== 'ENOENT') return null;
     return statfs('.', { bigint: true }).catch(() => null);
   });
