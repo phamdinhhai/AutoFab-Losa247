@@ -9,3 +9,8 @@ configuration that wrote them. Existing files keep their current locator until a
 Use additive relationships from CampaignItem to production slots and from ContentDraftReview to
 component decisions. Existing drafts and reviews must remain readable. The Drive source reader
 does not require a schema change.
+
+Migration `20261212140000_pin_file_storage_config` adds nullable `File.storageConfigId`.
+Marketing Core server uploads to a mounted provider record its ID. Reads of a bound file use
+the organization-scoped connection and fail closed if it is unavailable. Current rows have
+no backfill and retain their existing folder-based resolution.

@@ -52,6 +52,7 @@ export class DriveSource {
   }
 
   async inspect(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal) {
+    if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new DriveSourceError('INVALID_SOURCE');
     const response = await this.#get(source, {
       fields: 'id,mimeType,size,version,trashed,capabilities(canDownload),sha256Checksum',
     }, signal);
@@ -70,6 +71,25 @@ export class DriveSource {
       version: info.version as string,
       checksum: typeof info.sha256Checksum === 'string' && /^[a-f\d]{64}$/.test(info.sha256Checksum)
         ? info.sha256Checksum : null,
+    };
+  }
+
+  /** Check the proposed managed root without promoting it or modifying it. */
+  async inspectRoot(source: DriveSourceId, signal: AbortSignal) {
+    const response = await this.#get(source, {
+      fields: 'id,driveId,name,mimeType,trashed,capabilities(canAddChildren)',
+    }, signal);
+    const info = await response.json().catch(() => null);
+    if (info?.id !== source.fileId || info.mimeType !== 'application/vnd.google-apps.folder' ||
+        info.trashed !== false || typeof info.name !== 'string' ||
+        (info.driveId !== undefined && (typeof info.driveId !== 'string' || !identifier.test(info.driveId)))) {
+      throw new DriveSourceError('INVALID_SOURCE');
+    }
+    return {
+      fileId: source.fileId,
+      name: info.name as string,
+      driveId: (info.driveId ?? null) as string | null,
+      canAddChildren: info.capabilities?.canAddChildren === true,
     };
   }
 

@@ -9,7 +9,7 @@ export async function verifyKnowledge({ context, page, baseUrl, record, snap, se
     const endpoint = `/brands/${brand.id}/knowledge`;
     await page.goto(`${baseUrl}/brands/${brand.id}/knowledge`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: /^(Add knowledge|Thêm tri thức)$/ }).click();
-    const dialog = page.getByRole('dialog');
+    const dialog = page.getByRole('dialog').filter({ has: page.locator('textarea[name="content"]') });
     await dialog.locator('input[name="title"]').fill('Verified tuition fixture');
     await dialog.locator('textarea[name="content"]').fill('Course A tuition is 100 units.');
     await dialog.locator('input[name="source"]').fill('Signed tuition list v1');

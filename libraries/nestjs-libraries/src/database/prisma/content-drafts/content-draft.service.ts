@@ -1,8 +1,12 @@
 
-import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { ContentDraft, ContentDraftReview, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
+import { mkdtemp, open, rmdir, unlink } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fromBuffer } from '../../../upload/file-type.compat';
+import { assertStorageHeadroom } from '../../../upload/storage-headroom';
 import { checkUploadLimit, UPLOAD_LIMITS } from '../../../upload/upload-limits';
 import { FileService } from '../file/file.service';
 import { GroupDistributionService } from '../group-distribution/group-distribution.service';
@@ -15,6 +19,8 @@ import { ContentDraftRepository } from './content-draft.repository';
 const PAGE_SIZE = 50;
 const FILE_SIGNATURE_BYTES = 8192;
 const FILE_READ_TIMEOUT_MS = 30_000;
+const FILE_DOWNLOAD_TIMEOUT_MS = 120_000;
+const MAX_CONCURRENT_DOWNLOADS = 6;
 
 function privateAttachmentLinks(value: unknown, resourcePath: string) {
   return storedAttachments(value).map((asset) => ({
@@ -67,6 +73,8 @@ function groupReference(url: string) {
 
 @Injectable()
 export class ContentDraftService {
+  private activeDownloads = 0;
+  private reservedDownloadBytes = 0;
   constructor(
     private readonly repository: ContentDraftRepository,
     private readonly files: FileService,
@@ -241,10 +249,62 @@ export class ContentDraftService {
   private async downloadAttachment(organizationId: string, attachments: DraftAttachment[], fileId: string) {
     const expected = attachments.find((asset) => asset.fileId === fileId);
     if (!expected) throw new NotFoundException({ code: 'DRAFT_ATTACHMENT_NOT_FOUND' });
-    const { assets, files } = await this.inspectAssets(organizationId, [fileId]);
-    this.compareAssets([expected], assets);
-    const stream = await this.files.readStoredOriginal(organizationId, files[0]);
-    return { stream, asset: expected };
+    if (this.activeDownloads >= MAX_CONCURRENT_DOWNLOADS) {
+      throw new ServiceUnavailableException({ code: 'DRAFT_ATTACHMENT_DOWNLOAD_BUSY' });
+    }
+    this.activeDownloads += 1;
+    this.reservedDownloadBytes += expected.size;
+    let directory: string | undefined;
+    let path: string | undefined;
+    const release = async () => {
+      try {
+        if (path) await unlink(path).catch(() => undefined);
+        if (directory) await rmdir(directory).catch(() => undefined);
+      } finally {
+        this.activeDownloads -= 1;
+        this.reservedDownloadBytes -= expected.size;
+      }
+    };
+    try {
+      await assertStorageHeadroom(tmpdir(), this.reservedDownloadBytes);
+      directory = await mkdtemp(join(tmpdir(), 'postmill-draft-original-'));
+      path = join(directory, 'original');
+      const copy = await open(path, 'wx+', 0o600);
+      try {
+        // Production runs on Linux. Keep only the open file descriptor so an
+        // interrupted worker cannot leave staged bytes behind.
+        if (process.platform !== 'win32') {
+          await unlink(path);
+          path = undefined;
+          await rmdir(directory);
+          directory = undefined;
+        }
+        const { assets } = await this.inspectAssets(organizationId, [fileId], async (bytes) => {
+          for (let offset = 0; offset < bytes.length;) {
+            const { bytesWritten } = await copy.write(bytes, offset, bytes.length - offset);
+            if (bytesWritten === 0) throw new Error('Could not stage draft attachment');
+            offset += bytesWritten;
+          }
+        }, expected.size);
+        this.compareAssets([expected], assets);
+        const stream = copy.createReadStream({ start: 0 });
+        const deadline = setTimeout(
+          () => stream.destroy(new Error('Draft attachment download timed out')), FILE_DOWNLOAD_TIMEOUT_MS,
+        );
+        deadline.unref();
+        stream.once('close', () => {
+          clearTimeout(deadline);
+          void release();
+        });
+        return { stream, asset: expected };
+      } catch (error) {
+        await copy.close().catch(() => undefined);
+        throw error;
+      }
+    } catch (error) {
+      await release();
+      throw error;
+    }
   }
 
   private async requireReview(organizationId: string, draftId: string, reviewId: string) {
@@ -279,7 +339,9 @@ export class ContentDraftService {
     }
   }
 
-  private async inspectAssets(organizationId: string, ids: string[]) {
+  private async inspectAssets(
+    organizationId: string, ids: string[], stage?: (bytes: Buffer) => Promise<void>, expectedSize?: number,
+  ) {
     const rows = ids.length ? await this.files.getByIds(organizationId, ids) : [];
     const byId = new Map(rows.map((row) => [row.id, row]));
     const files = ids.map((id) => {
@@ -291,7 +353,7 @@ export class ContentDraftService {
       return file;
     });
     const assets: DraftAttachment[] = [];
-    for (const file of files) assets.push(await this.inspectAsset(organizationId, file));
+    for (const file of files) assets.push(await this.inspectAsset(organizationId, file, stage, expectedSize));
     return {
       assets,
       files,
@@ -302,7 +364,8 @@ export class ContentDraftService {
         const locked = new Map(live.map((file) => [file.id, file]));
         for (const file of files) {
           const current = locked.get(file.id);
-          if (!current || current.path !== file.path || current.folderId !== file.folderId) {
+          if (!current || current.path !== file.path || current.folderId !== file.folderId ||
+              current.storageConfigId !== file.storageConfigId) {
             throw new ConflictException({ code: 'DRAFT_ATTACHMENT_BYTES_CHANGED' });
           }
         }
@@ -311,7 +374,8 @@ export class ContentDraftService {
   }
 
   private async inspectAsset(
-    organizationId: string, file: { id: string; name: string; originalName: string | null; path: string; folderId: string | null; fileSize: number },
+    organizationId: string, file: { id: string; name: string; originalName: string | null; path: string; folderId: string | null; fileSize: number; storageConfigId?: string | null },
+    stage?: (bytes: Buffer) => Promise<void>, expectedSize?: number,
   ): Promise<DraftAttachment> {
     const maxBytes = Math.min(UPLOAD_LIMITS.maxBytes, Math.max(UPLOAD_LIMITS.image.maxBytes, UPLOAD_LIMITS.video.maxBytes));
     if (file.fileSize > maxBytes) throw new BadRequestException({ code: 'DRAFT_ATTACHMENT_SIZE_LIMIT' });
@@ -331,10 +395,14 @@ export class ContentDraftService {
         if (size < prefix.length) bytes.copy(prefix, size, 0, Math.min(bytes.length, prefix.length - size));
         size += bytes.length;
         if (size > maxBytes) throw new BadRequestException({ code: 'DRAFT_ATTACHMENT_SIZE_LIMIT' });
+        if (expectedSize !== undefined && size > expectedSize) {
+          throw new ConflictException({ code: 'DRAFT_ATTACHMENT_BYTES_CHANGED' });
+        }
         hash.update(bytes);
+        await stage?.(bytes);
       }
     } catch (error) {
-      if (error instanceof BadRequestException) throw error;
+      if (error instanceof BadRequestException || error instanceof ConflictException) throw error;
       throw new ConflictException({ code: 'DRAFT_ATTACHMENT_UNAVAILABLE' });
     } finally {
       clearTimeout(deadline);

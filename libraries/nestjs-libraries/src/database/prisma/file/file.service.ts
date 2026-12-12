@@ -131,15 +131,14 @@ export class FileService {
       throw new HttpException('File not found', 404);
     }
 
-    const adapter = await this._storageService.resolveAdapterForFolder(
-      file.folderId,
-      org
-    );
+    const adapter = file.storageConfigId
+      ? await this._storageService.getAdapter(file.storageConfigId, org)
+      : await this._storageService.resolveAdapterForFolder(file.folderId, org);
 
     let deleted;
     try {
       deleted = await this._fileRepository.hardDelete(org, id, {
-        path: file.path, folderId: file.folderId,
+        path: file.path, folderId: file.folderId, storageConfigId: file.storageConfigId,
       });
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2003') {
@@ -175,8 +174,10 @@ export class FileService {
     return this._fileRepository.lockDraftAssetFiles(tx, organizationId, ids);
   }
 
-  async readStoredOriginal(org: string, file: { path: string; folderId: string | null }) {
-    const adapter = await this._storageService.resolveAdapterForFolder(file.folderId, org);
+  async readStoredOriginal(org: string, file: { path: string; folderId: string | null; storageConfigId?: string | null }) {
+    const adapter = file.storageConfigId
+      ? await this._storageService.getAdapter(file.storageConfigId, org)
+      : await this._storageService.resolveAdapterForFolder(file.folderId, org);
     return adapter.readFileStream(file.path);
   }
   getSubmissionFileByJob(org: string, jobId: string) {
@@ -285,6 +286,7 @@ export class FileService {
       source?: string;
       attribution?: Record<string, unknown>;
       aiDesigner?: 'reference';
+      storageConfigId?: string;
     }
   ) {
     await this._storageService.assertWithinQuota(org, fileSize ?? 0);
@@ -521,10 +523,9 @@ export class FileService {
       }
     }
 
-    const source = await this._storageService.resolveAdapterForFolderWithConfigId(
-      file.folderId,
-      org
-    );
+    const source = file.storageConfigId
+      ? { adapter: await this._storageService.getAdapter(file.storageConfigId, org), configId: file.storageConfigId }
+      : await this._storageService.resolveAdapterForFolderWithConfigId(file.folderId, org);
     const destination =
       await this._storageService.resolveAdapterForFolderWithConfigId(folderId, org);
 
@@ -543,7 +544,7 @@ export class FileService {
    */
   async #migrateFileBytes(
     org: string,
-    file: { id: string; path: string },
+    file: { id: string; path: string; storageConfigId?: string | null },
     folderId: string | null,
     source: { adapter: IStorageAdapter; configId: string | null },
     destination: { adapter: IStorageAdapter; configId: string | null }
@@ -582,7 +583,9 @@ export class FileService {
 
     let moved;
     try {
-      moved = await this._fileRepository.moveFileWithPath(org, file.id, folderId, newPath);
+      moved = await this._fileRepository.moveFileWithPath(
+        org, file.id, folderId, newPath, file.storageConfigId ? destination.configId : undefined,
+      );
     } catch (err) {
       await destination.adapter.removeFile(newPath).catch(() => undefined);
       throw err;
@@ -631,10 +634,9 @@ export class FileService {
         this._logger?.warn?.(`bulkMove: file ${id} not found, skipped`);
         continue;
       }
-      const source = await this._storageService.resolveAdapterForFolderWithConfigId(
-        file.folderId,
-        org
-      );
+      const source = file.storageConfigId
+        ? { adapter: await this._storageService.getAdapter(file.storageConfigId, org), configId: file.storageConfigId }
+        : await this._storageService.resolveAdapterForFolderWithConfigId(file.folderId, org);
       if (source.configId === destination.configId) {
         cheapIds.push(id);
         continue;

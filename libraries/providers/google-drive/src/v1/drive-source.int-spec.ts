@@ -15,6 +15,21 @@ const metadata = (overrides: Record<string, unknown> = {}) => Response.json({
 });
 
 describe('Drive source verification', () => {
+  it('keeps a readable root distinct from a writable managed root', async () => {
+    const folder = { id: source.fileId, driveId: 'shared_drive', name: 'Losa247',
+      mimeType: 'application/vnd.google-apps.folder', trashed: false };
+    const fetch = vi.fn()
+      .mockResolvedValueOnce(Response.json({ ...folder, capabilities: { canAddChildren: false } }))
+      .mockResolvedValueOnce(Response.json({ ...folder, capabilities: { canAddChildren: true } }))
+      .mockResolvedValueOnce(Response.json({ ...folder, trashed: true }));
+    const drive = new DriveSource(fetch, 'test-token');
+    await expect(drive.inspectRoot(source, signal)).resolves.toMatchObject({ canAddChildren: false });
+    await expect(drive.inspectRoot(source, signal)).resolves.toMatchObject({
+      fileId: source.fileId, driveId: 'shared_drive', canAddChildren: true,
+    });
+    await expect(drive.inspectRoot(source, signal)).rejects.toMatchObject({ code: 'INVALID_SOURCE' });
+  });
+
   it('extracts only supported Drive links without granting access to them', () => {
     expect(parseDriveFileLink('https://drive.google.com/file/d/file_123/view?resourcekey=key-678')).toEqual(source);
     expect(parseDriveFileLink('https://drive.google.com/open?id=file_123')).toEqual({ fileId: source.fileId });

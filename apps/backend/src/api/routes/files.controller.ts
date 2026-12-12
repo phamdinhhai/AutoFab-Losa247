@@ -1,4 +1,4 @@
-import { assertProductCapability } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { assertProductCapability, isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { RequireProductCapability } from '@postmill-ai/backend/services/product-capability.guard';
 import {
   Body,
@@ -175,7 +175,7 @@ export class FilesController {
           originalName,
           folderId,
           file?.size,
-          { internal: body.internal }
+          { internal: body.internal, ...(configId && isMarketingCore() ? { storageConfigId: configId } : {}) }
         );
         this._enqueueVideoThumbnail(org.id, file, saved.id);
         return saved;
@@ -244,6 +244,7 @@ export class FilesController {
           source: body.source,
           attribution: body.attribution,
           aiDesigner: body.aiDesigner,
+          ...(configId && isMarketingCore() ? { storageConfigId: configId } : {}),
         }
       );
       this._enqueueVideoThumbnail(org.id, file, saved.id);

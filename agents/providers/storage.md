@@ -194,3 +194,8 @@ for the private root and object identity contract. The versioned Google Drive pa
 source verification and resumable upload protocol code. Keep it unregistered until the storage adapter can write and verify
 managed files under an organization-bound root. The adapter must use the kernel's safe fetch port.
 An opaque Drive file ID is not authorization or a public download URL.
+
+Marketing Core server uploads through explicit mounted connections record the
+connection on the File row. Draft reads resolve that organization-scoped
+connection and fail if it is unavailable. Older rows without a recorded
+connection keep their folder-based resolution.

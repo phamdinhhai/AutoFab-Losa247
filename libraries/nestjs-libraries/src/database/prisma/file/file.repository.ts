@@ -133,6 +133,7 @@ export class FileRepository {
       source?: string;
       attribution?: Record<string, unknown>;
       aiDesigner?: 'reference';
+      storageConfigId?: string;
     }
   ) {
     const mimeType = mimeFromName(fileName);
@@ -190,6 +191,7 @@ export class FileRepository {
       path: filePath,
       originalName: originalName || null,
       fileSize: resolvedFileSize,
+      storageConfigId: options?.storageConfigId,
       metadata: meta as Prisma.InputJsonValue,
       ...(ownedFolderId ? { folder: { connect: { id: ownedFolderId } } } : {}),
     };
@@ -393,15 +395,17 @@ export class FileRepository {
   /** Lock every source row in a stable order so a draft commit pins the exact file read. */
   lockDraftAssetFiles(tx: Prisma.TransactionClient, organizationId: string, ids: string[]) {
     if (!ids.length) return Promise.resolve([]);
-    return tx.$queryRaw<Array<{ id: string; path: string; folderId: string | null }>>`
-      SELECT "id", "path", "folderId" FROM "File"
+    return tx.$queryRaw<Array<{ id: string; path: string; folderId: string | null; storageConfigId: string | null }>>`
+      SELECT "id", "path", "folderId", "storageConfigId" FROM "File"
       WHERE "organizationId" = ${organizationId}
         AND "id" IN (${Prisma.join(ids)}) AND "deletedAt" IS NULL
       ORDER BY "id" FOR UPDATE
     `;
   }
   /** Permanently remove the org-owned DB row and enforce reference constraints. */
-  async hardDelete(org: string, id: string, expected?: { path: string; folderId: string | null }) {
+  async hardDelete(org: string, id: string, expected?: {
+    path: string; folderId: string | null; storageConfigId?: string | null;
+  }) {
     return this._file.model.file.delete({
       where: {
         id,
@@ -686,10 +690,10 @@ export class FileRepository {
 
   // Cross-provider moves relocate the bytes, so the row's `path` changes along
   // with the folder.
-  moveFileWithPath(org: string, fileId: string, folderId: string | null, newPath: string) {
+  moveFileWithPath(org: string, fileId: string, folderId: string | null, newPath: string, storageConfigId?: string | null) {
     return this._file.model.file.update({
       where: { id: fileId, organizationId: org },
-      data: { folderId, path: newPath },
+      data: { folderId, path: newPath, ...(storageConfigId !== undefined ? { storageConfigId } : {}) },
     });
   }
 
@@ -732,6 +736,7 @@ export class FileRepository {
         tags: true,
         description: true,
         folderId: true,
+        storageConfigId: true,
         createdAt: true,
         metadata: true,
         folder: { select: { id: true, name: true } },

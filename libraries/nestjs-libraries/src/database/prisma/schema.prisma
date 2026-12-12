@@ -226,6 +226,7 @@ model File {
   alt                String?
   thumbnailTimestamp Int?
   folderId           String?
+  storageConfigId    String?             // Explicit original locator; legacy files resolve through folder.
   tags               String?    // JSON: string[]
   description        String?
   metadata           Json?

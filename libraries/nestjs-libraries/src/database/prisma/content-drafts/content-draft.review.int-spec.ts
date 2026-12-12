@@ -24,9 +24,12 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
     const author = randomUUID();
     const reviewer = randomUUID();
     const removeFile = vi.fn();
+    const boundReader = vi.fn(async (path: string) => createReadStream(path));
+    const getAdapter = vi.fn(async () => ({ readFileStream: boundReader, removeFile }));
     const fileRepo = new FileRepository(db as never, db as never);
     const storage = {
       resolveAdapterForFolder: async () => ({ readFileStream: async (path: string) => createReadStream(path), removeFile }),
+      getAdapter,
     } as unknown as StorageService;
     const files = new FileService(fileRepo, storage);
     const groups = new GroupDistributionService(new GroupDistributionRepository(db as never, db as never, db as never), null!, null!, null!);
@@ -54,7 +57,8 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
       const invalidId = randomUUID();
       await prisma.file.createMany({ data: [
         { id: fileId, organizationId: orgId, name: 'notice.png', path: pngPath, fileSize: originalPhoto.length },
-        { id: videoId, organizationId: orgId, name: 'demo.mp4', path: videoPath, fileSize: originalVideo.length, type: 'video' },
+        { id: videoId, organizationId: orgId, name: 'demo.mp4', path: videoPath, fileSize: originalVideo.length, type: 'video',
+          storageConfigId: 'recorded-connection' },
         { id: foreignId, organizationId: otherOrgId, name: 'foreign.png', path: pngPath, fileSize: originalPhoto.length },
         { id: invalidId, organizationId: orgId, name: 'fake.png', path: unsupportedPath },
       ] });
@@ -68,6 +72,8 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
       expect(draft.attachments.map(({ fileId }) => fileId)).toEqual(attachmentIds);
       expect(draft.attachments[1].path).toMatch(/^\/content-drafts\/[^/]+\/attachments\//);
       expect(draft.attachments[1].checksum).toBe(createHash('sha256').update(originalPhoto).digest('hex'));
+      expect(getAdapter).toHaveBeenCalledWith('recorded-connection', orgId);
+      expect(boundReader).toHaveBeenCalledWith(videoPath);
       await expect(drafts.create(orgId, author, commandId, { content: 'Original text', attachmentIds: [fileId, videoId] }))
         .rejects.toMatchObject({ response: { code: 'DRAFT_COMMAND_CONFLICT' } });
       await expect(drafts.save(orgId, draft.id, 1, { content: 'Other tenant', attachmentIds: [foreignId] }, author))
@@ -122,9 +128,15 @@ describe('Canonical ContentDraft review and custody (PostgreSQL)', () => {
       expect(approved).toMatchObject({ handoffState: 'READY', status: 'APPROVED', content: 'Updated text' });
       await expect(drafts.readHandoff(orgId, draft.id, next.id)).resolves.toMatchObject({ handoffState: 'READY', content: 'Updated text' });
       const download = await drafts.downloadReviewAttachment(orgId, draft.id, next.id, videoId);
+      const modifiedVideo = Buffer.from(originalVideo);
+      modifiedVideo[modifiedVideo.length - 1] ^= 1;
+      await writeFile(videoPath, modifiedVideo);
       const chunks: Buffer[] = [];
       for await (const chunk of download.stream) chunks.push(chunk);
       expect(Buffer.concat(chunks).equals(originalVideo)).toBe(true);
+      await expect(drafts.downloadReviewAttachment(orgId, draft.id, next.id, videoId))
+        .rejects.toMatchObject({ response: { code: 'DRAFT_ATTACHMENT_BYTES_CHANGED' } });
+      await writeFile(videoPath, originalVideo);
       await expect(drafts.downloadReviewAttachment(otherOrgId, draft.id, next.id, videoId))
         .rejects.toMatchObject({ response: { code: 'DRAFT_REVIEW_NOT_FOUND' } });
 

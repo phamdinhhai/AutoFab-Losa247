@@ -7391,6 +7391,107 @@ paths:
                 type: object
       tags:
         - Brands
+  /brands/{brandId}/knowledge:
+    get:
+      operationId: BrandKnowledgeController_list
+      parameters:
+        - name: brandId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: q
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: offset
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Brand Knowledge
+    post:
+      operationId: BrandKnowledgeController_create
+      parameters:
+        - name: brandId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateKnowledgeDto"
+      responses:
+        "201":
+          description: ""
+      tags:
+        - Brand Knowledge
+  /brands/{brandId}/knowledge/context:
+    get:
+      operationId: BrandKnowledgeController_context
+      parameters:
+        - name: brandId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Brand Knowledge
+  /brands/{brandId}/knowledge/{id}:
+    put:
+      operationId: BrandKnowledgeController_update
+      parameters:
+        - name: brandId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateKnowledgeDto"
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Brand Knowledge
+  /brands/{brandId}/knowledge/{id}/history:
+    get:
+      operationId: BrandKnowledgeController_history
+      parameters:
+        - name: brandId
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+      tags:
+        - Brand Knowledge
   /settings/roles:
     get:
       operationId: RolesController_list
@@ -14106,6 +14207,12 @@ components:
       type: object
       properties: {}
     UpdateBrandDto:
+      type: object
+      properties: {}
+    CreateKnowledgeDto:
+      type: object
+      properties: {}
+    UpdateKnowledgeDto:
       type: object
       properties: {}
     CreateRoleDto:
