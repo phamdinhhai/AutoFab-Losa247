@@ -34,7 +34,11 @@ type Slot = {
   assignment: 'HUMAN' | 'AI';
   assigneeUserId: string | null;
 };
-type Plan = { draftId: string | null; plannedItemId: string; title: string; revision: number; target: 'FACEBOOK'; slots: Slot[] };
+type PlanSlot = Slot & {
+  selectedReviewId?: string | null;
+  selectedReview?: { status: 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'INVALIDATED'; revision: number } | null;
+};
+type Plan = { draftId: string | null; plannedItemId: string; title: string; revision: number; target: 'FACEBOOK'; slots: PlanSlot[] };
 type PlanPage = { items: Plan[]; hasMore: boolean };
 
 function useProductionPlans(campaignId: string) {
@@ -157,7 +161,11 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, onSave, team, te
     setSaving(true);
     setStatus(null);
     try {
-      const response = await fetch(endpoint, { method: 'PUT', body: JSON.stringify(edits) });
+      const writableSlots = edits.slots.map(({ id, role, required, dueAt, assignment, assigneeUserId }) => ({
+        id, role, required, dueAt, assignment, assigneeUserId,
+      }));
+      const body = JSON.stringify({ expectedRevision: edits.expectedRevision, slots: writableSlots });
+      const response = await fetch(endpoint, { method: 'PUT', body });
       if (response.status === 409) {
         setStatus('conflict');
         return;

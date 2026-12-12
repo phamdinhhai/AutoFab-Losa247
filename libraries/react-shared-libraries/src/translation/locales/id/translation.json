@@ -5972,5 +5972,6 @@
   "drive_upload_unavailable": "Unggahan ke Drive tidak tersedia. Periksa koneksi penyimpanan dan coba lagi.",
   "drive_upload_pending": "Unggahan belum dapat dikonfirmasi. Pilih file yang sama untuk memeriksa statusnya.",
   "drive_upload_storage_label": "Mengunggah ke Google Drive",
-  "drive_managed_upload_active": "Unggahan Studio ke Drive tersedia."
+  "drive_managed_upload_active": "Unggahan Studio ke Drive tersedia.",
+  "production_component_reviews_required": "Setujui komponen wajib dalam rencana ini sebelum mengirim unggahan lengkap untuk persetujuan rilis."
 }

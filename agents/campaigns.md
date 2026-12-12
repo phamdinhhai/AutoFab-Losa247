@@ -138,6 +138,37 @@ its existing create transaction. Draft retries preserve their command receipt. A
 create cannot attach a second draft. Changing the campaign of a linked draft conflicts.
 Planning writes update assignment metadata only.
 
+### Component review and release
+
+Configuring the first production slot enables component review for that planned item.
+Archiving the slots retains the policy. Standalone drafts and plans that have never had
+slots keep the standard draft approval flow.
+
+The Studio-private endpoint `POST /content-drafts/:draftId/component-reviews/:slotId` takes
+`revision`, `commandId`, optional `fileId`, and optional `expectedPreviousReviewId`.
+Omit `fileId` for the caption. Media selects one original from the current draft revision
+and the server verifies its type, bytes and workspace. A human with posts:update may submit
+to a HUMAN slot if unassigned or assigned to that account. The server records the submitting
+account and material actor when known. This does not establish external authorship or claim
+that the caption did not use prior AI suggestions. Tracked AI file outputs require a
+separate provenance-aware path.
+
+The existing `ContentDraftReview` row stores the immutable submission, scoped material hash
+and previous review ID. The slot points at the selected submission. The underlying draft
+revision and file references are retained by the existing `ContentDraftRevision` and
+`ContentDraftFileReference` rows, so reviewed media cannot be deleted underneath the history.
+An authorized independent reviewer uses the existing decision endpoint. The slot itself
+identifies the requested correction. Save edits to the canonical draft, then submit a new
+component referencing the previous review. Unchanged component decisions remain usable in the
+same brand, campaign and brief scope.
+
+Target review, approval, handoff and manual receipt require approved selected versions for all
+required slots and every material component in the draft. The plan order must match the exact
+attachment order. A release review binds the selected component IDs and rules in addition to
+the existing draft and target hash. Changing a material slot rule invalidates pending and
+approved release reviews with no receipt. The plan-to-draft lock order is draft first when
+both are needed. Plan-only writes lock the item without trying to lock the draft.
+
 ## Key rules
 
 - Campaign logic belongs in `libraries/nestjs-libraries/src/database/prisma/campaigns/`;

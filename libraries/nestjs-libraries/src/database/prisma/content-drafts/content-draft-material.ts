@@ -30,6 +30,51 @@ export interface DraftMaterial {
   attachments: DraftAttachment[];
 }
 
+export type DraftComponentRole = 'TEXT' | 'IMAGE' | 'USER_VIDEO';
+
+export interface DraftComponentSubmission {
+  revision: number;
+  commandId: string;
+  fileId?: string;
+  expectedPreviousReviewId?: string | null;
+}
+
+export interface DraftComponentReview {
+  plannedItemId: string;
+  slotId: string;
+  role: DraftComponentRole;
+  submittedVia: 'HUMAN';
+  materialActorId: string | null;
+  previousReviewId: string | null;
+}
+
+export function draftComponentHash(
+  component: Pick<DraftComponentReview, 'plannedItemId' | 'slotId' | 'role'>,
+  briefId: string | null,
+  material: DraftMaterial,
+) {
+  return draftHash([
+    'draft-component-v1', component.plannedItemId, component.slotId, component.role,
+    material.brandId, material.campaignId, briefId, material.content,
+    material.attachments.map(({ fileId, path, mime, checksum, size }) => [fileId, path, mime, checksum, size]),
+  ]);
+}
+
+export function draftComponentMaterial(
+  role: DraftComponentRole,
+  fileId: string | null,
+  draft: DraftMaterial,
+): DraftMaterial | null {
+  if (role === 'TEXT') {
+    return !fileId && draft.content.trim() ? { ...draft, attachments: [] } : null;
+  }
+  const attachment = draft.attachments.find((asset) => asset.fileId === fileId);
+  if (!attachment || !(role === 'IMAGE' ? attachment.mime.startsWith('image/') : attachment.mime.startsWith('video/'))) {
+    return null;
+  }
+  return { ...draft, content: '', attachments: [attachment] };
+}
+
 export interface DraftTarget {
   id: string;
   name: string;

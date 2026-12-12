@@ -5973,5 +5973,6 @@
   "drive_upload_unavailable": "Las subidas a Drive no están disponibles. Comprueba la conexión de almacenamiento e inténtalo de nuevo.",
   "drive_upload_pending": "No se pudo confirmar la subida. Selecciona el mismo archivo para consultar su estado.",
   "drive_upload_storage_label": "Subiendo a Google Drive",
-  "drive_managed_upload_active": "Ya puedes subir archivos del Estudio a Drive."
+  "drive_managed_upload_active": "Ya puedes subir archivos del Estudio a Drive.",
+  "production_component_reviews_required": "Aprueba los componentes obligatorios de este plan antes de enviar la publicación completa para su autorización."
 }

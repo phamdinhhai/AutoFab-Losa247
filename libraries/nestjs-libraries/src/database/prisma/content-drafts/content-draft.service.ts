@@ -12,7 +12,8 @@ import { checkUploadLimit, UPLOAD_LIMITS } from '../../../upload/upload-limits';
 import { FileService } from '../file/file.service';
 import { GroupDistributionService } from '../group-distribution/group-distribution.service';
 import {
-  DRAFT_COMMAND_ID, DraftAttachment, DraftInput, DraftMaterial, DraftReceipt, DraftTarget, draftLink,
+  DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftMaterial, DraftReceipt,
+  DraftTarget, draftLink,
   normalizeDraft, storedAttachments,
 } from './content-draft-material';
 import { ContentDraftRepository } from './content-draft.repository';
@@ -40,7 +41,7 @@ function draftResponse({ id, revision, content, brandId, campaignId, briefId, at
 function reviewResponse(review: ContentDraftReview & { draft?: { revision: number } }) {
   const {
     id, draftId, revision, status, material, materialHash, submittedById, decidedById, reason,
-    createdAt, decidedAt, invalidatedAt, receipt, target, changeTarget,
+    createdAt, decidedAt, invalidatedAt, receipt, target, changeTarget, component,
   } = review;
   const snapshot = material as unknown as DraftMaterial;
   const manualReceipt = receipt as unknown as DraftReceipt | null;
@@ -50,7 +51,8 @@ function reviewResponse(review: ContentDraftReview & { draft?: { revision: numbe
       snapshot.attachments, '/content-drafts/' + encodeURIComponent(draftId) + '/reviews/' + encodeURIComponent(id),
     ),
     target: target as unknown as DraftTarget | null, materialHash, submittedById, decidedById,
-    reason, changeTarget, createdAt, decidedAt, invalidatedAt, receipt: manualReceipt,
+    reason, changeTarget, component: component as unknown as DraftComponentReview | null,
+    createdAt, decidedAt, invalidatedAt, receipt: manualReceipt,
     handoffState: manualReceipt?.status ?? (
       target && status === 'APPROVED' && (!review.draft || review.draft.revision === revision) ? 'READY' : 'NOT_READY'
     ),
@@ -91,7 +93,17 @@ export class ContentDraftService {
   }
 
   async read(organizationId: string, id: string) {
-    return draftResponse(await this.requireDraft(organizationId, id));
+    return this.withPlanning(await this.requireDraft(organizationId, id));
+  }
+
+  private async withPlanning(draft: ContentDraft) {
+    const plan = draft.campaignId
+      ? await this.repository.findDraftPlan(draft.organizationId, draft.id, draft.campaignId)
+      : null;
+    return {
+      ...draftResponse(draft), plannedItemId: plan?.id ?? null,
+      componentReviewRequired: plan?.componentReviewRequired ?? false,
+    };
   }
 
   private async requireDraft(organizationId: string, id: string) {
@@ -104,13 +116,13 @@ export class ContentDraftService {
     normalizeDraft(input);
     if (!DRAFT_COMMAND_ID.test(commandId)) throw new BadRequestException({ code: 'DRAFT_INVALID_COMMAND' });
     if (!input.attachmentIds?.length) {
-      return draftResponse(await this.repository.create(organizationId, actorId, commandId, input));
+      return this.withPlanning(await this.repository.create(organizationId, actorId, commandId, input));
     }
 
     const replay = await this.repository.findCreateReplay(organizationId, actorId, commandId, input);
-    if (replay) return draftResponse(replay);
+    if (replay) return this.withPlanning(replay);
     const checked = await this.inspectAssets(organizationId, input.attachmentIds);
-    return draftResponse(await this.repository.create(
+    return this.withPlanning(await this.repository.create(
       organizationId, actorId, commandId, input, checked.assets, checked.verify,
     ));
   }
@@ -118,7 +130,7 @@ export class ContentDraftService {
   async save(organizationId: string, id: string, revision: number, input: DraftInput, actorId: string) {
     normalizeDraft(input);
     if (input.attachmentIds === undefined) {
-      return draftResponse(await this.repository.save(organizationId, id, revision, input, actorId));
+      return this.withPlanning(await this.repository.save(organizationId, id, revision, input, actorId));
     }
 
     const draft = await this.requireDraft(organizationId, id);
@@ -126,7 +138,7 @@ export class ContentDraftService {
     const checked = await this.inspectAssets(organizationId, input.attachmentIds);
     // Reordering or retaining an existing reference must not silently replace its bytes.
     this.compareAssets(storedAttachments(draft.attachments).filter((asset) => input.attachmentIds!.includes(asset.fileId)), checked.assets);
-    return draftResponse(await this.repository.save(
+    return this.withPlanning(await this.repository.save(
       organizationId, id, revision, input, actorId, checked.assets, checked.verify,
     ));
   }
@@ -201,6 +213,22 @@ export class ContentDraftService {
     return reviewResponse(await this.repository.submitReview(
       organizationId, id, actorId, revision, commandId, targetId, this.targetResolver(organizationId), verify,
     ));
+  }
+
+  async submitComponentReview(
+    organizationId: string, id: string, slotId: string, actorId: string, input: DraftComponentSubmission,
+  ) {
+    if (!DRAFT_COMMAND_ID.test(input.commandId)) throw new BadRequestException({ code: 'DRAFT_INVALID_COMMAND' });
+    const replay = await this.repository.findComponentReviewReplay(organizationId, id, slotId, actorId, input);
+    if (replay) return reviewResponse(replay);
+    const draft = await this.requireDraft(organizationId, id);
+    if (draft.revision !== input.revision) {
+      throw new ConflictException({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: draft.revision });
+    }
+    const expected = input.fileId ? storedAttachments(draft.attachments).filter(({ fileId }) => fileId === input.fileId) : [];
+    if (input.fileId && !expected.length) throw new BadRequestException({ code: 'PLAN_SLOT_MATERIAL_INVALID' });
+    const verify = await this.checkSnapshotAssets(organizationId, expected);
+    return reviewResponse(await this.repository.submitComponentReview(organizationId, id, slotId, actorId, input, verify));
   }
 
   async decideReview(

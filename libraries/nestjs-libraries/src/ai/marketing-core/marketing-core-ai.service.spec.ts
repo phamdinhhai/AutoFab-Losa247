@@ -14,6 +14,7 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
   beforeEach(() => {
     vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
     vi.stubEnv('MARKETING_CORE_AI_ENABLED', 'true');
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'false');
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -49,12 +50,14 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
       id: 'knowledge-1', revision: 2, source: 'Owner policy', title: 'Trial', content: 'Trial is free.',
       validFrom: null, expiresAt: null,
     }]) };
+    const resolveMedia = vi.fn(() => image);
+    const storage = { getBaseAdapterForOrg: vi.fn(), assertWithinProviderQuota: vi.fn() };
     const service = new MarketingCoreAiService(
       repository as any, { decrypt: () => JSON.stringify({ apiKey: 'fixture-only' }) } as any,
-      { resolveAI: () => text, resolveMedia: () => image } as any,
-      drafts as any, brands as any, {} as any, {} as any, knowledge as any,
+      { resolveAI: () => text, resolveMedia } as any,
+      drafts as any, brands as any, storage as any, {} as any, knowledge as any,
     );
-    return { service, repository, text, drafts, brands, knowledge };
+    return { service, repository, text, image, storage, resolveMedia, drafts, brands, knowledge };
   }
 
   const request = { commandId: 'command-1', revision: 3, task: 'AI_DRAFT' as const, instructions: 'Shorten this.' };
@@ -66,6 +69,57 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
       .rejects.toMatchObject({ response: { code: 'AI_STUDIO_LIVE_DISABLED' } });
     expect(repository.reserve).not.toHaveBeenCalled();
     expect(text.quoteText).not.toHaveBeenCalled();
+  });
+
+  const imageRequest = {
+    commandId: 'image-command', prompt: 'A landscape painting.', aspectRatio: '1:1', resolution: '1K', format: 'png' as const,
+  };
+
+  it('advertises image storage availability independently from text generation', async () => {
+    const { service } = harness();
+    await expect(service.settings('org-1')).resolves.toMatchObject({ enabled: true, imageAvailable: true });
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    await expect(service.settings('org-1')).resolves.toMatchObject({ enabled: true, imageAvailable: false });
+  });
+
+  it('gates new image work before provider configuration, quoting, charging or local storage in Drive mode', async () => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    const { service, repository, image, text, resolveMedia, storage } = harness();
+    await expect(service.generateImage('org-1', 'actor-1', imageRequest))
+      .rejects.toMatchObject({ response: { code: 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' } });
+    expect(repository.getProviderAndModels).not.toHaveBeenCalled();
+    expect(repository.reserve).not.toHaveBeenCalled();
+    expect(repository.claim).not.toHaveBeenCalled();
+    expect(resolveMedia).not.toHaveBeenCalled();
+    expect(image.quoteTextToImage).not.toHaveBeenCalled();
+    expect(image.executeTextToImage).not.toHaveBeenCalled();
+    expect(text.verifySpendLimit).not.toHaveBeenCalled();
+    expect(storage.getBaseAdapterForOrg).not.toHaveBeenCalled();
+  });
+
+  it('leaves text suggestions available with managed Drive enabled', async () => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    const { service, repository, text, storage } = harness();
+    await expect(service.suggest('org-1', 'actor-1', 'draft-1', request)).resolves.toMatchObject({
+      status: 'SETTLED', result: { text: 'Suggestion' },
+    });
+    expect(repository.reserve).toHaveBeenCalledWith(expect.objectContaining({ operation: 'TEXT' }));
+    expect(text.executeText).toHaveBeenCalledTimes(1);
+    expect(storage.getBaseAdapterForOrg).not.toHaveBeenCalled();
+  });
+
+  it('lets an existing image command replay its receipt in Drive mode without a new inference', async () => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    const { service, repository, image, storage } = harness();
+    const oldReceipt = { ...execution, operation: 'IMAGE', status: 'SETTLED' };
+    repository.findReplay.mockResolvedValue(oldReceipt);
+    repository.refresh.mockResolvedValue(oldReceipt);
+    await expect(service.generateImage('org-1', 'actor-1', imageRequest)).resolves.toMatchObject({
+      status: 'SETTLED', operation: 'IMAGE',
+    });
+    expect(repository.reserve).not.toHaveBeenCalled();
+    expect(image.executeTextToImage).not.toHaveBeenCalled();
+    expect(storage.getBaseAdapterForOrg).not.toHaveBeenCalled();
   });
 
   it('rejects a stale draft before reserving or dispatching and leaves the original untouched', async () => {

@@ -3,12 +3,23 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
 import {
-  DRAFT_COMMAND_ID, DraftAttachment, DraftInput, DraftReceipt, DraftTarget, draftHash, materialHash,
-  normalizeDraft, storedAttachments,
+  DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
+  DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, storedAttachments,
 } from './content-draft-material';
 
 type VerifyAssets = (tx: Prisma.TransactionClient, attachments: DraftAttachment[]) => Promise<void>;
 type ResolveTarget = (tx: Prisma.TransactionClient, id: string) => Promise<DraftTarget | null>;
+type ReviewPlan = { id: string; componentReviewRequired: boolean; archived: boolean; deletedAt: Date | null };
+
+function componentReview(review: ContentDraftReview) {
+  return review.component as unknown as DraftComponentReview | null;
+}
+
+function componentFileId(review: ContentDraftReview) {
+  const material = review.material as unknown as { attachments: unknown };
+  return storedAttachments(material.attachments)[0]?.fileId ?? null;
+}
+
 
 @Injectable()
 export class ContentDraftRepository {
@@ -16,6 +27,13 @@ export class ContentDraftRepository {
 
   findById(organizationId: string, id: string) {
     return this.prisma.contentDraft.findUnique({ where: { id, organizationId } });
+  }
+
+  findDraftPlan(organizationId: string, draftId: string, campaignId: string) {
+    return this.prisma.campaignItem.findUnique({
+      where: { organizationId, plannedDraftId: draftId, campaignId, entityType: 'FACEBOOK_PLAN' },
+      select: { id: true, componentReviewRequired: true },
+    });
   }
 
   list(organizationId: string, skip: number, take: number, campaignId?: string) {
@@ -109,6 +127,7 @@ export class ContentDraftRepository {
         if (item) throw new ConflictException({ code: 'PLAN_DRAFT_CAMPAIGN_FIXED' });
       }
       await this.assertReferences(tx, organizationId, content);
+      const plan = await this.lockReviewPlan(tx, current);
       if (attachments) await this.pinAssets(tx, id, attachments, verifyAssets);
       await this.storeRevision(tx, current);
 
@@ -122,10 +141,23 @@ export class ContentDraftRepository {
         },
       });
       await this.storeRevision(tx, draft);
-      await tx.contentDraftReview.updateMany({
-        where: { organizationId, draftId: id, status: { in: ['PENDING', 'APPROVED'] }, receipt: { equals: Prisma.DbNull } },
-        data: { status: 'INVALIDATED', invalidatedAt: new Date() },
-      });
+      await this.invalidatePackageReviews(tx, draft);
+      if (plan) {
+        const slots = await this.readReviewSlots(tx, plan.id);
+        const staleReviews = slots.flatMap(({ selectedReview }) => {
+          if (!selectedReview || !componentReview(selectedReview)) return [];
+          const scope = componentReview(selectedReview)!;
+          const currentMaterial = draftComponentMaterial(scope.role, componentFileId(selectedReview), this.snapshot(draft));
+          return currentMaterial && draftComponentHash(scope, draft.briefId, currentMaterial) === selectedReview.materialHash
+            ? [] : [selectedReview.id];
+        });
+        if (staleReviews.length) {
+          await tx.contentDraftReview.updateMany({
+            where: { id: { in: staleReviews }, status: { in: ['PENDING', 'APPROVED'] } },
+            data: { status: 'INVALIDATED', invalidatedAt: new Date() },
+          });
+        }
+      }
       return draft;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }
@@ -204,6 +236,106 @@ export class ContentDraftRepository {
     return review;
   }
 
+  async findComponentReviewReplay(
+    organizationId: string, draftId: string, slotId: string, actorId: string, input: DraftComponentSubmission,
+  ) {
+    const review = await this.prisma.contentDraftReview.findUnique({
+      where: { organizationId_commandId: { organizationId, commandId: input.commandId } },
+    });
+    if (review) this.assertReplay(review.requestHash, this.componentRequestHash(draftId, slotId, actorId, input));
+    return review;
+  }
+
+  submitComponentReview(
+    organizationId: string, draftId: string, slotId: string, actorId: string,
+    input: DraftComponentSubmission, verifyAssets: VerifyAssets,
+  ) {
+    this.assertCommand(input.commandId);
+    return this.prisma.$transaction(async (tx) => {
+      const draft = await this.lockDraft(tx, organizationId, draftId);
+      const requestHash = this.componentRequestHash(draftId, slotId, actorId, input);
+      const where = { organizationId_commandId: { organizationId, commandId: input.commandId } };
+      const replay = await tx.contentDraftReview.findUnique({ where });
+      if (replay) {
+        this.assertReplay(replay.requestHash, requestHash);
+        return replay;
+      }
+      if (draft.revision !== input.revision) this.revisionConflict(draft.revision);
+      const plan = await this.lockReviewPlan(tx, draft);
+      if (!plan || plan.archived || plan.deletedAt || !plan.componentReviewRequired) {
+        throw new NotFoundException({ code: 'PLAN_ITEM_NOT_FOUND' });
+      }
+      const slot = await tx.campaignItemComponentSlot.findUnique({
+        where: { campaignItemId_id: { campaignItemId: plan.id, id: slotId } },
+        include: { selectedReview: true },
+      });
+      if (!slot || slot.archivedAt) throw new NotFoundException({ code: 'PLAN_SLOT_NOT_FOUND' });
+      if (slot.assignment !== 'HUMAN' || (slot.assigneeUserId && slot.assigneeUserId !== actorId)) {
+        throw new ForbiddenException({ code: 'PLAN_SLOT_ASSIGNEE_REQUIRED' });
+      }
+      if (slot.selectedReviewId !== (input.expectedPreviousReviewId ?? null)) {
+        throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED', selectedReviewId: slot.selectedReviewId });
+      }
+      const material = draftComponentMaterial(slot.role, input.fileId ?? null, this.snapshot(draft));
+      if (!material) throw new BadRequestException({ code: 'PLAN_SLOT_MATERIAL_INVALID' });
+      await this.pinAssets(tx, draft.id, material.attachments, verifyAssets);
+
+      let materialActorId: string | null = draft.lastEditedById ?? draft.createdById;
+      if (input.fileId) {
+        const file = await tx.file.findUnique({
+          where: { id: input.fileId, organizationId }, select: { metadata: true },
+        });
+        const meta = file?.metadata as Record<string, unknown> | null;
+        if (meta?.origin === 'ai-generated' || meta?.executionId) {
+          throw new BadRequestException({ code: 'PLAN_SLOT_HUMAN_MATERIAL_REQUIRED' });
+        }
+        materialActorId = typeof meta?.uploadedById === 'string' ? meta.uploadedById : null;
+      }
+
+      const component: DraftComponentReview = {
+        plannedItemId: plan.id, slotId, role: slot.role, submittedVia: 'HUMAN',
+        materialActorId, previousReviewId: slot.selectedReviewId,
+      };
+      const expectedHash = draftComponentHash(component, draft.briefId, material);
+      if (slot.selectedReview?.materialHash === expectedHash &&
+          slot.selectedReview.status !== 'INVALIDATED') {
+        throw new ConflictException({ code: 'PLAN_SLOT_NEW_MATERIAL_REQUIRED' });
+      }
+      await this.storeRevision(tx, draft);
+      const inserted = await tx.contentDraftReview.createMany({
+        data: {
+          organizationId, draftId, revision: draft.revision, commandId: input.commandId,
+          requestHash, submittedById: actorId, scopeKey: 'COMPONENT:' + slot.id + ':' + input.commandId,
+          material, component: { ...component }, materialHash: expectedHash,
+        },
+        skipDuplicates: true,
+      });
+      const review = await tx.contentDraftReview.findUniqueOrThrow({ where });
+      this.assertReplay(review.requestHash, requestHash);
+      if (!inserted.count) return review;
+
+      if (slot.selectedReviewId) {
+        await tx.contentDraftReview.updateMany({
+          where: { id: slot.selectedReviewId, status: { in: ['PENDING', 'APPROVED'] } },
+          data: { status: 'INVALIDATED', invalidatedAt: new Date() },
+        });
+      }
+      await tx.campaignItemComponentSlot.update({
+        where: { campaignItemId_id: { campaignItemId: plan.id, id: slot.id } },
+        data: { selectedReviewId: review.id },
+      });
+      await this.invalidatePackageReviews(tx, draft);
+      return review;
+    });
+  }
+
+  private componentRequestHash(draftId: string, slotId: string, actorId: string, input: DraftComponentSubmission) {
+    return draftHash([
+      'component-review-v1', draftId, slotId, actorId, input.revision,
+      input.fileId ?? null, input.expectedPreviousReviewId ?? null,
+    ]);
+  }
+
   submitReview(
     organizationId: string, draftId: string, actorId: string, revision: number, commandId: string,
     targetId: string | null, resolveTarget: ResolveTarget, verifyAssets: VerifyAssets,
@@ -224,10 +356,20 @@ export class ContentDraftRepository {
       }
       const target = targetId ? await resolveTarget(tx, targetId) : null;
       if (targetId && !target) throw new NotFoundException({ code: 'DRAFT_TARGET_NOT_FOUND' });
-      const scopeKey = target ? target.kind + ':' + draftHash(target.url) : 'EDITORIAL';
-      const duplicate = await tx.contentDraftReview.findUnique({
-        where: { draftId_revision_scopeKey: { draftId, revision, scopeKey } },
-      });
+      const selection = target ? await this.requireComponentSelection(tx, draft) : null;
+      const targetScope = target ? target.kind + ':' + draftHash(target.url) : 'EDITORIAL';
+      const scopePrefix = selection ? targetScope + ':' + selection.hash + ':' : null;
+      const scopeKey = scopePrefix ? scopePrefix + commandId : targetScope;
+      const duplicate = scopePrefix
+        ? await tx.contentDraftReview.findFirst({
+            where: {
+              organizationId, draftId, revision, scopeKey: { startsWith: scopePrefix },
+              status: { not: 'INVALIDATED' },
+            },
+          })
+        : await tx.contentDraftReview.findUnique({
+            where: { draftId_revision_scopeKey: { draftId, revision, scopeKey } },
+          });
       if (duplicate) throw new ConflictException({ code: 'DRAFT_REVIEW_ALREADY_SUBMITTED' });
 
       const material = this.snapshot(draft);
@@ -237,6 +379,7 @@ export class ContentDraftRepository {
           organizationId, draftId, revision, scopeKey, commandId, requestHash, submittedById: actorId,
           materialHash: materialHash(draftId, revision, material, target),
           material, target: target ? { ...target } : Prisma.DbNull,
+          componentSelectionHash: selection?.hash,
         },
         skipDuplicates: true,
       });
@@ -265,6 +408,21 @@ export class ContentDraftRepository {
           review.reason === reason && review.changeTarget === changeTarget) return review;
       if (review.status !== 'PENDING') throw new ConflictException({ code: 'DRAFT_REVIEW_NOT_PENDING' });
 
+      const component = componentReview(review);
+      if (component) {
+        if (changeTarget) throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
+        if (component.materialActorId === actorId) {
+          throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
+        }
+        await this.assertCurrentComponent(tx, draft, review, component, verifyAssets);
+        const decided = await tx.contentDraftReview.update({
+          where: { id: reviewId, organizationId },
+          data: { status, reason, decidedById: actorId, decidedAt: new Date() },
+        });
+        if (decision === 'REQUEST_CHANGES') await this.invalidatePackageReviews(tx, draft);
+        return decided;
+      }
+
       const material = review.material as { content?: string; attachments?: unknown };
       if (changeTarget !== null && (
         changeTarget === 'caption'
@@ -272,7 +430,8 @@ export class ContentDraftRepository {
           : !storedAttachments(material.attachments).some(({ fileId }) => changeTarget === `file:${fileId}`)
       )) throw new BadRequestException({ code: 'DRAFT_REVIEW_CHANGE_TARGET_INVALID' });
 
-      await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
+      const selection = await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
+      if (selection?.actors.has(actorId)) throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
       return tx.contentDraftReview.update({
         where: { id: reviewId, organizationId },
         data: { status, reason, changeTarget, decidedById: actorId, decidedAt: new Date() },
@@ -333,7 +492,104 @@ export class ContentDraftRepository {
     if (materialHash(draft.id, draft.revision, material, target) !== review.materialHash) {
       throw new ConflictException({ code: 'DRAFT_REVIEW_MATERIAL_CHANGED' });
     }
+    const selection = target ? await this.requireComponentSelection(tx, draft) : null;
+    if ((selection?.hash ?? null) !== review.componentSelectionHash) {
+      throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
+    }
     await verifyAssets(tx, material.attachments);
+    return selection;
+  }
+
+  private async invalidatePackageReviews(tx: Prisma.TransactionClient, draft: ContentDraft) {
+    await tx.contentDraftReview.updateMany({
+      where: {
+        organizationId: draft.organizationId, draftId: draft.id, status: { in: ['PENDING', 'APPROVED'] },
+        component: { equals: Prisma.DbNull }, receipt: { equals: Prisma.DbNull },
+      },
+      data: { status: 'INVALIDATED', invalidatedAt: new Date() },
+    });
+  }
+
+  private async lockReviewPlan(tx: Prisma.TransactionClient, draft: ContentDraft): Promise<ReviewPlan | undefined> {
+    const [plan] = await tx.$queryRaw<ReviewPlan[]>`
+      SELECT item."id", item."componentReviewRequired", campaign."archived", campaign."deletedAt"
+      FROM "CampaignItem" item JOIN "Campaign" campaign ON campaign."id" = item."campaignId"
+      WHERE item."plannedDraftId" = ${draft.id} AND item."organizationId" = ${draft.organizationId}
+        AND item."campaignId" = ${draft.campaignId} AND item."entityType" = 'FACEBOOK_PLAN'
+        AND campaign."organizationId" = ${draft.organizationId}
+      FOR UPDATE OF item FOR SHARE OF campaign
+    `;
+    return plan;
+  }
+
+  private readReviewSlots(tx: Prisma.TransactionClient, planId: string) {
+    return tx.campaignItemComponentSlot.findMany({
+      where: { campaignItemId: planId, archivedAt: null },
+      orderBy: [{ position: 'asc' }, { id: 'asc' }],
+      include: { selectedReview: true },
+    });
+  }
+
+  private async assertCurrentComponent(
+    tx: Prisma.TransactionClient, draft: ContentDraft, review: ContentDraftReview,
+    component: DraftComponentReview, verifyAssets: VerifyAssets,
+  ) {
+    const plan = await this.lockReviewPlan(tx, draft);
+    if (!plan || plan.id !== component.plannedItemId || plan.archived || plan.deletedAt) {
+      throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
+    }
+    const slot = await tx.campaignItemComponentSlot.findUnique({
+      where: { campaignItemId_id: { campaignItemId: plan.id, id: component.slotId } },
+    });
+    if (!slot || slot.archivedAt || slot.role !== component.role || slot.assignment !== component.submittedVia ||
+        slot.selectedReviewId !== review.id) {
+      throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
+    }
+    const material = draftComponentMaterial(slot.role, componentFileId(review), this.snapshot(draft));
+    if (!material || draftComponentHash(component, draft.briefId, material) !== review.materialHash) {
+      throw new ConflictException({ code: 'PLAN_SLOT_MATERIAL_CHANGED' });
+    }
+    await verifyAssets(tx, material.attachments);
+  }
+
+  private async requireComponentSelection(tx: Prisma.TransactionClient, draft: ContentDraft) {
+    const plan = await this.lockReviewPlan(tx, draft);
+    if (!plan?.componentReviewRequired) return null;
+    if (plan.archived || plan.deletedAt) throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED' });
+    const material = this.snapshot(draft);
+    const slots = await this.readReviewSlots(tx, plan.id);
+    const approved: string[][] = [];
+    const media: string[] = [];
+    const actors = new Set<string>();
+    let caption = false;
+    for (const slot of slots) {
+      const review = slot.selectedReview;
+      if (!review) {
+        if (slot.required) throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
+        continue;
+      }
+      const component = componentReview(review);
+      const fileId = componentFileId(review);
+      const selected = draftComponentMaterial(slot.role, fileId, material);
+      if (!component || component.plannedItemId !== plan.id || component.slotId !== slot.id || component.role !== slot.role ||
+          component.submittedVia !== slot.assignment || review.organizationId !== draft.organizationId || review.draftId !== draft.id ||
+          review.status !== 'APPROVED' || !selected || draftComponentHash(component, draft.briefId, selected) !== review.materialHash) {
+        throw new ConflictException({ code: 'PLAN_SLOT_REVIEW_REQUIRED', slotId: slot.id });
+      }
+      approved.push([slot.id, review.id, review.materialHash]);
+      if (fileId) media.push(fileId);
+      else caption = true;
+      actors.add(review.submittedById);
+      if (component.materialActorId) actors.add(component.materialActorId);
+    }
+    if (caption !== Boolean(material.content.trim()) || media.length !== material.attachments.length ||
+        media.some((fileId, index) => material.attachments[index].fileId !== fileId)) {
+      throw new ConflictException({ code: 'PLAN_SLOT_MATERIAL_UNCOVERED' });
+    }
+    // Include all ordered active slot rules so removing or adding a slot changes a pending release snapshot.
+    const hash = draftHash(['component-selection-v1', plan.id, slots.map((slot) =>
+      [slot.id, slot.role, slot.required, slot.assignment]), approved]);
+    return { hash, actors };
   }
 
   private createWhere(organizationId: string, createCommandId: string) {

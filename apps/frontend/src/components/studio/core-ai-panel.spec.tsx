@@ -26,7 +26,7 @@ vi.mock('@postmill-ai/react/form/select', () => ({
 import { CoreAiPanel, type CoreAiPanelProps } from './core-ai-panel';
 
 const models = {
-  enabled: true, credentialConfigured: true, textModel: 'verified/text', imageModel: 'verified/image',
+  enabled: true, imageAvailable: true, credentialConfigured: true, textModel: 'verified/text', imageModel: 'verified/image',
   suggestedTextModel: 'suggested/text', suggestedImageModel: 'suggested/image',
 };
 const response = (value: unknown, ok = true, status = 200) => ({ ok, status, json: async () => value });
@@ -104,13 +104,32 @@ describe('Marketing Core contextual AI', () => {
     const { props } = setup({ brandId: 'brand-1' });
     fireEvent.change(screen.getByLabelText('New image description'), { target: { value: 'A classroom in warm light' } });
     fireEvent.change(screen.getByLabelText('Aspect ratio'), { target: { value: '16:9' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Generate a new image' }));
+    const generate = screen.getByRole<HTMLButtonElement>('button', { name: 'Generate a new image' });
+    await waitFor(() => expect(generate.disabled).toBe(false));
+    fireEvent.click(generate);
     await screen.findByText('Generated image saved in Files');
     expect(props.onAttach).not.toHaveBeenCalled();
     expect(JSON.parse(fetchMock.mock.calls.find(([path]) => path === '/content-drafts/ai-images')![1].body))
       .toMatchObject({ prompt: 'A classroom in warm light', aspectRatio: '16:9', resolution: '1K', format: 'png', brandId: 'brand-1' });
     fireEvent.click(screen.getByRole('button', { name: 'Attach generated image' }));
     expect(props.onAttach).toHaveBeenCalledWith({ id: 'file-1', path: '/uploads/image.png', name: 'Generated image', mime: 'image/png', kind: 'image' });
+  });
+
+  it('disables image generation until storage is available and keeps text suggestions usable', async () => {
+    fetchMock.mockImplementation(async (path: string) => path === '/content-drafts/ai-models'
+      ? response({ ...models, imageAvailable: false })
+      : response({ id: 'text-1', status: 'SETTLED', requestedModel: 'verified/text', quotedUsd: '0.01',
+        result: { text: 'A revised caption', draftId: 'draft-1', baseRevision: 3 } }));
+    setup();
+    fireEvent.change(screen.getByLabelText('New image description'), { target: { value: 'A scene' } });
+    await screen.findByText(/^Drive uploads are unavailable/);
+    const generate = screen.getByRole<HTMLButtonElement>('button', { name: 'Generate a new image' });
+    expect(generate.disabled).toBe(true);
+    fireEvent.click(generate);
+    expect(fetchMock.mock.calls.some(([path]) => path === '/content-drafts/ai-images')).toBe(false);
+    fireEvent.change(screen.getByLabelText('Text instructions'), { target: { value: 'Rewrite' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Suggest text' }));
+    await screen.findByText('A revised caption');
   });
 
   it('keeps an actionable manual fallback on provider rejection without exposing upstream errors', async () => {

@@ -208,8 +208,8 @@ token is passed per call, outside the cached kernel capability. The adapter
 checks Drive metadata before and after streaming, bounds reads to the stored
 size and verifies the complete bytes. Consumers must finish reading into
 private staging before returning reviewed bytes or making external side effects.
-The generic storage paths still cannot create, upload, mount, or migrate Drive
-objects. No writer issues these locators yet.
+The generic storage paths cannot create, upload, mount, or migrate Drive objects.
+The gated managed-upload path issues these locators after verified readback.
 
 Marketing Core server uploads through explicit mounted connections record the
 connection on the File row. Draft reads resolve that organization-scoped
@@ -237,3 +237,26 @@ The verified receipt must match the expected original ID, MIME, size and SHA-256
 the pinned connection and root under lock, creates the existing File record, and records completion
 in one transaction. Completion replay returns the same file ID even if the user later removed the
 file. Legacy expiration excludes Drive intents so unknown outcomes remain available for reconciliation.
+
+
+### Import from an authorized Drive source
+
+`describeDriveImportSource` accepts a supported Drive link or a Picker selection
+with an OAuth grant that can access the specific file. It requires Drive's
+`canDownload` and `canCopy` capabilities, a caller-approved binary MIME and size,
+and a stable Drive version. It hashes the entire streamed source and returns
+the actual SHA-256. Store a source resource key only in protected import state.
+A link by itself grants no access. A source that cannot be downloaded or copied
+cannot supply managed bytes. A separate reference-only path can retain it for
+research if the user is authorized.
+
+Before transfer, persist the immutable source proof and the new destination intent.
+Use a fresh provider-reserved destination ID and set its expected SHA-256, MIME
+and size from the source proof. Never pass the selected source ID to the managed
+writer as its destination ID. On retry, reconcile the destination against the
+same intent. `readDriveImportChunk` accepts a range at the confirmed offset,
+validates the exact response, limits one chunk to 4 MiB, and brackets the read
+with source permission and metadata checks. Finish only after the existing
+managed writer reads back the entire destination against the source SHA-256
+and the caller rechecks source permissions with `assertDriveImportSourceCurrent`.
+The provider primitive has no endpoint, Picker UI, import ledger, or disk spool.

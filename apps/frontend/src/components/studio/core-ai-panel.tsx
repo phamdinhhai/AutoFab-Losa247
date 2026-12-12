@@ -13,6 +13,7 @@ import { usePermissions } from '../layout/use-permissions';
 
 interface Models {
   enabled: boolean;
+  imageAvailable: boolean;
   credentialConfigured: boolean;
   textModel: string | null;
   imageModel: string | null;
@@ -77,6 +78,7 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
   const uncertain = Boolean(pending.current || execution && ['RESERVED', 'DISPATCHING', 'UNKNOWN'].includes(execution.status));
   const stale = !base || draft?.id !== base.draftId || draft?.revision !== base.revision || content !== base.content || dirty;
 
+  const imageStorageUnavailable = t('drive_upload_unavailable', 'Drive uploads are unavailable. Check the storage connection and try again.');
   const failure = t('studio_ai_failed_manual', 'AI could not complete this request. You can keep writing and saving manually. Check provider, model, budget and permissions in Settings.');
   const acceptExecution = (value: Execution) => {
     setExecution(value);
@@ -97,7 +99,7 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
       const value = await response.json().catch(() => null);
       if (!response.ok) {
         if (response.status >= 400 && response.status < 500) pending.current = null;
-        setMessage(failure);
+        setMessage(value?.code === 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' ? imageStorageUnavailable : failure);
         return;
       }
       if (!value?.id || typeof value.status !== 'string') throw new Error();
@@ -121,7 +123,7 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
   };
 
   const generateImage = () => {
-    if (disabled || uncertain || !imagePrompt.trim()) return;
+    if (disabled || uncertain || models?.imageAvailable !== true || !imagePrompt.trim()) return;
     setBase(null);
     void dispatch({ path: '/content-drafts/ai-images', body: JSON.stringify({
       commandId: crypto.randomUUID(), prompt: imagePrompt, brandId: brandId || undefined,
@@ -196,7 +198,10 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
             {['png', 'jpeg', 'webp'].map((value) => <option key={value} value={value}>{value.toUpperCase()}</option>)}
           </Select>
         </div>
-        <Button disabled={disabled || uncertain || !imagePrompt.trim()} loading={busy} onClick={generateImage}>{t('studio_ai_new_image', 'Generate a new image')}</Button>
+        {models?.enabled && models.imageAvailable === false && (
+          <p role="status" className="text-sm text-newTableText">{imageStorageUnavailable}</p>
+        )}
+        <Button disabled={disabled || uncertain || models?.imageAvailable !== true || !imagePrompt.trim()} loading={busy} onClick={generateImage}>{t('studio_ai_new_image', 'Generate a new image')}</Button>
       </div>
     </div>
     {message && <p role="status" className="text-sm text-newTableText">{message}</p>}

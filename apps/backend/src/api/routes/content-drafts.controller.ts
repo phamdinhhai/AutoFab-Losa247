@@ -1,6 +1,6 @@
 
 import {
-  Body, Controller, DefaultValuePipe, Get, Header, Param, ParseEnumPipe, ParseIntPipe, Post, Put, Query,
+  Body, Controller, DefaultValuePipe, Get, Header, Param, ParseEnumPipe, ParseIntPipe, ParseUUIDPipe, Post, Put, Query,
   StreamableFile, UseGuards,
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
@@ -72,6 +72,24 @@ class SubmitDraftReviewDto {
   @IsOptional()
   @Matches(/^[A-Za-z0-9_-]{1,128}$/)
   targetId?: string | null;
+}
+
+class SubmitDraftComponentReviewDto {
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  revision!: number;
+
+  @Matches(DRAFT_COMMAND_ID)
+  commandId!: string;
+
+  @ValidateIf((_, value) => value !== undefined)
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  fileId?: string;
+
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  expectedPreviousReviewId?: string | null;
 }
 
 class DecideDraftReviewDto {
@@ -323,6 +341,18 @@ export class ContentDraftsController {
     @Body() body: SubmitDraftReviewDto,
   ) {
     return this.drafts.submitReview(org.id, id, user.id, body);
+  }
+
+  @Post('/:id/component-reviews/:slotId')
+  @RequirePermission('posts', 'update')
+  submitComponentReview(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Param('slotId', new ParseUUIDPipe({ version: '4' })) slotId: string,
+    @Body() body: SubmitDraftComponentReviewDto,
+  ) {
+    return this.drafts.submitComponentReview(org.id, id, slotId, user.id, body);
   }
 
   @Post('/:id/reviews/:reviewId/decision')

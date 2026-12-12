@@ -5973,5 +5973,6 @@
   "drive_upload_unavailable": "ドライブへのアップロードを利用できません。ストレージ接続を確認して、もう一度お試しください。",
   "drive_upload_pending": "アップロードを確認できませんでした。同じファイルを選び直して、状態を確認してください。",
   "drive_upload_storage_label": "Google ドライブにアップロード中",
-  "drive_managed_upload_active": "スタジオからドライブにアップロードできます。"
+  "drive_managed_upload_active": "スタジオからドライブにアップロードできます。",
+  "production_component_reviews_required": "投稿全体を公開申請する前に、この計画の必須項目を承認してください。"
 }

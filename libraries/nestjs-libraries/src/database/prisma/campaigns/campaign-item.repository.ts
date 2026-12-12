@@ -11,7 +11,10 @@ const facebookPlanSelect = {
   componentSlots: {
     where: { archivedAt: null },
     orderBy: [{ position: 'asc' }, { id: 'asc' }],
-    select: { id: true, role: true, required: true, dueAt: true, assignment: true, assigneeUserId: true },
+    select: {
+      id: true, role: true, required: true, dueAt: true, assignment: true, assigneeUserId: true,
+      selectedReviewId: true, selectedReview: { select: { status: true, revision: true } },
+    },
   },
 } satisfies Prisma.CampaignItemSelect;
 
@@ -74,7 +77,7 @@ export class CampaignItemRepository {
       const where = { id: itemId, ...this.facebookPlanScope(organizationId, campaignId) };
       const updated = await tx.campaignItem.updateMany({
         where: { ...where, planningRevision: expectedRevision },
-        data: { planningRevision: { increment: 1 } },
+        data: { planningRevision: { increment: 1 }, ...(slots.length ? { componentReviewRequired: true } : {}) },
       });
       if (!updated.count) {
         const item = await tx.campaignItem.findUnique({ where, select: { planningRevision: true } });
@@ -84,13 +87,41 @@ export class CampaignItemRepository {
 
       const previous = await tx.campaignItemComponentSlot.findMany({
         where: { campaignItemId: itemId, archivedAt: null },
-        select: { id: true, role: true, assigneeUserId: true },
+        select: { id: true, role: true, assigneeUserId: true, assignment: true, required: true, position: true, selectedReviewId: true },
       });
       const active = new Map(previous.map((slot) => [slot.id, slot]));
       await this.validateNewAssignees(tx, organizationId, slots.filter((slot) => {
         const existing = active.get(slot.id);
         return !existing || existing.assigneeUserId !== slot.assigneeUserId;
       }));
+
+      const incoming = new Map(slots.map((slot) => [slot.id, slot]));
+      const staleReviews = previous.flatMap((slot) => {
+        const next = incoming.get(slot.id);
+        return slot.selectedReviewId && (!next || next.assignment !== slot.assignment) ? [slot.selectedReviewId] : [];
+      });
+      const changedSelection = previous.length !== slots.length || slots.some((slot) => {
+        const prior = active.get(slot.id);
+        return !prior || prior.assignment !== slot.assignment || prior.required !== slot.required || prior.position !== slot.position;
+      });
+      if (staleReviews.length) {
+        await tx.contentDraftReview.updateMany({
+          where: { organizationId, id: { in: staleReviews }, status: { in: ['PENDING', 'APPROVED'] } },
+          data: { status: 'INVALIDATED', invalidatedAt: new Date() },
+        });
+      }
+      if (changedSelection) {
+        const { plannedDraftId } = await tx.campaignItem.findUniqueOrThrow({ where, select: { plannedDraftId: true } });
+        if (plannedDraftId) {
+          await tx.contentDraftReview.updateMany({
+            where: {
+              organizationId, draftId: plannedDraftId, status: { in: ['PENDING', 'APPROVED'] },
+              component: { equals: Prisma.DbNull }, target: { not: Prisma.DbNull }, receipt: { equals: Prisma.DbNull },
+            },
+            data: { status: 'INVALIDATED', invalidatedAt: new Date() },
+          });
+        }
+      }
 
       // Archive removed slots so their identities cannot be reallocated to other work.
       await tx.campaignItemComponentSlot.updateMany({

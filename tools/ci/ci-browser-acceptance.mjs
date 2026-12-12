@@ -228,6 +228,7 @@ try {
     await draftPage.close();
   }
 
+  let plannedCaption;
   if (marketingCore) {
     const planner = await context.newPage();
     const otherPlanner = await context.newPage();
@@ -336,6 +337,13 @@ try {
       const linkedPlan = await linked.json();
       assert.equal(linkedPlan.draftId, draft.id);
       assert.deepEqual(linkedPlan.slots, saved.slots);
+      const captionSlot = { id: randomUUID(), role: 'TEXT', required: true, assignment: 'HUMAN' };
+      const configured = await sessionCommand(context, endpoint, {
+        expectedRevision: linkedPlan.revision,
+        slots: [...linkedPlan.slots.map(({ selectedReviewId, selectedReview, ...slot }) => slot), captionSlot],
+      }, 'PUT');
+      assert.equal(configured.status(), 200);
+      plannedCaption = { draftId: draft.id, slotId: captionSlot.id };
       record(check, true, 'Plan before draft, command replay, independent image slots, conflict, separated views and canonical Studio link');
     } catch (error) {
       record(check, false, String(error));
@@ -363,6 +371,56 @@ try {
       await reviewer.locator('input[name="password"]').fill(reviewerPassword);
       await reviewer.locator('button[type="submit"]').click();
       await reviewer.waitForURL((u) => !u.pathname.startsWith('/auth'), { timeout: 20000 });
+
+      if (plannedCaption) {
+        try {
+          const { draftId, slotId } = plannedCaption;
+          const slot = writer.getByTestId('component-review-slot-' + slotId);
+          const componentEndpoint = `/content-drafts/${draftId}/component-reviews/${slotId}`;
+          const captionInput = writer.locator('textarea[rows="13"]');
+          const submitCaption = async () => {
+            const [submitted] = await Promise.all([
+              expectResponse(writer, componentEndpoint, 'POST', 201),
+              slot.getByRole('button', { name: /Submit for Approval|G\u1eedi (?:ph\u00ea )?duy\u1ec7t/i }).click(),
+            ]);
+            return submitted.json();
+          };
+          await writer.goto(BASE_URL + '/studio?draftId=' + encodeURIComponent(draftId), { waitUntil: 'domcontentloaded' });
+          await slot.waitFor();
+          const previous = await submitCaption();
+          assert.equal(previous.component.slotId, slotId);
+          assert.equal(previous.component.submittedVia, 'HUMAN');
+          await reviewer.goto(BASE_URL + '/approvals?draftId=' + encodeURIComponent(draftId) +
+            '&reviewId=' + encodeURIComponent(previous.id), { waitUntil: 'domcontentloaded' });
+          const reviewCard = reviewer.locator('article[id="' + previous.id + '"]');
+          await reviewCard.getByRole('textbox', { name: /Reason|L\u00fd do/i }).fill('Revise this caption only.');
+          await Promise.all([
+            expectResponse(reviewer, `/content-drafts/${draftId}/reviews/${previous.id}/decision`, 'POST', 201),
+            reviewCard.getByRole('button', { name: /Request changes|Y\u00eau c\u1ea7u (s\u1eeda|ch\u1ec9nh)/i }).click(),
+          ]);
+          await writer.reload({ waitUntil: 'domcontentloaded' });
+          await slot.waitFor();
+          await captionInput.fill('Caption revised after specific feedback');
+          await Promise.all([
+            expectResponse(writer, '/content-drafts/' + draftId, 'PUT', 200),
+            writer.getByRole('button', { name: /^(Save Draft|Save Changes|L\u01b0u b\u1ea3n nh\u00e1p|L\u01b0u thay \u0111\u1ed5i)$/i }).click(),
+          ]);
+          const replacement = await submitCaption();
+          assert.equal(replacement.component.previousReviewId, previous.id);
+          assert.equal(replacement.content, 'Caption revised after specific feedback');
+          await reviewer.goto(BASE_URL + '/approvals?draftId=' + encodeURIComponent(draftId) +
+            '&reviewId=' + encodeURIComponent(replacement.id), { waitUntil: 'domcontentloaded' });
+          const replacementCard = reviewer.locator('article[id="' + replacement.id + '"]');
+          await Promise.all([
+            expectResponse(reviewer, `/content-drafts/${draftId}/reviews/${replacement.id}/decision`, 'POST', 201),
+            replacementCard.getByRole('button', { name: /^(Approve|Duy\u1ec7t|Ph\u00ea duy\u1ec7t)$/i }).click(),
+          ]);
+          record('planned-human-caption-change-and-resubmit', true);
+          await snap(reviewer, '22-planned-caption-review.png');
+        } catch (error) {
+          record('planned-human-caption-change-and-resubmit', false, String(error));
+        }
+      }
 
       const brandResult = await sessionCommand(context, '/brands', {
         name: 'Thương hiệu Khoá học CI',

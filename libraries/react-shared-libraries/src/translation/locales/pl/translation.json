@@ -6018,5 +6018,6 @@
   "drive_upload_unavailable": "Przesyłanie na Dysk jest niedostępne. Sprawdź połączenie z magazynem i spróbuj ponownie.",
   "drive_upload_pending": "Nie udało się potwierdzić przesłania. Wybierz ponownie ten sam plik, by sprawdzić jego stan.",
   "drive_upload_storage_label": "Przesyłanie na Dysk Google",
-  "drive_managed_upload_active": "Możesz przesyłać pliki ze Studio na Dysk."
+  "drive_managed_upload_active": "Możesz przesyłać pliki ze Studio na Dysk.",
+  "production_component_reviews_required": "Zatwierdź wymagane komponenty tego planu przed przesłaniem całego wpisu do zatwierdzenia publikacji."
 }

@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import useSWR from 'swr';
+import useSWRInfinite from 'swr/infinite';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -37,6 +39,9 @@ export interface DraftReview {
   campaignId: string | null;
   materialHash: string;
   target: ManualTarget | null;
+  component?: {
+    slotId: string; role: ComponentRole; submittedVia?: 'HUMAN'; materialActorId?: string | null;
+  } | null;
   submittedById: string;
   decidedById: string | null;
   reason: string | null;
@@ -44,6 +49,30 @@ export interface DraftReview {
   createdAt: string;
   handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED';
   receipt: { url: string; status: 'MANUAL_REPORTED'; reportedAt: string } | null;
+}
+
+type ComponentRole = 'TEXT' | 'IMAGE' | 'USER_VIDEO';
+type ComponentSlot = {
+  id: string;
+  role: ComponentRole;
+  required: boolean;
+  assignment: 'HUMAN' | 'AI';
+  assigneeUserId: string | null;
+  selectedReviewId?: string | null;
+  selectedReview?: { status: ReviewStatus; revision: number } | null;
+};
+type ReviewableDraft = {
+  id: string; revision: number; campaignId?: string | null;
+  plannedItemId?: string | null; componentReviewRequired?: boolean;
+};
+type ReviewableAttachment = { id: string; name: string; mime: string };
+
+export function draftComponentRoleLabel(role: ComponentRole, t: ReturnType<typeof useT>) {
+  return {
+    TEXT: t('draft_review_change_caption', 'Caption'),
+    IMAGE: t('production_plan_image', 'Image'),
+    USER_VIDEO: t('production_plan_user_video', 'User video'),
+  }[role];
 }
 
 const labelForStatus = (status: ReviewStatus, t: ReturnType<typeof useT>) => ({
@@ -70,6 +99,7 @@ export function useDraftReviewStatus() {
 }
 
 export function draftReviewChangeLabel(review: DraftReview, t: ReturnType<typeof useT>) {
+  if (review.component) return review.attachments[0]?.name || draftComponentRoleLabel(review.component.role, t);
   if (review.changeTarget === 'caption') return t('draft_review_change_caption', 'Caption');
   if (review.changeTarget?.startsWith('file:')) {
     return review.attachments.find(({ fileId }) => review.changeTarget === `file:${fileId}`)?.name
@@ -80,12 +110,115 @@ export function draftReviewChangeLabel(review: DraftReview, t: ReturnType<typeof
 
 const controlClass = 'rounded-lg border border-newTableBorder bg-newBgColor px-3 py-2 text-textColor';
 
+function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }: {
+  draft: ReviewableDraft;
+  attachments: ReviewableAttachment[];
+  dirty: boolean;
+  canSubmit: boolean;
+  onChange: () => Promise<unknown>;
+}) {
+  const t = useT();
+  const fetch = useFetch();
+  const userId = useUser()?.id;
+  const path = draft.campaignId && draft.plannedItemId
+    ? '/campaigns/' + encodeURIComponent(draft.campaignId) + '/planned-items/' +
+      encodeURIComponent(draft.plannedItemId) + '/slots'
+    : null;
+  const plan = useSWR<{ slots: ComponentSlot[] }>(path, async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error();
+    return response.json();
+  });
+  const [picks, setPicks] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const active = useRef(false);
+  const commands = useRef(new Map<string, string>());
+
+  async function submit(slot: ComponentSlot, fileId?: string) {
+    if (active.current || dirty || !canSubmit) return;
+    active.current = true;
+    setBusy(slot.id);
+    setFailed(null);
+    const material = {
+      revision: draft.revision, fileId, expectedPreviousReviewId: slot.selectedReviewId || undefined,
+    };
+    const key = JSON.stringify([slot.id, material]);
+    const commandId = commands.current.get(key) ?? crypto.randomUUID();
+    commands.current.set(key, commandId);
+    try {
+      const response = await fetch('/content-drafts/' + encodeURIComponent(draft.id) +
+        '/component-reviews/' + encodeURIComponent(slot.id), {
+        method: 'POST', body: JSON.stringify({ ...material, commandId }),
+      });
+      if (!response.ok) throw new Error();
+      await Promise.all([plan.mutate(), onChange()]);
+    } catch {
+      setFailed(slot.id);
+      await plan.mutate().catch(() => undefined);
+    } finally {
+      active.current = false;
+      setBusy(null);
+    }
+  }
+
+  if (!path) return null;
+  if (plan.error) return <Button secondary onClick={() => void plan.mutate()}>{t('retry', 'Retry')}</Button>;
+  if (plan.isLoading) return <p role="status">{t('loading', 'Loading')}</p>;
+  return (
+    <div className="flex flex-col gap-2">
+      {plan.data?.slots.map((slot) => {
+        const role = draftComponentRoleLabel(slot.role, t);
+        const candidate = picks[slot.id];
+        const caption = slot.role === 'TEXT';
+        const eligible = attachments.filter(({ mime }) => mime.startsWith(slot.role === 'IMAGE' ? 'image/' : 'video/'));
+        const canAct = canSubmit && slot.assignment === 'HUMAN' && (!slot.assigneeUserId || slot.assigneeUserId === userId);
+        const review = slot.selectedReview;
+        const waiting = review?.status === 'PENDING' ||
+          (review?.status === 'APPROVED' && review.revision === draft.revision);
+        return (
+          <div key={slot.id} className="flex flex-wrap items-end gap-2 rounded-lg border border-newTableBorder p-3"
+            data-testid={'component-review-slot-' + slot.id}>
+            <div className="me-auto">
+              <p className="font-medium">{role}</p>
+              <p className="text-sm text-newTableText">
+                {slot.assignment === 'AI' ? t('production_plan_ai', 'AI') : t('production_plan_human', 'Human')}
+                {' ? '}
+                {review ? labelForStatus(review.status, t) :
+                  slot.required ? t('production_plan_required', 'Required') : t('production_plan_optional', 'Optional')}
+              </p>
+            </div>
+            {canAct && !waiting && (
+              <>
+                {!caption && <select className={controlClass} aria-label={role} value={candidate || ''}
+                  onChange={(event) => setPicks((previous) => ({ ...previous, [slot.id]: event.target.value }))}>
+                  <option value="">{t('draft_review_change_attachment', 'Attachment')}</option>
+                  {eligible.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                </select>}
+                <Button secondary loading={busy === slot.id} disabled={dirty || busy !== null || (!caption && !candidate)}
+                  onClick={() => void submit(slot, caption ? undefined : candidate)}>
+                  {t('studio_submit_approval', 'Submit for Approval')}
+                </Button>
+              </>
+            )}
+            {failed === slot.id && <p role="alert" className="text-dangerText">
+              {t('studio_submit_approval_failed', 'Could not submit for review.')}
+            </p>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function DraftReviewPanel({
   draft,
   dirty,
+  attachments = [],
 }: {
-  draft: { id: string; revision: number };
+  draft: ReviewableDraft;
   dirty: boolean;
+  attachments?: ReviewableAttachment[];
 }) {
   const t = useT();
   const fetch = useFetch();
@@ -93,17 +226,31 @@ export function DraftReviewPanel({
   const canSubmit = permissions.hasPermission('posts', 'update');
   const canManage = permissions.hasPermission('posts', 'manage');
   const [targetId, setTargetId] = useState('');
+  const [registeredTarget, setRegisteredTarget] = useState<ManualTarget | null>(null);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState<'submit' | 'target' | null>(null);
   const inFlight = useRef(false);
-  const command = useRef<{ key: string; id: string } | null>(null);
+  const commands = useRef<{ revision: number; ids: Map<string, string> } | null>(null);
   const reviews = useDraftReviews(draft.id);
-  const targets = useSWR<{ items: ManualTarget[] }>(canSubmit ? '/content-drafts/manual-targets' : null, async (url: string) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error(String(response.status));
-    return response.json();
-  });
+  const targets = useSWRInfinite<{ items: ManualTarget[]; hasMore: boolean }>(
+    (page: number, previous: { hasMore: boolean } | null) => {
+      if (!canSubmit || previous?.hasMore === false) return null;
+      return page === 0 ? '/content-drafts/manual-targets' : '/content-drafts/manual-targets?page=' + page;
+    },
+    async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(String(response.status));
+      return response.json();
+    },
+  );
+  const availableTargets = new Map(
+    (targets.data ?? []).flatMap(({ items }) => items.map((target) => [target.id, target] as const)),
+  );
+  if (registeredTarget && !availableTargets.has(registeredTarget.id)) {
+    availableTargets.set(registeredTarget.id, registeredTarget);
+  }
   const submitted = reviews.data?.items.some((review) =>
+    !review.component &&
     review.revision === draft.revision &&
     (review.target?.id ?? '') === targetId &&
     review.status !== 'INVALIDATED');
@@ -113,16 +260,24 @@ export function DraftReviewPanel({
     inFlight.current = true;
     setBusy('submit');
     setMessage(null);
-    const key = JSON.stringify([draft.revision, targetId]);
-    if (command.current?.key !== key) command.current = { key, id: crypto.randomUUID() };
+    if (commands.current?.revision !== draft.revision) {
+      commands.current = { revision: draft.revision, ids: new Map() };
+    }
+    const commandId = commands.current.ids.get(targetId) ?? crypto.randomUUID();
+    commands.current.ids.set(targetId, commandId);
     try {
       const response = await fetch(`/content-drafts/${encodeURIComponent(draft.id)}/reviews`, {
         method: 'POST',
-        body: JSON.stringify({ revision: draft.revision, targetId: targetId || null, commandId: command.current.id }),
+        body: JSON.stringify({ revision: draft.revision, targetId: targetId || null, commandId }),
       });
       if (!response.ok) {
         if (response.status === 409) {
+          const error = await response.json().catch(() => null);
           await reviews.mutate();
+          if (['PLAN_SLOT_REVIEW_REQUIRED', 'PLAN_SLOT_MATERIAL_UNCOVERED'].includes(error?.code)) {
+            throw new Error(t('production_component_reviews_required',
+              'Approve the required components in this plan before submitting the complete post for release.'));
+          }
           throw new Error(t('studio_text_draft_conflict', 'Someone saved a newer revision. Copy your edits before reloading.'));
         }
         throw new Error(t('studio_submit_approval_failed', 'Could not submit for review.'));
@@ -155,9 +310,10 @@ export function DraftReviewPanel({
       });
       if (!response.ok) throw new Error();
       const target: ManualTarget = await response.json();
-      await targets.mutate();
+      setRegisteredTarget(target);
       setTargetId(target.id);
       form.reset();
+      void targets.mutate().catch(() => undefined);
     } catch {
       setMessage({ error: true, text: t('workspace_update_failed', 'Update failed') });
     } finally {
@@ -169,6 +325,9 @@ export function DraftReviewPanel({
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
       <h2 className="font-semibold">{t('approvals_title', 'Approval Center')}</h2>
+      {draft.componentReviewRequired && <DraftComponentSlots
+        draft={draft} attachments={attachments} dirty={dirty} canSubmit={canSubmit} onChange={reviews.mutate}
+      />}
       {canSubmit && (
         <div className="flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm">
@@ -176,13 +335,18 @@ export function DraftReviewPanel({
             <select
               className={controlClass}
               value={targetId}
-              onChange={(event) => setTargetId(event.target.value)}
+              onChange={(event) => { setTargetId(event.target.value); setMessage(null); }}
               disabled={targets.isLoading || busy !== null}
             >
               <option value="">{t('draft_review_editorial', 'Editorial review')}</option>
-              {targets.data?.items.map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
+              {[...availableTargets.values()].map((target) => <option key={target.id} value={target.id}>{target.name}</option>)}
             </select>
           </label>
+          {!targets.error && targets.data?.at(-1)?.hasMore && (
+            <Button secondary disabled={targets.isValidating || busy !== null} onClick={() => void targets.setSize(targets.size + 1)}>
+              {t('templates_panel_load_more', 'Load more')}
+            </Button>
+          )}
           <Button
             loading={busy === 'submit'}
             disabled={dirty || submitted || busy !== null || reviews.isLoading}
@@ -228,7 +392,8 @@ export function DraftReviewPanel({
           {reviews.data.items.map((review) => (
             <li key={review.id} className="flex flex-wrap items-center gap-x-3 text-sm">
               <Link className="text-btnPrimaryAccent underline" href={`/approvals?reviewId=${encodeURIComponent(review.id)}&draftId=${encodeURIComponent(draft.id)}`}>
-                {review.target?.name || t('draft_review_editorial', 'Editorial review')}
+                {review.component ? draftComponentRoleLabel(review.component.role, t) :
+                  review.target?.name || t('draft_review_editorial', 'Editorial review')}
               </Link>
               <span>{t('draft_review_revision', 'Revision {{number}}', { number: review.revision })}</span>
               <span>{review.receipt ? t('draft_review_reported', 'Reported manually') : labelForStatus(review.status, t)}</span>

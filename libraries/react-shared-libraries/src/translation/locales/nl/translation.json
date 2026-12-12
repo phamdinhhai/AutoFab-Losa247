@@ -5972,5 +5972,6 @@
   "drive_upload_unavailable": "Uploaden naar Drive is niet beschikbaar. Controleer de opslagverbinding en probeer het opnieuw.",
   "drive_upload_pending": "De upload kon niet worden bevestigd. Selecteer hetzelfde bestand opnieuw om de status te controleren.",
   "drive_upload_storage_label": "Bezig met uploaden naar Google Drive",
-  "drive_managed_upload_active": "Uploaden vanuit Studio naar Drive is beschikbaar."
+  "drive_managed_upload_active": "Uploaden vanuit Studio naar Drive is beschikbaar.",
+  "production_component_reviews_required": "Keur de verplichte onderdelen van dit plan goed voordat je het volledige bericht ter publicatie indient."
 }

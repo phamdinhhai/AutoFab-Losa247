@@ -90,6 +90,7 @@ export class MarketingCoreAiService {
     const image = models.find(({ domain }) => domain === 'media');
     return {
       enabled: this.enabled(),
+      imageAvailable: this.enabled() && this.imageStorageAvailable(),
       credentialConfigured: Boolean(provider),
       textModel: text?.model ?? null,
       imageModel: image?.model ?? null,
@@ -198,6 +199,11 @@ export class MarketingCoreAiService {
     const previous = await this.executions.findReplay(organizationId, actorId, input.commandId, requestHash);
     if (previous) return this.status(organizationId, actorId, previous.id);
 
+    // A verified AI receipt needs a managed Drive asset before this flow can admit new charges.
+    if (!this.imageStorageAvailable()) {
+      throw new ConflictException({ code: 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' });
+    }
+
     const brand = await this.brandContext(organizationId, input.brandId);
     const { config, models } = await this.configuredModels(organizationId);
     const model = this.requireModel(config, models, 'media');
@@ -221,6 +227,10 @@ export class MarketingCoreAiService {
         result: async () => generated.bytes ? this.storeImage(organizationId, execution.id, adapter, generated.bytes, request.format) : null,
       };
     }, () => this.assertContextCurrent(organizationId, input.brandId, brand));
+  }
+
+  private imageStorageAvailable() {
+    return process.env.DRIVE_MANAGED_UPLOAD_ENABLED !== 'true';
   }
 
   private enabled() {

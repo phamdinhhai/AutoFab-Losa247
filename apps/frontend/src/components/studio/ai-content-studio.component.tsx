@@ -105,7 +105,10 @@ export const AiContentStudioComponent: FC = () => {
   const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
   const textDraftMode = !requestedPostId && !copyPostId &&
     (marketingCore || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
-  const [textDraft, setTextDraft] = useState<{ id: string; revision: number; campaignId?: string | null; briefId?: string | null } | null>(null);
+  const [textDraft, setTextDraft] = useState<{
+    id: string; revision: number; campaignId?: string | null; briefId?: string | null;
+    plannedItemId?: string | null; componentReviewRequired?: boolean;
+  } | null>(null);
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
   const [loadedCopyId, setLoadedCopyId] = useState<string | null>(null);
@@ -193,7 +196,10 @@ export const AiContentStudioComponent: FC = () => {
         if (!response.ok) throw new Error();
         const draft = await response.json();
         if (abort.signal.aborted) return;
-        setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId });
+        setTextDraft({
+          id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
+          plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
+        });
         setCanvasContent(draft.content);
         setBrandId(draft.brandId || '');
         setAttachedMedia(draftMedia(backendUrl, draft.id, draft.attachments ?? []));
@@ -451,7 +457,10 @@ export const AiContentStudioComponent: FC = () => {
     if (typeof draft.id !== 'string' || !Number.isInteger(draft.revision)) {
       throw new Error(t('studio_save_missing_id', 'Server did not return a saved draft identity.'));
     }
-    setTextDraft({ id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId });
+    setTextDraft({
+      id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
+      plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
+    });
     setDraftDirty(Boolean(command && command.body !== body));
     if (!textDraft) router.replace('/studio?draftId=' + encodeURIComponent(draft.id));
     textDraftCommand.current = null;
@@ -1268,7 +1277,14 @@ export const AiContentStudioComponent: FC = () => {
       </div>
       {marketingCore && textDraft && !draftUnavailable && (
         <>
-          <DraftReviewPanel key={textDraft.id} draft={textDraft} dirty={draftDirty || busyAction !== null} />
+          <DraftReviewPanel
+            key={textDraft.id}
+            draft={textDraft}
+            dirty={draftDirty || busyAction !== null}
+            attachments={attachedMedia.map(({ id, name, mime, kind }) => ({
+              id, name, mime: mime || (kind === 'video' ? 'video/' : 'image/'),
+            }))}
+          />
           <DraftVersionsPanel
             key={textDraft.id}
             draft={textDraft}

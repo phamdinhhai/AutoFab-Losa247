@@ -5973,5 +5973,6 @@
   "drive_upload_unavailable": "Il caricamento su Drive non è disponibile. Controlla la connessione di archiviazione e riprova.",
   "drive_upload_pending": "Impossibile confermare il caricamento. Seleziona lo stesso file per verificarne lo stato.",
   "drive_upload_storage_label": "Caricamento su Google Drive",
-  "drive_managed_upload_active": "I caricamenti dallo Studio a Drive sono disponibili."
+  "drive_managed_upload_active": "I caricamenti dallo Studio a Drive sono disponibili.",
+  "production_component_reviews_required": "Approva i componenti obbligatori del piano prima di inviare il post completo per l’autorizzazione."
 }

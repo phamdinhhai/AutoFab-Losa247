@@ -6073,5 +6073,6 @@
   "drive_upload_unavailable": "Chưa thể tải lên Drive. Kiểm tra kết nối lưu trữ rồi thử lại.",
   "drive_upload_pending": "Chưa thể xác nhận tải lên. Chọn lại đúng tệp để kiểm tra trạng thái.",
   "drive_upload_storage_label": "Tải lên Google Drive",
-  "drive_managed_upload_active": "Có thể tải tệp lên Drive từ Studio."
+  "drive_managed_upload_active": "Có thể tải tệp lên Drive từ Studio.",
+  "production_component_reviews_required": "Duyệt các thành phần bắt buộc trong kế hoạch trước khi gửi duyệt phát hành toàn bài."
 }

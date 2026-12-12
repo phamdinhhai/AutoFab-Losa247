@@ -3,7 +3,7 @@ V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,Org-bound OAuth and private root wri
 V3-D02,D2,Picker and link,EXTEND,AUDITED,Drive read-side protocol fixtures only
 V3-D03,D2,My Drive upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
 V3-D04,D2,Resumable multi-file upload,EXTEND,IMPLEMENTED,Studio chunk flow plus provider and PG receipt fixtures; exact browser with authorized Drive pending
-V3-D05,D2,Managed source copy,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
+V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,Recorded source-to-destination protocol with actual SHA-256; API and live proof pending
 V3-D06,D2,Altered and revoked file,EXTEND,IMPLEMENTED,Private Drive reader verifies version and bytes; managed import and live dispatch pending
 V3-D07,D2,Private preview and Range,EXTEND,IMPLEMENTED,Authenticated verified-original preview; Drive Range and live test pending
 V3-D08,D2,Quota and uncertain upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
@@ -12,12 +12,12 @@ V3-D10,D3,AI storage receipt,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
 V3-P01,D4,Plan and assignment,EXTEND,IMPLEMENTED,Plan before draft and command replay; task execution and exact browser acceptance remain open
 V3-P02,D3,Standalone quick post,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P03,D4,Multi-component plan view,EXTEND,IMPLEMENTED,Individually assigned slots and revision conflicts; full grid and readiness pending
-V3-P04,D5,Targeted human feedback,EXTEND,IMPLEMENTED,Approval Center to Studio feedback; plan slots and resubmission remain open
+V3-P04,D5,Targeted human feedback,EXTEND,INTEGRATED,Human slot submission and targeted resubmission via shared review; PG evidence and browser fixture
 V3-P05,D3,Authorized AI regeneration,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P06,D5,Mixed provenance,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P07,D5,Hybrid edit and stale AI,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P08,D5,Four eyes and tenant scope,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P09,D5,Scoped component approval,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
+V3-P09,D5,Scoped component approval,EXTEND,IMPLEMENTED,PG verifies sibling approval retention and final package invalidation; AI component gates pending
 V3-P10,D5,Final approval material,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P11,D6,Manual receipt,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
 V3-P12,D6,Multi-target release,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md

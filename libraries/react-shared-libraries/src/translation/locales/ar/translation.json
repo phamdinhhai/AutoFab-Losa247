@@ -5981,5 +5981,6 @@
   "drive_upload_unavailable": "الرفع إلى Drive غير متاح. تحقق من اتصال التخزين وحاول مجددًا.",
   "drive_upload_pending": "تعذر تأكيد الرفع. اختر الملف نفسه مرة أخرى للتحقق من حالته.",
   "drive_upload_storage_label": "جارٍ الرفع إلى Google Drive",
-  "drive_managed_upload_active": "رفع الوسائط من الاستوديو إلى Drive متاح الآن."
+  "drive_managed_upload_active": "رفع الوسائط من الاستوديو إلى Drive متاح الآن.",
+  "production_component_reviews_required": "وافق على المكونات المطلوبة في هذه الخطة قبل إرسال المنشور الكامل للموافقة على النشر."
 }

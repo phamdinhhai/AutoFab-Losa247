@@ -4,7 +4,7 @@ import {
   ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsEnum, IsISO8601, IsInt, IsOptional,
   IsObject, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested,
 } from 'class-validator';
-import { CampaignComponentAssignment, CampaignComponentRole } from '@prisma/client';
+import { CampaignComponentAssignment, CampaignComponentRole, ContentDraftReviewStatus } from '@prisma/client';
 
 export const MAX_CAMPAIGN_COMPONENT_SLOTS = 11;
 
@@ -62,6 +62,13 @@ export class SetCampaignComponentSlotsDto {
   slots!: CampaignComponentSlotInputDto[];
 }
 
+class SelectedCampaignComponentReviewDto {
+  @ApiProperty({ enum: ContentDraftReviewStatus })
+  status!: ContentDraftReviewStatus;
+
+  revision!: number;
+}
+
 class CampaignComponentSlotDto {
   id!: string;
 
@@ -78,6 +85,12 @@ class CampaignComponentSlotDto {
 
   @ApiProperty({ type: String, nullable: true })
   assigneeUserId!: string | null;
+
+  @ApiProperty({ type: String, nullable: true })
+  selectedReviewId!: string | null;
+
+  @ApiProperty({ type: SelectedCampaignComponentReviewDto, nullable: true })
+  selectedReview!: SelectedCampaignComponentReviewDto | null;
 }
 
 export class CampaignPlannedItemDto {

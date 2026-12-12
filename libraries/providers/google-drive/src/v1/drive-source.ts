@@ -3,17 +3,28 @@ import { Readable } from 'node:stream';
 import type { SafeFetchPort } from '@postmill-ai/provider-kernel';
 import { parseUrl } from './parse-url';
 
-const identifier = /^[A-Za-z0-9_-]{1,256}$/;
+const identifier = /^[A-Za-z0-9_-]{1,256}(?![\s\S])/;
 const driveApi = 'https://www.googleapis.com/drive/v3/files';
 const probeMime = 'text/plain';
 const probeContent = 'Losa247 Drive storage verification\n';
 const probeChecksum = createHash('sha256').update(probeContent).digest('hex');
 const probeProperties = { losa247Purpose: 'storage-probe' };
 const probeMimeTypes = new Set([probeMime]);
+const importChunkMax = 4 * 1024 * 1024;
+const driveChunkUnit = 256 * 1024;
 
 export interface DriveSourceId {
   fileId: string;
   resourceKey?: string;
+}
+
+/** Persist resource keys only in a protected import intent. They are not display metadata. */
+export interface DriveImportSourceProof {
+  source: DriveSourceId;
+  version: string;
+  mime: string;
+  size: number;
+  sha256: string;
 }
 
 export function parseDriveFileLink(input: string): DriveSourceId | null {
@@ -173,31 +184,46 @@ export class DriveSource {
     return info;
   }
 
-  async #get(source: DriveSourceId, query: Record<string, string>, signal: AbortSignal) {
+  async #get(source: DriveSourceId, query: Record<string, string>, signal: AbortSignal, range?: string) {
     const { fileId, resourceKey } = source;
-    if (!identifier.test(fileId) || (resourceKey !== undefined && !identifier.test(resourceKey))) {
+    if (typeof fileId !== 'string' || !identifier.test(fileId) ||
+        (resourceKey !== undefined && (typeof resourceKey !== 'string' || !identifier.test(resourceKey)))) {
       throw new DriveSourceError('INVALID_SOURCE');
     }
     const url = new URL(`${driveApi}/${fileId}`);
     url.search = new URLSearchParams({ supportsAllDrives: 'true', ...query }).toString();
     const headers = new Headers({ Authorization: `Bearer ${this.accessToken}` });
     if (resourceKey) headers.set('X-Goog-Drive-Resource-Keys', `${fileId}/${resourceKey}`);
-    const response = await this.fetch(url, { headers, redirect: 'error', signal });
+    if (range) {
+      headers.set('Range', range);
+      headers.set('Accept-Encoding', 'identity');
+    }
+    let response: Response;
+    try {
+      response = await this.fetch(url, { headers, redirect: 'error', signal });
+    } catch {
+      // Raw transport errors can include provider request identifiers.
+      throw new DriveSourceError('UNAVAILABLE');
+    }
     if (!response.ok) {
-      await response.body?.cancel();
+      await response.body?.cancel().catch(() => undefined);
       throw new DriveSourceError('UNAVAILABLE', response.status);
     }
     return response;
   }
 
-  async inspect(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal) {
+  async inspect(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal,
+    requireCopy = false) {
     if (!Number.isSafeInteger(maxBytes) || maxBytes < 1) throw new DriveSourceError('INVALID_SOURCE');
+    const capabilities = requireCopy ? 'canDownload,canCopy' : 'canDownload';
     const response = await this.#get(source, {
-      fields: 'id,mimeType,size,version,trashed,capabilities(canDownload),sha256Checksum',
+      fields: `id,mimeType,size,version,trashed,capabilities(${capabilities}),sha256Checksum`,
     }, signal);
-    const info = await response.json();
-    const size = Number(info?.size);
-    if (info?.id !== source.fileId || info.trashed !== false || info.capabilities?.canDownload !== true ||
+    const info = await response.json().catch(() => null);
+    if (!info) throw new DriveSourceError('UNAVAILABLE', response.status);
+    const size = Number(info.size);
+    if (info.id !== source.fileId || info.trashed !== false || info.capabilities?.canDownload !== true ||
+        (requireCopy && info.capabilities.canCopy !== true) ||
         typeof info.mimeType !== 'string' || info.mimeType.startsWith('application/vnd.google-apps.') ||
         !allowedMime.has(info.mimeType) || typeof info.size !== 'string' || !/^\d+$/.test(info.size) ||
         !Number.isSafeInteger(size) || size <= 0 || size > maxBytes ||
@@ -211,6 +237,60 @@ export class DriveSource {
       checksum: typeof info.sha256Checksum === 'string' && /^[a-f\d]{64}$/.test(info.sha256Checksum)
         ? info.sha256Checksum : null,
     };
+  }
+
+  /** Revalidate source permission and fingerprint metadata. No bytes are considered proven by this alone. */
+  async assertImportSourceCurrent(expected: DriveImportSourceProof, signal: AbortSignal) {
+    if (!/^[a-f0-9]{64}$/.test(expected.sha256)) throw new DriveSourceError('INVALID_SOURCE');
+    const actual = await this.inspect(expected.source, expected.size, new Set([expected.mime]), signal, true);
+    if (actual.version !== expected.version || actual.size !== expected.size ||
+        (actual.checksum !== null && actual.checksum !== expected.sha256)) {
+      throw new DriveSourceError('SOURCE_CHANGED');
+    }
+  }
+
+  /** Read a resumable source range without buffering more than a single managed-upload chunk. */
+  async readImportChunk(expected: DriveImportSourceProof, offset: number, length: number, signal: AbortSignal) {
+    const end = offset + length;
+    if (!Number.isSafeInteger(offset) || offset < 0 || !Number.isSafeInteger(length) || length <= 0 ||
+        length > importChunkMax || !Number.isSafeInteger(end) || end > expected.size ||
+        (end < expected.size && length % driveChunkUnit !== 0)) {
+      throw new DriveSourceError('INVALID_SOURCE');
+    }
+
+    await this.assertImportSourceCurrent(expected, signal);
+    const range = `bytes=${offset}-${end - 1}`;
+    const response = await this.#get(expected.source, { alt: 'media' }, signal, range);
+    const contentRange = response.headers.get('content-range');
+    const encoding = response.headers.get('content-encoding');
+    const declaredSize = response.headers.get('content-length');
+    const exactRange = response.status === 206 && contentRange === `bytes ${offset}-${end - 1}/${expected.size}`;
+    const fullFile = response.status === 200 && offset === 0 && end === expected.size && contentRange === null;
+    if ((!exactRange && !fullFile) || !response.body || (encoding !== null && encoding !== 'identity') ||
+        (declaredSize !== null && declaredSize !== String(length))) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new DriveSourceError('SOURCE_CHANGED', response.status);
+    }
+
+    const bytes = Buffer.alloc(length);
+    const reader = response.body.getReader();
+    let received = 0;
+    try {
+      while (true) {
+        signal.throwIfAborted();
+        const { value, done } = await reader.read();
+        if (done) break;
+        if (received + value.byteLength > length) throw new DriveSourceError('SOURCE_CHANGED');
+        bytes.set(value, received);
+        received += value.byteLength;
+      }
+    } finally {
+      await reader.cancel().catch(() => undefined);
+      reader.releaseLock();
+    }
+    if (received !== length) throw new DriveSourceError('SOURCE_CHANGED');
+    await this.assertImportSourceCurrent(expected, signal);
+    return bytes;
   }
 
   /** Check the proposed managed root without promoting it or modifying it. */
@@ -325,8 +405,9 @@ export class DriveSource {
   }
 
   /** Hash actual bytes without persisting or buffering the original. */
-  async verify(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal) {
-    const expected = await this.inspect(source, maxBytes, allowedMime, signal);
+  async verify(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal,
+    requireCopy = false) {
+    const expected = await this.inspect(source, maxBytes, allowedMime, signal, requireCopy);
     const response = await this.#get(source, { alt: 'media' }, signal);
     if (response.status !== 200 || !response.body) {
       await response.body?.cancel();
@@ -353,7 +434,7 @@ export class DriveSource {
       throw new DriveSourceError('SOURCE_CHANGED');
     }
     // A matching version brackets this read. Consumers still must pin or reverify the bytes they deliver.
-    const actual = await this.inspect(source, maxBytes, allowedMime, signal);
+    const actual = await this.inspect(source, maxBytes, allowedMime, signal, requireCopy);
     if (actual.version !== expected.version || actual.size !== size || actual.mime !== expected.mime ||
         (actual.checksum && actual.checksum !== checksum)) {
       throw new DriveSourceError('SOURCE_CHANGED');

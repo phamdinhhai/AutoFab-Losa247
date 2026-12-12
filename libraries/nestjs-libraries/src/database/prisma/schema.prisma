@@ -659,6 +659,9 @@ model ContentDraftReview {
   decidedAt      DateTime?
   invalidatedAt  DateTime?
   receipt        Json?
+  component      Json?
+  componentSelectionHash String? @db.VarChar(64)
+  selectedBySlot CampaignItemComponentSlot?
   createdAt      DateTime @default(now())
   draft          ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
 
@@ -2167,6 +2170,7 @@ model CampaignItem {
   planningRevision Int        @default(1)
   plannedDraftId   String?    @unique
   plannedDraft     ContentDraft? @relation(fields: [plannedDraftId], references: [id], onDelete: SetNull)
+  componentReviewRequired Boolean @default(false)
   componentSlots   CampaignItemComponentSlot[]
 
   @@unique([campaignId, entityType, entityId])
@@ -2198,6 +2202,8 @@ model CampaignItemComponentSlot {
   dueAt          DateTime?
   assignment     CampaignComponentAssignment
   assigneeUserId String?
+  selectedReviewId String? @unique
+  selectedReview   ContentDraftReview? @relation(fields: [selectedReviewId], references: [id], onDelete: SetNull)
   campaignItem   CampaignItem @relation(fields: [campaignItemId], references: [id], onDelete: Cascade)
 
   @@id([campaignItemId, id])

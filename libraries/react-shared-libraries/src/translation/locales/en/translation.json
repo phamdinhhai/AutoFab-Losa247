@@ -5971,5 +5971,6 @@
   "drive_upload_unavailable": "Drive uploads are unavailable. Check the storage connection and try again.",
   "drive_upload_pending": "Upload could not be confirmed. Select the same file again to check its status.",
   "drive_upload_storage_label": "Uploading to Google Drive",
-  "drive_managed_upload_active": "Studio uploads to Drive are available."
+  "drive_managed_upload_active": "Studio uploads to Drive are available.",
+  "production_component_reviews_required": "Approve the required components in this plan before submitting the complete post for release."
 }

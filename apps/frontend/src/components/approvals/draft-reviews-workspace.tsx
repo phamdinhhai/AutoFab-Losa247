@@ -18,6 +18,7 @@ import {
   type DraftReview,
   type ReviewStatus,
   draftReviewChangeLabel,
+  draftComponentRoleLabel,
   useDraftReviews,
   useDraftReviewStatus,
 } from '@postmill-ai/frontend/components/studio/draft-review-panel';
@@ -34,7 +35,7 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
   const { backendUrl } = useVariables();
   const status = useDraftReviewStatus();
   const canManage = permissions.isResolved && permissions.hasPermission('posts', 'manage');
-  const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById;
+  const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById && user.id !== review.component?.materialActorId;
   const handoffReady = review.handoffState === 'READY';
   const [reason, setReason] = useState('');
   const [changeTarget, setChangeTarget] = useState('');
@@ -91,12 +92,13 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
   return (
     <article id={review.id} className="flex min-w-0 flex-col gap-3 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{review.target?.name || t('draft_review_editorial', 'Editorial review')}</h2>
+        <h2 className="font-semibold">{review.component ? draftComponentRoleLabel(review.component.role, t) :
+          review.target?.name || t('draft_review_editorial', 'Editorial review')}</h2>
         <p className="text-sm">
           {t('draft_review_revision', 'Revision {{number}}', { number: review.revision })} · {status(review.status)}
         </p>
       </div>
-      <p className="whitespace-pre-wrap break-words rounded-lg bg-newBgColor p-3">{review.content}</p>
+      {review.content && <p className="whitespace-pre-wrap break-words rounded-lg bg-newBgColor p-3">{review.content}</p>}
       {review.attachments.length > 0 && (
         <ol className="grid gap-2 sm:grid-cols-2">
           {review.attachments.map((file) => {
@@ -126,14 +128,14 @@ function ReviewCard({ review, refresh }: { review: DraftReview; refresh: () => P
       {canDecide && (
         <div className="flex flex-wrap items-end gap-2">
           <Button loading={busy === 'approve'} disabled={busy !== null} onClick={() => void update('approve')}>{t('approve', 'Approve')}</Button>
-          <label className="flex flex-col gap-1 text-sm">
+          {!review.component && <label className="flex flex-col gap-1 text-sm">
             {t('draft_review_change_target', 'What needs changes?')}
             <select className={fieldClass} value={changeTarget} onChange={(event) => setChangeTarget(event.target.value)}>
               <option value="">{t('draft_review_change_package', 'Entire submission')}</option>
               {review.content.trim() && <option value="caption">{t('draft_review_change_caption', 'Caption')}</option>}
               {review.attachments.map((file) => <option key={file.fileId} value={`file:${file.fileId}`}>{file.name}</option>)}
             </select>
-          </label>
+          </label>}
           <label className="flex flex-col gap-1 text-sm">
             {t('approvals_rejection_reason', 'Reason')}
             <input className={fieldClass} value={reason} onChange={(event) => setReason(event.target.value)} maxLength={1000} />
