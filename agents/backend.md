@@ -134,6 +134,8 @@ stream capped at the stored source size. Temporary-disk admission includes the s
 and maximum JPEG output, and local output storage is checked again before writing.
 Insufficient headroom leaves the original usable with no thumbnail. These internal
 preview files do not expose an editing or media-conversion operation.
+Frame decoding/encoding use one thread each, filter work uses one thread, and
+preview dimensions fit within 1280×1280 while retaining the original aspect ratio.
 
 `ContentDraftsController` is the private cookie-session API for canonical Studio drafts.
 It is registered for auth and CSRF and intentionally excluded from the public OpenAPI document.

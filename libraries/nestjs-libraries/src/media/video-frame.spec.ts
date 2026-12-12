@@ -102,6 +102,12 @@ describe('extractVideoFrame', () => {
     expect(grabArgs[grabArgs.indexOf('-ss') + 1]).toBe('0.100');
     expect(grabArgs).toContain('-frames:v');
     expect(grabArgs).toContain('1');
+    expect(grabArgs.filter((arg: string) => arg === '-threads')).toHaveLength(2);
+    expect(grabArgs[grabArgs.indexOf('-threads') + 1]).toBe('1');
+    expect(grabArgs[grabArgs.indexOf('-filter_threads') + 1]).toBe('1');
+    expect(grabArgs[grabArgs.indexOf('-vf') + 1]).toBe(
+      'scale=w=min(1280\\,iw):h=min(1280\\,ih):force_original_aspect_ratio=decrease',
+    );
     // The temp dir is always cleaned up.
     expect(mockRmSync).toHaveBeenCalledWith('/tmp/postmill-vframe-test', {
       recursive: true,

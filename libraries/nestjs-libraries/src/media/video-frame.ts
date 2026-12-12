@@ -83,12 +83,23 @@ async function grabFrame(
 ): Promise<boolean> {
   const res = await runFfmpeg([
     '-y',
+    // Thumbnail extraction shares the small production host with the API and
+    // database. Bound both decoder and encoder threads rather than letting
+    // FFmpeg fan out across every available CPU.
+    '-threads',
+    '1',
     '-ss',
     seekSeconds.toFixed(3),
     '-i',
     inPath,
     '-frames:v',
     '1',
+    '-threads',
+    '1',
+    '-filter_threads',
+    '1',
+    '-vf',
+    'scale=w=min(1280\\,iw):h=min(1280\\,ih):force_original_aspect_ratio=decrease',
     '-q:v',
     '3',
     outPath,
