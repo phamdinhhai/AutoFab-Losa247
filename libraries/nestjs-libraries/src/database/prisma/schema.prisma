@@ -34,6 +34,8 @@ model Organization {
   notificationDigestQueues NotificationDigestQueue[]
   plugs               Plugs[]
   contentDrafts       ContentDraft[]
+  contentBriefs       ContentBrief[]
+  brandKnowledgeEntries BrandKnowledgeEntry[]
   contentDraftManualTargets ContentDraftManualTarget[]
   post                Post[]               @relation("organization")
   socialComments      SocialComment[]
@@ -505,6 +507,7 @@ model ContentDraft {
   organizationId    String
   brandId           String?
   campaignId        String?
+  briefId           String?
   createdById       String
   lastEditedById    String?
   createCommandId   String        @db.VarChar(128)
@@ -517,6 +520,7 @@ model ContentDraft {
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   brand             AIBrandProfile? @relation(fields: [brandId], references: [id], onDelete: SetNull)
   campaign          Campaign?       @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  brief             ContentBrief?   @relation(fields: [briefId], references: [id], onDelete: SetNull)
   versions          ContentDraftRevision[]
   reviews           ContentDraftReview[]
   fileReferences    ContentDraftFileReference[]
@@ -525,6 +529,73 @@ model ContentDraft {
   @@index([organizationId, updatedAt])
   @@index([brandId])
   @@index([campaignId])
+  @@index([briefId])
+}
+
+model ContentBrief {
+  id             String @id @default(uuid())
+  organizationId String
+  createdById    String
+  commandId      String @db.VarChar(128)
+  commandHash    String @db.VarChar(64)
+  title          String
+  objective      String
+  instructions   String
+  brandId        String?
+  campaignId     String?
+  evidence       Json
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand          AIBrandProfile? @relation(fields: [brandId], references: [id], onDelete: SetNull)
+  campaign       Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  drafts         ContentDraft[]
+
+  @@unique([organizationId, commandId])
+  @@index([organizationId, createdAt])
+  @@index([brandId])
+  @@index([campaignId])
+}
+
+model BrandKnowledgeEntry {
+  id             String @id @default(cuid())
+  organizationId String
+  brandId        String
+  commandId      String @db.VarChar(128)
+  requestHash    String @db.VarChar(64)
+  createdBy      String
+  kind           String @default("fact")
+  title          String
+  content        String
+  source         String
+  revision       Int @default(1)
+  status         String @default("unverified")
+  validFrom      DateTime?
+  expiresAt      DateTime?
+  updatedBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  deletedAt      DateTime?
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  brand          AIBrandProfile @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  revisions      BrandKnowledgeRevision[]
+
+  @@index([organizationId, brandId, deletedAt])
+  @@unique([organizationId, commandId])
+}
+
+model BrandKnowledgeRevision {
+  id             String @id @default(cuid())
+  entryId        String
+  organizationId String
+  revision       Int
+  snapshot       Json
+  actorId        String
+  createdAt      DateTime @default(now())
+  entry          BrandKnowledgeEntry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+
+  @@unique([entryId, revision])
+  @@index([organizationId, createdAt])
 }
 
 model ContentDraftFileReference {
@@ -1753,6 +1824,8 @@ model AIBrandProfile {
   organization      Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   posts             Post[]
   contentDrafts     ContentDraft[]
+  contentBriefs     ContentBrief[]
+  knowledgeEntries  BrandKnowledgeEntry[]
   knowledgeItems    AIContentIndex[]
   designTemplates   DesignTemplate[]
 
@@ -2003,6 +2076,7 @@ model Campaign {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   posts          Post[]
   contentDrafts  ContentDraft[]
+  contentBriefs  ContentBrief[]
   designs        Design[]
   items          CampaignItem[]
   notes          CampaignNote[]
