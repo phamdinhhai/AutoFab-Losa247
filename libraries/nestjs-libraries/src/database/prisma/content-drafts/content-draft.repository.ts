@@ -8,6 +8,7 @@ import { DRIVE_CONNECTION_KEY } from '../storage/storage.repository';
 import {
   DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
   DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, storedAttachments,
+  type DraftMaterial,
 } from './content-draft-material';
 
 type VerifyAssets = (tx: Prisma.TransactionClient, attachments: DraftAttachment[]) => Promise<void>;

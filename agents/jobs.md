@@ -48,6 +48,7 @@ All ids below are copied verbatim from `inngest.createFunction({ id: ... })` cal
 | `competitor-automation-sweep` | `TZ=UTC * * * * *` | 1 | Fans out one `competitor/run-rule` per active rule due in the trigger minute. The event ID includes the rule, org, and UTC minute so replaying a tick deduplicates it. |
 | `competitor-source-sync-sweep` | `TZ=UTC */30 * * * *` | 1 | Fans out `competitor/sync-source` for authorized sources that have reached their sync interval. |
 | `missing-post-finder` | `TZ=UTC 0 * * * *` (hourly) | 1 | Finds posts stuck in QUEUE and re-emits publish events. |
+| `drive-snapshot-sweep` | `TZ=UTC */2 * * * *` | 1 | Projects up to three current-pilot draft text snapshots through fenced PostgreSQL intents and the Drive upload ledger. |
 | `media-jobs-poll` | `TZ=UTC * * * * *` (minutely) | 1 | Polls pending media-generation jobs; fans out `media/poll-job` per job. Also drives template-store submission recovery by re-dispatching `template-store/submit`. Selling requires working Inngest (`USE_INNGEST=true` and an engine that can reach `/api/inngest`); there is no Nest inline cron fallback. |
 | `digest-email-daily` | `TZ=America/New_York 0 9 * * *` | — | Fans out `digest/send-one` per opted-in user (id `digest:daily:{userId}:{orgId}:{today}`). |
 | `digest-email-weekly` | `TZ=America/New_York 0 9 * * 1` | — | Same, weekly (id `digest:weekly:...`). |

@@ -2,7 +2,7 @@
 
 import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
-import { getDriveUploadAvailability, uploadDriveFile } from './drive-upload';
+import { getDriveUploadAvailability, importDriveFile, uploadDriveFile } from './drive-upload';
 
 const base = '/files/drive-uploads';
 const chunkBytes = 4 * 1024 * 1024;
@@ -90,5 +90,26 @@ describe('managed Drive browser uploads', () => {
     await expect(getDriveUploadAvailability(fetch)).rejects.toMatchObject({ kind: 'rejected' });
     await expect(getDriveUploadAvailability(fetch)).rejects.toMatchObject({ kind: 'rejected' });
     await expect(getDriveUploadAvailability(fetch)).resolves.toEqual({ enabled: false, ready: false });
+  });
+
+  it('reuses the Drive link import command after a lost response and retains no source link in session storage', async () => {
+    const { begin, commands, stored } = fixture();
+    const link = 'https://drive.google.com/file/d/source/view?resourcekey=private-key';
+    let commandId = '';
+    begin.mockImplementationOnce(async (url, init) => {
+      expect(url).toBe(`${base}/imports`);
+      const payload = JSON.parse(String(init?.body));
+      commandId = payload.commandId;
+      expect(payload).toEqual({ commandId, link, name: 'Copy.mp4' });
+      return progress(commandId, 'UPLOADING', 0);
+    }).mockRejectedValueOnce(new Error('lost advance response')).mockImplementationOnce(async (url) => {
+      expect(url).toBe(`${base}/imports/${commandId}/advance`);
+      return Response.json({ commandId, status: 'READY_VERIFIED', nextByte: 64, fileId: 'private-file', mime: 'video/mp4' });
+    });
+    await expect(importDriveFile(begin, link, 'Copy.mp4', 'org:actor', commands, signal())).resolves.toEqual({
+      fileId: 'private-file', mime: 'video/mp4',
+    });
+    expect(begin.mock.calls[1][0]).toBe(begin.mock.calls[2][0]);
+    expect(JSON.stringify([...stored])).not.toContain('private-key');
   });
 });
