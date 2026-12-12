@@ -1,0 +1,11 @@
+{
+  "name": "@postmill-ai/provider-google-drive",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "license": "AGPL-3.0",
+  "engines": { "node": ">=24.0.0 <25.0.0" },
+  "dependencies": { "@postmill-ai/provider-kernel": "workspace:*" },
+  "scripts": { "test": "vitest run" }
+}

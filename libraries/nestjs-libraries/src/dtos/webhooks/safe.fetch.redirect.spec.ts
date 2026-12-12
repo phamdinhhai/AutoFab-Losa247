@@ -58,4 +58,14 @@ describe('safeFetch cross-origin redirect header stripping (1.4)', () => {
     expect(fetchCalls.length).toBe(2);
     expect(headerHas(fetchCalls[1].init, 'authorization')).toBe(true);
   });
+
+  it('returns a redirect response without following it in manual mode', async () => {
+    (globalThis as any).__redirectTo = 'https://cdn.other.example/artifact';
+    const response = await safeFetch('https://api.provider.example/status', {
+      redirect: 'manual',
+      headers: { authorization: 'Bearer t' },
+    });
+    expect(response.status).toBe(302);
+    expect(fetchCalls).toHaveLength(1);
+  });
 });

@@ -10,3 +10,11 @@ W4-01,4,P0,Source claim and evidence identity,A11 A12 A17 A18 A19 A20 A29,AUDITE
 W5-01,5,P1,Campaign and draft lineage,A21 A25 A26 A27 A28,OPEN,01_CAPABILITY_TRANSFER_MATRIX.csv,Live publish authorization
 W6-01,6,P0,Isolated restore and host inventory,A30 A31 A32 A33 A34 A35,OPEN,09_RUNBOOK_OPERATIONS_AND_RECOVERY.md,Production disk at 100%; representative restore pending
 W7-01,7,P0,Retained gates,A36 A37,OPEN,10_RELEASE_EVIDENCE.md,Prior gates incomplete
+V3-D0,3,P0,V2 and V3,V3 traceability,AUDITED,V3_FUNCTIONAL_TRACEABILITY.csv,Reconcile at each implementation checkpoint
+V3-D1,3,P0,StorageProviderConfig,V3-D01,AUDITED,DRIVE_STORAGE_ADR.md,OAuth and managed root required
+V3-D2,3,P0,V3-D1 and FileService,V3-D02 through V3-D08,AUDITED,DRIVE_STORAGE_ADR.md,Read-side fixtures pass; managed writes and browser pending
+V3-D3,3,P0,V3-D2 and AIExecution,V3-D09 V3-D10 V3-P02 V3-P05,AUDITED,DRIVE_STORAGE_ADR.md,Drive projection and AI storage receipt pending
+V3-D4,3,P0,Campaign and CampaignItem,V3-P01 V3-P03,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md,Plan slots and assignment pending
+V3-D5,3,P0,V3-D3 and V3-D4,V3-P04 V3-P06 through V3-P10,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md,Component reviews and provenance pending
+V3-D6,3,P0,V3-D5,V3-P11 through V3-P14,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md,Manual browser rerun and live Page authorization pending
+V3-D7,3,P0,Candidate image and clean database,V3-O01 through V3-O04,AUDITED,14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md,Exact candidate and V3 release gates remain open

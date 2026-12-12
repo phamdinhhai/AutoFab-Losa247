@@ -5,3 +5,4 @@ Facebook Page,discovery and publishing,/integrations-hub,BLOCKED_LIVE,Verify ind
 Facebook Groups,manual only,/group-distribution,NOT_RUN,Human receipt and verified status remain distinct
 RSS Website Sitemap Ad Library,authorized acquisition,/competitors/sources,NOT_RUN,Maintain Node/Python cookie and proxy gates
 Instagram and other channels,existing adapter capability,/integrations-hub,NOT_RUN,No live claims without per-account evidence
+Google Drive,Private source inspection and streamed SHA-256,libraries/providers/google-drive/src/v1/drive-source.ts,SYNTHETIC_ONLY,No workspace OAuth root or managed writes validated

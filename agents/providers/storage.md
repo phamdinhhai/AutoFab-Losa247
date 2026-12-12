@@ -186,3 +186,11 @@ Icon (optional): `apps/frontend/src/components/shared/provider-icon.tsx`. Withou
 7. [ ] Add `src/v1/__tests__/conformance.spec.ts` with `runDomainConformance('storage', …)` and all eleven required methods.
 8. [ ] Run `pnpm --filter @postmill-ai/provider-<id> test` and `vitest run --root libraries/providers`; fix any conformance or metadata failures.
 9. [ ] Smoke-test in the UI: Settings → Storage → Add Provider, pick the new type, save, and run Test Connection on the created config.
+
+## Google Drive
+
+See [the Marketing Core Drive ADR](../../docs/marketing-core-transformation/DRIVE_STORAGE_ADR.md)
+for the private root and object identity contract. The versioned Google Drive package has OAuth,
+source verification and resumable upload protocol code. Keep it unregistered until the storage adapter can write and verify
+managed files under an organization-bound root. The adapter must use the kernel's safe fetch port.
+An opaque Drive file ID is not authorization or a public download URL.

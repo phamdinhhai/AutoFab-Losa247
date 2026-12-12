@@ -46,6 +46,9 @@ enforcement point (exact file/symbol). Cross-refs: `agents/backend.md`,
 - Callers that require exactly one dispatch (including paid generation) pass
   `redirect: 'error'`. `safeFetch` cancels a redirect response and rejects before
   following it, including same-origin 307/308 responses that could replay a POST.
+  Explicit `redirect: 'manual'` returns the first response without following redirects.
+  Drive resumable upload uses this for a 308 without a Location header and treats a
+  308 with Location as an uncertain result.
 - Must use **npm undici's** `fetch`, not the global one — the v8 `Agent` dispatcher is
   incompatible with Node's built-in undici (comment :93-98).
 - Timeouts: default 30 s (`OUTBOUND_HTTP_TIMEOUT_MS`), webhooks 10 s
