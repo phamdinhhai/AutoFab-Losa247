@@ -55,6 +55,7 @@
       "@postmill-ai/extension/*": [
         "apps/extension/src/*"
       ],
+      "@postmill-ai/provider-google-drive": ["libraries/providers/google-drive/src"],
       "@postmill-ai/provider-kernel": [
         "libraries/providers/kernel/src"
       ],

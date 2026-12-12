@@ -14,6 +14,7 @@ import { useProviderCatalog } from '@postmill-ai/frontend/components/settings/sh
 import { ProviderFormModal } from '@postmill-ai/frontend/components/settings/storage/provider-form.modal';
 import { MigrationModal } from '@postmill-ai/frontend/components/settings/storage/migration.modal';
 import { AuditTab } from '@postmill-ai/frontend/components/settings/storage/audit.tab';
+import { DriveConnectionCard } from '@postmill-ai/frontend/components/settings/storage/drive-connection';
 import { deleteDialog } from '@postmill-ai/react/helpers/delete.dialog';
 
 const formatBytes = (bytes: number): string => {
@@ -391,6 +392,7 @@ export const StorageTab: React.FC<{ activeSubTab?: SubTab }> = ({
 
       {subTab === 'providers' && (
         <div className="flex flex-col gap-[16px]">
+          <DriveConnectionCard />
           <div className="flex flex-col gap-[4px]">
             <h3 className="text-[18px] font-semibold text-textColor">
               {t('storage_providers', 'Storage Providers')}

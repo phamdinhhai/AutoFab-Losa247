@@ -97,7 +97,7 @@ export class StorageService {
 
   async #getOrgScopedConfig(id: string, orgId: string): Promise<StorageConfigRow> {
     const config = await this._storageRepository.findById(orgId, id);
-    if (!config || config.organizationId !== orgId) {
+    if (!config || config.organizationId !== orgId || config.type === StorageProviderType.GOOGLE_DRIVE) {
       throw new NotFoundException('Storage config not found');
     }
     return config as StorageConfigRow;
@@ -131,7 +131,7 @@ export class StorageService {
 
   async getProviderConfigs(orgId: string) {
     const configs = await this._storageRepository.findByOrg(orgId);
-    const results = configs.map((c) => this.#sanitize(c));
+    const results = configs.filter((c) => c.type !== StorageProviderType.GOOGLE_DRIVE).map((c) => this.#sanitize(c));
 
     if (!configs.some((c) => c.type === StorageProviderType.LOCAL)) {
       results.unshift({
@@ -172,6 +172,9 @@ export class StorageService {
     },
     userId?: string
   ) {
+    if (data.type === StorageProviderType.GOOGLE_DRIVE) {
+      throw new BadRequestException({ code: 'DRIVE_REQUIRES_OAUTH' });
+    }
     const encrypted = data.credentials
       ? this._encryptionService.encrypt(JSON.stringify(data.credentials))
       : undefined;

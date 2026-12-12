@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, StorageProviderType } from '@prisma/client';
 import { PrismaRepository } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 
+export const DRIVE_CONNECTION_KEY = 'google-drive-managed';
+
 @Injectable()
 export class StorageRepository {
   constructor(
@@ -27,6 +29,31 @@ export class StorageRepository {
   findById(orgId: string, id: string) {
     return this._storage.model.storageProviderConfig.findUnique({
       where: { id, organizationId: orgId },
+    });
+  }
+
+  findDriveConnection(orgId: string) {
+    return this.findByFingerprint(orgId, DRIVE_CONNECTION_KEY);
+  }
+
+  createDriveConnection(orgId: string, credentials: string) {
+    return this.create({
+      organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials,
+      name: 'Google Drive', accountFingerprint: DRIVE_CONNECTION_KEY,
+    });
+  }
+
+  updateDriveConnection(orgId: string, id: string, expectedCredentials: string, credentials: string, recheckRoot = false) {
+    return this._storage.model.storageProviderConfig.updateMany({
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials: expectedCredentials },
+      data: { credentials, ...(recheckRoot ? { lastHealthError: 'DRIVE_ROOT_RECHECK_REQUIRED' } : {}) },
+    });
+  }
+
+  reserveDriveRoot(orgId: string, id: string, fileId: string) {
+    return this._storage.model.storageProviderConfig.updateMany({
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, bucket: null },
+      data: { bucket: fileId },
     });
   }
 

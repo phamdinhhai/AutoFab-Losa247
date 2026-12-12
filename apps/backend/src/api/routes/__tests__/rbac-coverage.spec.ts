@@ -21,6 +21,9 @@ import { BillingController } from '../billing.controller';
 import { BrandsController } from '../brands.controller';
 import { ChannelConfigPerTenantController } from '../channel-config.per-tenant.controller';
 import { ContentDraftsController } from '../content-drafts.controller';
+import { BrandKnowledgeController } from '../brand-knowledge.controller';
+import { ContentBriefsController } from '../content-briefs.controller';
+import { DriveStorageConnectionController } from '../drive-storage-connection.controller';
 import { ContentPackController } from '../content-pack.controller';
 import { CopilotController } from '../copilot.controller';
 import { DashboardController } from '../dashboard.controller';
@@ -149,6 +152,8 @@ const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'AutopostController', ctor: AutopostController },
   { name: 'BillingController', ctor: BillingController },
   { name: 'BrandsController', ctor: BrandsController },
+  { name: 'BrandKnowledgeController', ctor: BrandKnowledgeController },
+  { name: 'ContentBriefsController', ctor: ContentBriefsController },
   { name: 'ChannelConfigPerTenantController', ctor: ChannelConfigPerTenantController },
   { name: 'ContentDraftsController', ctor: ContentDraftsController },
   { name: 'ContentPackController', ctor: ContentPackController },
@@ -182,6 +187,7 @@ const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'SignatureController', ctor: SignatureController },
   { name: 'StockMediaController', ctor: StockMediaController },
   { name: 'StorageController', ctor: StorageController },
+  { name: 'DriveStorageConnectionController', ctor: DriveStorageConnectionController },
   { name: 'WebhookController', ctor: WebhookController },
   { name: 'AiDesignerController', ctor: AiDesignerController },
   { name: 'AiModerateController', ctor: AiModerateController },

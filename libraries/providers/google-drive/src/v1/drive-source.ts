@@ -34,6 +34,43 @@ export class DriveSourceError extends Error {
 export class DriveSource {
   constructor(private readonly fetch: SafeFetchPort, private readonly accessToken: string) {}
 
+  async account(signal: AbortSignal) {
+    const url = new URL('https://www.googleapis.com/drive/v3/about');
+    url.searchParams.set('fields', 'user(permissionId,emailAddress)');
+    const response = await this.fetch(url, {
+      headers: { Authorization: `Bearer ${this.accessToken}` }, redirect: 'error', signal,
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      throw new DriveSourceError('UNAVAILABLE', response.status);
+    }
+    const info = await response.json().catch(() => null);
+    if (typeof info?.user?.permissionId !== 'string' || !info.user.permissionId ||
+        typeof info.user.emailAddress !== 'string' || !info.user.emailAddress) {
+      throw new DriveSourceError('UNAVAILABLE');
+    }
+    return { id: info.user.permissionId as string, email: info.user.emailAddress as string };
+  }
+
+  /** The caller must durably reserve the generated ID before creating the folder. */
+  async createRoot(fileId: string, signal: AbortSignal) {
+    if (!identifier.test(fileId)) throw new DriveSourceError('INVALID_SOURCE');
+    const response = await this.fetch(driveApi + '?supportsAllDrives=true&fields=id', {
+      method: 'POST', redirect: 'error', signal,
+      headers: { Authorization: `Bearer ${this.accessToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: fileId, name: 'Losa247 Marketing', mimeType: 'application/vnd.google-apps.folder' }),
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      // A previous create may have succeeded with the reserved ID.
+      if (response.status === 409) return this.inspectRoot({ fileId }, signal);
+      throw new DriveSourceError('UNAVAILABLE', response.status);
+    }
+    const result = await response.json().catch(() => null);
+    if (result?.id !== fileId) throw new DriveSourceError('UNAVAILABLE');
+    return this.inspectRoot({ fileId }, signal);
+  }
+
   async #get(source: DriveSourceId, query: Record<string, string>, signal: AbortSignal) {
     const { fileId, resourceKey } = source;
     if (!identifier.test(fileId) || (resourceKey !== undefined && !identifier.test(resourceKey))) {

@@ -1020,6 +1020,7 @@ enum StorageProviderType {
   LINODE
   S3_COMPATIBLE
   MEDIALOCKER
+  GOOGLE_DRIVE
 }
 
 model StorageProviderConfig {

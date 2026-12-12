@@ -155,6 +155,18 @@ try {
 
   if (marketingCore) {
     await verifyKnowledge({ context, page, baseUrl: BASE_URL, record, snap, sessionCommand });
+    try {
+      await page.goto(BASE_URL + '/settings/storage/providers', { waitUntil: 'domcontentloaded' });
+      const drive = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Google Drive' }) });
+      await drive.getByText(/Google Drive connection is not configured|Máy chủ chưa được cấu hình để kết nối Google Drive/i).waitFor();
+      assert.equal(await drive.getByRole('button', { name: /Connect Google Drive|Kết nối Google Drive/i }).count(), 0);
+      const blocked = await sessionCommand(context, '/settings/storage/drive/oauth/start', {});
+      assert.equal(blocked.status(), 503);
+      assert.equal((await blocked.json()).code, 'DRIVE_OAUTH_NOT_CONFIGURED');
+      record('drive-no-credential-setup', true, 'Authenticated Settings and OAuth admission');
+    } catch (error) {
+      record('drive-no-credential-setup', false, String(error));
+    }
   }
 
   // Persist a draft in the migrated CI database and verify optimistic concurrency through Studio.

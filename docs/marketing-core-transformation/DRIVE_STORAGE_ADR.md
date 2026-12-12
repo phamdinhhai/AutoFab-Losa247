@@ -8,6 +8,17 @@ The provider package contains the first read-side implementation. It converts su
 
 For managed writes, record an intent and expected Drive object ID before upload. Keep business state, asset references and upload receipts in PostgreSQL. A lost response triggers reconciliation against the expected object and finalization checks. The same command with a different request hash conflicts. Stream resumable uploads with bounded memory and retain the original. Validate MIME signatures, size and usage during finalization. Record 404 as inaccessible until reconciled. Never delete an imported source. Write text snapshots as retryable projections of canonical revisions. A failed projection preserves the draft and can block dispatch according to the workspace policy.
 
-The provider package has synthetic protocol tests for source verification, PKCE and offline grants, and bounded resumable chunks with offset recovery. Upload completion still requires managed readback and a durable receipt. Server-side state consumption, binding the grant to the organization, settings, managed write orchestration and provider registration remain open. Live acceptance requires an authorized root after the connection and managed write path are ready.
+Settings can authorize one Drive account per organization. The OAuth code verifier is bound to
+the initiating account and organization and consumed atomically. The grant is encrypted in
+`StorageProviderConfig`. Reconnecting with a different Google account is denied. The folder
+setup action reserves the Google file ID in that row before creating the private folder so a
+repeat after an uncertain response checks the same ID.
+
+The production redirect is `<FRONTEND_URL>/settings/storage/drive/callback`. Configure
+`GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through server deployment
+settings. Enable Drive API and consent for the deployment in Google Cloud. The folder check
+currently verifies access and `canAddChildren`. The write/read/delete probe, Picker, managed
+write orchestration and kernel provider registration remain open. Under no circumstances
+should a connection in setup be used as the media default.
 
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

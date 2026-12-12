@@ -16,6 +16,8 @@ services:
       PRODUCT_PROFILE: MARKETING_CORE
       MAIN_URL: ${MAIN_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
       FRONTEND_URL: ${FRONTEND_URL:?Set public HTTPS URL e.g. https://studio.losa247.vn}
+      GOOGLE_DRIVE_OAUTH_CLIENT_ID: ${GOOGLE_DRIVE_OAUTH_CLIENT_ID:-}
+      GOOGLE_DRIVE_OAUTH_CLIENT_SECRET: ${GOOGLE_DRIVE_OAUTH_CLIENT_SECRET:-}
       NEXT_PUBLIC_BACKEND_URL: ${NEXT_PUBLIC_BACKEND_URL:?Set public API URL e.g. https://studio.losa247.vn/api}
       BACKEND_INTERNAL_URL: http://localhost:3000
       JWT_SECRET: ${JWT_SECRET:?Set 64-char CSPRNG JWT secret}

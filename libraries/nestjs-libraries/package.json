@@ -48,6 +48,7 @@
     "@opentelemetry/auto-instrumentations-node": "0.77.0",
     "@opentelemetry/exporter-trace-otlp-http": "0.219.0",
     "@opentelemetry/sdk-node": "^0.218.0",
+    "@postmill-ai/provider-google-drive": "workspace:*",
     "@postmill-ai/provider-kernel": "workspace:*",
     "@prisma/client": "6.5.0",
     "@reaatech/a2a-reference-auth": "^0.2.0",
