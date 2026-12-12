@@ -9,6 +9,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
+import { verifyKnowledge } from './ci-knowledge-acceptance.mjs';
 
 const e2eRequire = createRequire(path.resolve('e2e/package.json'));
 const { chromium } = e2eRequire('@playwright/test');
@@ -151,6 +152,10 @@ try {
   const self = await context.request.get(BASE_URL + '/api/user/self');
   const marketingCore = self.ok() && (await self.json()).productProfile === 'MARKETING_CORE';
   record('marketing-core-runtime-profile', marketingCore, `status=${self.status()}`);
+
+  if (marketingCore) {
+    await verifyKnowledge({ context, page, baseUrl: BASE_URL, record, snap, sessionCommand });
+  }
 
   // Persist a draft in the migrated CI database and verify optimistic concurrency through Studio.
   const draftPage = await context.newPage();

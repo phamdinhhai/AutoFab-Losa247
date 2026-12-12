@@ -26,8 +26,8 @@ function privateAttachmentLinks(value: unknown, resourcePath: string) {
 function reviewAssets(review: ContentDraftReview) {
   return storedAttachments((review.material as unknown as DraftMaterial).attachments);
 }
-function draftResponse({ id, revision, content, brandId, campaignId, attachments }: ContentDraft) {
-  return { id, revision, content, brandId, campaignId, attachments: privateAttachmentLinks(attachments, '/content-drafts/' + encodeURIComponent(id)) };
+function draftResponse({ id, revision, content, brandId, campaignId, briefId, attachments }: ContentDraft) {
+  return { id, revision, content, brandId, campaignId, briefId, attachments: privateAttachmentLinks(attachments, '/content-drafts/' + encodeURIComponent(id)) };
 }
 
 function reviewResponse(review: ContentDraftReview & { draft?: { revision: number } }) {

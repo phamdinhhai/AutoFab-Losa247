@@ -18,6 +18,7 @@ export interface DraftInput {
   content: string;
   brandId?: string | null;
   campaignId?: string | null;
+  briefId?: string;
   attachmentIds?: string[];
 }
 
@@ -71,7 +72,10 @@ export function normalizeDraft(input: DraftInput) {
   )) {
     throw new BadRequestException({ code: 'DRAFT_INVALID_ATTACHMENTS' });
   }
-  return { content: input.content, brandId: input.brandId ?? null, campaignId: input.campaignId ?? null };
+  return {
+    content: input.content, brandId: input.brandId ?? null, campaignId: input.campaignId ?? null,
+    ...(input.briefId ? { briefId: input.briefId } : {}),
+  };
 }
 
 export function storedAttachments(value: unknown): DraftAttachment[] {

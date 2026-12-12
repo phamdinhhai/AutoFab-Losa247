@@ -9,6 +9,7 @@ import { Slider } from '@postmill-ai/react/form/slider';
 import { DataTable } from '@postmill-ai/frontend/components/ui/data-table';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { MarketingKnowledge } from './marketing-knowledge';
 
 interface RagStatus {
   enabled: boolean;
@@ -77,7 +78,14 @@ const useRagItems = (brandId: string | undefined, legacy: boolean, sourceType?: 
   });
 };
 
-export const KnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; legacy?: boolean }) => {
+export const KnowledgeBase = (props: { brandId?: string; legacy?: boolean }) => {
+  const user = useUser();
+  return user?.productProfile === 'MARKETING_CORE' && !props.legacy
+    ? <MarketingKnowledge brandId={props.brandId} />
+    : <LegacyKnowledgeBase {...props} />;
+};
+
+const LegacyKnowledgeBase = ({ brandId, legacy = false }: { brandId?: string; legacy?: boolean }) => {
   const t = useT();
   const fetch = useFetch();
   const toaster = useToaster();

@@ -1,4 +1,5 @@
 import { ContentDraftsController } from './routes/content-drafts.controller';
+import { ContentBriefsController } from './routes/content-briefs.controller';
 import { MiddlewareConsumer, Module, NestModule, RequestMethod } from '@nestjs/common';
 import { AuthController } from '@postmill-ai/backend/api/routes/auth.controller';
 import { AuthService } from '@postmill-ai/backend/services/auth/auth.service';
@@ -71,6 +72,7 @@ import { MediaProviderController } from '@postmill-ai/backend/api/routes/media-p
 import { MediaDefaultsController } from '@postmill-ai/backend/api/routes/media-defaults.controller';
 import { DashboardController } from '@postmill-ai/backend/api/routes/dashboard.controller';
 import { BrandsController } from '@postmill-ai/backend/api/routes/brands.controller';
+import { BrandKnowledgeController } from '@postmill-ai/backend/api/routes/brand-knowledge.controller';
 import { ApiKeysController } from '@postmill-ai/backend/api/routes/api-keys.controller';
 import { RolesController } from '@postmill-ai/backend/api/routes/roles.controller';
 import { StockMediaController } from '@postmill-ai/backend/api/routes/stock-media.controller';
@@ -130,6 +132,7 @@ export const authenticatedController = [
   CampaignsController,
   PostsController,
   ContentDraftsController,
+  ContentBriefsController,
   MediaController,
   FilesController,
   BillingController,
@@ -162,6 +165,7 @@ export const authenticatedController = [
   ApiKeysController,
   DashboardController,
   BrandsController,
+  BrandKnowledgeController,
   RolesController,
   StockMediaController,
   DesignController,

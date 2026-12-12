@@ -47,7 +47,7 @@ export const useBrands = () => {
   const user = useUser();
   const load = useCallback(async () => {
     const res = await fetch('/brands');
-    if (!res.ok) return [];
+    if (!res.ok) throw new Error('Failed to load brands');
     return res.json();
   }, [fetch]);
   return useSWR<Brand[]>(user?.orgId ? `brands-list-${user.orgId}` : null, load, {

@@ -313,6 +313,7 @@ export class ContentDraftRepository {
   private createRequestHash(actorId: string, input: DraftInput) {
     const { content, brandId, campaignId } = normalizeDraft(input);
     const fields = [actorId, content, brandId, campaignId];
+    if (input.briefId) fields.push('brief-v1', input.briefId);
     // Existing text-only command replays retain their original request digest.
     return draftHash(input.attachmentIds?.length ? [...fields, input.attachmentIds] : fields);
   }
@@ -369,9 +370,16 @@ export class ContentDraftRepository {
   private async assertReferences(
     tx: Prisma.TransactionClient,
     organizationId: string,
-    input: Pick<DraftInput, 'brandId' | 'campaignId'>,
+    input: Pick<DraftInput, 'brandId' | 'campaignId' | 'briefId'>,
   ) {
     const { brandId, campaignId } = input;
+    if (input.briefId) {
+      const brief = await tx.contentBrief.findFirst({ where: { id: input.briefId, organizationId } });
+      if (!brief) throw new NotFoundException({ code: 'DRAFT_BRIEF_NOT_FOUND' });
+      if (brief.brandId !== brandId || brief.campaignId !== campaignId) {
+        throw new ConflictException({ code: 'DRAFT_BRIEF_CONTEXT_MISMATCH' });
+      }
+    }
     if (brandId !== null && brandId !== undefined) {
       const brand = await tx.aIBrandProfile.findUnique({ where: { id: brandId, organizationId }, select: { id: true } });
       if (!brand) throw new NotFoundException({ code: 'DRAFT_BRAND_NOT_FOUND' });

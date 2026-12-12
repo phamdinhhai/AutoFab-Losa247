@@ -708,6 +708,7 @@ export const CompetitorsComponent: FC = () => {
         )}
         action={
           <div className="flex flex-wrap items-center gap-[8px]">
+            <Link href="/briefs" className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[13px] text-btnPrimaryAccent">{t('brief_library', 'Content briefs')}</Link>
             <Link
               href="/automation"
               className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
@@ -1941,6 +1942,7 @@ export const CompetitorsComponent: FC = () => {
                 >
                   {t('intel_open_studio', 'Open in AI Studio')}
                 </Link>
+                <Link href={'/briefs?itemId=' + encodeURIComponent(selectedItem.id)} className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[14px] text-[13px] text-btnPrimaryAccent">{t('brief_from_research', 'Create brief from evidence')}</Link>
               </div>
             </div>
           )

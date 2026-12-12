@@ -4,6 +4,7 @@ import type { GenerationReceipt, VerifiedImageGeneration, VerifiedImageRequest, 
 import type { AIExecution, AIOrgProviderConfig, OrgDefaultModel, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { BrandsService } from '../../brands/brands.service';
+import { BrandKnowledgeService } from '../../brands/brand-knowledge.service';
 import { AIExecutionRepository, type AIExecutionConfigSnapshot, type ReserveAIExecution } from '../../database/prisma/ai-settings/ai-execution.repository';
 import { ContentDraftService } from '../../database/prisma/content-drafts/content-draft.service';
 import { FileService } from '../../database/prisma/file/file.service';
@@ -80,6 +81,7 @@ export class MarketingCoreAiService {
     private readonly brands: BrandsService,
     private readonly storage: StorageService,
     private readonly files: FileService,
+    private readonly knowledge: BrandKnowledgeService,
   ) {}
 
   async settings(organizationId: string) {
@@ -180,10 +182,13 @@ export class MarketingCoreAiService {
         receipt: generated.receipt,
         result: async () => generated.text !== null ? {
           text: generated.text, draftId, baseRevision: input.revision,
-          context: { brandId: draft.brandId, brandUpdatedAt: brand?.updatedAt ?? null, campaignId: draft.campaignId },
+          context: {
+            brandId: draft.brandId, brandUpdatedAt: brand?.updatedAt ?? null, campaignId: draft.campaignId,
+            knowledge: brand?.knowledge.map(({ id, revision, source }) => ({ id, revision, source })) ?? [],
+          },
         } : null,
       };
-    });
+    }, () => this.assertContextCurrent(organizationId, draft.brandId ?? undefined, brand));
   }
 
   async generateImage(organizationId: string, actorId: string, input: StudioImageRequest) {
@@ -215,7 +220,7 @@ export class MarketingCoreAiService {
         receipt: generated.receipt,
         result: async () => generated.bytes ? this.storeImage(organizationId, execution.id, adapter, generated.bytes, request.format) : null,
       };
-    });
+    }, () => this.assertContextCurrent(organizationId, input.brandId, brand));
   }
 
   private enabled() {
@@ -232,9 +237,17 @@ export class MarketingCoreAiService {
       receipt: GenerationReceipt;
       result: () => Promise<Prisma.InputJsonValue | null>;
     }>,
+    recheckContext?: () => Promise<void>,
   ) {
     const { execution, created } = await this.executions.reserve(input);
     if (!created) return reply(execution);
+    if (recheckContext) {
+      try {
+        await recheckContext();
+      } catch {
+        return reply(await this.executions.releaseUndispatched(execution, 'AI_CONTEXT_CHANGED'));
+      }
+    }
     const claim = await this.executions.claim(execution);
     if (!claim.claimed) return reply(claim.execution);
 
@@ -346,7 +359,24 @@ export class MarketingCoreAiService {
     if (!brandId) return null;
     const brand = await this.brands.getBrandStrict(organizationId, brandId);
     const updated = brand.updatedAt instanceof Date ? brand.updatedAt.toISOString() : String(brand.updatedAt);
-    return { id: brand.id, name: brand.name, language: brand.language, instructions: brand.instructions?.slice(0, 4000), updatedAt: updated };
+    const rows = await this.knowledge.getContext(organizationId, brandId);
+    let remaining = 6_000;
+    const knowledge = rows.flatMap((row) => {
+      if (remaining <= 0) return [];
+      const content = row.content.slice(0, remaining);
+      remaining -= content.length;
+      return [{ id: row.id, revision: row.revision, source: row.source, title: row.title, content,
+        validFrom: row.validFrom?.toISOString() ?? null, expiresAt: row.expiresAt?.toISOString() ?? null }];
+    });
+    return { id: brand.id, name: brand.name, language: brand.language, instructions: brand.instructions?.slice(0, 4000), updatedAt: updated, knowledge };
+  }
+
+  private async assertContextCurrent(
+    organizationId: string, brandId: string | undefined, context: Awaited<ReturnType<MarketingCoreAiService['brandContext']>>,
+  ) {
+    if (fingerprint(context) !== fingerprint(await this.brandContext(organizationId, brandId))) {
+      throw new ConflictException({ code: 'AI_CONTEXT_CHANGED' });
+    }
   }
 
   private async preflight<T>(work: () => Promise<T>) {

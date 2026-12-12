@@ -1,5 +1,7 @@
 import { ContentDraftRepository } from './content-drafts/content-draft.repository';
 import { ContentDraftService } from './content-drafts/content-draft.service';
+import { ContentBriefRepository } from './content-briefs/content-brief.repository';
+import { ContentBriefService } from './content-briefs/content-brief.service';
 import { Global, Module, OnModuleInit, Logger } from '@nestjs/common';
 import { setSocialFetchPorts } from '@postmill-ai/provider-kernel';
 import { getVpnDispatcher } from '@postmill-ai/nestjs-libraries/vpn/vpn.context';
@@ -106,6 +108,8 @@ import { CampaignReportService } from '@postmill-ai/nestjs-libraries/database/pr
 import { CampaignNoteRepository } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaign-note.repository';
 import { CampaignNoteService } from '@postmill-ai/nestjs-libraries/database/prisma/campaigns/campaign-note.service';
 import { BrandsService } from '@postmill-ai/nestjs-libraries/brands/brands.service';
+import { BrandKnowledgeService } from '@postmill-ai/nestjs-libraries/brands/brand-knowledge.service';
+import { BrandKnowledgeRepository } from '@postmill-ai/nestjs-libraries/database/prisma/brands/brand-knowledge.repository';
 import { BrandsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/brands/brands.repository';
 import { AuditRepository } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.repository';
 import { AuditService } from '@postmill-ai/nestjs-libraries/database/prisma/audit/audit.service';
@@ -241,6 +245,8 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     CampaignNoteRepository,
     CampaignNoteService,
     BrandsService,
+    BrandKnowledgeService,
+    BrandKnowledgeRepository,
     BrandsRepository,
     OrgProviderConfigService,
     OrgProviderConfigRepository,
@@ -295,6 +301,8 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     CompetitorAdapterRegistry,
     ContentDraftRepository,
     ContentDraftService,
+    ContentBriefRepository,
+    ContentBriefService,
     CompetitorsRepository,
     CompetitorsService,
     GroupDistributionRepository,
