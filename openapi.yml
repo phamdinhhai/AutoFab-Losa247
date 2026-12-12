@@ -6151,6 +6151,43 @@ paths:
                 $ref: "#/components/schemas/DriveUploadProgressDto"
       tags:
         - Files
+  /files/drive-uploads/imports:
+    post:
+      operationId: DriveManagedUploadsController_beginImport
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeginDriveImportDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriveUploadProgressDto"
+      tags:
+        - Files
+  /files/drive-uploads/imports/{commandId}/advance:
+    put:
+      operationId: DriveManagedUploadsController_advanceImport
+      parameters:
+        - name: commandId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DriveUploadProgressDto"
+      tags:
+        - Files
   /files/drive-uploads/{commandId}/reconcile:
     put:
       operationId: DriveManagedUploadsController_reconcile
@@ -11845,8 +11882,8 @@ components:
           type: string
           enum:
             - FACEBOOK
-            - X
             - LOCAL
+            - X
             - GITHUB
             - GOOGLE
             - FARCASTER
@@ -11910,8 +11947,8 @@ components:
           type: string
           enum:
             - FACEBOOK
-            - X
             - LOCAL
+            - X
             - GITHUB
             - GOOGLE
             - FARCASTER
@@ -14300,6 +14337,9 @@ components:
     DriveUploadProgressDto:
       type: object
       properties:
+        commandId:
+          type: string
+          format: uuid
         status:
           type: string
           enum:
@@ -14307,9 +14347,14 @@ components:
             - UNKNOWN
             - READY_VERIFIED
             - FAILED_SAFE
+        nextByte:
+          type: number
+          minimum: 0
         fileId:
           type: string
           nullable: true
+        mime:
+          type: string
         reason:
           type: string
           enum:
@@ -14319,8 +14364,29 @@ components:
             - INTEGRITY_MISMATCH
             - PROVIDER_UNKNOWN
       required:
+        - commandId
         - status
+        - nextByte
         - fileId
+    BeginDriveImportDto:
+      type: object
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        link:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: A Google Drive file link accessible to this workspace connection.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+      required:
+        - commandId
+        - link
+        - name
     ChannelVpnSelectionDto:
       type: object
       properties:
