@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "用户提供的视频必须分配给人工处理。",
   "production_plan_text": "文本",
   "production_plan_image": "图片",
-  "production_plan_ai": "AI"
+  "production_plan_ai": "AI",
+  "drive_upload_unavailable": "无法上传到云端硬盘。请检查存储连接后重试。",
+  "drive_upload_pending": "无法确认上传结果。请重新选择同一文件以检查状态。",
+  "drive_upload_storage_label": "正在上传到 Google 云端硬盘",
+  "drive_managed_upload_active": "现在可以从工作室上传到云端硬盘。"
 }

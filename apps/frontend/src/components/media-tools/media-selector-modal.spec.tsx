@@ -1,6 +1,8 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
+import { File as NodeFile } from 'node:buffer';
+import { SWRConfig } from 'swr';
 
 vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
   useT: () => (_key: string, fallback: string, vars?: Record<string, unknown>) =>
@@ -17,6 +19,11 @@ vi.mock('@postmill-ai/react/toaster/toaster', () => ({
 const mockFetch = vi.fn();
 vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({
   useFetch: () => mockFetch,
+}));
+
+const mockUser = vi.fn();
+vi.mock('@postmill-ai/frontend/components/layout/user.context', () => ({
+  useUser: () => mockUser(),
 }));
 
 // The stock tabs and the file browser each pull in large trees; this spec is
@@ -70,6 +77,7 @@ const noop = () => {};
 beforeEach(() => {
   mockToast.mockClear();
   mockFetch.mockReset();
+  mockUser.mockReset();
 });
 afterEach(cleanup);
 
@@ -339,5 +347,59 @@ describe('MediaSelectorModal requireFile', () => {
     // Handing back a fileId-less item is what used to strand picks silently.
     expect(onSelect).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+
+describe('Marketing Core Drive upload selection', () => {
+  const availabilityPath = '/files/drive-uploads/availability';
+
+  const renderPicker = (onConfirm = vi.fn()) => {
+    mockUser.mockReturnValue({ productProfile: 'MARKETING_CORE', orgId: 'drive-test-org', id: 'drive-test-actor' });
+    const view = render(
+      <SWRConfig value={{ provider: () => new Map(), dedupingInterval: 0 }}>
+        <MediaSelectorModal open onClose={noop} multiple onConfirm={onConfirm} requireFile />
+      </SWRConfig>,
+    );
+    return {
+      ...view, onConfirm,
+      select: () => fireEvent.change(screen.getByLabelText('Drop files here or click to upload'), {
+        target: { files: [new NodeFile([new Uint8Array([1, 2, 3])], 'managed.png', { type: 'image/png' })] },
+      }),
+    };
+  };
+
+  it('adds only a verified private File reference and leaves confirmation to the author', async () => {
+    let commandId = '';
+    mockFetch.mockImplementation(async (path, init) => {
+      if (path === availabilityPath) return Response.json({ enabled: true, ready: true });
+      if (path === '/files/drive-uploads') {
+        commandId = JSON.parse(init.body).commandId;
+        return Response.json({ commandId, status: 'UPLOADING', nextByte: 0, fileId: null });
+      }
+      if (path === `/files/drive-uploads/${commandId}/chunk?offset=0`) {
+        return Response.json({ commandId, status: 'READY_VERIFIED', nextByte: 3, fileId: 'verified-file' });
+      }
+      throw new Error('Unexpected request ' + path);
+    });
+    const { onConfirm, select } = renderPicker();
+    select();
+    const confirm = await screen.findByRole('button', { name: 'Confirm (1)' });
+    expect(onConfirm).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    await waitFor(() => expect(onConfirm).toHaveBeenCalledWith([
+      expect.objectContaining({ fileId: 'verified-file', url: '/files/drive-uploads/originals/verified-file', type: 'image' }),
+    ]));
+    expect(mockFetch.mock.calls.some(([path]) => path === '/files/upload-simple')).toBe(false);
+  });
+
+  it('keeps existing files selectable and never falls back when Drive is enabled but unavailable', async () => {
+    mockFetch.mockResolvedValue(Response.json({ enabled: true, ready: false }));
+    const { select } = renderPicker();
+    await screen.findByText('Drive uploads are unavailable. Check the storage connection and try again.');
+    select();
+    await waitFor(() => expect(mockToast).toHaveBeenCalledWith(expect.stringContaining('Drive uploads are unavailable'), 'warning'));
+    expect(mockFetch.mock.calls.every(([path]) => path === availabilityPath)).toBe(true);
+    expect(screen.getByTestId('my-file')).toBeTruthy();
   });
 });

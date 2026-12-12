@@ -1,4 +1,5 @@
 
+import { parseDriveOriginalLocator } from '@postmill-ai/provider-google-drive';
 import { BadRequestException, ConflictException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
@@ -252,6 +253,21 @@ export class ContentDraftService {
   async downloadReviewAttachment(organizationId: string, id: string, reviewId: string, fileId: string) {
     const review = await this.requireReview(organizationId, id, reviewId);
     return this.downloadAttachment(organizationId, reviewAssets(review), fileId);
+  }
+
+  async downloadManagedOriginal(organizationId: string, fileId: string) {
+    const file = await this.files.getFileById(organizationId, fileId);
+    const original = file ? parseDriveOriginalLocator(file.path) : null;
+    const metadata = file?.metadata as Record<string, unknown> | null | undefined;
+    const mime = metadata?.mimeType;
+    if (!file || file.deletedAt || !file.storageConfigId || !original || original.size !== file.fileSize ||
+        metadata?.internal || metadata?.aiDesigner || typeof mime !== 'string' || !/^(image|video)\//.test(mime)) {
+      throw new NotFoundException({ code: 'DRIVE_ORIGINAL_NOT_FOUND' });
+    }
+    return this.downloadAttachment(organizationId, [{
+      fileId, name: file.originalName || file.name, path: file.path, mime,
+      checksum: original.checksum, size: original.size,
+    }], fileId);
   }
 
   private async downloadAttachment(organizationId: string, attachments: DraftAttachment[], fileId: string) {

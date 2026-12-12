@@ -887,6 +887,9 @@ importers:
       '@neynar/react':
         specifier: ^1.2.22
         version: 1.2.22(@farcaster/miniapp-sdk@0.2.3(bufferutil@4.1.0)(typescript@5.9.3)(utf-8-validate@6.0.6)(zod@4.6.7))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(swr@2.4.1(react@19.2.7))(typescript@5.9.3)
+      '@noble/hashes':
+        specifier: 1.8.0
+        version: 1.8.0
       '@pigment-css/react':
         specifier: 0.0.30
         version: 0.0.30(@types/react@19.1.8)(bufferutil@4.1.0)(react@19.2.7)(typescript@5.9.3)(utf-8-validate@6.0.6)

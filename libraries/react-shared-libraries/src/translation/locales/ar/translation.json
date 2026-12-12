@@ -5977,5 +5977,9 @@
   "production_plan_video_human_only": "يجب إسناد فيديو المستخدم إلى شخص.",
   "production_plan_text": "نص",
   "production_plan_image": "صورة",
-  "production_plan_ai": "الذكاء الاصطناعي"
+  "production_plan_ai": "الذكاء الاصطناعي",
+  "drive_upload_unavailable": "الرفع إلى Drive غير متاح. تحقق من اتصال التخزين وحاول مجددًا.",
+  "drive_upload_pending": "تعذر تأكيد الرفع. اختر الملف نفسه مرة أخرى للتحقق من حالته.",
+  "drive_upload_storage_label": "جارٍ الرفع إلى Google Drive",
+  "drive_managed_upload_active": "رفع الوسائط من الاستوديو إلى Drive متاح الآن."
 }

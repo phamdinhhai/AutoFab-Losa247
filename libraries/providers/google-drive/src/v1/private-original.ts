@@ -1,11 +1,14 @@
-import type { PrivateOriginalStorageCapability, PrivateOriginalStorageManifest, ProviderModule } from '@postmill-ai/provider-kernel';
+import type {
+  ManagedOriginalWriteCapability, PrivateOriginalStorageCapability, PrivateOriginalStorageManifest, ProviderModule,
+} from '@postmill-ai/provider-kernel';
 import { DriveSource, DriveSourceError } from './drive-source';
 
-export const DRIVE_OBJECT_SCHEME = 'drive-object:';
+import { parseDriveOriginalLocator } from './original-locator';
+import { DriveManagedOriginal } from './managed-original';
 
-const locatorPattern = /^drive-object:v1:([A-Za-z0-9_-]{1,256}):([1-9][0-9]{0,19}):([1-9][0-9]{0,15}):([a-f0-9]{64})$/;
+export type DrivePrivateStorageCapability = PrivateOriginalStorageCapability & ManagedOriginalWriteCapability;
 
-export const googleDrivePrivateStorage: ProviderModule<PrivateOriginalStorageManifest, PrivateOriginalStorageCapability> = {
+export const googleDrivePrivateStorage: ProviderModule<PrivateOriginalStorageManifest, DrivePrivateStorageCapability> = {
   manifest: {
     domain: 'storage',
     providerId: 'google_drive',
@@ -14,7 +17,7 @@ export const googleDrivePrivateStorage: ProviderModule<PrivateOriginalStorageMan
     status: 'preview',
     authType: 'oauth2',
     credentialFields: [],
-    capabilities: { storageAccess: 'private-original-read' },
+    capabilities: { storageAccess: 'private-original-read', managedOriginalWrite: true },
   },
   metadata: {
     id: 'google_drive',
@@ -25,16 +28,21 @@ export const googleDrivePrivateStorage: ProviderModule<PrivateOriginalStorageMan
     hasModelList: false,
   },
   create(ctx) {
+    const writer = new DriveManagedOriginal(ctx);
     return {
+      reserveManagedOriginalId: writer.reserveManagedOriginalId.bind(writer),
+      startManagedOriginal: writer.startManagedOriginal.bind(writer),
+      writeManagedOriginalChunk: writer.writeManagedOriginalChunk.bind(writer),
+      reconcileManagedOriginal: writer.reconcileManagedOriginal.bind(writer),
       async readPrivateOriginal(locator, expectedSize, accessToken) {
-        const match = locator.length <= 400 && locatorPattern.exec(locator);
-        if (!match || !Number.isSafeInteger(expectedSize) || expectedSize <= 0 || Number(match[3]) !== expectedSize ||
+        const parsed = parseDriveOriginalLocator(locator);
+        if (!parsed || parsed.size !== expectedSize ||
             typeof ctx.extras?.rootId !== 'string' || !accessToken || !ctx.orgId) {
           throw new DriveSourceError('INVALID_SOURCE');
         }
         const drive = new DriveSource(ctx.fetch, accessToken);
         return drive.readManagedOriginal(
-          ctx.extras.rootId, match[1], { version: match[2], size: expectedSize, checksum: match[4] },
+          ctx.extras.rootId, parsed.fileId, parsed,
           AbortSignal.timeout(90_000),
         );
       },

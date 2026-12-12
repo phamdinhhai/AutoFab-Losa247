@@ -49,6 +49,20 @@ The old-image rehearsal and candidate build used the same GitHub `ubuntu-24.04` 
 
 For A38/A39, capture image inspect and layer history, OCI descriptor bytes, transfer size and allocated bytes, Docker image/image-layer sharing report, and physical containerd content/snapshot deltas on an isolated host with the same snapshotter. Measure a full image load and replacement with the actual transfer method and the old image present, recording lowest free space, WAL/log/upload allowance, startup time, and steady and peak CPU/RAM. Take the same samples for the previous and proposed rollout. Download the CI ZIP off Bizfly, verify the contained archive, and use a single verified transfer or registry pull per candidate.
 
+### Transitional original uploads
+
+The Marketing Core backend admits at most two simultaneous requests across
+`/files/upload-server` and `/files/upload-simple` per process. Both paths
+check combined projected disk use before staging; each writes the original
+to a private request directory, applies multipart and existing MIME/size
+validation, and removes the directory after success or a handled failure.
+The Files browser uploader queues two at a time. Local Legacy retains its
+normal upload behavior. These changes bound Nest's request staging. Proxy and
+worker staging, restart cleanup after a hard process kill, concurrent
+large-file behavior, and the exact Candidate Image's peak RAM/disk evidence
+remain separate checks. The existing backend upload paths still write
+persistent originals to the selected storage adapter.
+
 ## Recovery and release gates
 
 | Recovery object | Status |

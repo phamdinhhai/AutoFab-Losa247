@@ -2004,7 +2004,12 @@ model Announcement {
   createdAt   DateTime          @default(now())
 }
 
-// Multipart upload ledger — tracks ownership and state of multipart uploads
+enum MultipartUploadProvider {
+  LEGACY
+  GOOGLE_DRIVE
+}
+
+// Durable ownership and results for legacy multipart uploads and private Drive originals.
 model MultipartUpload {
   id             String   @id @default(uuid())
   organizationId String
@@ -2016,6 +2021,18 @@ model MultipartUpload {
   totalSize      Int?
   partCount      Int      @default(0)
   state          String   @default("created") // created | uploading | completed | failed | aborted
+  provider       MultipartUploadProvider @default(LEGACY)
+  actorId        String?
+  requestHash    String?  @db.VarChar(64)
+  storageConfigId String?
+  rootId         String?
+  receiptMarker  String?  @db.VarChar(64)
+  secretSessionCiphertext String?
+  claimId        String?  @db.Uuid
+  claimExpiresAt DateTime?
+  nextByte       Int      @default(0)
+  resultFileId   String?
+  resultVersion  String?
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
@@ -2024,6 +2041,7 @@ model MultipartUpload {
   @@unique([organizationId, uploadId])
   @@index([organizationId, state])
   @@index([uploadId])
+  @@index([organizationId, provider, state])
   @@index([organizationId, uploadId, state])
 }
 

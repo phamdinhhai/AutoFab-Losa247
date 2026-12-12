@@ -86,6 +86,15 @@ Verified sites (grep `layering: sanctioned leaf-read`):
    forbidNonWhitelisted: true` (`main.ts:112-118`). **Every new optional field must be
    declared on the DTO or the request 400s.**
 
+Authenticated original-file uploads in `FilesController` share the Marketing Core
+`UploadSpoolInterceptor`. It reserves space before Multer parsing, keeps at most two uploads active
+per backend process and releases the request's private temporary directory after parsing, validation
+and storage complete. Keep `CustomFileValidationPipe` on the file parameter. The browser Uppy queue
+uses the same concurrency of two. A full spool returns `503 UPLOAD_SPOOL_BUSY`; low disk headroom
+returns the existing `507 STORAGE_HEADROOM_LOW`. The local Legacy profile keeps the historical
+multipart behavior. The spool covers these two endpoints only and does not replace managed Drive
+intents or require storing any Drive metadata in the temporary directory.
+
 Minimal skeleton (mirrors `brands.controller.ts`):
 
 ```ts

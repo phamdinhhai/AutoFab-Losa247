@@ -215,3 +215,25 @@ Marketing Core server uploads through explicit mounted connections record the
 connection on the File row. Draft reads resolve that organization-scoped
 connection and fail if it is unavailable. Older rows without a recorded
 connection keep their folder-based resolution.
+
+
+## Drive upload ownership and receipts
+
+The Drive upload intent uses the existing MultipartUpload ledger. Its provider discriminator grants
+legacy upload APIs and retention only LEGACY rows. GOOGLE_DRIVE rows store the workspace and actor
+scope, request digest, verified connection and root, provider-reserved file ID, upload receipt marker,
+bounded media metadata and an encrypted resumable session. Keep the session ciphertext and claim
+token out of HTTP responses, logs and exports.
+
+Reserve under the workspace lock before starting an upload. The repository limits outstanding
+reservations per workspace, enforces configured storage quota and retains the same object ID when
+the actor and material command match. During reservation it releases capacity from idle reservations
+older than 30 minutes only if they have no active claim, session or uploaded bytes. The terminal failed
+command remains available for replay. Hold a short claim for provider I/O. Persist unknown progress
+while holding the claim immediately before a write that may return an ambiguous result. Recovery
+checks the same reserved object or resumable session. Progress writes from stale claims conflict.
+
+The verified receipt must match the expected original ID, MIME, size and SHA-256. Finalization checks
+the pinned connection and root under lock, creates the existing File record, and records completion
+in one transaction. Completion replay returns the same file ID even if the user later removed the
+file. Legacy expiration excludes Drive intents so unknown outcomes remain available for reconciliation.

@@ -2,6 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableEx
 import { Prisma } from '@prisma/client';
 import { DriveOAuth, DriveResumableUpload, DriveSource, DriveSourceError, parseUrl } from '@postmill-ai/provider-google-drive';
 import { safeFetch } from '../../../dtos/webhooks/safe.fetch';
+import { isMarketingCore } from '../../../feature-flags/product-profile';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { ioRedis } from '../../../redis/redis.service';
 import { acquireLockWithOwner, releaseLock } from '../../../redis/redis-lock';
@@ -9,6 +10,9 @@ import { StorageRepository } from './storage.repository';
 
 const driveFetch = (url: URL | string, init?: RequestInit) => safeFetch(String(url), init);
 const oauthStateKey = (org: string, user: string, state: string) => `drive:oauth:${org}:${user}:${state}`;
+
+type CurrentAccess = { accessToken: string; rootId: string; version: string };
+type CachedAccess = { expiresAt: number; connectionCredentials: string; value: CurrentAccess };
 
 interface Grant {
   accountId: string;
@@ -22,6 +26,9 @@ interface Grant {
 
 @Injectable()
 export class DriveStorageConnectionService {
+  private readonly cachedAccess = new Map<string, CachedAccess>();
+  private readonly activeRefreshes = new Map<string, Promise<CurrentAccess>>();
+
   constructor(private readonly storage: StorageRepository, private readonly crypto: EncryptionService) {}
 
   private clientConfig() {
@@ -55,6 +62,8 @@ export class DriveStorageConnectionService {
       healthCode: row?.lastHealthError ?? null,
       rootAccess: verified ? 'WRITABLE' : row?.lastHealthError === 'DRIVE_ROOT_READ_ONLY' ? 'READ_ONLY' : 'UNVERIFIED',
       storageActive: false,
+      managedUploadReady: verified && !!this.clientConfig() && !!process.env.REDIS_URL &&
+        isMarketingCore() && process.env.DRIVE_MANAGED_UPLOAD_ENABLED === 'true',
     };
   }
 
@@ -103,6 +112,12 @@ export class DriveStorageConnectionService {
     }
   }
 
+  async resolveManagedUploadGrant(org: string) {
+    const row = await this.storage.findDriveConnection(org);
+    if (!row) throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+    return { connectionId: row.id, ...await this.resolveReadGrant(org, row.id) };
+  }
+
   async resolveReadGrant(org: string, connectionId: string) {
     const row = await this.storage.findDriveConnection(org);
     if (!row?.credentials || row.id !== connectionId || !row.bucket || !row.lastHealthCheck || row.lastHealthError) {
@@ -111,15 +126,49 @@ export class DriveStorageConnectionService {
     const grant = this.grant(row.credentials);
     if (grant.verifiedRootId !== row.bucket) throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
 
+    const cached = this.cachedAccess.get(row.id);
+    if (cached && cached.expiresAt > Date.now() && cached.connectionCredentials === row.credentials &&
+        cached.value.rootId === row.bucket && cached.value.version === row.version) return cached.value;
+
+    // The scope includes the encrypted credential version so a reconnect never
+    // joins an older refresh. Mutating token rotation still uses DB CAS.
+    const refreshKey = JSON.stringify([org, row.id, row.bucket, row.version, row.credentials]);
+    const pending = this.activeRefreshes.get(refreshKey);
+    if (pending) return pending;
+    const operation = this.refreshAccess({
+      org, id: row.id, version: row.version, rootId: row.bucket, credentials: row.credentials, grant,
+    });
+    this.activeRefreshes.set(refreshKey, operation);
+    try {
+      return await operation;
+    } finally {
+      this.activeRefreshes.delete(refreshKey);
+    }
+  }
+
+  private async refreshAccess({ org, id, version, rootId, credentials, grant }: {
+    org: string; id: string; version: string; rootId: string; credentials: string; grant: Grant;
+  }): Promise<CurrentAccess> {
     const tokens = await this.oauth().refresh(grant.refreshToken, AbortSignal.timeout(15_000)).catch(() => {
       throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
     });
+    let connectionCredentials = credentials;
     if (tokens.refreshToken !== grant.refreshToken) {
-      const rotated = this.crypto.encrypt(JSON.stringify({ ...grant, refreshToken: tokens.refreshToken }));
-      const updated = await this.storage.updateDriveConnection(org, row.id, row.credentials, rotated);
+      connectionCredentials = this.crypto.encrypt(JSON.stringify({ ...grant, refreshToken: tokens.refreshToken }));
+      const updated = await this.storage.updateDriveConnection(org, id, credentials, connectionCredentials);
       if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
     }
-    return { accessToken: tokens.accessToken, rootId: row.bucket, version: row.version };
+    const value = { accessToken: tokens.accessToken, rootId, version };
+    const usableFor = Math.min(300_000, tokens.expiresIn * 1_000 - 30_000);
+    if (usableFor > 0) {
+      this.cachedAccess.delete(id);
+      if (this.cachedAccess.size >= 128) {
+        const oldest = this.cachedAccess.keys().next().value;
+        if (oldest) this.cachedAccess.delete(oldest);
+      }
+      this.cachedAccess.set(id, { value, connectionCredentials, expiresAt: Date.now() + usableFor });
+    }
+    return value;
   }
 
   async prepareRoot(org: string) {

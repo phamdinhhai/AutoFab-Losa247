@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "O vídeo do utilizador tem de ser atribuído a uma pessoa.",
   "production_plan_text": "Texto",
   "production_plan_image": "Imagem",
-  "production_plan_ai": "IA"
+  "production_plan_ai": "IA",
+  "drive_upload_unavailable": "Os carregamentos para o Drive estão indisponíveis. Verifique a ligação de armazenamento e tente novamente.",
+  "drive_upload_pending": "Não foi possível confirmar o carregamento. Selecione o mesmo ficheiro para verificar o estado.",
+  "drive_upload_storage_label": "A carregar para o Google Drive",
+  "drive_managed_upload_active": "Os carregamentos do Estúdio para o Drive estão disponíveis."
 }

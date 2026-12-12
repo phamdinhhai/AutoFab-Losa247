@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "Un vídeo del usuario debe asignarse a una persona.",
   "production_plan_text": "Texto",
   "production_plan_image": "Imagen",
-  "production_plan_ai": "IA"
+  "production_plan_ai": "IA",
+  "drive_upload_unavailable": "Las subidas a Drive no están disponibles. Comprueba la conexión de almacenamiento e inténtalo de nuevo.",
+  "drive_upload_pending": "No se pudo confirmar la subida. Selecciona el mismo archivo para consultar su estado.",
+  "drive_upload_storage_label": "Subiendo a Google Drive",
+  "drive_managed_upload_active": "Ya puedes subir archivos del Estudio a Drive."
 }

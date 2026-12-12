@@ -6014,5 +6014,9 @@
   "production_plan_video_human_only": "Wideo użytkownika należy przypisać osobie.",
   "production_plan_text": "Tekst",
   "production_plan_image": "Obraz",
-  "production_plan_ai": "AI"
+  "production_plan_ai": "AI",
+  "drive_upload_unavailable": "Przesyłanie na Dysk jest niedostępne. Sprawdź połączenie z magazynem i spróbuj ponownie.",
+  "drive_upload_pending": "Nie udało się potwierdzić przesłania. Wybierz ponownie ten sam plik, by sprawdzić jego stan.",
+  "drive_upload_storage_label": "Przesyłanie na Dysk Google",
+  "drive_managed_upload_active": "Możesz przesyłać pliki ze Studio na Dysk."
 }

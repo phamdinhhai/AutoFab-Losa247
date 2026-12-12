@@ -346,7 +346,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                       </header>
                       <main className="flex-1 min-w-0">
                         {routeFallback ? (
-                          <div className="m-4 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
+                          <div data-testid="profile-route-unavailable" className="m-4 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
                             <h1 className="text-lg font-semibold">{t('profile_route_unavailable', 'This feature is unavailable in this workspace')}</h1>
                             <Link className="mt-2 inline-block text-btnPrimaryAccent underline" href={routeFallback}>
                               {routeFallback === '/files'

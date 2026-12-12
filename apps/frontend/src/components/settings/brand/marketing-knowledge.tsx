@@ -53,6 +53,7 @@ const statusLabels = {
 export function KnowledgeForm({ brandId, entry, onSaved }: { brandId: string; entry?: KnowledgeEntry; onSaved: () => void }) {
   const t = useT();
   const fetch = useFetch();
+  const { closeCurrent } = useModals();
   const [commandId] = useState(() => crypto.randomUUID());
   const [failure, setFailure] = useState('');
   const form = useForm({ defaultValues: {
@@ -75,6 +76,7 @@ export function KnowledgeForm({ brandId, entry, onSaved }: { brandId: string; en
         setFailure(response.status === 409 ? t('knowledge_conflict', 'A newer version exists. Your input is preserved; reopen the latest version before saving.') : t('knowledge_save_failed', 'Could not save. Check the source and validity dates, then try again.'));
         return;
       }
+      closeCurrent();
       onSaved();
     } catch {
       setFailure(t('knowledge_save_failed', 'Could not save. Check the source and validity dates, then try again.'));
@@ -128,8 +130,12 @@ export function MarketingKnowledge({ brandId: fixedBrandId }: { brandId?: string
   const canEdit = permissions.isResolved && permissions.hasPermission('brands', 'update');
   const edit = (entry?: KnowledgeEntry) => {
     if (!brandId) return;
-    modals.openModal({ title: t('knowledge_edit', 'Knowledge entry'), size: 700, askClose: true,
-      children: (close) => <KnowledgeForm brandId={brandId} entry={entry} onSaved={() => { mutate(); close(); }} /> });
+    modals.openModal({
+      title: t('knowledge_edit', 'Knowledge entry'),
+      size: 700,
+      askClose: true,
+      children: <KnowledgeForm brandId={brandId} entry={entry} onSaved={() => { void mutate(); }} />,
+    });
   };
   return <section className="flex flex-col gap-4" aria-label={t('knowledge_library', 'Knowledge library')}>
     <h2 className="text-xl font-semibold">{t('knowledge_library', 'Knowledge library')}</h2>

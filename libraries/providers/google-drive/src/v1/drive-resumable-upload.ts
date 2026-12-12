@@ -12,6 +12,7 @@ export interface DriveUploadIntent {
   name: string;
   mime: string;
   size: number;
+  appProperties?: Record<string, string>;
 }
 
 type DriveUploadProgress =
@@ -26,6 +27,7 @@ export class DriveUploadError extends Error {
 }
 
 function sessionUrl(value: string) {
+  if (value.length > 4096) throw new DriveUploadError('INVALID_UPLOAD');
   const url = parseUrl(value);
   if (url?.href.length && url.href.length <= 4096 &&
       url.origin === 'https://www.googleapis.com' && url.pathname === '/upload/drive/v3/files' &&
@@ -38,6 +40,15 @@ function validateIdentity(fileId: string, size: number) {
   if (!idPattern.test(fileId) || !Number.isSafeInteger(size) || size <= 0) {
     throw new DriveUploadError('INVALID_UPLOAD');
   }
+}
+
+export function validateDriveChunk(fileId: string, total: number, offset: number, chunk: Uint8Array) {
+  validateIdentity(fileId, total);
+  const end = offset + chunk.byteLength;
+  if (!Number.isSafeInteger(offset) || offset < 0 || end > total ||
+      !chunk.byteLength || chunk.byteLength > DRIVE_MAX_CHUNK_BYTES ||
+      (end < total && chunk.byteLength % chunkUnit !== 0)) throw new DriveUploadError('INVALID_UPLOAD');
+  return end;
 }
 
 export class DriveResumableUpload {
@@ -63,19 +74,27 @@ export class DriveResumableUpload {
     validateIdentity(intent.fileId, intent.size);
     if (!idPattern.test(intent.parentId) || !intent.name ||
         !/^[\w.+-]+\/[\w.+-]+$/.test(intent.mime)) throw new DriveUploadError('INVALID_UPLOAD');
-    const response = await this.#request(new URL(`${uploadEndpoint}?uploadType=resumable&supportsAllDrives=true`), {
+    const response = await this.#request(new URL(`${uploadEndpoint}?uploadType=resumable&supportsAllDrives=true&fields=id`), {
       method: 'POST', redirect: 'error', signal,
       headers: {
         'Content-Type': 'application/json',
         'X-Upload-Content-Type': intent.mime,
         'X-Upload-Content-Length': String(intent.size),
       },
-      body: JSON.stringify({ id: intent.fileId, parents: [intent.parentId], name: intent.name, mimeType: intent.mime }),
+      body: JSON.stringify({
+        id: intent.fileId, parents: [intent.parentId], name: intent.name, mimeType: intent.mime,
+        appProperties: intent.appProperties,
+      }),
     });
     const location = response.headers.get('location');
     await response.body?.cancel().catch(() => undefined);
     if (!response.ok || !location) throw new DriveUploadError('RECONCILE', response.status);
-    return sessionUrl(location).href;
+    try {
+      return sessionUrl(location).href;
+    } catch {
+      // A provider-issued invalid location is a failed handshake, not a caller locator.
+      throw new DriveUploadError('RECONCILE', response.status);
+    }
   }
 
   async offset(session: string, fileId: string, total: number, signal: AbortSignal) {
@@ -84,11 +103,7 @@ export class DriveResumableUpload {
   }
 
   async write(session: string, fileId: string, total: number, offset: number, chunk: Uint8Array, signal: AbortSignal) {
-    validateIdentity(fileId, total);
-    const end = offset + chunk.byteLength;
-    if (!Number.isSafeInteger(offset) || offset < 0 || end > total ||
-        !chunk.byteLength || chunk.byteLength > DRIVE_MAX_CHUNK_BYTES ||
-        (end < total && chunk.byteLength % chunkUnit !== 0)) throw new DriveUploadError('INVALID_UPLOAD');
+    const end = validateDriveChunk(fileId, total, offset, chunk);
     return this.#put(session, fileId, total, `bytes ${offset}-${end - 1}/${total}`, chunk, signal);
   }
 

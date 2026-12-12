@@ -25,7 +25,7 @@ import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/
 import { CheckPolicies } from '@postmill-ai/backend/services/auth/permissions/permissions.ability';
 import { AuthorizationActions, Sections } from '@postmill-ai/backend/services/auth/permissions/permission.exception.class';
 import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
-import { FileInterceptor } from '@nestjs/platform-express';
+import { UploadSpoolInterceptor } from './upload-spool.interceptor';
 import { CustomFileValidationPipe } from '@postmill-ai/nestjs-libraries/upload/custom.upload.validation';
 import { StorageService } from '@postmill-ai/nestjs-libraries/database/prisma/storage/storage.service';
 import { VideoThumbnailService } from '@postmill-ai/nestjs-libraries/media/video-thumbnail.service';
@@ -49,16 +49,8 @@ import { SaveMediaDto } from '@postmill-ai/nestjs-libraries/dtos/file/save.media
 import { UploadServerBodyDto } from '@postmill-ai/nestjs-libraries/dtos/file/upload.server.dto';
 import { UploadSimpleBodyDto } from '@postmill-ai/nestjs-libraries/dtos/file/upload.simple.dto';
 import { SearchFilesQueryDto } from '@postmill-ai/nestjs-libraries/dtos/file/search.files.query.dto';
-import { diskStorage } from 'multer';
-import { tmpdir } from 'os';
-import { mkdirSync } from 'fs';
 import fs from 'fs';
-import * as path from 'path';
 import { UPLOAD_LIMITS } from '@postmill-ai/nestjs-libraries/upload/upload-limits';
-import { assertStorageHeadroom } from '@postmill-ai/nestjs-libraries/upload/storage-headroom';
-
-const TMP_UPLOAD_DIR = path.join(tmpdir(), 'postmill-uploads');
-try { mkdirSync(TMP_UPLOAD_DIR, { recursive: true }); } catch {}
 
 @ApiTags('Files')
 @Controller('/files')
@@ -129,21 +121,7 @@ export class FilesController {
     [AuthorizationActions.Create, Sections.STORAGE]
   )
   @RequirePermission('media', 'create')
-  @UseInterceptors(FileInterceptor('file', {
-      storage: diskStorage({
-          destination: (request, _file, done) => {
-            const contentLength = Number(request.headers['content-length']);
-            const incomingBytes = Number.isSafeInteger(contentLength) && contentLength > 0
-              ? Math.min(contentLength, UPLOAD_LIMITS.maxBytes)
-              : UPLOAD_LIMITS.maxBytes;
-            void assertStorageHeadroom(TMP_UPLOAD_DIR, incomingBytes).then(
-              () => done(null, TMP_UPLOAD_DIR),
-              (error: Error) => done(error, TMP_UPLOAD_DIR),
-            );
-          },
-      }),
-      limits: { fileSize: UPLOAD_LIMITS.maxBytes }
-  }))
+  @UseInterceptors(UploadSpoolInterceptor('server'))
   async uploadServer(
     @GetOrgFromRequest() org: Organization,
     // The pipe must be bound to the FILE param, never via @UsePipes: method-scoped
@@ -204,7 +182,7 @@ export class FilesController {
     [AuthorizationActions.Create, Sections.STORAGE]
   )
   @RequirePermission('media', 'create')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: UPLOAD_LIMITS.maxBytes } }))
+  @UseInterceptors(UploadSpoolInterceptor('simple'))
   async uploadSimple(
     @GetOrgFromRequest() org: Organization,
     // See uploadServer: the pipe belongs on the FILE param, not on the method.

@@ -216,7 +216,7 @@ export class DriveSource {
   /** Check the proposed managed root without promoting it or modifying it. */
   async inspectRoot(source: DriveSourceId, signal: AbortSignal) {
     const response = await this.#get(source, {
-      fields: 'id,driveId,name,mimeType,trashed,shared,capabilities(canAddChildren)',
+      fields: 'id,driveId,name,mimeType,trashed,shared,ownedByMe,capabilities(canAddChildren)',
     }, signal);
     const info = await response.json().catch(() => null);
     if (info?.id !== source.fileId || info.mimeType !== 'application/vnd.google-apps.folder' ||
@@ -230,6 +230,7 @@ export class DriveSource {
       driveId: (info.driveId ?? null) as string | null,
       canAddChildren: info.capabilities?.canAddChildren === true,
       privateMyDrive: info.driveId === undefined && info.shared === false,
+      ownedByMe: info.ownedByMe === true,
     };
   }
 
@@ -239,25 +240,57 @@ export class DriveSource {
     const root = await this.inspectRoot({ fileId: rootId }, signal);
     if (!root.privateMyDrive || rootId === fileId) throw new DriveSourceError('INVALID_SOURCE');
 
-    const inspect = async () => {
-      const response = await this.#get({ fileId }, {
-        fields: 'id,parents,appProperties,shared,mimeType,trashed,size,version,sha256Checksum,capabilities(canDownload)',
-      }, signal);
-      const info = await response.json().catch(() => null);
-      if (info?.id !== fileId || info.trashed !== false || info.shared !== false ||
-          info.appProperties?.losa247ManagedRoot !== rootId ||
-          !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId ||
-          info.capabilities?.canDownload !== true || typeof info.mimeType !== 'string' ||
-          info.mimeType.startsWith('application/vnd.google-apps.')) {
-        throw new DriveSourceError('NOT_DOWNLOADABLE');
-      }
-      if (info.version !== expected.version || info.size !== String(expected.size) ||
-          (info.sha256Checksum !== undefined && info.sha256Checksum !== expected.checksum)) {
-        throw new DriveSourceError('SOURCE_CHANGED');
-      }
-    };
-
+    const inspect = () => this.#managedMetadata(rootId, fileId, expected, signal);
     await inspect();
+    return this.#verifiedManagedStream(fileId, expected, inspect, signal);
+  }
+
+  async proveManagedOriginal(rootId: string, fileId: string, expected: {
+    size: number; checksum: string; mime: string; marker: string;
+  }, signal: AbortSignal) {
+    let initial;
+    try {
+      initial = await this.#managedMetadata(rootId, fileId, expected, signal);
+    } catch (error) {
+      if (error instanceof DriveSourceError && error.status === 404) return null;
+      throw error;
+    }
+    const inspect = () => this.#managedMetadata(rootId, fileId, { ...expected, version: initial.version }, signal);
+    const stream = this.#verifiedManagedStream(fileId, expected, inspect, signal);
+    for await (const _chunk of stream) {
+      // The stream verifies size, hash and final provider identity before EOF.
+    }
+    return { version: initial.version, checksum: expected.checksum, size: expected.size };
+  }
+
+  async #managedMetadata(rootId: string, fileId: string, expected: {
+    version?: string; size: number; checksum: string; mime?: string; marker?: string;
+  }, signal: AbortSignal) {
+    const response = await this.#get({ fileId }, {
+      fields: 'id,parents,appProperties,shared,mimeType,trashed,size,version,sha256Checksum,capabilities(canDownload)',
+    }, signal);
+    const info = await response.json().catch(() => null);
+    if (!info) throw new DriveSourceError('UNAVAILABLE');
+    if (info.id !== fileId || info.trashed !== false || info.shared !== false ||
+        info.appProperties?.losa247ManagedRoot !== rootId ||
+        (expected.marker !== undefined && info.appProperties?.losa247UploadReceipt !== expected.marker) ||
+        !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId ||
+        info.capabilities?.canDownload !== true || typeof info.mimeType !== 'string' ||
+        info.mimeType.startsWith('application/vnd.google-apps.')) {
+      throw new DriveSourceError('NOT_DOWNLOADABLE');
+    }
+    if (typeof info.version !== 'string' || !/^[1-9][0-9]{0,19}$/.test(info.version) ||
+        (expected.version !== undefined && info.version !== expected.version) ||
+        (expected.mime !== undefined && info.mimeType !== expected.mime) ||
+        info.size !== String(expected.size) ||
+        (info.sha256Checksum !== undefined && info.sha256Checksum !== expected.checksum)) {
+      throw new DriveSourceError('SOURCE_CHANGED');
+    }
+    return { version: info.version as string };
+  }
+
+  #verifiedManagedStream(fileId: string, expected: { size: number; checksum: string },
+    inspect: () => Promise<unknown>, signal: AbortSignal) {
     const open = () => this.#get({ fileId }, { alt: 'media' }, signal);
     async function* verifyStream() {
       const response = await open();

@@ -5967,5 +5967,9 @@
   "production_plan_revision_conflict": "Someone changed this item. Your edits are still here. Reload to discard them and see the current plan.",
   "production_plan_reload_current": "Reload current plan",
   "production_plan_open_draft": "Open draft",
-  "production_plan_due_vietnam": "Due date (Vietnam time)"
+  "production_plan_due_vietnam": "Due date (Vietnam time)",
+  "drive_upload_unavailable": "Drive uploads are unavailable. Check the storage connection and try again.",
+  "drive_upload_pending": "Upload could not be confirmed. Select the same file again to check its status.",
+  "drive_upload_storage_label": "Uploading to Google Drive",
+  "drive_managed_upload_active": "Studio uploads to Drive are available."
 }

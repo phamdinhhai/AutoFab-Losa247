@@ -26,6 +26,7 @@
     "@mantine/dates": "^9.5.1",
     "@mantine/hooks": "^9.5.1",
     "@neynar/react": "^1.2.22",
+    "@noble/hashes": "1.8.0",
     "@pigment-css/react": "0.0.30",
     "@postmill-ai/helpers": "workspace:*",
     "@postmill-ai/react-shared-libraries": "workspace:*",

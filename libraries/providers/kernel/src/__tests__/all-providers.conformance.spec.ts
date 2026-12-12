@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { providerModules } from '@postmill-ai/backend/providers.generated';
-import { isPrivateOriginalStorageManifest } from '../domains/storage';
+import { isPrivateOriginalStorageManifest, type PrivateOriginalStorageManifest } from '../domains/storage';
 import { runDomainConformance } from '../testing/conformance';
 
 /**
@@ -106,6 +106,12 @@ describe.each(providerModules)(
     const requiredMethods = isPrivateOriginalStorageManifest(m.manifest)
       ? ['readPrivateOriginal']
       : REQUIRED_METHODS[m.manifest.domain];
+    if (isPrivateOriginalStorageManifest(m.manifest) &&
+        (m.manifest.capabilities as PrivateOriginalStorageManifest).managedOriginalWrite) {
+      requiredMethods.push(
+        'reserveManagedOriginalId', 'startManagedOriginal', 'writeManagedOriginalChunk', 'reconcileManagedOriginal',
+      );
+    }
     if (requiredMethods) {
       it('implements all required domain methods', () => {
         runDomainConformance(m.manifest.domain, m, { requiredMethods }, {});

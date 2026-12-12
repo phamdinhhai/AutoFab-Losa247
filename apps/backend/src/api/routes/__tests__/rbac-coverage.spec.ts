@@ -23,6 +23,7 @@ import { ChannelConfigPerTenantController } from '../channel-config.per-tenant.c
 import { ContentDraftsController } from '../content-drafts.controller';
 import { BrandKnowledgeController } from '../brand-knowledge.controller';
 import { ContentBriefsController } from '../content-briefs.controller';
+import { DriveManagedUploadsController } from '../drive-managed-uploads.controller';
 import { DriveStorageConnectionController } from '../drive-storage-connection.controller';
 import { ContentPackController } from '../content-pack.controller';
 import { CopilotController } from '../copilot.controller';
@@ -188,6 +189,7 @@ const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'StockMediaController', ctor: StockMediaController },
   { name: 'StorageController', ctor: StorageController },
   { name: 'DriveStorageConnectionController', ctor: DriveStorageConnectionController },
+  { name: 'DriveManagedUploadsController', ctor: DriveManagedUploadsController },
   { name: 'WebhookController', ctor: WebhookController },
   { name: 'AiDesignerController', ctor: AiDesignerController },
   { name: 'AiModerateController', ctor: AiModerateController },

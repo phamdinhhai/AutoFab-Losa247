@@ -15,6 +15,7 @@ interface DriveConnection {
   lastCheckedAt: string | null;
   needsAttention: boolean;
   healthCode?: string | null;
+  managedUploadReady?: boolean;
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
 }
 
@@ -80,7 +81,9 @@ export function DriveConnectionCard() {
       )}
       {connection.data?.needsAttention && <p role="status">{healthMessage}</p>}
       {connection.data?.lastCheckedAt && (
-        <p role="status">{t('drive_folder_checked', 'Folder write and read verified. Media storage is not active yet.')}</p>
+        <p role="status">{connection.data.managedUploadReady
+          ? t('drive_managed_upload_active', 'Studio uploads to Drive are available.')
+          : t('drive_folder_checked', 'Folder write and read verified. Media storage is not active yet.')}</p>
       )}
       {connection.data?.configured && (
         <div className="flex flex-wrap gap-2">

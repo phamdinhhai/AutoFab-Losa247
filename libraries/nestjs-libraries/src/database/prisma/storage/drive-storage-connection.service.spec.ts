@@ -106,6 +106,31 @@ describe('Drive storage setup', () => {
     trashed: false, capabilities: { canDownload: true },
   });
 
+  it('coalesces concurrent access refreshes without trusting a changed connection', async () => {
+    const { repository, service } = fixture();
+    const verifiedGrant = crypto.encrypt(JSON.stringify({
+      accountId: 'a', email: 'a@example.test', refreshToken: 'test-grant', verifiedRootId: row.bucket,
+    }));
+    repository.findDriveConnection.mockResolvedValue({
+      ...row, version: 'v1', credentials: verifiedGrant, lastHealthCheck: new Date(),
+    });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens));
+    const access = await Promise.all([
+      service.resolveReadGrant('org-a', row.id), service.resolveReadGrant('org-a', row.id),
+    ]);
+    expect(access).toEqual([
+      { accessToken: 'access-token', rootId: row.bucket, version: 'v1' },
+      { accessToken: 'access-token', rootId: row.bucket, version: 'v1' },
+    ]);
+    await service.resolveReadGrant('org-a', row.id);
+    expect(safeFetch).toHaveBeenCalledOnce();
+    repository.findDriveConnection.mockResolvedValue({
+      ...row, version: 'v1', credentials: verifiedGrant, lastHealthCheck: new Date(), lastHealthError: 'DRIVE_ROOT_RECHECK_REQUIRED',
+    });
+    await expect(service.resolveReadGrant('org-a', row.id)).rejects.toMatchObject({ status: 409 });
+    expect(safeFetch).toHaveBeenCalledOnce();
+  });
+
   it('persists IDs before writes, checks actual bytes, and deletes only the private probe', async () => {
     const { repository, service } = fixture();
     repository.findDriveConnection.mockResolvedValue({ ...row, bucket: null });

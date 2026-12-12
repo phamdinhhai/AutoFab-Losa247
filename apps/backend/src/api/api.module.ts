@@ -64,6 +64,7 @@ import { AiUserController } from '@postmill-ai/backend/api/routes/ai-user.contro
 import { CampaignsController } from '@postmill-ai/backend/api/routes/campaigns.controller';
 import { RagController } from '@postmill-ai/backend/api/routes/rag.controller';
 import { StorageController } from '@postmill-ai/backend/api/routes/storage.controller';
+import { DriveManagedUploadsController } from '@postmill-ai/backend/api/routes/drive-managed-uploads.controller';
 import { DriveStorageConnectionController } from '@postmill-ai/backend/api/routes/drive-storage-connection.controller';
 import { OrgAiSettingsController } from '@postmill-ai/backend/api/routes/org-ai-settings.controller';
 import { OrgShortLinkSettingsController } from '@postmill-ai/backend/api/routes/org-shortlink-settings.controller';
@@ -155,6 +156,7 @@ export const authenticatedController = [
   AiUserController,
   StorageController,
   DriveStorageConnectionController,
+  DriveManagedUploadsController,
   ChannelConfigPerTenantController,
   OrgAiSettingsController,
   RagController,

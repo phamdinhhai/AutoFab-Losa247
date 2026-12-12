@@ -24,6 +24,8 @@ import { ContextMenu, type ContextMenuItem } from '@postmill-ai/frontend/compone
 import { useContextMenu } from '@postmill-ai/frontend/components/ui/use-context-menu';
 import { RenameDialog } from '@postmill-ai/frontend/components/files/rename-dialog';
 import { useMediaDirectory } from '@postmill-ai/react/helpers/use.media.directory';
+import { useVariables } from '@postmill-ai/react/helpers/variable.context';
+import { withPrivateOriginalPath } from './drive-original-path';
 import { readErrorMessage } from '@postmill-ai/frontend/components/media-tools/designer/read-error-message';
 import { usePathname, useRouter } from 'next/navigation';
 import { getFilePresentation } from './file-presentation';
@@ -166,6 +168,7 @@ export const FileManager: FC<{
   const router = useRouter();
   const pathname = usePathname();
   const mediaDirectory = useMediaDirectory();
+  const { backendUrl } = useVariables();
   const { openFile: openFileInDesigner, pendingFileId: designerPendingFileId } = useOpenFileInDesigner();
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState('');
@@ -296,6 +299,11 @@ export const FileManager: FC<{
     // feel broken. `isLoading && !data` below is what keeps the first load
     // on the spinner.
     { keepPreviousData: true }
+  );
+
+  const visibleFiles = useMemo(
+    () => ((data?.results ?? []) as FileItem[]).map((file) => withPrivateOriginalPath(file, backendUrl)),
+    [data?.results, backendUrl],
   );
 
   const toggleFileSelection = useCallback((file: FileItem) => {
@@ -807,7 +815,7 @@ export const FileManager: FC<{
             // click can't land on a wrong-folder item. Folder tiles are not
             // covered: they already reflect the NEW folder.
             <FileGrid
-              files={data?.results || []}
+              files={visibleFiles}
               filesInert={isLoading}
               selectedFiles={selectedFiles}
               onToggleSelect={toggleFileSelection}
@@ -824,7 +832,7 @@ export const FileManager: FC<{
             />
           ) : (
             <FileList
-              files={data?.results || []}
+              files={visibleFiles}
               selectedFiles={selectedFiles}
               onToggleSelect={toggleFileSelection}
               onFileClick={handleFileClick}

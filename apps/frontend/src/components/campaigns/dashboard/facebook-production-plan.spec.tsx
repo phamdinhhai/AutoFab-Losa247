@@ -104,6 +104,46 @@ describe('Facebook production plan', () => {
     });
   });
 
+  it.each([true, false])('shows assignment labels in Human work with Settings read permission: %s', async (canReadSettings) => {
+    hasPermission.mockImplementation((resource) => resource !== 'settings' || canReadSettings);
+    const slot = { id: '11', role: 'IMAGE', required: true, dueAt: null, assignment: 'HUMAN', assigneeUserId: 'member-1' };
+    const firstPlan = { ...planned, slots: [slot] };
+    const nextPlan = { ...planned, plannedItemId: 'item-2', title: 'Follow-up', slots: [{ ...slot, id: '22', assigneeUserId: null }] };
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === listPath) return response({ items: [firstPlan, nextPlan], hasMore: false });
+      if (path === slotsPath) return response(firstPlan);
+      if (path === planPath + '/item-2/slots') return response(nextPlan);
+      if (path === '/settings/team') return response({
+        users: [{ user: { id: 'member-1', email: 'member@example.test', profile: { name: 'Linh Nguyen' } } }],
+      });
+      return { ok: false };
+    });
+
+    renderPlan();
+    await screen.findByTestId('production-plan-item');
+    expect(fetchMock).not.toHaveBeenCalledWith('/settings/team');
+    fireEvent.click(screen.getByTestId('production-plan-view-human'));
+    const assigned = within(await screen.findByTestId('production-work-slot-11'));
+    if (canReadSettings) {
+      await assigned.findByText('Linh Nguyen');
+      expect(assigned.queryByText('member@example.test')).toBeNull();
+    } else {
+      expect(assigned.getByText('Current assignee')).toBeTruthy();
+      expect(fetchMock).not.toHaveBeenCalledWith('/settings/team');
+    }
+    expect(within(screen.getByTestId('production-work-slot-22')).getByText('Unassigned')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Plan editor' }));
+    fireEvent.change(screen.getByTestId('production-plan-item'), { target: { value: 'item-2' } });
+    const secondEditor = within(await screen.findByTestId('production-slot-22'));
+    if (canReadSettings) {
+      expect(secondEditor.getByRole('option', { name: 'Linh Nguyen' })).toBeTruthy();
+      expect(fetchMock.mock.calls.filter(([path]) => path === '/settings/team')).toHaveLength(1);
+    } else {
+      expect(secondEditor.queryByRole('option', { name: 'Linh Nguyen' })).toBeNull();
+    }
+  });
+
   it('retries an uncertain creation with the same command ID', async () => {
     fetchMock.mockImplementation(async (path: string, request?: RequestInit) => {
       if (path === listPath) return response({ items: [], hasMore: false });

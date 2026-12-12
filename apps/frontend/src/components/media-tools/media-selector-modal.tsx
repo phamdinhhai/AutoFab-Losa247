@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
+import useSWR from 'swr';
 import { StockAudio } from './stock-audio';
 import { StockPhotos } from './stock-photos';
 import { StockVideos } from './stock-videos';
@@ -10,6 +11,10 @@ import { StockStickers } from './stock-stickers';
 import { StockIcons } from './stock-icons';
 import { FileManager } from '@postmill-ai/frontend/components/files/file-manager';
 import type { FileItem } from '@postmill-ai/frontend/components/files/file-manager';
+import { driveOriginalPath } from '@postmill-ai/frontend/components/files/drive-original-path';
+import { useVariables } from '@postmill-ai/react/helpers/variable.context';
+import { Button } from '@postmill-ai/react/form/button';
+import { DriveUploadClientError, driveUploadCommandStore, getDriveUploadAvailability, uploadDriveFile } from './drive-upload';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -200,7 +205,9 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
   importName,
 }) => {
   const t = useT();
-  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
+  const { backendUrl } = useVariables();
   const fetch = useFetch();
   const toaster = useToaster();
   const importStockMedia = useImportStockMedia();
@@ -236,6 +243,15 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
   const [myFilesFolderId, setMyFilesFolderId] = useState<string | null>(null);
   const [myFilesRefreshKey, setMyFilesRefreshKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [commands] = useState(driveUploadCommandStore);
+  const uploadAbortRef = useRef<AbortController | null>(null);
+  const availability = useSWR(
+    open && marketingCore ? ['drive-upload-availability', user?.orgId] : null,
+    () => getDriveUploadAvailability(fetch),
+    { shouldRetryOnError: false },
+  );
+  const driveUnavailable = availability.error || (availability.data?.enabled && !availability.data.ready);
+  const unavailableMessage = t('drive_upload_unavailable', 'Drive uploads are unavailable. Check the storage connection and try again.');
   const [isResolving, setIsResolving] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [isMediaDragging, setIsMediaDragging] = useState(false);
@@ -261,6 +277,11 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
     mediaDragActiveRef.current = false;
     if (mediaDragTimerRef.current !== null) clearTimeout(mediaDragTimerRef.current);
   }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    return () => uploadAbortRef.current?.abort();
+  }, [open]);
 
   if (!open) return null;
 
@@ -366,43 +387,66 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
 
   const uploadFiles = async (files: FileList | null) => {
     const fileList = files ? Array.from(files) : [];
-    if (fileList.length === 0) return;
+    if (fileList.length === 0 || uploadAbortRef.current) return;
+    const upload = new AbortController();
+    uploadAbortRef.current = upload;
+    const { signal } = upload;
+    const uploadFailed = t('upload_failed', 'Upload failed');
+    let uploaded = 0;
     setIsUploading(true);
     try {
-      for (const file of fileList) {
-        // Downscale oversized raster images before upload (same convention as
-        // the /files Uppy pipeline) — a raw 24 MP phone photo otherwise gets
-        // stored, probed, and decoded at full size on every insert.
-        const prepared = marketingCore ? file : await downscaleImageForUpload(file);
-        const formData = new FormData();
-        formData.append('file', prepared);
-        if (myFilesFolderId) {
-          formData.append('folderId', myFilesFolderId);
+      let managed = false;
+      if (marketingCore) {
+        // Require a fresh explicit legacy decision before any fallback upload.
+        const state = await getDriveUploadAvailability(fetch).catch(() => null);
+        signal.throwIfAborted();
+        if (!state || (state.enabled && !state.ready)) {
+          toaster.show(unavailableMessage, 'warning');
+          return;
         }
-        const res = await fetch('/files/upload-simple', {
-          method: 'POST',
-          body: formData,
-        });
-        if (!res.ok) {
-          const text = await res.text().catch(() => t('upload_failed', 'Upload failed'));
-          throw new Error(text);
-        }
+        await availability.mutate(state, { revalidate: false });
+        managed = state.enabled;
       }
-      toaster.show(
-        t('uploaded_n_files', 'Uploaded {{count}} file', {
-          count: fileList.length,
-        }),
-        'success'
-      );
-      setMyFilesRefreshKey((k) => k + 1);
+      for (const file of fileList) {
+        signal.throwIfAborted();
+        if (managed) {
+          const scope = JSON.stringify([user?.orgId, user?.id]);
+          const fileId = await uploadDriveFile(fetch, file, scope, commands, signal);
+          signal.throwIfAborted();
+          if (multiple) {
+            const url = driveOriginalPath(backendUrl, fileId);
+            const kind: MediaKind = file.type.startsWith('video/') ? 'video' : 'image';
+            await finalize({ source: 'file', fileId, url, name: file.name, type: kind, width: 0, height: 0 });
+          }
+        } else {
+          const prepared = marketingCore ? file : await downscaleImageForUpload(file);
+          const formData = new FormData();
+          formData.append('file', prepared);
+          if (myFilesFolderId) formData.append('folderId', myFilesFolderId);
+          const res = await fetch('/files/upload-simple', { method: 'POST', body: formData, signal });
+          if (!res.ok) {
+            const text = await res.text().catch(() => uploadFailed);
+            throw new Error(text);
+          }
+        }
+        uploaded += 1;
+      }
+      toaster.show(t('uploaded_n_files', 'Uploaded {{count}} file', { count: uploaded }), 'success');
     } catch (err) {
-      toaster.show((err as Error).message || t('upload_failed', 'Upload failed'), 'warning');
+      if (!signal.aborted) {
+        const message = err instanceof DriveUploadClientError
+          ? err.kind === 'pending'
+            ? t('drive_upload_pending', 'Upload could not be confirmed. Select the same file again to check its status.')
+            : uploadFailed
+          : (err as Error).message || uploadFailed;
+        toaster.show(message, 'warning');
+      }
     } finally {
+      uploadAbortRef.current = null;
+      if (uploaded > 0) setMyFilesRefreshKey((k) => k + 1);
       setIsUploading(false);
       setIsDragOver(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
-      }
+      if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
@@ -543,65 +587,75 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
           )}
           {activeTab === 'My Files' && (
             <div className="flex flex-col gap-3">
-              <div
-                onDrop={handleDrop}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onClick={() => !isUploading && fileInputRef.current?.click()}
-                className={`relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors ${
-                  isDragOver
-                    ? 'border-designerAccent bg-designerAccent/10'
-                    : 'border-newColColor bg-newBgColorInner hover:border-designerAccent/60'
-                } ${isUploading ? 'opacity-60 cursor-not-allowed' : ''}`}
-              >
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  className="hidden"
-                  onChange={handleFileInputChange}
-                  disabled={isUploading}
-                />
-                {isUploading ? (
-                  <>
-                    <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    <span className="text-sm text-textColor">{t('uploading_ellipsis', 'Uploading…')}</span>
-                  </>
-                ) : (
-                  <>
-                    <svg
-                      width="24"
-                      height="24"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      className="text-newTextColor/60"
-                    >
-                      <path
-                        d="M12 16V4M12 4L7 9M12 4L17 9"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                      <path
-                        d="M20 16V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V16"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                    <span className="text-sm text-textColor">
-                      {t('drop_files_click_upload', 'Drop files here or click to upload')}
-                    </span>
-                    <span className="text-xs text-newTextColor/65">
-                      {myFilesFolderId
-                        ? t('uploading_to_selected_folder', 'Uploading to the selected folder')
-                        : t('uploading_to_all_files', 'Uploading to All Files')}
-                    </span>
-                  </>
-                )}
+              <div role="presentation" onDrop={handleDrop} onDragOver={handleDragOver} onDragLeave={handleDragLeave}>
+                <label
+                  className={`relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center cursor-pointer transition-colors focus-within:border-designerAccent ${
+                    isDragOver
+                      ? 'border-designerAccent bg-designerAccent/10'
+                      : 'border-newColColor bg-newBgColorInner hover:border-designerAccent/60'
+                  } ${isUploading ? 'opacity-60 cursor-not-allowed' : ''}`}
+                >
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    multiple
+                    aria-label={t('drop_files_click_upload', 'Drop files here or click to upload')}
+                    className="sr-only"
+                    accept={availability.data?.enabled ? 'image/*,video/*' : undefined}
+                    onChange={handleFileInputChange}
+                    disabled={isUploading}
+                  />
+                  {isUploading ? (
+                    <>
+                      <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                      <span className="text-sm text-textColor">{t('uploading_ellipsis', 'Uploading…')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <svg
+                        width="24"
+                        height="24"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        className="text-newTextColor/60"
+                      >
+                        <path
+                          d="M12 16V4M12 4L7 9M12 4L17 9"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                        <path
+                          d="M20 16V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V16"
+                          stroke="currentColor"
+                          strokeWidth="1.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                      <span className="text-sm text-textColor">
+                        {t('drop_files_click_upload', 'Drop files here or click to upload')}
+                      </span>
+                      <span className="text-xs text-newTextColor/65">
+                        {availability.data?.enabled
+                          ? t('drive_upload_storage_label', 'Uploading to Google Drive')
+                          : myFilesFolderId
+                            ? t('uploading_to_selected_folder', 'Uploading to the selected folder')
+                            : t('uploading_to_all_files', 'Uploading to All Files')}
+                      </span>
+                    </>
+                  )}
+                </label>
               </div>
+              {driveUnavailable && (
+                <div className="flex items-center gap-2 px-4 text-sm text-dangerText">
+                  <p role="status">{unavailableMessage}</p>
+                  <Button type="button" secondary onClick={() => void availability.mutate().catch(() => undefined)}>
+                    {t('retry', 'Retry')}
+                  </Button>
+                </div>
+              )}
               <FileManager
                 onSelect={handleFileSelect}
                 onFileDragStart={onMediaDragStart

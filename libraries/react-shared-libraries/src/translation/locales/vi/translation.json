@@ -6069,5 +6069,9 @@
   "production_plan_revision_conflict": "Người khác đã thay đổi mục này. Chỉnh sửa của bạn vẫn ở đây. Tải lại để bỏ chỉnh sửa và xem kế hoạch hiện tại.",
   "production_plan_reload_current": "Tải lại kế hoạch hiện tại",
   "production_plan_open_draft": "Mở bản nháp",
-  "production_plan_due_vietnam": "Hạn thực hiện (giờ Việt Nam)"
+  "production_plan_due_vietnam": "Hạn thực hiện (giờ Việt Nam)",
+  "drive_upload_unavailable": "Chưa thể tải lên Drive. Kiểm tra kết nối lưu trữ rồi thử lại.",
+  "drive_upload_pending": "Chưa thể xác nhận tải lên. Chọn lại đúng tệp để kiểm tra trạng thái.",
+  "drive_upload_storage_label": "Tải lên Google Drive",
+  "drive_managed_upload_active": "Có thể tải tệp lên Drive từ Studio."
 }

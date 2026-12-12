@@ -15,7 +15,7 @@ import { Input } from '@postmill-ai/react/form/input';
 import { Select } from '@postmill-ai/react/form/select';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
-import { useTeamMembers } from '@postmill-ai/frontend/components/settings/roles/hooks/use-roles';
+import { useTeamMembers, type TeamMemberItem } from '@postmill-ai/frontend/components/settings/roles/hooks/use-roles';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
 
@@ -70,7 +70,15 @@ function useSlotRoleLabels() {
   };
 }
 
-function SlotWorkView({ plans, view }: { plans: Plan[]; view: Exclude<WorkView, 'PLAN'> }) {
+function memberName(user: TeamMemberItem['user']) {
+  return user.profile?.name?.trim() || user.email;
+}
+
+function SlotWorkView({ plans, view, memberNames }: {
+  plans: Plan[];
+  view: Exclude<WorkView, 'PLAN'>;
+  memberNames: Map<string, string>;
+}) {
   const t = useT();
   const labels = useSlotRoleLabels();
   const work = plans.flatMap((plan) => plan.slots
@@ -91,6 +99,13 @@ function SlotWorkView({ plans, view }: { plans: Plan[]; view: Exclude<WorkView, 
             <p className="text-[12px] text-newTableText">
               {labels[slot.role]} · {slot.required ? t('production_plan_required', 'Required') : t('production_plan_optional', 'Optional')}
             </p>
+            {view === 'HUMAN' && (
+              <p className="text-[12px] text-newTableText">
+                {slot.assigneeUserId
+                  ? memberNames.get(slot.assigneeUserId) || t('production_plan_current_assignee', 'Current assignee')
+                  : t('production_plan_unassigned', 'Unassigned')}
+              </p>
+            )}
           </div>
           {slot.dueAt && (
             <time dateTime={slot.dueAt} title={planTimezone} className="text-[12px] text-newTableText">
@@ -103,20 +118,20 @@ function SlotWorkView({ plans, view }: { plans: Plan[]; view: Exclude<WorkView, 
   );
 }
 
-function SlotEditor({ campaignId, endpoint, canCreate, canEdit, canListMembers, onSave }: {
+function SlotEditor({ campaignId, endpoint, canCreate, canEdit, onSave, team, teamError, chooseAssignees }: {
   campaignId: string;
   endpoint: string;
   canCreate: boolean;
   canEdit: boolean;
-  canListMembers: boolean;
   onSave: (plan: Plan) => void;
+  team?: TeamMemberItem[];
+  teamError: boolean;
+  chooseAssignees?: () => void;
 }) {
   const t = useT();
   const labels = useSlotRoleLabels();
   const fetch = useFetch();
   const { data, error, mutate } = useProductionPlan(endpoint);
-  const [chooseAssignees, setChooseAssignees] = useState(false);
-  const { data: team, error: teamError } = useTeamMembers(canEdit && canListMembers && chooseAssignees);
   const members = team?.filter(({ disabled, user }) => !disabled && user.activated !== false) ?? [];
   const [edits, setEdits] = useState<{ expectedRevision: number; slots: Slot[] } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -241,7 +256,7 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, canListMembers, 
                   {slot.assigneeUserId && !members.some(({ user }) => user.id === slot.assigneeUserId) && (
                     <option value={slot.assigneeUserId}>{t('production_plan_current_assignee', 'Current assignee')}</option>
                   )}
-                  {members.map(({ user }) => <option key={user.id} value={user.id}>{user.profile?.name || user.email}</option>)}
+                  {members.map(({ user }) => <option key={user.id} value={user.id}>{memberName(user)}</option>)}
                 </Select>
               )}
               <Checkbox disableForm disabled={!canEdit || saving} checked={slot.required}
@@ -257,8 +272,8 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, canListMembers, 
           </fieldset>
         );
       })}
-      {canEdit && canListMembers && !chooseAssignees && slots.some(({ assignment }) => assignment === 'HUMAN') && (
-        <Button type="button" className="self-start" secondary onClick={() => setChooseAssignees(true)}>
+      {chooseAssignees && slots.some(({ assignment }) => assignment === 'HUMAN') && (
+        <Button type="button" className="self-start" secondary onClick={chooseAssignees}>
           {t('production_plan_choose_assignees', 'Choose assignees')}
         </Button>
       )}
@@ -302,12 +317,21 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
   const { data, error, isValidating, setSize, mutate, endpoint } = useProductionPlans(campaignId);
   const [selection, setSelection] = useState<string>();
   const [view, setView] = useState<WorkView>('PLAN');
+  const [showAssignees, setShowAssignees] = useState(false);
+  const [openedHumanWork, setOpenedHumanWork] = useState(false);
   const [title, setTitle] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(false);
   const createCommand = useRef<{ id: string; title: string } | null>(null);
   const plans = [...new Map(data?.flatMap(({ items }) => items.map((plan) => [plan.plannedItemId, plan] as const))).values()];
   const selected = plans.find(({ plannedItemId }) => plannedItemId === selection) ?? plans[0];
+  const needsMemberNames = openedHumanWork && plans.some((plan) =>
+    plan.slots.some((slot) => slot.assignment === 'HUMAN' && slot.assigneeUserId));
+  const { data: team, error: teamError } = useTeamMembers(canListMembers && (
+    (canEdit && showAssignees) || needsMemberNames
+  ));
+  const memberNames = new Map(team?.map(({ user }) => [user.id, memberName(user)]));
+
   const itemLabel = t('production_plan_select_item', 'Planned content');
   const titleLabel = t('production_plan_item_title', 'Planned content title');
 
@@ -345,7 +369,7 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
 
   const viewItems = [
     { key: 'PLAN', label: t('production_plan_view_plan', 'Plan editor'), onClick: () => setView('PLAN') },
-    { key: 'HUMAN', label: t('production_plan_view_human', 'Human work'), testId: 'production-plan-view-human', onClick: () => setView('HUMAN') },
+    { key: 'HUMAN', label: t('production_plan_view_human', 'Human work'), testId: 'production-plan-view-human', onClick: () => { setOpenedHumanWork(true); setView('HUMAN'); } },
     { key: 'AI', label: t('production_plan_view_ai', 'AI work'), testId: 'production-plan-view-ai', onClick: () => setView('AI') },
   ];
   return (
@@ -395,11 +419,13 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
         <div hidden={view !== 'PLAN'}>
           <SlotEditor key={selected.plannedItemId} campaignId={campaignId}
             endpoint={endpoint + '/' + encodeURIComponent(selected.plannedItemId) + '/slots'}
-            canCreate={canCreate} canEdit={canEdit} canListMembers={canListMembers} onSave={syncSaved}
+            canCreate={canCreate} canEdit={canEdit} onSave={syncSaved}
+            team={team} teamError={showAssignees && Boolean(teamError)}
+            chooseAssignees={canEdit && canListMembers && !team && !showAssignees ? () => setShowAssignees(true) : undefined}
           />
         </div>
       )}
-      {view !== 'PLAN' && data && <SlotWorkView plans={plans} view={view} />}
+      {view !== 'PLAN' && data && <SlotWorkView plans={plans} view={view} memberNames={memberNames} />}
     </section>
   );
 }

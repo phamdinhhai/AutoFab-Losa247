@@ -34,6 +34,7 @@ import { PostsService } from '@postmill-ai/nestjs-libraries/database/prisma/post
 import { PostsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/posts/posts.repository';
 import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/integration.manager';
 import { FileService } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.service';
+import { DriveManagedUploadService } from '@postmill-ai/nestjs-libraries/database/prisma/file/drive-managed-upload.service';
 import { FileRepository } from '@postmill-ai/nestjs-libraries/database/prisma/file/file.repository';
 import { NotificationsRepository } from '@postmill-ai/nestjs-libraries/database/prisma/notifications/notifications.repository';
 import { NotificationPreferenceService } from '@postmill-ai/nestjs-libraries/database/prisma/notifications/notification-preference.service';
@@ -197,6 +198,7 @@ import { GroupDistributionService } from '@postmill-ai/nestjs-libraries/database
     AutopostService,
     SignatureService,
     FileService,
+    DriveManagedUploadService,
     FileRepository,
     IntegrationManager,
     RefreshIntegrationService,

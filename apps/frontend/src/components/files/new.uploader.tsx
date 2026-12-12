@@ -86,6 +86,7 @@ export function useUppyUploader(props: {
   const folderIdRef = useRef(folderId);
   const callbacksRef = useRef({ onUploadSuccess, onStart, onEnd });
   const backendUrlRef = useRef(backendUrl);
+  const marketingCoreRef = useRef(marketingCore);
   const disableImageCompressionRef = useRef(marketingCore || disableImageCompression);
   const transloaditRef = useRef(uploadTransloadit);
   const fetchRef = useRef(fetch);
@@ -97,6 +98,7 @@ export function useUppyUploader(props: {
   folderIdRef.current = folderId;
   callbacksRef.current = { onUploadSuccess, onStart, onEnd };
   backendUrlRef.current = backendUrl;
+  marketingCoreRef.current = marketingCore;
   disableImageCompressionRef.current = marketingCore || disableImageCompression;
   transloaditRef.current = uploadTransloadit;
   fetchRef.current = fetch;
@@ -256,7 +258,7 @@ export function useUppyUploader(props: {
       transloaditRef.current
     );
 
-    uppy.use(plugin, options);
+    uppy.use(plugin, marketingCoreRef.current ? { ...options, limit: 2 } : options);
     if (!disableImageCompressionRef.current) {
       uppy.use(CompressionWrapper, {
         convertTypes: ['image/jpeg', 'image/png', 'image/webp'],

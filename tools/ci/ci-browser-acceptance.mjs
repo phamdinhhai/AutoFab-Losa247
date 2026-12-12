@@ -158,10 +158,8 @@ try {
     for (const editorPath of ['/media/designer', '/media/ai-designer', '/media/openrouter']) {
       try {
         await page.goto(BASE_URL + editorPath, { waitUntil: 'domcontentloaded' });
-        const fallback = page.locator('main');
-        await fallback.getByRole('heading', { level: 1 }).filter({
-          hasText: /This feature is unavailable in this workspace|không khả dụng|không có trong/i,
-        }).waitFor();
+        const fallback = page.getByTestId('profile-route-unavailable');
+        await fallback.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 });
         await fallback.locator('a[href="/files"]').click();
         await page.waitForURL((url) => url.pathname === '/files', { timeout: 15000 });
         record('marketing-core-editor-offers-files-' + editorPath.split('/').at(-1), true);
@@ -175,6 +173,9 @@ try {
       const drive = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Google Drive' }) });
       await drive.getByText(/Google Drive connection is not configured|Máy chủ chưa được cấu hình để kết nối Google Drive/i).waitFor();
       assert.equal(await drive.getByRole('button', { name: /Connect Google Drive|Kết nối Google Drive/i }).count(), 0);
+      const availability = await context.request.get(BASE_URL + '/api/files/drive-uploads/availability');
+      assert.equal(availability.status(), 200);
+      assert.deepEqual(await availability.json(), { enabled: false, ready: false });
       const blocked = await sessionCommand(context, '/settings/storage/drive/oauth/start', {});
       assert.equal(blocked.status(), 503);
       assert.equal((await blocked.json()).code, 'DRIVE_OAUTH_NOT_CONFIGURED');

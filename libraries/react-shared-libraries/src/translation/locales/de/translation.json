@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "Ein Nutzervideo muss einer Person zugewiesen werden.",
   "production_plan_text": "Text",
   "production_plan_image": "Bild",
-  "production_plan_ai": "KI"
+  "production_plan_ai": "KI",
+  "drive_upload_unavailable": "Drive-Uploads sind nicht verfügbar. Prüfe die Speicherverbindung und versuche es erneut.",
+  "drive_upload_pending": "Der Upload konnte nicht bestätigt werden. Wähle dieselbe Datei erneut aus, um den Status zu prüfen.",
+  "drive_upload_storage_label": "Upload zu Google Drive läuft",
+  "drive_managed_upload_active": "Studio-Uploads zu Drive sind jetzt verfügbar."
 }

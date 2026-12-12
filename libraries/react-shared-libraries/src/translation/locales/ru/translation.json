@@ -5973,5 +5973,9 @@
   "production_plan_video_human_only": "Видео пользователя нужно поручить человеку.",
   "production_plan_text": "Текст",
   "production_plan_image": "Изображение",
-  "production_plan_ai": "ИИ"
+  "production_plan_ai": "ИИ",
+  "drive_upload_unavailable": "Загрузка на Диск недоступна. Проверьте подключение хранилища и повторите попытку.",
+  "drive_upload_pending": "Не удалось подтвердить загрузку. Снова выберите тот же файл, чтобы проверить его статус.",
+  "drive_upload_storage_label": "Загрузка на Google Диск",
+  "drive_managed_upload_active": "Загрузка из Студии на Диск доступна."
 }

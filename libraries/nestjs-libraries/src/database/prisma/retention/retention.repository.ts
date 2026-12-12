@@ -39,6 +39,7 @@ export class RetentionRepository {
   async deleteIncompleteMultipartUploadsOlderThan(cutoff: Date): Promise<number> {
     const r = await this._prisma.multipartUpload.deleteMany({
       where: {
+        provider: 'LEGACY',
         state: { not: 'completed' },
         updatedAt: { lt: cutoff },
       },

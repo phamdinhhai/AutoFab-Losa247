@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "Kullanıcı videosu bir kişiye atanmalıdır.",
   "production_plan_text": "Metin",
   "production_plan_image": "Görsel",
-  "production_plan_ai": "Yapay Zeka"
+  "production_plan_ai": "Yapay Zeka",
+  "drive_upload_unavailable": "Drive’a yükleme kullanılamıyor. Depolama bağlantısını kontrol edip tekrar deneyin.",
+  "drive_upload_pending": "Yükleme doğrulanamadı. Durumunu kontrol etmek için aynı dosyayı tekrar seçin.",
+  "drive_upload_storage_label": "Google Drive’a yükleniyor",
+  "drive_managed_upload_active": "Studio’dan Drive’a yükleme yapılabilir."
 }

@@ -30,7 +30,22 @@ An explicit organization-scoped connection and a successful root probe are requi
 This first capability only accepts direct children stamped with the managed root ID.
 The opaque locator pins Drive ID, version, size and SHA-256. The reader verifies the
 stream and rechecks provider metadata before returning EOF. Review/download must use
-the existing verified staging boundary. Picker, managed hierarchy traversal, and a
-durable managed-write receipt are still required before activating media storage.
+the existing verified staging boundary.
+
+With the managed upload flag enabled in Marketing Core, the Studio file picker
+streams 4 MiB chunks to the server. The browser hashes the file in slices before
+sending the command. The PostgreSQL MultipartUpload row pins the command,
+organization, actor, root and expected Drive file ID. The server persists the
+encrypted resumable session and uncertain state before side effects. It confirms
+the provider's range before continuing. A File row is committed only after a
+streamed readback verifies MIME, byte length and SHA-256. Progress never exposes
+a resumable session URL. Unknown results must be reconciled using the same
+command. The default flag is off until an approved My Drive test passes.
+
+Uploads currently use marked, private direct children of the managed root.
+Studio can attach acquired files and reads their verified bytes over the existing
+private review path. Other ingestion paths and the default workspace storage
+setting still need integration. Picker, pasted-link managed copies, full folder
+hierarchy, video Range and signed publishing have separate acceptance gates.
 
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

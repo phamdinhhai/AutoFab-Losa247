@@ -5969,5 +5969,9 @@
   "production_plan_video_human_only": "Une vidéo fournie par l’utilisateur doit être attribuée à une personne.",
   "production_plan_text": "Texte",
   "production_plan_image": "Image",
-  "production_plan_ai": "IA"
+  "production_plan_ai": "IA",
+  "drive_upload_unavailable": "L’envoi vers Drive est indisponible. Vérifiez la connexion de stockage et réessayez.",
+  "drive_upload_pending": "L’envoi n’a pas pu être confirmé. Sélectionnez le même fichier pour vérifier son état.",
+  "drive_upload_storage_label": "Envoi vers Google Drive",
+  "drive_managed_upload_active": "Les envois du Studio vers Drive sont disponibles."
 }
