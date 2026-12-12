@@ -51,6 +51,14 @@ describe('Drive source import proof and range transfer', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it('checks the media category limit before downloading any source bytes', async () => {
+    const fetch = vi.fn<SafeFetchPort>().mockResolvedValueOnce(metadata());
+    await expect(describeDriveImportSource(fetch, 'token', source, allowedMime, maxBytes, signal(),
+      () => original.length - 1)).rejects.toMatchObject({ code: 'SIZE_LIMIT' });
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(String(fetch.mock.calls[0][0])).not.toContain('alt=media');
+  });
+
   it.each([
     { capabilities: { canDownload: false, canCopy: true } },
     { capabilities: { canDownload: true, canCopy: false } },

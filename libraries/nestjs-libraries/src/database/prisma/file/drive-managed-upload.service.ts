@@ -165,7 +165,8 @@ export class DriveManagedUploadService {
     try {
       const { connectionId, rootId, version, accessToken } = await this.drive.resolveManagedUploadGrant(organizationId);
       const proof = await this.importRead(() => describeDriveImportSource(
-        driveFetch, accessToken, source, importMime, UPLOAD_LIMITS.maxBytes, AbortSignal.timeout(90_000),
+        driveFetch, accessToken, source, importMime, Math.min(UPLOAD_LIMITS.maxBytes, 2_147_483_647), AbortSignal.timeout(90_000),
+        (mime) => mime.startsWith('image/') ? UPLOAD_LIMITS.image.maxBytes : UPLOAD_LIMITS.video.maxBytes,
       ));
       if (!checkUploadLimit({ size: proof.size, mimetype: proof.mime }).ok) {
         throw new BadRequestException({ code: 'DRIVE_UPLOAD_FILE_UNSUPPORTED' });
@@ -249,6 +250,7 @@ export class DriveManagedUploadService {
       return await operation();
     } catch (error) {
       if (error instanceof DriveSourceError) {
+        if (error.code === 'SIZE_LIMIT') throw new PayloadTooLargeException({ code: 'DRIVE_UPLOAD_FILE_UNSUPPORTED' });
         if (error.code === 'NOT_DOWNLOADABLE' || error.status === 401 || error.status === 403 || error.status === 404) {
           throw new ConflictException({ code: 'DRIVE_IMPORT_REFERENCE_ONLY' });
         }

@@ -157,6 +157,15 @@ jobs:
           BASE_URL=http://localhost:4007 OUT_DIR="$RUNNER_TEMP/losa-browser-evidence" \
             node tools/ci/ci-browser-acceptance.mjs
 
+      - name: Measure two concurrent original video uploads and verified downloads
+        timeout-minutes: 4
+        run: |
+          set -euo pipefail
+          compose=(docker compose --env-file "$RUNNER_TEMP/.env.ci-prod" -f docker/docker-compose.production.yaml -f docker/docker-compose.production-collector.yaml)
+          app_id=$("${compose[@]}" ps -q app)
+          test "$(docker inspect "$app_id" --format '{{.Config.Image}}')" = "$LOSA247_PRODUCTION_IMAGE"
+          D7_APP_CONTAINER="$app_id" node tools/ci/ci-upload-resource-probe.mjs
+
       - name: Restore synthetic Marketing Core records and original media
         run: |
           set -euo pipefail

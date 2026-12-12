@@ -5,13 +5,13 @@ import type { DriveImportSourceProof, DriveSourceId } from './drive-source';
 /** Source access comes from the caller's OAuth grant. A pasted URL or Picker ID alone carries no authority. */
 export async function describeDriveImportSource(
   fetch: SafeFetchPort, accessToken: string, selection: string | DriveSourceId,
-  allowedMime: ReadonlySet<string>, maxBytes: number, signal: AbortSignal,
+  allowedMime: ReadonlySet<string>, maxBytes: number, signal: AbortSignal, maxBytesForMime?: (mime: string) => number,
 ): Promise<DriveImportSourceProof> {
   const selected = typeof selection === 'string' ? parseDriveFileLink(selection) : selection;
   if (!selected || !accessToken) throw new DriveSourceError('INVALID_SOURCE');
   const source = { fileId: selected.fileId, ...(selected.resourceKey !== undefined ? { resourceKey: selected.resourceKey } : {}) };
   const { mime, version, size, checksum } = await new DriveSource(fetch, accessToken)
-    .verify(source, maxBytes, allowedMime, signal, true);
+    .verify(source, maxBytes, allowedMime, signal, true, maxBytesForMime);
   return { source, mime, version, size, sha256: checksum };
 }
 

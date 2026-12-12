@@ -600,6 +600,7 @@ export class ContentDraftRepository {
         WHERE "organizationId" = ${snapshot.organizationId} AND "id" = ${receipt.storageConfigId}
           AND "type" = 'GOOGLE_DRIVE' AND "accountFingerprint" = ${DRIVE_CONNECTION_KEY}
           AND "bucket" = ${receipt.rootId} AND "credentials" IS NOT NULL
+          AND "lastHealthCheck" IS NOT NULL AND "lastHealthError" IS NULL
         FOR SHARE
       `;
       if (!config) return false;
@@ -626,14 +627,6 @@ export class ContentDraftRepository {
     tx: Prisma.TransactionClient, draft: ContentDraft, kind: ContentDraftSnapshotKind, actorId: string,
   ) {
     if (!draft.content.length || !isDriveManagedUploadEnabled(draft.organizationId)) return;
-    const connection = await tx.storageProviderConfig.findFirst({
-      where: {
-        organizationId: draft.organizationId, type: 'GOOGLE_DRIVE', accountFingerprint: DRIVE_CONNECTION_KEY,
-        bucket: { not: null }, credentials: { not: null }, lastHealthCheck: { not: null },
-      },
-      select: { id: true },
-    });
-    if (!connection) return;
     if (kind === 'SAVED') {
       await tx.contentDraftDriveSnapshot.updateMany({
         where: {

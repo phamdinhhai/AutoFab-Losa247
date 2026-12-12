@@ -57,7 +57,9 @@ The Inngest worker writes UTF-8 caption snapshots for saved, submitted, approved
 and manually reported revisions under the private managed root. Each operation uses
 the existing upload ledger and stores its Drive receipt against the canonical draft
 revision. Snapshot exports do not appear in the media library. An outage leaves
-the draft in PostgreSQL and Studio shows the state of the saved revision. A workspace
-policy to enforce required Drive snapshots at dispatch remains open.
+the draft in PostgreSQL and Studio shows the state of the saved revision. The pilot
+queues saved revisions before connection and the worker waits for a verified writable
+root before claiming them. A workspace policy to enforce required Drive snapshots at
+dispatch remains open.
 
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

@@ -23,13 +23,14 @@ describe('Canonical text Drive snapshot projection (PostgreSQL)', () => {
 
     try {
       await prisma.organization.createMany({ data: [{ id: org, name: 'Drive workspace' }, { id: disconnectedOrg, name: 'Standalone' }] });
+      const draft = await drafts.create(org, producer, randomUUID(), { content: 'Bản nháp đầu tiên' });
+      expect(draft.driveSnapshots).toEqual([expect.objectContaining({ kind: 'SAVED', status: 'PENDING' })]);
       const connection = await prisma.storageProviderConfig.create({
         data: {
           organizationId: org, name: 'Drive', type: 'GOOGLE_DRIVE', accountFingerprint: DRIVE_CONNECTION_KEY,
           bucket: 'private-root', credentials: 'opaque-test-grant', lastHealthCheck: new Date(), lastHealthError: 'DRIVE_UNAVAILABLE',
         },
       });
-      const draft = await drafts.create(org, producer, randomUUID(), { content: 'Bản nháp đầu tiên' });
       const material = 'Tiếng Việt 😀\nExact UTF-8 text\n';
       const second = await drafts.save(org, draft.id, 1, { content: material }, producer);
       expect(second.driveSnapshots).toEqual([expect.objectContaining({ kind: 'SAVED', status: 'PENDING' })]);
@@ -74,6 +75,8 @@ describe('Canonical text Drive snapshot projection (PostgreSQL)', () => {
       await expect(drafts.finishDriveSnapshot(approval.id, claim, receipt)).resolves.toBe(false);
       await expect(drafts.finishDriveSnapshot(approval.id, stale, { ...receipt, sha256: 'a'.repeat(64) })).resolves.toBe(false);
       await expect(drafts.finishDriveSnapshot(approval.id, stale, { ...receipt, rootId: 'different-root' })).resolves.toBe(false);
+      await expect(drafts.finishDriveSnapshot(approval.id, stale, receipt)).resolves.toBe(false);
+      await prisma.storageProviderConfig.update({ where: { id: connection.id }, data: { lastHealthError: null } });
       await expect(drafts.finishDriveSnapshot(approval.id, stale, receipt)).resolves.toBe(true);
       await expect(drafts.finishDriveSnapshot(approval.id, stale, receipt)).resolves.toBe(false);
       expect(await prisma.contentDraftDriveSnapshot.findUnique({ where: { id: approval.id } }))

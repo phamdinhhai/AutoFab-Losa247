@@ -3,14 +3,18 @@ import { randomUUID } from 'node:crypto';
 import { ContentDraftService } from '../../database/prisma/content-drafts/content-draft.service';
 import { DriveManagedUploadService } from '../../database/prisma/file/drive-managed-upload.service';
 import { isDriveManagedUploadEnabled } from '../../database/prisma/storage/drive-managed-rollout';
+import { DriveStorageConnectionService } from '../../database/prisma/storage/drive-storage-connection.service';
 
 @Injectable()
 export class DriveSnapshotActivity {
-  constructor(private readonly drafts: ContentDraftService, private readonly uploads: DriveManagedUploadService) {}
+  constructor(private readonly drafts: ContentDraftService, private readonly uploads: DriveManagedUploadService,
+    private readonly storage: DriveStorageConnectionService) {}
 
   async projectPending() {
     const organizationId = process.env.DRIVE_MANAGED_PILOT_ORGANIZATION_ID;
     if (!organizationId || !isDriveManagedUploadEnabled(organizationId)) return;
+    const storage = await this.storage.status(organizationId);
+    if (!storage.configured || storage.rootAccess !== 'WRITABLE') return;
     const pending = await this.drafts.listPendingDriveSnapshots(organizationId, new Date(), 3);
     for (const { id } of pending) {
       const claimId = randomUUID();

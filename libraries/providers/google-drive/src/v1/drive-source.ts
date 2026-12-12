@@ -42,7 +42,7 @@ export function parseDriveFileLink(input: string): DriveSourceId | null {
 }
 
 export class DriveSourceError extends Error {
-  constructor(readonly code: 'INVALID_SOURCE' | 'UNAVAILABLE' | 'NOT_DOWNLOADABLE' | 'SOURCE_CHANGED',
+  constructor(readonly code: 'INVALID_SOURCE' | 'UNAVAILABLE' | 'NOT_DOWNLOADABLE' | 'SOURCE_CHANGED' | 'SIZE_LIMIT',
               readonly status?: number) {
     super(code);
   }
@@ -406,8 +406,9 @@ export class DriveSource {
 
   /** Hash actual bytes without persisting or buffering the original. */
   async verify(source: DriveSourceId, maxBytes: number, allowedMime: ReadonlySet<string>, signal: AbortSignal,
-    requireCopy = false) {
+    requireCopy = false, maxBytesForMime?: (mime: string) => number) {
     const expected = await this.inspect(source, maxBytes, allowedMime, signal, requireCopy);
+    if (maxBytesForMime && expected.size > maxBytesForMime(expected.mime)) throw new DriveSourceError('SIZE_LIMIT');
     const response = await this.#get(source, { alt: 'media' }, signal);
     if (response.status !== 200 || !response.body) {
       await response.body?.cancel();
