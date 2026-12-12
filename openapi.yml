@@ -2286,6 +2286,117 @@ paths:
           description: ""
       tags:
         - Campaigns
+  /campaigns/{id}/planned-items:
+    get:
+      operationId: CampaignsController_listPlannedItems
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: page
+          required: true
+          in: query
+          schema:
+            type: number
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignPlannedItemsPageDto"
+      summary: List planned Facebook content in a campaign
+      tags:
+        - Campaigns
+    post:
+      operationId: CampaignsController_createPlannedItem
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCampaignPlannedItemDto"
+      responses:
+        "201":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignComponentPlanDto"
+        "409":
+          description: The command ID was used for a different request.
+      summary: Plan Facebook content before creating a draft
+      tags:
+        - Campaigns
+  /campaigns/{id}/planned-items/{itemId}/slots:
+    get:
+      operationId: CampaignsController_listComponentSlots
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: itemId
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignComponentPlanDto"
+        "404":
+          description: The planned item is unavailable in this campaign.
+      summary: Read the assignments and current revision of a planned item
+      tags:
+        - Campaigns
+    put:
+      operationId: CampaignsController_setComponentSlots
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: itemId
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetCampaignComponentSlotsDto"
+      responses:
+        "200":
+          description: ""
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CampaignComponentPlanDto"
+        "400":
+          description: Invalid slots, revision, date, or assignee.
+        "404":
+          description: The planned item is unavailable in this campaign.
+        "409":
+          description: The planned item has changed or the slot was archived.
+      summary: Save planning assignments against the expected revision
+      tags:
+        - Campaigns
   /campaigns/{id}/drafts:
     get:
       operationId: CampaignsController_getDrafts
@@ -11642,14 +11753,14 @@ components:
         provider:
           type: string
           enum:
-            - LOCAL
+            - FACEBOOK
             - X
+            - LOCAL
             - GITHUB
             - GOOGLE
             - FARCASTER
             - WALLET
             - GENERIC
-            - FACEBOOK
             - LINKEDIN
             - APPLE
         providerToken:
@@ -11707,14 +11818,14 @@ components:
         provider:
           type: string
           enum:
-            - LOCAL
+            - FACEBOOK
             - X
+            - LOCAL
             - GITHUB
             - GOOGLE
             - FARCASTER
             - WALLET
             - GENERIC
-            - FACEBOOK
             - LINKEDIN
             - APPLE
         providerToken:
@@ -11887,8 +11998,8 @@ components:
           description: "AI/media only: `direct` (own models) | `hub` (aggregator) | `action` (no model list)."
           enum:
             - direct
-            - action
             - hub
+            - action
         storageKind:
           type: string
           description: Storage only.
@@ -12384,6 +12495,140 @@ components:
           type: boolean
         resetSchedule:
           type: boolean
+    CampaignComponentSlotDto:
+      type: object
+      properties:
+        role:
+          enum:
+            - TEXT
+            - IMAGE
+            - USER_VIDEO
+          type: string
+        dueAt:
+          type: string
+          nullable: true
+          format: date-time
+        assignment:
+          enum:
+            - HUMAN
+            - AI
+          type: string
+        assigneeUserId:
+          type: string
+          nullable: true
+        id:
+          type: string
+        required:
+          type: boolean
+      required:
+        - role
+        - dueAt
+        - assignment
+        - assigneeUserId
+        - id
+        - required
+    CampaignComponentPlanDto:
+      type: object
+      properties:
+        draftId:
+          type: string
+          nullable: true
+        target:
+          type: string
+          enum:
+            - FACEBOOK
+        slots:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignComponentSlotDto"
+        plannedItemId:
+          type: string
+        title:
+          type: string
+        revision:
+          type: number
+      required:
+        - draftId
+        - target
+        - slots
+        - plannedItemId
+        - title
+        - revision
+    CampaignPlannedItemsPageDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignComponentPlanDto"
+        hasMore:
+          type: boolean
+      required:
+        - items
+        - hasMore
+    CreateCampaignPlannedItemDto:
+      type: object
+      properties:
+        commandId:
+          type: string
+          format: uuid
+        title:
+          type: string
+          maxLength: 160
+      required:
+        - commandId
+        - title
+    CampaignComponentSlotInputDto:
+      type: object
+      properties:
+        role:
+          enum:
+            - TEXT
+            - IMAGE
+            - USER_VIDEO
+          type: string
+        dueAt:
+          type: string
+          nullable: true
+          pattern: T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$
+          format: date-time
+        assignment:
+          enum:
+            - HUMAN
+            - AI
+          type: string
+          description: USER_VIDEO requires HUMAN.
+        assigneeUserId:
+          type: string
+          nullable: true
+          pattern: ^[A-Za-z0-9_-]{1,128}$
+          description: Optional active workspace member for HUMAN assignments.
+        id:
+          type: string
+          format: uuid
+        required:
+          type: boolean
+      required:
+        - role
+        - assignment
+        - id
+        - required
+    SetCampaignComponentSlotsDto:
+      type: object
+      properties:
+        slots:
+          uniqueItems: true
+          maxItems: 11
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignComponentSlotInputDto"
+        expectedRevision:
+          type: number
+          minimum: 1
+          maximum: 2147483646
+      required:
+        - slots
+        - expectedRevision
     Tags:
       type: object
       properties:
