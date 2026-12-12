@@ -172,6 +172,21 @@ the existing draft and target hash. Changing a material slot rule invalidates pe
 approved release reviews with no receipt. The plan-to-draft lock order is draft first when
 both are needed. Plan-only writes lock the item without trying to lock the draft.
 
+### Drive text snapshots
+
+For the enabled Drive pilot workspace, a previously verified managed connection enables text
+projection. Save and whole-package submit, approve and manual receipt create projection intents
+in the same PostgreSQL transaction as the canonical revision or review. Drive availability does
+not block those writes. Published is a manual reporting milestone when the source is a manual
+receipt. Empty captions have no text projection.
+
+Each intent is unique by draft, revision and kind. It references immutable ContentDraftRevision
+and stores the SHA-256 of the exact UTF-8 caption bytes. It carries no second copy of the content.
+A new save supersedes older, never-attempted SAVED intents, preserving claimed work and all
+milestones. Worker claims are time-bounded and fenced. A receipt must match the workspace's
+connection and root and the intent SHA-256. Studio draft reads expose safe status and error codes.
+The original draft remains authoritative if Drive is unavailable or the mirror changes externally.
+
 ## Key rules
 
 - Campaign logic belongs in `libraries/nestjs-libraries/src/database/prisma/campaigns/`;

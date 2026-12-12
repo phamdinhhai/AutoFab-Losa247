@@ -1,13 +1,13 @@
 id,lane,requirement,disposition,status,evidence
 V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,Org-bound OAuth and private root write/read/delete probe fixtures; live authorization pending
-V3-D02,D2,Picker and link,EXTEND,AUDITED,Drive read-side protocol fixtures only
+V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,Studio pasted-link flow and provider fixtures; Picker and authorized Drive proof pending
 V3-D03,D2,My Drive upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
 V3-D04,D2,Resumable multi-file upload,EXTEND,IMPLEMENTED,Studio chunk flow plus provider and PG receipt fixtures; exact browser with authorized Drive pending
-V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,Recorded source-to-destination protocol with actual SHA-256; API and live proof pending
+V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,Bounded link import through Studio and durable multipart receipts; authorized Drive proof pending
 V3-D06,D2,Altered and revoked file,EXTEND,IMPLEMENTED,Private Drive reader verifies version and bytes; managed import and live dispatch pending
 V3-D07,D2,Private preview and Range,EXTEND,IMPLEMENTED,Authenticated verified-original preview; Drive Range and live test pending
 V3-D08,D2,Quota and uncertain upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
-V3-D09,D3,Text snapshot retry,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
+V3-D09,D3,Text snapshot retry,EXTEND,IMPLEMENTED,Transactional PostgreSQL projection and Inngest worker reuse the upload ledger; authorized Drive proof pending
 V3-D10,D3,AI storage receipt,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
 V3-P01,D4,Plan and assignment,EXTEND,IMPLEMENTED,Plan before draft and command replay; task execution and exact browser acceptance remain open
 V3-P02,D3,Standalone quick post,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md

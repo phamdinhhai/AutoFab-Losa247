@@ -1,7 +1,10 @@
 
+import { createHash } from 'node:crypto';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, Prisma } from '@prisma/client';
+import { ContentDraft, ContentDraftReview, ContentDraftReviewStatus, ContentDraftSnapshotKind, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma.service';
+import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
+import { DRIVE_CONNECTION_KEY } from '../storage/storage.repository';
 import {
   DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
   DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, storedAttachments,
@@ -10,6 +13,31 @@ import {
 type VerifyAssets = (tx: Prisma.TransactionClient, attachments: DraftAttachment[]) => Promise<void>;
 type ResolveTarget = (tx: Prisma.TransactionClient, id: string) => Promise<DraftTarget | null>;
 type ReviewPlan = { id: string; componentReviewRequired: boolean; archived: boolean; deletedAt: Date | null };
+
+const SNAPSHOT_RETRY_CEILING = 30;
+const SNAPSHOT_LEASE_MAX_MS = 5 * 60 * 1000;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export type DriveSnapshotReceipt = {
+  storageConfigId: string;
+  rootId: string;
+  fileId: string;
+  version: string;
+  sha256: string;
+};
+
+function textSha256(text: string) {
+  return createHash('sha256').update(text, 'utf8').digest('hex');
+}
+
+function claimableSnapshots(now: Date): Prisma.ContentDraftDriveSnapshotWhereInput {
+  return {
+    OR: [
+      { status: { in: ['PENDING', 'FAILED'] }, attempts: { lt: SNAPSHOT_RETRY_CEILING }, nextAttemptAt: { lte: now } },
+      { status: 'PROJECTING', claimUntil: { lte: now } },
+    ],
+  };
+}
 
 function componentReview(review: ContentDraftReview) {
   return review.component as unknown as DraftComponentReview | null;
@@ -100,6 +128,7 @@ export class ContentDraftRepository {
       if (created.count) {
         await this.pinAssets(tx, draft.id, attachments, verifyAssets);
         await this.storeRevision(tx, draft);
+        await this.enqueueDriveSnapshot(tx, draft, 'SAVED', actorId);
         if (item) {
           await tx.campaignItem.update({
             where: { id: item.id },
@@ -145,6 +174,7 @@ export class ContentDraftRepository {
         },
       });
       await this.storeRevision(tx, draft);
+      await this.enqueueDriveSnapshot(tx, draft, 'SAVED', draft.lastEditedById ?? draft.createdById);
       await this.invalidatePackageReviews(tx, draft);
       if (plan) {
         const slots = await this.readReviewSlots(tx, plan.id);
@@ -393,6 +423,10 @@ export class ContentDraftRepository {
         if (!review) throw new ConflictException({ code: 'DRAFT_REVIEW_ALREADY_SUBMITTED' });
         this.assertReplay(review.requestHash, requestHash);
       }
+      if (row.count) {
+        await this.storeRevision(tx, draft);
+        await this.enqueueDriveSnapshot(tx, draft, 'SUBMITTED', actorId);
+      }
       return review!;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }
@@ -437,10 +471,15 @@ export class ContentDraftRepository {
 
       const selection = await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
       if (selection?.actors.has(actorId)) throw new ForbiddenException({ code: 'DRAFT_REVIEW_REQUIRES_INDEPENDENT_REVIEWER' });
-      return tx.contentDraftReview.update({
+      const decided = await tx.contentDraftReview.update({
         where: { id: reviewId, organizationId },
         data: { status, reason, changeTarget, decidedById: actorId, decidedAt: new Date() },
       });
+      if (decision === 'APPROVE') {
+        await this.storeRevision(tx, draft);
+        await this.enqueueDriveSnapshot(tx, draft, 'APPROVED', actorId);
+      }
+      return decided;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
   }
 
@@ -475,8 +514,138 @@ export class ContentDraftRepository {
       }
       await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
       const receipt: DraftReceipt = { status: 'MANUAL_REPORTED', url, reportedById: actorId, reportedAt: new Date().toISOString() };
-      return tx.contentDraftReview.update({ where: { id: reviewId, organizationId }, data: { receipt: { ...receipt } } });
+      const recorded = await tx.contentDraftReview.update({ where: { id: reviewId, organizationId }, data: { receipt: { ...receipt } } });
+      await this.storeRevision(tx, draft);
+      await this.enqueueDriveSnapshot(tx, draft, 'PUBLISHED', actorId);
+      return recorded;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted });
+  }
+
+  listPendingDriveSnapshots(organizationId: string, now: Date, take: number) {
+    const boundedTake = Number.isInteger(take) ? Math.min(100, Math.max(1, take)) : 1;
+    return this.prisma.contentDraftDriveSnapshot.findMany({
+      where: { organizationId, ...claimableSnapshots(now) },
+      select: { id: true, organizationId: true },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      take: boundedTake,
+    });
+  }
+
+  claimDriveSnapshot(id: string, claimId: string, now: Date, leaseUntil: Date) {
+    const duration = leaseUntil.getTime() - now.getTime();
+    if (!UUID_PATTERN.test(claimId) || !Number.isFinite(duration) || duration <= 0 || duration > SNAPSHOT_LEASE_MAX_MS) {
+      throw new BadRequestException({ code: 'DRIVE_SNAPSHOT_CLAIM_INVALID' });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const claimed = await tx.contentDraftDriveSnapshot.updateMany({
+        where: { id, ...claimableSnapshots(now) },
+        data: { status: 'PROJECTING', claimId, claimUntil: leaseUntil, attempts: { increment: 1 } },
+      });
+      if (!claimed.count) return null;
+      const row = await tx.contentDraftDriveSnapshot.findUniqueOrThrow({
+        where: { id },
+        include: { original: { select: { material: true, draft: { select: { organizationId: true } } } } },
+      });
+      const material = row.original.material as unknown as DraftMaterial;
+      if (row.attempts > SNAPSHOT_RETRY_CEILING) {
+        await tx.contentDraftDriveSnapshot.update({
+          where: { id },
+          data: { status: 'FAILED', failureCode: 'DRIVE_SNAPSHOT_RETRIES_EXHAUSTED', claimId: null, claimUntil: null },
+        });
+        return null;
+      }
+      if (row.organizationId !== row.original.draft.organizationId || typeof material?.content !== 'string' ||
+          textSha256(material.content) !== row.sha256) {
+        await tx.contentDraftDriveSnapshot.update({
+          where: { id },
+          data: { status: 'FAILED', attempts: SNAPSHOT_RETRY_CEILING, failureCode: 'DRIVE_SNAPSHOT_BYTES_CHANGED', claimId: null, claimUntil: null },
+        });
+        return null;
+      }
+      return {
+        id, organizationId: row.organizationId, draftId: row.draftId, revision: row.revision,
+        kind: row.kind, sha256: row.sha256, actorId: row.actorId, attempts: row.attempts,
+        name: row.draftId + '-' + row.revision + '-' + row.kind.toLowerCase() + '.txt',
+        text: material.content,
+      };
+    });
+  }
+
+  async retryDriveSnapshot(id: string, claimId: string, code: string, nextAttemptAt: Date) {
+    const now = new Date();
+    if (!/^DRIVE_[A-Z0-9_]{1,57}$/.test(code) || !Number.isFinite(nextAttemptAt.getTime()) || nextAttemptAt <= now) {
+      throw new BadRequestException({ code: 'DRIVE_SNAPSHOT_RETRY_INVALID' });
+    }
+    const retry = await this.prisma.contentDraftDriveSnapshot.updateMany({
+      where: { id, claimId, status: 'PROJECTING', claimUntil: { gt: now } },
+      data: { status: 'FAILED', failureCode: code, nextAttemptAt, claimId: null, claimUntil: null },
+    });
+    return retry.count === 1;
+  }
+
+  async finishDriveSnapshot(id: string, claimId: string, receipt: DriveSnapshotReceipt) {
+    const now = new Date();
+    if (!receipt.storageConfigId || !/^[A-Za-z0-9_-]{1,256}$/.test(receipt.rootId) ||
+        !/^[A-Za-z0-9_-]{1,256}$/.test(receipt.fileId) || !/^[1-9][0-9]{0,19}$/.test(receipt.version) ||
+        !/^[a-f0-9]{64}$/.test(receipt.sha256)) {
+      throw new BadRequestException({ code: 'DRIVE_SNAPSHOT_RECEIPT_INVALID' });
+    }
+    return this.prisma.$transaction(async (tx) => {
+      const where = { id, status: 'PROJECTING' as const, claimId, sha256: receipt.sha256, claimUntil: { gt: now } };
+      const snapshot = await tx.contentDraftDriveSnapshot.findFirst({ where, select: { organizationId: true } });
+      if (!snapshot) return false;
+      const [config] = await tx.$queryRaw<{ id: string }[]>`
+        SELECT "id" FROM "StorageProviderConfig"
+        WHERE "organizationId" = ${snapshot.organizationId} AND "id" = ${receipt.storageConfigId}
+          AND "type" = 'GOOGLE_DRIVE' AND "accountFingerprint" = ${DRIVE_CONNECTION_KEY}
+          AND "bucket" = ${receipt.rootId} AND "credentials" IS NOT NULL
+        FOR SHARE
+      `;
+      if (!config) return false;
+      const updated = await tx.contentDraftDriveSnapshot.updateMany({
+        where,
+        data: {
+          status: 'READY', storageConfigId: receipt.storageConfigId, rootId: receipt.rootId,
+          fileId: receipt.fileId, fileVersion: receipt.version, claimId: null, claimUntil: null, failureCode: null,
+        },
+      });
+      return updated.count === 1;
+    });
+  }
+
+  listDraftDriveSnapshots(organizationId: string, draftId: string, revision: number) {
+    return this.prisma.contentDraftDriveSnapshot.findMany({
+      where: { organizationId, draftId, revision },
+      select: { kind: true, status: true, failureCode: true, updatedAt: true },
+      orderBy: { kind: 'asc' },
+    });
+  }
+
+  private async enqueueDriveSnapshot(
+    tx: Prisma.TransactionClient, draft: ContentDraft, kind: ContentDraftSnapshotKind, actorId: string,
+  ) {
+    if (!draft.content.length || !isDriveManagedUploadEnabled(draft.organizationId)) return;
+    const connection = await tx.storageProviderConfig.findFirst({
+      where: {
+        organizationId: draft.organizationId, type: 'GOOGLE_DRIVE', accountFingerprint: DRIVE_CONNECTION_KEY,
+        bucket: { not: null }, credentials: { not: null }, lastHealthCheck: { not: null },
+      },
+      select: { id: true },
+    });
+    if (!connection) return;
+    if (kind === 'SAVED') {
+      await tx.contentDraftDriveSnapshot.updateMany({
+        where: {
+          organizationId: draft.organizationId, draftId: draft.id, revision: { lt: draft.revision }, kind,
+          attempts: 0, status: 'PENDING',
+        },
+        data: { status: 'SUPERSEDED' },
+      });
+    }
+    await tx.contentDraftDriveSnapshot.createMany({
+      data: { organizationId: draft.organizationId, draftId: draft.id, revision: draft.revision, kind, actorId, sha256: textSha256(draft.content) },
+      skipDuplicates: true,
+    });
   }
 
   private async getReview(tx: Prisma.TransactionClient, organizationId: string, draftId: string, id: string) {

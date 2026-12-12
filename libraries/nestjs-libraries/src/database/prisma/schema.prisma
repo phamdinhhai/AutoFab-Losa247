@@ -619,7 +619,52 @@ model ContentDraftRevision {
   createdAt  DateTime @default(now())
   draft      ContentDraft @relation(fields: [draftId], references: [id], onDelete: Cascade)
 
+  driveSnapshots ContentDraftDriveSnapshot[]
+
   @@id([draftId, revision])
+}
+
+enum ContentDraftSnapshotKind {
+  SAVED
+  SUBMITTED
+  APPROVED
+  PUBLISHED
+}
+
+enum ContentDraftSnapshotStatus {
+  PENDING
+  PROJECTING
+  FAILED
+  READY
+  SUPERSEDED
+}
+
+model ContentDraftDriveSnapshot {
+  id                String                     @id @default(uuid())
+  organizationId    String
+  draftId           String
+  revision          Int
+  kind              ContentDraftSnapshotKind
+  status            ContentDraftSnapshotStatus @default(PENDING)
+  sha256            String                     @db.VarChar(64)
+  actorId           String
+  attempts          Int                        @default(0)
+  nextAttemptAt     DateTime                   @default(now())
+  claimId           String?                    @db.Uuid
+  claimUntil        DateTime?
+  failureCode       String?                    @db.VarChar(64)
+  storageConfigId   String?
+  rootId            String?
+  fileId            String?
+  fileVersion       String?
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
+  original          ContentDraftRevision       @relation(fields: [draftId, revision], references: [draftId, revision], onDelete: Cascade)
+
+  @@unique([draftId, revision, kind])
+  @@index([status, nextAttemptAt])
+  @@index([status, claimUntil])
+  @@index([organizationId, draftId])
 }
 
 model ContentDraftManualTarget {
@@ -2031,6 +2076,7 @@ model MultipartUpload {
   storageConfigId String?
   rootId         String?
   receiptMarker  String?  @db.VarChar(64)
+  driveSourceCiphertext String?
   secretSessionCiphertext String?
   claimId        String?  @db.Uuid
   claimExpiresAt DateTime?

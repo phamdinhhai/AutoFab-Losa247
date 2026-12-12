@@ -12,6 +12,7 @@ import { CampaignActivity } from '@postmill-ai/nestjs-libraries/inngest/activiti
 import { RetentionActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/retention.activity';
 import { AgentDigestActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/agent-digest.activity';
 import { CompetitorAutomationActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/competitor-automation.activity';
+import { DriveSnapshotActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/drive-snapshot.activity';
 import { CommsInboundService } from '@postmill-ai/nestjs-libraries/comms/comms-inbound.service';
 import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments.service';
 import { InngestRunService } from '@postmill-ai/nestjs-libraries/inngest/inngest-run.service';
@@ -33,6 +34,7 @@ import {
 } from './analytics-collection';
 import { createCommentsCollection, createCommentsSyncOrg } from './comments-collection';
 import { createMissingPostFinder } from './missing-post-finder';
+import { createDriveSnapshotSweep } from './drive-snapshots';
 import { createMediaJobsPoll } from './media-jobs-poll';
 import { createMediaJobsPollJob } from './media-jobs-poll-job';
 import { createMediaRender } from './media-render';
@@ -86,6 +88,7 @@ export interface InngestActivities {
   orgImportService: OrgImportService;
   templateStoreSubmissionService: TemplateStoreSubmissionService;
   competitorAutomationActivity: CompetitorAutomationActivity;
+  driveSnapshotActivity: DriveSnapshotActivity;
 }
 
 export const createFunctions = (activities: InngestActivities): InngestFunction.Any[] => [
@@ -120,7 +123,7 @@ export const createFunctions = (activities: InngestActivities): InngestFunction.
   createCompetitorRunRule(activities.competitorAutomationActivity),
   ...createPostPublishFunctions(activities.postActivity),
   ...(isMarketingCore()
-    ? []
+    ? [createDriveSnapshotSweep(activities.driveSnapshotActivity, activities.inngestRunService)]
     : [
         createMediaRender(activities.mediaJobsActivity),
         createDesignExport(activities.designExportActivity),

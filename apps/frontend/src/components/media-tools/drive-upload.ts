@@ -4,6 +4,7 @@ import { bytesToHex } from '@noble/hashes/utils';
 const uploadPath = '/files/drive-uploads';
 const chunkBytes = 4 * 1024 * 1024;
 const chunkAlignment = 256 * 1024;
+const maxFileSize = 2_147_483_647;
 
 type UploadFetch = (path: string, init?: RequestInit) => Promise<Response>;
 type CommandStore = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -18,10 +19,11 @@ interface UploadProgress {
   status: 'UPLOADING' | 'UNKNOWN' | 'READY_VERIFIED' | 'FAILED_SAFE';
   nextByte: number;
   fileId: string | null;
+  mime?: string;
 }
 
 export class DriveUploadClientError extends Error {
-  constructor(readonly kind: 'pending' | 'rejected') {
+  constructor(readonly kind: 'pending' | 'rejected' | 'source_access' | 'source_changed') {
     super(kind);
   }
 }
@@ -67,7 +69,7 @@ export function driveUploadCommandStore() {
 }
 
 async function requestProgress(
-  fetch: UploadFetch, url: string, request: RequestInit, commandId: string, fileSize: number,
+  fetch: UploadFetch, url: string, request: RequestInit, commandId: string, fileSize?: number,
 ): Promise<UploadProgress | null> {
   let response: Response;
   try {
@@ -78,18 +80,58 @@ async function requestProgress(
   }
   // A dropped or unparseable response and transient provider claims leave an uncertain outcome.
   if (response.status === 429) throw new DriveUploadClientError('pending');
-  if (response.status >= 500 || response.status === 408 || response.status === 409) return null;
+  if (response.status >= 500 || response.status === 408) return null;
+  if (response.status === 409) {
+    const body = await response.json().catch(() => null);
+    if (body?.code === 'DRIVE_IMPORT_REFERENCE_ONLY') throw new DriveUploadClientError('source_access');
+    if (body?.code === 'DRIVE_IMPORT_SOURCE_CHANGED') throw new DriveUploadClientError('source_changed');
+    return null;
+  }
   if (!response.ok) throw new DriveUploadClientError('rejected');
   const progress = await response.json().catch(() => null) as UploadProgress | null;
   if (!progress ||
       progress.commandId !== commandId ||
       !['UPLOADING', 'UNKNOWN', 'READY_VERIFIED', 'FAILED_SAFE'].includes(progress.status) ||
-      !Number.isSafeInteger(progress.nextByte) || progress.nextByte < 0 || progress.nextByte > fileSize ||
-      (progress.status === 'READY_VERIFIED' && (typeof progress.fileId !== 'string' || !progress.fileId || progress.nextByte !== fileSize)) ||
-      (progress.status === 'UPLOADING' && (progress.nextByte >= fileSize || progress.nextByte % chunkAlignment !== 0))) {
+      !Number.isSafeInteger(progress.nextByte) || progress.nextByte < 0 || progress.nextByte > (fileSize ?? maxFileSize) ||
+      (progress.status === 'READY_VERIFIED' && (typeof progress.fileId !== 'string' || !progress.fileId ||
+        (fileSize !== undefined && progress.nextByte !== fileSize))) ||
+      (progress.status === 'UPLOADING' && (progress.nextByte >= (fileSize ?? maxFileSize) || progress.nextByte % chunkAlignment !== 0))) {
     return null;
   }
   return progress;
+}
+
+export async function importDriveFile(
+  fetch: UploadFetch, link: string, name: string, scope: string, commands: CommandStore, signal: AbortSignal,
+): Promise<{ fileId: string; mime: string }> {
+  // Persist only the command and a fingerprint of its inputs, never the link or resource key.
+  const key = 'postmill:drive-import:' + bytesToHex(sha256(JSON.stringify([scope, link, name])));
+  const commandId = commands.getItem(key) ?? crypto.randomUUID();
+  commands.setItem(key, commandId);
+  const path = uploadPath + '/imports';
+  const begin = () => requestProgress(fetch, path, {
+    method: 'POST', body: JSON.stringify({ commandId, link, name }), signal,
+  }, commandId);
+  const advance = () => requestProgress(fetch, path + '/' + commandId + '/advance', { method: 'PUT', signal }, commandId);
+  let progress = await begin() ?? await begin();
+  // At most one reconciliation per interruption, with an overall bound per user action.
+  let stalled = 0;
+  for (let attempt = 0; progress && attempt <= Math.ceil(maxFileSize / chunkBytes) + 2; attempt++) {
+    signal.throwIfAborted();
+    if (progress.status === 'READY_VERIFIED' && progress.fileId && /^(image|video)\//.test(progress.mime ?? '')) {
+      return { fileId: progress.fileId, mime: progress.mime! };
+    }
+    if (progress.status === 'FAILED_SAFE') {
+      commands.removeItem(key);
+      throw new DriveUploadClientError('rejected');
+    }
+    const next = await advance() ?? await advance();
+    if (!next) break;
+    stalled = next.status === 'UNKNOWN' || next.nextByte <= progress.nextByte ? stalled + 1 : 0;
+    if (stalled > 1 && next.status !== 'READY_VERIFIED' && next.status !== 'FAILED_SAFE') break;
+    progress = next;
+  }
+  throw new DriveUploadClientError('pending');
 }
 
 export async function uploadDriveFile(
@@ -100,7 +142,7 @@ export async function uploadDriveFile(
   signal: AbortSignal,
 ): Promise<string> {
   const mime = file.type.toLowerCase();
-  if (!/^(image|video)\/[a-z0-9.+-]{1,60}$/.test(mime) || file.size <= 0 || file.size > 2_147_483_647) {
+  if (!/^(image|video)\/[a-z0-9.+-]{1,60}$/.test(mime) || file.size <= 0 || file.size > maxFileSize) {
     throw new DriveUploadClientError('rejected');
   }
   const name = file.name.trim().normalize('NFC');

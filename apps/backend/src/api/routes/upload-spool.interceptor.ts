@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { defer, lastValueFrom } from 'rxjs';
 import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
+import { isDriveManagedUploadEnabled } from '@postmill-ai/nestjs-libraries/database/prisma/storage/drive-managed-rollout';
 import { assertStorageHeadroom } from '@postmill-ai/nestjs-libraries/upload/storage-headroom';
 import { UPLOAD_LIMITS } from '@postmill-ai/nestjs-libraries/upload/upload-limits';
 
@@ -61,8 +62,8 @@ const legacySimpleUpload = FileInterceptor('file', {
   limits: { fileSize: UPLOAD_LIMITS.maxBytes },
 });
 
-export function assertLegacyFileUploadAllowed() {
-  if (isMarketingCore() && process.env.DRIVE_MANAGED_UPLOAD_ENABLED === 'true') {
+export function assertLegacyFileUploadAllowed(organizationId: string | undefined) {
+  if (isDriveManagedUploadEnabled(organizationId)) {
     throw new ConflictException({ code: 'DRIVE_MANAGED_UPLOAD_REQUIRED' });
   }
 }
@@ -73,7 +74,8 @@ export function UploadSpoolInterceptor(mode: 'server' | 'simple'): Type<NestInte
     private readonly legacy = mode === 'server' ? new legacyServerUpload() : new legacySimpleUpload();
 
     intercept(context: ExecutionContext, next: CallHandler) {
-      assertLegacyFileUploadAllowed();
+      const request = context.switchToHttp().getRequest<Request & { org?: { id: string } }>();
+      assertLegacyFileUploadAllowed(request.org?.id);
       if (!isMarketingCore()) return this.legacy.intercept(context, next);
 
       // Keep the reservation through both Multer parsing and the handler. The
@@ -86,7 +88,6 @@ export function UploadSpoolInterceptor(mode: 'server' | 'simple'): Type<NestInte
           }, HttpStatus.SERVICE_UNAVAILABLE);
         }
 
-        const request = context.switchToHttp().getRequest<Request>();
         const contentLength = Number(request.headers['content-length']);
         const bytes = Number.isSafeInteger(contentLength) && contentLength > 0
           ? Math.min(contentLength, UPLOAD_LIMITS.maxBytes)

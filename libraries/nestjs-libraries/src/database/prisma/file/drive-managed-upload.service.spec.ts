@@ -5,6 +5,9 @@ import type { IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
 import { DriveManagedUploadService } from './drive-managed-upload.service';
 
+const { fetchDrive } = vi.hoisted(() => ({ fetchDrive: vi.fn() }));
+vi.mock('@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch', () => ({ safeFetch: fetchDrive }));
+
 const commandId = '67272a87-072d-4316-b997-141ed45004ca';
 const orgId = 'org-a';
 const actorId = 'actor-a';
@@ -28,8 +31,8 @@ function setup() {
   let row: MultipartUpload | null = null;
   const repo = {
     findDriveIntent: vi.fn(async () => row),
-    reserveDriveIntent: vi.fn(async (_scope, values) => {
-      row = { ...values, ...scope, state: 'reserved', nextByte: 0, resultFileId: null, secretSessionCiphertext: null };
+    reserveDriveIntent: vi.fn(async (commandScope, values) => {
+      row = { ...values, ...commandScope, state: 'reserved', nextByte: 0, resultFileId: null, secretSessionCiphertext: null };
       return row;
     }),
     claimDriveIntent: vi.fn(async (_scope, claimId) => row ? { ...row, claimId } : null),
@@ -37,8 +40,9 @@ function setup() {
       row = { ...row!, ...patch };
       return row;
     }),
-    finalizeDriveIntent: vi.fn(async () => {
-      row = { ...row!, state: 'completed', nextByte: input.size, resultFileId: fileId, secretSessionCiphertext: null };
+    finalizeDriveIntent: vi.fn(async (commandScope, _claim, verified) => {
+      row = { ...row!, state: 'completed', nextByte: verified.size, resultVersion: verified.version,
+        resultFileId: commandScope.uploadId.startsWith('snapshot-') ? null : fileId, secretSessionCiphertext: null };
       return row;
     }),
     releaseDriveIntent: vi.fn(async () => row),
@@ -66,8 +70,10 @@ function setup() {
 
 describe('DriveManagedUploadService', () => {
   beforeEach(() => {
+    fetchDrive.mockReset();
     vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
     vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', orgId);
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -77,6 +83,14 @@ describe('DriveManagedUploadService', () => {
     await expect(service.availability(orgId)).resolves.toEqual({ enabled: false, ready: false });
     await expect(service.begin(orgId, actorId, input)).rejects.toMatchObject({ status: 404 });
     expect(repo.reserveDriveIntent).not.toHaveBeenCalled();
+    expect(drive.status).not.toHaveBeenCalled();
+  });
+
+  it('does not probe or reserve storage for an organization outside the pilot', async () => {
+    const { service, repo, drive } = setup();
+    await expect(service.availability('other-org')).resolves.toEqual({ enabled: false, ready: false });
+    await expect(service.begin('other-org', actorId, input)).rejects.toMatchObject({ status: 404 });
+    expect(repo.findDriveIntent).not.toHaveBeenCalled();
     expect(drive.status).not.toHaveBeenCalled();
   });
 
@@ -124,5 +138,86 @@ describe('DriveManagedUploadService', () => {
       response: { code: 'DRIVE_UPLOAD_SIGNATURE_MISMATCH' },
     });
     expect(provider.startManagedOriginal).not.toHaveBeenCalled();
+  });
+
+  it('recovers a text snapshot after a lost response without writing it a second time', async () => {
+    const { service, provider, repo } = setup();
+    const text = 'Bản nháp\n';
+    const bytes = Buffer.from(text, 'utf8');
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    const snapshot = { id: commandId, organizationId: orgId, actorId, name: 'draft-2-approved.txt', sha256: digest, text };
+    const verified = { ...receipt, mime: 'text/plain', sha256: digest, size: bytes.length };
+    provider.writeManagedOriginalChunk.mockRejectedValueOnce(new Error('connection closed'));
+    provider.reconcileManagedOriginal.mockResolvedValueOnce({ status: 'VERIFIED', receipt: verified });
+    await expect(service.projectTextSnapshot(snapshot)).rejects.toThrow('connection closed');
+    const expected = { storageConfigId: 'config-id', rootId: 'root-id', fileId: 'remote-file', version: '1', sha256: digest };
+    await expect(service.projectTextSnapshot(snapshot)).resolves.toEqual(expected);
+    await expect(service.projectTextSnapshot(snapshot)).resolves.toEqual(expected);
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ mime: 'text/plain', sha256: digest }), 'sensitive-provider-url', 0, bytes,
+      'short-lived-token', expect.any(AbortSignal),
+    );
+    expect(repo.reserveDriveIntent).toHaveBeenCalledOnce();
+    expect(repo.finalizeDriveIntent).toHaveBeenCalledExactlyOnceWith(
+      { ...scope, uploadId: 'snapshot-' + commandId }, expect.any(String), verified,
+    );
+  });
+});
+
+
+describe('DriveManagedUploadService link imports', () => {
+  const link = 'https://drive.google.com/file/d/source-file/view?resourcekey=protected-key';
+  const sourceMetadata = () => Response.json({
+    id: 'source-file', mimeType: 'image/png', size: String(image.length), sha256Checksum: sha256,
+    version: '2', trashed: false, capabilities: { canDownload: true, canCopy: true },
+  });
+  const describeSource = () => fetchDrive.mockResolvedValueOnce(sourceMetadata())
+    .mockResolvedValueOnce(new Response(new Uint8Array(image))).mockResolvedValueOnce(sourceMetadata());
+  const beginImport = (service: DriveManagedUploadService) =>
+    service.beginImport(orgId, actorId, { commandId, name: input.name, link });
+
+  beforeEach(() => {
+    fetchDrive.mockReset();
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
+    vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', orgId);
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('persists a protected source proof and passes one bounded chunk to the verified writer', async () => {
+    const { service, repo, provider } = setup();
+    describeSource();
+    await expect(beginImport(service)).resolves.toMatchObject({ status: 'UPLOADING' });
+    await beginImport(service);
+    expect(fetchDrive).toHaveBeenCalledTimes(3);
+    expect(repo.reserveDriveIntent).toHaveBeenCalledOnce();
+    expect(repo.reserveDriveIntent.mock.calls[0][1].driveSourceCiphertext).toContain('cipher:');
+    const proof = JSON.parse(repo.reserveDriveIntent.mock.calls[0][1].driveSourceCiphertext.slice(7));
+    expect(proof).toMatchObject({ source: { fileId: 'source-file', resourceKey: 'protected-key' }, sha256, version: '2' });
+    fetchDrive.mockResolvedValueOnce(sourceMetadata()).mockResolvedValueOnce(new Response(new Uint8Array(image)))
+      .mockResolvedValueOnce(sourceMetadata()).mockResolvedValueOnce(sourceMetadata());
+    await expect(service.advanceImport(scope)).resolves.toMatchObject({ status: 'READY_VERIFIED', fileId });
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledWith(
+      expect.objectContaining({ fileId: receipt.fileId, sha256 }), 'sensitive-provider-url', 0, image,
+      'short-lived-token', expect.any(AbortSignal),
+    );
+    expect(repo.finalizeDriveIntent).toHaveBeenCalledOnce();
+    await expect(service.reconcile(scope)).rejects.toMatchObject({ status: 404 });
+    await expect(service.uploadChunk(scope, 0, request(image))).rejects.toMatchObject({ status: 404 });
+  });
+
+  it('holds a verified destination if source permission is revoked before Db finalization', async () => {
+    const { service, repo, provider } = setup();
+    describeSource();
+    await beginImport(service);
+    fetchDrive.mockResolvedValueOnce(sourceMetadata()).mockResolvedValueOnce(new Response(new Uint8Array(image)))
+      .mockResolvedValueOnce(sourceMetadata()).mockResolvedValueOnce(new Response(null, { status: 403 }));
+    await expect(service.advanceImport(scope)).rejects.toMatchObject({ response: { code: 'DRIVE_IMPORT_REFERENCE_ONLY' } });
+    expect(repo.finalizeDriveIntent).not.toHaveBeenCalled();
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledOnce();
+    fetchDrive.mockResolvedValueOnce(sourceMetadata());
+    await expect(service.advanceImport(scope)).resolves.toMatchObject({ status: 'READY_VERIFIED', fileId });
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledOnce();
+    expect(provider.reconcileManagedOriginal).toHaveBeenCalledOnce();
   });
 });

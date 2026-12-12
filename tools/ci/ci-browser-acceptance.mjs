@@ -66,6 +66,52 @@ function expectResponse(page, endpoint, method, status) {
     response.request().method() === method && response.status() === status, { timeout: 15000 });
 }
 
+async function checkedAction(page, endpoint, method, status, click) {
+  const [response] = await Promise.all([
+    page.waitForResponse((res) =>
+      new URL(res.url()).pathname === '/api' + endpoint && res.request().method() === method,
+    { timeout: 15000 }),
+    click(),
+  ]);
+  if (response.status() !== status) {
+    const body = await response.json().catch(() => null);
+    const code = typeof body?.code === 'string' && /^[A-Z0-9_]{1,80}$/.test(body.code) ? ' ' + body.code : '';
+    assert.fail(method + ' ' + endpoint + ' returned ' + response.status() + code + ', expected ' + status);
+  }
+  return response.json();
+}
+
+const imageName = 'asymmetric-8x2.png';
+const videoName = 'motion.mp4';
+const originalNames = [imageName, videoName];
+const fixtureBytes = (name) => fs.readFileSync(path.resolve('e2e/fixtures', name));
+
+async function attachOriginals(writer, names) {
+  await writer.getByRole('button', { name: /Attach Media|\u0110\u00ednh k\u00e8m Media/i }).click();
+  const picker = writer.getByRole('dialog');
+  const uploadStatuses = [];
+  const recordUpload = (response) => {
+    if (new URL(response.url()).pathname === '/api/files/upload-simple' && response.request().method() === 'POST') {
+      uploadStatuses.push(response.status());
+    }
+  };
+  writer.on('response', recordUpload);
+  try {
+    await picker.locator('input[type="file"]').first().setInputFiles(names.map((name) => path.resolve('e2e/fixtures', name)));
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (uploadStatuses.length === names.length || uploadStatuses.some((status) => status !== 201)) break;
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+    assert.deepEqual(uploadStatuses, names.map(() => 201), 'Every original upload must commit');
+  } finally {
+    writer.off('response', recordUpload);
+  }
+  for (const name of names) await picker.getByText(name, { exact: true }).click();
+  await picker.getByRole('button', {
+    name: new RegExp('^(Confirm|X\u00e1c nh\u1eadn)\\s*\\(' + names.length + '\\)', 'i'),
+  }).click();
+}
+
 const browser = await chromium.launch({ headless: true });
 
 try {
@@ -279,7 +325,11 @@ try {
       const slotRows = (tab, role) => tab.locator(`fieldset[data-slot-role="${role}"]`);
       await planner.getByTestId('production-plan-add-IMAGE').click();
       await planner.getByTestId('production-plan-add-IMAGE').click();
-      await slotRows(planner, 'IMAGE').nth(1).getByTestId('production-slot-assignment').selectOption('AI');
+      const aiImageSlot = slotRows(planner, 'IMAGE').nth(1);
+      await aiImageSlot.getByTestId('production-slot-assignment').selectOption('AI');
+      const aiRequired = aiImageSlot.getByRole('checkbox');
+      await aiRequired.click();
+      assert.equal(await aiRequired.getAttribute('aria-checked'), 'false');
       await planner.getByTestId('production-plan-add-USER_VIDEO').click();
       assert.deepEqual(await slotRows(planner, 'USER_VIDEO').getByTestId('production-slot-assignment')
         .locator('option').evaluateAll((options) => options.map((option) => option.value)), ['HUMAN']);
@@ -343,7 +393,7 @@ try {
         slots: [...linkedPlan.slots.map(({ selectedReviewId, selectedReview, ...slot }) => slot), captionSlot],
       }, 'PUT');
       assert.equal(configured.status(), 200);
-      plannedCaption = { draftId: draft.id, slotId: captionSlot.id };
+      plannedCaption = { draftId: draft.id, slotId: captionSlot.id, humanImageId: humanImage.id, videoSlotId: video.id };
       record(check, true, 'Plan before draft, command replay, independent image slots, conflict, separated views and canonical Studio link');
     } catch (error) {
       record(check, false, String(error));
@@ -374,16 +424,13 @@ try {
 
       if (plannedCaption) {
         try {
-          const { draftId, slotId } = plannedCaption;
+          const { draftId, slotId, humanImageId, videoSlotId } = plannedCaption;
           const slot = writer.getByTestId('component-review-slot-' + slotId);
           const componentEndpoint = `/content-drafts/${draftId}/component-reviews/${slotId}`;
           const captionInput = writer.locator('textarea[rows="13"]');
           const submitCaption = async () => {
-            const [submitted] = await Promise.all([
-              expectResponse(writer, componentEndpoint, 'POST', 201),
-              slot.getByRole('button', { name: /Submit for Approval|G\u1eedi (?:ph\u00ea )?duy\u1ec7t/i }).click(),
-            ]);
-            return submitted.json();
+            return checkedAction(writer, componentEndpoint, 'POST', 201, () =>
+              slot.getByRole('button', { name: /Submit for Approval|G\u1eedi (?:ph\u00ea )?duy\u1ec7t/i }).click());
           };
           await writer.goto(BASE_URL + '/studio?draftId=' + encodeURIComponent(draftId), { waitUntil: 'domcontentloaded' });
           await slot.waitFor();
@@ -417,9 +464,92 @@ try {
           ]);
           record('planned-human-caption-change-and-resubmit', true);
           await snap(reviewer, '22-planned-caption-review.png');
+
+          const targetResponse = await sessionCommand(context, '/content-drafts/manual-targets', {
+            name: 'Planned handoff CI', url: 'https://example.invalid/planned', kind: 'MANUAL',
+          });
+          assert.equal(targetResponse.status(), 201);
+          const target = await targetResponse.json();
+          await writer.reload({ waitUntil: 'domcontentloaded' });
+          await slot.waitFor();
+
+          const draftPath = '/content-drafts/' + draftId;
+          const current = await context.request.get(BASE_URL + '/api' + draftPath);
+          assert.equal(current.status(), 200);
+          const blocked = await sessionCommand(context, draftPath + '/reviews', {
+            revision: (await current.json()).revision, targetId: target.id, commandId: randomUUID(),
+          });
+          assert.equal(blocked.status(), 409);
+          assert.equal((await blocked.json()).code, 'PLAN_SLOT_REVIEW_REQUIRED');
+
+          await attachOriginals(writer, originalNames);
+          const enriched = await checkedAction(writer, draftPath, 'PUT', 200, () =>
+            writer.getByRole('button', { name: /^(Save Changes|L\u01b0u thay \u0111\u1ed5i)$/i }).click());
+          assert.deepEqual(enriched.attachments.map(({ name }) => name), originalNames);
+
+          for (const [mediaSlotId, name] of [[humanImageId, imageName], [videoSlotId, videoName]]) {
+            const mediaSlot = writer.getByTestId('component-review-slot-' + mediaSlotId);
+            const file = enriched.attachments.find((asset) => asset.name === name);
+            await mediaSlot.getByRole('combobox').selectOption(file.fileId);
+            const component = await checkedAction(writer, draftPath + '/component-reviews/' + mediaSlotId, 'POST', 201, () =>
+              mediaSlot.getByRole('button', { name: /Submit for Approval|G\u1eedi ph\u00ea duy\u1ec7t/i }).click());
+            assert.equal(component.component.slotId, mediaSlotId);
+            assert.deepEqual(component.attachments.map(({ fileId }) => fileId), [file.fileId]);
+            await reviewer.goto(BASE_URL + '/approvals?draftId=' + draftId + '&reviewId=' + component.id,
+              { waitUntil: 'domcontentloaded' });
+            const mediaCard = reviewer.locator('article[id="' + component.id + '"]');
+            const decision = await checkedAction(reviewer, draftPath + '/reviews/' + component.id + '/decision', 'POST', 201, () =>
+              mediaCard.getByRole('button', { name: /^(Approve|Ph\u00ea duy\u1ec7t)$/i }).click());
+            assert.equal(decision.status, 'APPROVED');
+          }
+
+          await writer.reload({ waitUntil: 'domcontentloaded' });
+          const targetSelect = writer.getByLabel(/Target Channel|K\u00eanh xu\u1ea5t b\u1ea3n m\u1ee5c ti\u00eau/i);
+          await targetSelect.selectOption(target.id);
+          const targetControls = targetSelect.locator('../..');
+          const finalReview = await checkedAction(writer, draftPath + '/reviews', 'POST', 201, () =>
+            targetControls.getByRole('button', { name: /Submit for Approval|G\u1eedi ph\u00ea duy\u1ec7t/i }).click());
+          assert.equal(finalReview.target.id, target.id);
+          assert.equal(finalReview.revision, enriched.revision);
+          assert.deepEqual(finalReview.attachments.map(({ name }) => name), originalNames);
+          const reviewPath = draftPath + '/reviews/' + finalReview.id;
+          await reviewer.goto(BASE_URL + '/approvals?draftId=' + draftId + '&reviewId=' + finalReview.id,
+            { waitUntil: 'domcontentloaded' });
+          const finalCard = reviewer.locator('article[id="' + finalReview.id + '"]');
+          const approval = await checkedAction(reviewer, reviewPath + '/decision', 'POST', 201, () =>
+            finalCard.getByRole('button', { name: /^(Approve|Ph\u00ea duy\u1ec7t)$/i }).click());
+          assert.equal(approval.handoffState, 'READY');
+          const handoff = await reviewerContext.request.get(BASE_URL + '/api' + reviewPath + '/handoff');
+          assert.equal(handoff.status(), 200);
+          const verified = await handoff.json();
+          assert.equal(verified.content, 'Caption revised after specific feedback');
+          assert.equal(verified.materialHash, finalReview.materialHash);
+          for (const name of originalNames) {
+            const href = await finalCard.getByRole('link', { name: new RegExp(name) }).getAttribute('href');
+            const download = await reviewerContext.request.get(new URL(href, BASE_URL).href);
+            assert.equal(download.status(), 200);
+            assert.deepEqual(await download.body(), fixtureBytes(name));
+          }
+
+          const receiptUrl = 'https://example.invalid/planned/manual-post';
+          await finalCard.getByLabel(/Published post URL|Li\u00ean k\u1ebft b\u00e0i \u0111\u00e3 \u0111\u0103ng/i).fill(receiptUrl);
+          const receipt = await checkedAction(reviewer, reviewPath + '/manual-receipt', 'POST', 201, () =>
+            finalCard.getByRole('button', { name: /Record manual result|Ghi nh\u1eadn k\u1ebft qu\u1ea3 th\u1ee7 c\u00f4ng/i }).click());
+          assert.equal(receipt.handoffState, 'MANUAL_REPORTED');
+          assert.equal(receipt.receipt.url, receiptUrl);
+          const replay = await sessionCommand(reviewerContext, reviewPath + '/manual-receipt', { url: receiptUrl });
+          assert.equal(replay.status(), 201);
+          assert.deepEqual((await replay.json()).receipt, receipt.receipt);
+          await finalCard.getByRole('link', { name: /Original link|Li\u00ean k\u1ebft g\u1ed1c/i }).waitFor();
+          await snap(reviewer, '23-planned-manual-handoff.png');
+          record('planned-exact-package-manual-handoff', true, 'PG17, two sessions, exact ordered originals and idempotent human-reported receipt');
         } catch (error) {
-          record('planned-human-caption-change-and-resubmit', false, String(error));
+          const captionPassed = results.checks.some((check) => check.name === 'planned-human-caption-change-and-resubmit' && check.passed);
+          if (!captionPassed) record('planned-human-caption-change-and-resubmit', false, String(error));
+          record('planned-exact-package-manual-handoff', false, String(error));
         }
+      } else {
+        record('planned-exact-package-manual-handoff', false, 'The candidate did not prepare a linked planned draft');
       }
 
       const brandResult = await sessionCommand(context, '/brands', {
@@ -430,39 +560,11 @@ try {
       assert.ok(brandResult.ok(), `create brand status ${brandResult.status()}`);
       const brand = await brandResult.json();
 
-      const imageName = 'asymmetric-8x2.png';
-      const videoName = 'motion.mp4';
       await writer.goto(BASE_URL + '/studio?draft=new', { waitUntil: 'domcontentloaded' });
       const caption = writer.locator('textarea[rows="13"]');
       await caption.fill('Nội dung gốc cần duyệt.');
       await writer.getByLabel(/Brand Voice & Knowledge|Giọng điệu & Tri thức Thương hiệu/i).selectOption(brand.id);
-      const attach = writer.getByRole('button', { name: /Attach Media|Đính kèm Media/i });
-      await attach.click();
-      const picker = writer.getByRole('dialog');
-      const uploadStatuses = [];
-      const recordUpload = (response) => {
-        if (new URL(response.url()).pathname === '/api/files/upload-simple' &&
-            response.request().method() === 'POST') {
-          uploadStatuses.push(response.status());
-        }
-      };
-      writer.on('response', recordUpload);
-      try {
-        await picker.locator('input[type="file"]').first().setInputFiles([
-          path.resolve('e2e/fixtures', imageName), path.resolve('e2e/fixtures', videoName),
-        ]);
-        // Upload stops on the first error, so wait for both receipts or that failure.
-        for (let attempt = 0; attempt < 50; attempt++) {
-          if (uploadStatuses.length === 2 || uploadStatuses.some((status) => status !== 201)) break;
-          await new Promise((resolve) => setTimeout(resolve, 200));
-        }
-        assert.deepEqual(uploadStatuses, [201, 201], 'Both original uploads must commit');
-      } finally {
-        writer.off('response', recordUpload);
-      }
-      await picker.getByText(imageName, { exact: true }).click();
-      await picker.getByText(videoName, { exact: true }).click();
-      await picker.getByRole('button', { name: /^(Confirm|Xác nhận)\s*\(2\)/i }).click();
+      await attachOriginals(writer, originalNames);
       await writer.getByRole('button', { name: new RegExp(`(Move up|Di chuyển lên) ${videoName}`, 'i') }).click();
       await writer.getByRole('button', { name: /^(Preview|Xem trước)$/i }).click();
       await writer.locator('video').waitFor({ state: 'visible' });

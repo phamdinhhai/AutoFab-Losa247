@@ -12,16 +12,18 @@ vi.mock('@postmill-ai/nestjs-libraries/upload/storage-headroom', () => ({
   assertStorageHeadroom: vi.fn().mockResolvedValue(undefined),
 }));
 
-type UploadRequest = IncomingMessage & { file?: Express.Multer.File };
+type UploadRequest = IncomingMessage & { file?: Express.Multer.File; org?: { id: string } };
 
 async function withUploadServer(
   handle: (request: UploadRequest) => Promise<void>,
   run: (upload: (form: FormData) => Promise<Response>) => Promise<void>,
   mode: 'simple' | 'server' = 'simple',
+  organizationId = 'org-1',
 ) {
   const Interceptor = UploadSpoolInterceptor(mode);
   const interceptor = new Interceptor();
   const server = createServer(async (request: UploadRequest, response) => {
+    request.org = { id: organizationId };
     const context = {
       switchToHttp: () => ({ getRequest: () => request, getResponse: () => response }),
     } as ExecutionContext;
@@ -122,6 +124,7 @@ describe('original upload spool', () => {
 
   it.each(['simple', 'server'] as const)('rejects flag-on %s upload before disk admission', async (mode) => {
     vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', 'org-1');
     const handle = vi.fn();
 
     await withUploadServer(handle, async (upload) => {
@@ -132,6 +135,16 @@ describe('original upload spool', () => {
 
     expect(assertStorageHeadroom).not.toHaveBeenCalled();
     expect(handle).not.toHaveBeenCalled();
+  });
+
+  it('keeps original uploads available outside the configured pilot', async () => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', 'org-1');
+    const handle = vi.fn(async () => {});
+    await withUploadServer(handle, async (upload) => {
+      expect((await upload(fixture())).status).toBe(204);
+    }, 'simple', 'org-2');
+    expect(handle).toHaveBeenCalledOnce();
   });
 
   it('preserves the simple in-memory upload for local legacy callers', async () => {

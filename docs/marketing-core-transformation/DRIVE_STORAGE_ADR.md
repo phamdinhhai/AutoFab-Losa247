@@ -40,12 +40,24 @@ encrypted resumable session and uncertain state before side effects. It confirms
 the provider's range before continuing. A File row is committed only after a
 streamed readback verifies MIME, byte length and SHA-256. Progress never exposes
 a resumable session URL. Unknown results must be reconciled using the same
-command. The default flag is off until an approved My Drive test passes.
+command. Set `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the exact workspace ID and
+`DRIVE_MANAGED_UPLOAD_ENABLED=true` for an authorized isolated test. The deployment
+defaults to disabled.
 
 Uploads currently use marked, private direct children of the managed root.
 Studio can attach acquired files and reads their verified bytes over the existing
-private review path. Other ingestion paths and the default workspace storage
-setting still need integration. Picker, pasted-link managed copies, full folder
-hierarchy, video Range and signed publishing have separate acceptance gates.
+private review path. Studio can import a pasted Google Drive link when the pilot
+connection can download and copy the source. The import checks the source before
+commit and writes a private managed copy against the same resumable command. If
+access is lost or the original changes during import, the file is held out of the
+library. The Picker flow, full folder hierarchy, video Range and signed publishing
+have separate acceptance gates.
+
+The Inngest worker writes UTF-8 caption snapshots for saved, submitted, approved
+and manually reported revisions under the private managed root. Each operation uses
+the existing upload ledger and stores its Drive receipt against the canonical draft
+revision. Snapshot exports do not appear in the media library. An outage leaves
+the draft in PostgreSQL and Studio shows the state of the saved revision. A workspace
+policy to enforce required Drive snapshots at dispatch remains open.
 
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

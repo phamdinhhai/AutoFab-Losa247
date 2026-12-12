@@ -38,6 +38,7 @@ export const ORG_PORTABILITY_EXCLUDED_MODELS = new Set([
   'PushToken',
   'NotificationDigestQueue',
   'MultipartUpload',
+  'ContentDraftDriveSnapshot',
   'InngestFunctionRun',
   'MigrationLedger',
   'AIMediaJob',

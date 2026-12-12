@@ -2,7 +2,7 @@ import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableEx
 import { Prisma } from '@prisma/client';
 import { DriveOAuth, DriveResumableUpload, DriveSource, DriveSourceError, parseUrl } from '@postmill-ai/provider-google-drive';
 import { safeFetch } from '../../../dtos/webhooks/safe.fetch';
-import { isMarketingCore } from '../../../feature-flags/product-profile';
+import { isDriveManagedUploadEnabled } from './drive-managed-rollout';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { ioRedis } from '../../../redis/redis.service';
 import { acquireLockWithOwner, releaseLock } from '../../../redis/redis-lock';
@@ -63,7 +63,7 @@ export class DriveStorageConnectionService {
       rootAccess: verified ? 'WRITABLE' : row?.lastHealthError === 'DRIVE_ROOT_READ_ONLY' ? 'READ_ONLY' : 'UNVERIFIED',
       storageActive: false,
       managedUploadReady: verified && !!this.clientConfig() && !!process.env.REDIS_URL &&
-        isMarketingCore() && process.env.DRIVE_MANAGED_UPLOAD_ENABLED === 'true',
+        isDriveManagedUploadEnabled(org),
     };
   }
 

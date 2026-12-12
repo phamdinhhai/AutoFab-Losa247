@@ -108,6 +108,7 @@ export const AiContentStudioComponent: FC = () => {
   const [textDraft, setTextDraft] = useState<{
     id: string; revision: number; campaignId?: string | null; briefId?: string | null;
     plannedItemId?: string | null; componentReviewRequired?: boolean;
+    driveSnapshots?: { kind: string; status: string }[];
   } | null>(null);
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
@@ -199,6 +200,7 @@ export const AiContentStudioComponent: FC = () => {
         setTextDraft({
           id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
           plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
+          driveSnapshots: draft.driveSnapshots,
         });
         setCanvasContent(draft.content);
         setBrandId(draft.brandId || '');
@@ -460,6 +462,7 @@ export const AiContentStudioComponent: FC = () => {
     setTextDraft({
       id: draft.id, revision: draft.revision, campaignId: draft.campaignId, briefId: draft.briefId,
       plannedItemId: draft.plannedItemId, componentReviewRequired: draft.componentReviewRequired,
+      driveSnapshots: draft.driveSnapshots,
     });
     setDraftDirty(Boolean(command && command.body !== body));
     if (!textDraft) router.replace('/studio?draftId=' + encodeURIComponent(draft.id));
@@ -468,6 +471,7 @@ export const AiContentStudioComponent: FC = () => {
   };
 
   const readOnlyNativePost = marketingCore && !textDraftMode;
+  const driveSaveStatus = textDraft?.driveSnapshots?.find(({ kind }) => kind === 'SAVED')?.status;
   const canSaveDraft = !readOnlyNativePost && permissions.hasPermission('posts', textDraftMode && textDraft ? 'update' : 'create');
   const canSubmitDraft = !marketingCore && !textDraftMode && permissions.hasPermission('posts', 'update') &&
     (Boolean(draftPostId && !draftDirty) || canSaveDraft);
@@ -1010,6 +1014,15 @@ export const AiContentStudioComponent: FC = () => {
                       : draftApprovalStatus || t('studio_draft_saved', 'Saved')
                   }
                 />
+              )}
+              {driveSaveStatus === 'FAILED' && (
+                <StatusPill status="amber" label={t('studio_drive_snapshot_failed', 'Drive sync needs attention')} />
+              )}
+              {(driveSaveStatus === 'PENDING' || driveSaveStatus === 'PROJECTING') && (
+                <StatusPill status="amber" label={t('studio_drive_snapshot_pending', 'Drive sync pending')} />
+              )}
+              {driveSaveStatus === 'READY' && (
+                <StatusPill status="green" label={t('studio_drive_snapshot_ready', 'Saved to Drive')} />
               )}
             </div>
             <div className="flex items-center gap-[6px]">

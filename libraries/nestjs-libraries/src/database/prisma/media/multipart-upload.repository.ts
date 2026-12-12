@@ -29,6 +29,7 @@ export interface ReserveDriveUpload {
   rootId: string;
   requestHash: string;
   receiptMarker: string;
+  driveSourceCiphertext?: string;
   fileName: string;
   fileHash: string;
   expectedMime: string;
@@ -176,6 +177,7 @@ export class MultipartUploadRepository {
     if (!scope.actorId || !UPLOAD_ID_PATTERN.test(scope.uploadId) || !DRIVE_FILE_ID_PATTERN.test(input.key) ||
         !DRIVE_FILE_ID_PATTERN.test(input.rootId) || !SHA256_PATTERN.test(input.requestHash) ||
         !SHA256_PATTERN.test(input.fileHash) || !SHA256_PATTERN.test(input.receiptMarker) ||
+        (input.driveSourceCiphertext !== undefined && !/^v2:[A-Za-z0-9+/=]{40,4096}$/.test(input.driveSourceCiphertext)) ||
         !Number.isSafeInteger(input.totalSize) || input.totalSize <= 0 || input.totalSize > MAX_RESERVATION_BYTES ||
         !input.fileName.trim() || input.fileName.length > 255 || !/^[a-z][a-z0-9.+-]*\/[a-z0-9.+-]+$/.test(input.expectedMime)) {
       throw new BadRequestException({ code: 'DRIVE_UPLOAD_INTENT_INVALID' });
@@ -217,8 +219,11 @@ export class MultipartUploadRepository {
       }
       if (config.quotaBytes !== null) {
         const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
-          SELECT COALESCE(SUM("fileSize"), 0)::bigint AS bytes FROM "File"
-          WHERE "organizationId" = ${scope.organizationId} AND "storageConfigId" = ${input.storageConfigId}
+          SELECT (COALESCE((SELECT SUM("fileSize") FROM "File"
+            WHERE "organizationId" = ${scope.organizationId} AND "storageConfigId" = ${input.storageConfigId}), 0)
+            + COALESCE((SELECT SUM("totalSize") FROM "MultipartUpload"
+              WHERE "organizationId" = ${scope.organizationId} AND "storageConfigId" = ${input.storageConfigId}
+                AND "provider" = 'GOOGLE_DRIVE' AND "expectedMime" = 'text/plain' AND "state" = 'completed'), 0))::bigint AS bytes
         `;
         if (usage.bytes + nextReservationBytes > config.quotaBytes) {
           throw new ConflictException({ code: 'DRIVE_UPLOAD_QUOTA_LIMIT' });
@@ -270,22 +275,23 @@ export class MultipartUploadRepository {
       // claim that received a provider result cannot materialize a File.
       const intent = await this.lockDriveIntent(tx, scope);
       const { key, fileName, fileHash, expectedMime, totalSize, storageConfigId, rootId } = intent;
+      const snapshot = expectedMime === 'text/plain' && scope.uploadId.startsWith('snapshot-');
       const locator = parseDriveOriginalLocator(receipt.locator);
       if (!locator || !storageConfigId || !rootId || !fileName || !totalSize || !fileHash || !expectedMime ||
           receipt.fileId !== key || receipt.sha256 !== fileHash || receipt.size !== totalSize || receipt.mime !== expectedMime ||
           receipt.locator !== formatDriveOriginalLocator(key, receipt.version, totalSize, fileHash)) {
         throw new ConflictException({ code: 'DRIVE_UPLOAD_RECEIPT_MISMATCH' });
       }
-      if (intent.state === 'completed' && intent.resultFileId && intent.resultVersion === receipt.version) return intent;
+      if (intent.state === 'completed' && (snapshot || intent.resultFileId) && intent.resultVersion === receipt.version) return intent;
       this.assertDriveClaim(intent, claimId);
       await this.lockDriveRoot(tx, scope.organizationId, storageConfigId, rootId);
 
-      const file = await tx.file.create({
+      const file = snapshot ? null : await tx.file.create({
         data: {
           name: fileName, originalName: fileName, organizationId: scope.organizationId,
           storageConfigId, path: receipt.locator, fileSize: totalSize, type: mediaCategoryFromMime(expectedMime),
           metadata: {
-            source: 'google-drive', mimeType: expectedMime, originalName: fileName, fileSize: totalSize,
+            source: intent.driveSourceCiphertext ? 'google-drive-import' : 'google-drive', mimeType: expectedMime, originalName: fileName, fileSize: totalSize,
             sha256: fileHash, uploadedById: scope.actorId,
           },
         },
@@ -294,7 +300,7 @@ export class MultipartUploadRepository {
       return tx.multipartUpload.update({
         where: { id: intent.id },
         data: {
-          state: 'completed', resultFileId: file.id, resultVersion: receipt.version, nextByte: totalSize,
+          state: 'completed', resultFileId: file?.id ?? null, resultVersion: receipt.version, nextByte: totalSize,
           secretSessionCiphertext: null, claimId: null, claimExpiresAt: null,
         },
       });
@@ -304,6 +310,7 @@ export class MultipartUploadRepository {
   private assertDriveReplay(intent: MultipartUpload, scope: DriveUploadScope, input: ReserveDriveUpload) {
     if (intent.provider !== 'GOOGLE_DRIVE' || intent.actorId !== scope.actorId || intent.requestHash !== input.requestHash ||
         intent.storageConfigId !== input.storageConfigId || intent.rootId !== input.rootId ||
+        Boolean(intent.driveSourceCiphertext) !== Boolean(input.driveSourceCiphertext) ||
         intent.fileName !== input.fileName || intent.fileHash !== input.fileHash ||
         intent.expectedMime !== input.expectedMime || intent.totalSize !== input.totalSize) {
       throw new ConflictException({ code: 'DRIVE_UPLOAD_COMMAND_CONFLICT' });

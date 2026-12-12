@@ -154,6 +154,7 @@ describe('FilesController — tenant isolation & content-pack mint', () => {
     it('blocks legacy URL imports before contacting a provider when managed Drive is required', async () => {
       vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
       vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+      vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', org.id);
       const { ctrl, stockMediaService, fileService } = makeController();
 
       await expect(ctrl.importFromUrl(org, body('photo') as any)).rejects.toMatchObject({

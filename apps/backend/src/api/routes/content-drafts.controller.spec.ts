@@ -28,6 +28,7 @@ describe('ContentDraftsController', () => {
       versions: ['posts', 'read'],
       reviews: ['posts', 'read'],
       submitReview: ['posts', 'update'],
+      submitComponentReview: ['posts', 'update'],
       decideReview: ['posts', 'manage'],
       reportManualReceipt: ['posts', 'manage'],
       readHandoff: ['posts', 'read'],
@@ -41,8 +42,8 @@ describe('ContentDraftsController', () => {
     }
   });
   it('uses the authenticated scope and exposes only the editor fields', async () => {
-    const saved: Pick<ContentDraft, 'id' | 'revision' | 'content' | 'brandId' | 'campaignId' | 'attachments' | 'createRequestHash' | 'createCommandId' | 'organizationId'> = {
-      id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [],
+    const saved: Pick<ContentDraft, 'id' | 'revision' | 'content' | 'brandId' | 'campaignId' | 'briefId' | 'attachments' | 'createRequestHash' | 'createCommandId' | 'organizationId'> = {
+      id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, briefId: null, attachments: [],
       createRequestHash: 'private', createCommandId: 'private', organizationId: 'org-1',
     };
     const repository = {
@@ -66,7 +67,10 @@ describe('ContentDraftsController', () => {
     await expect(controller.list(org, 0, '')).rejects.toMatchObject({ status: 400 });
     await expect(controller.list(org, -1)).rejects.toMatchObject({ response: { code: 'DRAFT_INVALID_PAGE' } });
     await expect(controller.create(org, user, { content: 'Text', commandId: 'request-1' }))
-      .resolves.toEqual({ id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [] });
+      .resolves.toEqual({
+        id: 'draft-1', revision: 1, content: 'Text', brandId: null, campaignId: null, attachments: [],
+        briefId: null, plannedItemId: null, componentReviewRequired: false, driveSnapshots: [],
+      });
     expect(repository.create).toHaveBeenCalledWith('org-1', 'user-1', 'request-1', { content: 'Text' });
     await controller.save(org, user, 'draft-1', { revision: 1, content: 'Text' });
     expect(repository.save).toHaveBeenCalledWith('org-1', 'draft-1', 1, { content: 'Text' }, 'user-1');

@@ -504,7 +504,7 @@ export class FilesController {
     @GetOrgFromRequest() org: Organization,
     @Body() body: ImportFromUrlDto
   ) {
-    assertLegacyFileUploadAllowed();
+    assertLegacyFileUploadAllowed(org.id);
     if (body.aiDesigner) assertProductCapability('ai_designer');
     if (body.downloadLocation) assertProductCapability('stock_marketplace');
 

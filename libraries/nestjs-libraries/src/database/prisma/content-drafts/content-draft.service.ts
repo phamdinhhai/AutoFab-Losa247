@@ -16,7 +16,8 @@ import {
   DraftTarget, draftLink,
   normalizeDraft, storedAttachments,
 } from './content-draft-material';
-import { ContentDraftRepository } from './content-draft.repository';
+import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
+import { ContentDraftRepository, type DriveSnapshotReceipt } from './content-draft.repository';
 
 const PAGE_SIZE = 50;
 const FILE_SIGNATURE_BYTES = 8192;
@@ -97,13 +98,32 @@ export class ContentDraftService {
   }
 
   private async withPlanning(draft: ContentDraft) {
-    const plan = draft.campaignId
-      ? await this.repository.findDraftPlan(draft.organizationId, draft.id, draft.campaignId)
-      : null;
+    const [plan, driveSnapshots] = await Promise.all([
+      draft.campaignId ? this.repository.findDraftPlan(draft.organizationId, draft.id, draft.campaignId) : null,
+      isDriveManagedUploadEnabled(draft.organizationId)
+        ? this.repository.listDraftDriveSnapshots(draft.organizationId, draft.id, draft.revision) : [],
+    ]);
     return {
       ...draftResponse(draft), plannedItemId: plan?.id ?? null,
       componentReviewRequired: plan?.componentReviewRequired ?? false,
+      driveSnapshots,
     };
+  }
+
+  listPendingDriveSnapshots(organizationId: string, now: Date, take: number) {
+    return this.repository.listPendingDriveSnapshots(organizationId, now, take);
+  }
+
+  claimDriveSnapshot(id: string, claimId: string, now: Date, leaseUntil: Date) {
+    return this.repository.claimDriveSnapshot(id, claimId, now, leaseUntil);
+  }
+
+  retryDriveSnapshot(id: string, claimId: string, code: string, nextAttemptAt: Date) {
+    return this.repository.retryDriveSnapshot(id, claimId, code, nextAttemptAt);
+  }
+
+  finishDriveSnapshot(id: string, claimId: string, receipt: DriveSnapshotReceipt) {
+    return this.repository.finishDriveSnapshot(id, claimId, receipt);
   }
 
   private async requireDraft(organizationId: string, id: string) {

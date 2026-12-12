@@ -7,23 +7,31 @@ import type { MultipartUpload } from '@prisma/client';
 import type {
   ManagedOriginalUploadResult, ManagedOriginalWriteCapability, ManagedOriginalWriteIntent,
 } from '@postmill-ai/provider-kernel';
+import {
+  assertDriveImportSourceCurrent, describeDriveImportSource, DriveSourceError, parseDriveFileLink,
+  readDriveImportChunk, type DriveImportSourceProof,
+} from '@postmill-ai/provider-google-drive';
+import { safeFetch } from '@postmill-ai/nestjs-libraries/dtos/webhooks/safe.fetch';
 import { createHash, randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { isMarketingCore } from '@postmill-ai/nestjs-libraries/feature-flags/product-profile';
 import { EncryptionService } from '@postmill-ai/nestjs-libraries/encryption/encryption.service';
 import { ProviderResolutionService } from '@postmill-ai/nestjs-libraries/providers/provider-resolution.service';
 import { fromBuffer } from '@postmill-ai/nestjs-libraries/upload/file-type.compat';
-import { checkUploadLimit, UPLOAD_LIMITS } from '@postmill-ai/nestjs-libraries/upload/upload-limits';
+import { checkUploadLimit, UPLOAD_ALLOWED_MIME_TYPES, UPLOAD_LIMITS } from '@postmill-ai/nestjs-libraries/upload/upload-limits';
 import { MultipartUploadRepository } from '../media/multipart-upload.repository';
+import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
 import { DriveStorageConnectionService } from '../storage/drive-storage-connection.service';
 
 const MAX_CHUNK = 4 * 1024 * 1024;
 const CHUNK_UNIT = 256 * 1024;
 const MAX_CONCURRENT_CHUNKS = 2;
+const importMime = new Set([...UPLOAD_ALLOWED_MIME_TYPES].filter((mime) => /^(image|video)\//.test(mime)));
+const driveFetch = (url: URL | string, init?: RequestInit) => safeFetch(String(url), init);
 const LEASE_MS = 180_000;
 
 type Scope = { organizationId: string; actorId: string; uploadId: string };
 type UploadInput = { commandId: string; name: string; mime: string; size: number; sha256: string };
+type SnapshotInput = { id: string; organizationId: string; actorId: string; name: string; sha256: string; text: string };
 
 @Injectable()
 export class DriveManagedUploadService {
@@ -37,14 +45,14 @@ export class DriveManagedUploadService {
   ) {}
 
   async availability(organizationId: string) {
-    const enabled = this.enabled();
+    const enabled = isDriveManagedUploadEnabled(organizationId);
     if (!enabled) return { enabled, ready: false };
     const status = await this.drive.status(organizationId);
     return { enabled, ready: status.configured && status.rootAccess === 'WRITABLE' };
   }
 
   async begin(organizationId: string, actorId: string, input: UploadInput) {
-    this.assertEnabled();
+    this.assertEnabled(organizationId);
     const name = input.name.trim().normalize('NFC');
     const mime = input.mime.toLowerCase();
     if (!name || /[\u0000-\u001f\u007f/\\]/u.test(name) ||
@@ -72,9 +80,188 @@ export class DriveManagedUploadService {
     return this.publicProgress(row);
   }
 
-  async reconcile(scope: Scope) {
-    this.assertEnabled();
+  async projectTextSnapshot(input: SnapshotInput) {
+    const { organizationId, actorId, id, name, sha256 } = input;
+    this.assertEnabled(organizationId);
+    const bytes = Buffer.from(input.text, 'utf8');
+    const mime = 'text/plain';
+    if (!bytes.length || bytes.length > 4 * 65_536 || createHash('sha256').update(bytes).digest('hex') !== sha256) {
+      throw new ConflictException({ code: 'DRIVE_SNAPSHOT_BYTES_CHANGED' });
+    }
+    const scope = { organizationId, actorId, uploadId: 'snapshot-' + id };
+    const requestHash = createHash('sha256').update(JSON.stringify([name, mime, bytes.length, sha256])).digest('hex');
+    this.admitChunk();
+    const claimId = randomUUID();
+    let locked = false;
+    try {
+      let row = await this.uploads.findDriveIntent(scope);
+      if (!row) {
+        const { connectionId, rootId, version, accessToken } = await this.drive.resolveManagedUploadGrant(organizationId);
+        const key = await this.provider(organizationId, rootId, version)
+          .reserveManagedOriginalId(accessToken, AbortSignal.timeout(15_000));
+        const receiptMarker = createHash('sha256')
+          .update(JSON.stringify([organizationId, connectionId, scope.uploadId, requestHash])).digest('hex');
+        row = await this.uploads.reserveDriveIntent(scope, {
+          key, storageConfigId: connectionId, rootId, fileName: name, fileHash: sha256,
+          totalSize: bytes.length, expectedMime: mime, receiptMarker, requestHash,
+        });
+      }
+      if (row.requestHash !== requestHash) throw new ConflictException({ code: 'DRIVE_UPLOAD_COMMAND_CONFLICT' });
+      if (row.state !== 'completed') {
+        row = await this.claim(scope, claimId);
+        locked = row.claimId === claimId;
+      }
+      if (locked) {
+        const { intent, provider, accessToken } = await this.resolve(row);
+        const session = this.session(row);
+        const signal = AbortSignal.timeout(60_000);
+        // No chunk can have been sent before the session was committed. A missing
+        // session can be reopened against the same reserved ID and receipt marker.
+        let result = row.state === 'unknown' && session
+          ? await provider.reconcileManagedOriginal(intent, session, accessToken, signal)
+          : await this.writeClaimedChunk(scope, claimId, intent, provider, accessToken, session, row.nextByte, bytes.subarray(row.nextByte), signal);
+        if (row.state === 'unknown' && session && result.status === 'INCOMPLETE' && result.nextByte < intent.size) {
+          await this.record(scope, claimId, result);
+          result = await this.writeClaimedChunk(scope, claimId, intent, provider, accessToken, session, result.nextByte,
+            bytes.subarray(result.nextByte), signal);
+        }
+        await this.record(scope, claimId, result);
+        row = await this.find(scope);
+      }
+      if (row.state !== 'completed' || !row.storageConfigId || !row.rootId || !row.resultVersion) {
+        throw new ConflictException({ code: 'DRIVE_SNAPSHOT_UNCONFIRMED' });
+      }
+      return { storageConfigId: row.storageConfigId, rootId: row.rootId, fileId: row.key, version: row.resultVersion, sha256 };
+    } finally {
+      try {
+        if (locked) await this.unlock(scope, claimId);
+      } finally {
+        this.activeChunks--;
+      }
+    }
+  }
+
+  async beginImport(organizationId: string, actorId: string, input: {
+    commandId: string; link: string; name: string;
+  }) {
+    this.assertEnabled(organizationId);
+    const source = parseDriveFileLink(input.link);
+    const name = input.name.trim().normalize('NFC');
+    if (!source || !name || Buffer.byteLength(name) > 255 || /[\u0000-\u001f\u007f/\\]/u.test(name)) {
+      throw new BadRequestException({ code: 'DRIVE_IMPORT_INVALID_SOURCE' });
+    }
+    const scope: Scope = { organizationId, actorId, uploadId: input.commandId };
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify(['DRIVE_IMPORT', source.fileId, source.resourceKey ?? null, name])).digest('hex');
+    const previous = await this.uploads.findDriveIntent(scope);
+    if (previous) {
+      if (previous.requestHash !== requestHash || !previous.driveSourceCiphertext) {
+        throw new ConflictException({ code: 'DRIVE_UPLOAD_COMMAND_CONFLICT' });
+      }
+      return this.publicProgress(previous);
+    }
+
+    this.admitChunk();
+    try {
+      const { connectionId, rootId, version, accessToken } = await this.drive.resolveManagedUploadGrant(organizationId);
+      const proof = await this.importRead(() => describeDriveImportSource(
+        driveFetch, accessToken, source, importMime, UPLOAD_LIMITS.maxBytes, AbortSignal.timeout(90_000),
+      ));
+      if (!checkUploadLimit({ size: proof.size, mimetype: proof.mime }).ok) {
+        throw new BadRequestException({ code: 'DRIVE_UPLOAD_FILE_UNSUPPORTED' });
+      }
+      const provider = this.provider(organizationId, rootId, version);
+      const key = await provider.reserveManagedOriginalId(accessToken, AbortSignal.timeout(15_000)).catch(() => {
+        throw new ServiceUnavailableException({ code: 'DRIVE_UPLOAD_RESERVATION_FAILED' });
+      });
+      if (key === proof.source.fileId) throw new ConflictException({ code: 'DRIVE_UPLOAD_FILE_ID_CONFLICT' });
+      const receiptMarker = createHash('sha256')
+        .update(JSON.stringify([organizationId, connectionId, input.commandId, requestHash, proof.sha256])).digest('hex');
+      const row = await this.uploads.reserveDriveIntent(scope, {
+        key, storageConfigId: connectionId, rootId, requestHash, receiptMarker,
+        fileName: name, fileHash: proof.sha256, expectedMime: proof.mime, totalSize: proof.size,
+        driveSourceCiphertext: this.encryption.encrypt(JSON.stringify(proof)),
+      });
+      return this.publicProgress(row);
+    } finally {
+      this.activeChunks--;
+    }
+  }
+
+  /** Advance one bounded source chunk or reconcile one uncertain provider outcome. */
+  async advanceImport(scope: Scope) {
+    this.assertEnabled(scope.organizationId);
     const row = await this.find(scope);
+    if (!row.driveSourceCiphertext) throw new NotFoundException({ code: 'DRIVE_UPLOAD_NOT_FOUND' });
+    if (row.state === 'completed' || row.state === 'failed') return this.publicProgress(row);
+    this.admitChunk();
+    const claimId = randomUUID();
+    let locked = false;
+    try {
+      const claimed = await this.claim(scope, claimId);
+      locked = claimed.claimId === claimId;
+      if (!locked) return this.publicProgress(claimed);
+      const { intent, provider, accessToken } = await this.resolve(claimed);
+      const proof = this.importProof(claimed, intent);
+      const signal = AbortSignal.timeout(90_000);
+      const session = this.session(claimed);
+      let result: ManagedOriginalUploadResult;
+      if (claimed.state === 'unknown') {
+        result = await provider.reconcileManagedOriginal(intent, session, accessToken, signal);
+      } else {
+        const offset = claimed.nextByte;
+        if (!Number.isSafeInteger(offset) || offset < 0 || offset >= intent.size || offset % CHUNK_UNIT !== 0) {
+          throw new ConflictException({ code: 'DRIVE_UPLOAD_RECONCILE' });
+        }
+        const bytes = await this.importRead(() => readDriveImportChunk(
+          driveFetch, accessToken, proof, offset, Math.min(MAX_CHUNK, intent.size - offset), signal,
+        ));
+        if (offset === 0) await this.verifyImageOrVideoSignature(bytes, intent.mime);
+        result = await this.writeClaimedChunk(scope, claimId, intent, provider, accessToken, session, offset, bytes, signal);
+      }
+      if (result.status === 'VERIFIED') {
+        // Do not expose a ready File until both the complete destination SHA and source grant are verified.
+        await this.importRead(() => assertDriveImportSourceCurrent(driveFetch, accessToken, proof, signal));
+      }
+      return await this.record(scope, claimId, result);
+    } finally {
+      try {
+        if (locked) await this.unlock(scope, claimId);
+      } finally {
+        this.activeChunks--;
+      }
+    }
+  }
+
+  private importProof(row: MultipartUpload, intent: ManagedOriginalWriteIntent) {
+    try {
+      const proof = JSON.parse(this.encryption.decrypt(row.driveSourceCiphertext!)) as DriveImportSourceProof;
+      if (!proof.source?.fileId || proof.source.fileId === intent.fileId || proof.sha256 !== intent.sha256 ||
+          proof.mime !== intent.mime || proof.size !== intent.size || !proof.version) throw new Error();
+      return proof;
+    } catch {
+      throw new ConflictException({ code: 'DRIVE_IMPORT_INTENT_INVALID' });
+    }
+  }
+
+  private async importRead<T>(operation: () => Promise<T>) {
+    try {
+      return await operation();
+    } catch (error) {
+      if (error instanceof DriveSourceError) {
+        if (error.code === 'NOT_DOWNLOADABLE' || error.status === 401 || error.status === 403 || error.status === 404) {
+          throw new ConflictException({ code: 'DRIVE_IMPORT_REFERENCE_ONLY' });
+        }
+        if (error.code === 'SOURCE_CHANGED') throw new ConflictException({ code: 'DRIVE_IMPORT_SOURCE_CHANGED' });
+      }
+      throw new ServiceUnavailableException({ code: 'DRIVE_IMPORT_SOURCE_UNAVAILABLE' });
+    }
+  }
+
+  async reconcile(scope: Scope) {
+    this.assertEnabled(scope.organizationId);
+    const row = await this.find(scope);
+    if (row.driveSourceCiphertext) throw new NotFoundException({ code: 'DRIVE_UPLOAD_NOT_FOUND' });
     if (row.state === 'completed' || row.state === 'reserved' || row.state === 'failed') return this.publicProgress(row);
     this.admitChunk();
     const claimId = randomUUID();
@@ -98,7 +285,7 @@ export class DriveManagedUploadService {
   }
 
   async uploadChunk(scope: Scope, offset: number, request: IncomingMessage) {
-    this.assertEnabled();
+    this.assertEnabled(scope.organizationId);
     const size = Number(request.headers['content-length']);
     if (request.headers['content-type'] !== 'application/octet-stream' || request.headers['content-encoding'] ||
         !Number.isSafeInteger(size) || size <= 0 || size > MAX_CHUNK ||
@@ -110,6 +297,7 @@ export class DriveManagedUploadService {
     let locked = false;
     try {
       const row = await this.find(scope);
+      if (row.driveSourceCiphertext) throw new NotFoundException({ code: 'DRIVE_UPLOAD_NOT_FOUND' });
       if (row.state === 'completed' || row.state === 'failed') return this.publicProgress(row);
       const claimed = await this.claim(scope, claimId);
       locked = claimed.claimId === claimId;
@@ -124,30 +312,11 @@ export class DriveManagedUploadService {
       }
 
       const bytes = await this.readChunk(request, size);
-      if (offset === 0) {
-        const signature = await fromBuffer(bytes.subarray(0, 8192)).catch(() => undefined);
-        if (signature?.mime !== claimed.expectedMime) {
-          throw new BadRequestException({ code: 'DRIVE_UPLOAD_SIGNATURE_MISMATCH' });
-        }
-      }
-
+      if (offset === 0) await this.verifyImageOrVideoSignature(bytes, claimed.expectedMime!);
       const { intent, provider, accessToken } = await this.resolve(claimed);
-      const signal = AbortSignal.timeout(90_000);
-      let session = this.session(claimed);
-      if (!session) {
-        // Persist the uncertain-start state before a provider side effect.
-        await this.uploads.commitDriveProgress(scope, claimId, { state: 'unknown' });
-        const started = await provider.startManagedOriginal(intent, accessToken, signal);
-        if (started.status !== 'OPEN') return await this.record(scope, claimId, started);
-        session = started.secretSessionUrl;
-        await this.uploads.commitDriveProgress(scope, claimId, {
-          state: 'uploading', secretSessionCiphertext: this.encryption.encrypt(session),
-        });
-      }
-
-      // On a crash or dropped response, another call first reconciles the exact intent.
-      await this.uploads.commitDriveProgress(scope, claimId, { state: 'unknown' });
-      const result = await provider.writeManagedOriginalChunk(intent, session, offset, bytes, accessToken, signal);
+      const result = await this.writeClaimedChunk(
+        scope, claimId, intent, provider, accessToken, this.session(claimed), offset, bytes, AbortSignal.timeout(90_000),
+      );
       return await this.record(scope, claimId, result);
     } finally {
       try {
@@ -158,12 +327,30 @@ export class DriveManagedUploadService {
     }
   }
 
-  private enabled() {
-    return isMarketingCore() && process.env.DRIVE_MANAGED_UPLOAD_ENABLED === 'true';
+  private async verifyImageOrVideoSignature(bytes: Buffer, mime: string) {
+    const signature = await fromBuffer(bytes.subarray(0, 8192)).catch(() => undefined);
+    if (signature?.mime !== mime) throw new BadRequestException({ code: 'DRIVE_UPLOAD_SIGNATURE_MISMATCH' });
   }
 
-  private assertEnabled() {
-    if (!this.enabled()) {
+  private async writeClaimedChunk(scope: Scope, claimId: string, intent: ManagedOriginalWriteIntent,
+    provider: ManagedOriginalWriteCapability, accessToken: string, session: string | null, offset: number, bytes: Buffer, signal: AbortSignal) {
+    if (!session) {
+      // Persist uncertainty before opening a provider session.
+      await this.uploads.commitDriveProgress(scope, claimId, { state: 'unknown' });
+      const started = await provider.startManagedOriginal(intent, accessToken, signal);
+      if (started.status !== 'OPEN') return started;
+      session = started.secretSessionUrl;
+      await this.uploads.commitDriveProgress(scope, claimId, {
+        state: 'uploading', secretSessionCiphertext: this.encryption.encrypt(session),
+      });
+    }
+    // A retry must reconcile the same provider command after a dropped response.
+    await this.uploads.commitDriveProgress(scope, claimId, { state: 'unknown' });
+    return provider.writeManagedOriginalChunk(intent, session, offset, bytes, accessToken, signal);
+  }
+
+  private assertEnabled(organizationId: string) {
+    if (!isDriveManagedUploadEnabled(organizationId)) {
       throw new NotFoundException({ code: 'DRIVE_UPLOAD_UNAVAILABLE' });
     }
   }
@@ -236,6 +423,7 @@ export class DriveManagedUploadService {
         row.state === 'unknown' ? 'UNKNOWN' : 'UPLOADING',
       nextByte: row.nextByte,
       fileId: row.resultFileId,
+      ...(row.driveSourceCiphertext && row.expectedMime ? { mime: row.expectedMime } : {}),
     };
   }
 

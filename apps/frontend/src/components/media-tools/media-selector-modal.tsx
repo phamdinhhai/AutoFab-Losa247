@@ -14,7 +14,8 @@ import type { FileItem } from '@postmill-ai/frontend/components/files/file-manag
 import { driveOriginalPath } from '@postmill-ai/frontend/components/files/drive-original-path';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { Button } from '@postmill-ai/react/form/button';
-import { DriveUploadClientError, driveUploadCommandStore, getDriveUploadAvailability, uploadDriveFile } from './drive-upload';
+import { Input } from '@postmill-ai/react/form/input';
+import { DriveUploadClientError, driveUploadCommandStore, getDriveUploadAvailability, importDriveFile, uploadDriveFile } from './drive-upload';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -243,6 +244,9 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
   const [myFilesFolderId, setMyFilesFolderId] = useState<string | null>(null);
   const [myFilesRefreshKey, setMyFilesRefreshKey] = useState(0);
   const [isUploading, setIsUploading] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [driveLink, setDriveLink] = useState('');
+  const [driveName, setDriveName] = useState('');
   const [commands] = useState(driveUploadCommandStore);
   const uploadAbortRef = useRef<AbortController | null>(null);
   const availability = useSWR(
@@ -263,7 +267,11 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
 
   // Reset selection when modal opens.
   useEffect(() => {
-    if (open) setSelection([]);
+    if (open) {
+      setSelection([]);
+      setDriveLink('');
+      setDriveName('');
+    }
   }, [open]);
 
   // Keep active tab valid when kinds filter changes the tab list.
@@ -454,6 +462,42 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
     uploadFiles(e.target.files);
   };
 
+  const importFromDrive = async () => {
+    const link = driveLink.trim();
+    const name = driveName.trim().normalize('NFC');
+    if (!link || !name || uploadAbortRef.current || !availability.data?.ready) return;
+    const request = new AbortController();
+    uploadAbortRef.current = request;
+    setIsImporting(true);
+    try {
+      const scope = JSON.stringify([user?.orgId, user?.id]);
+      const { fileId, mime } = await importDriveFile(fetch, link, name, scope, commands, request.signal);
+      request.signal.throwIfAborted();
+      const type: MediaKind = mime.startsWith('video/') ? 'video' : 'image';
+      setMyFilesRefreshKey((key) => key + 1);
+      setDriveLink('');
+      setDriveName('');
+      if (multiple && (!kinds || kinds.includes(type))) {
+        const url = driveOriginalPath(backendUrl, fileId);
+        await finalize({ source: 'file', fileId, url, name, type, width: 0, height: 0 });
+      }
+      toaster.show(t('drive_import_completed', 'File copied to managed Drive storage.'), 'success');
+    } catch (error) {
+      if (request.signal.aborted) return;
+      const kind = error instanceof DriveUploadClientError ? error.kind : 'rejected';
+      const messages = {
+        pending: t('drive_import_pending', 'Import could not be confirmed. Retry with the same link and name to check its status.'),
+        source_access: t('drive_import_source_access', 'The connected account cannot copy this file. Check access to the original in Google Drive.'),
+        source_changed: t('drive_import_source_changed', 'The source changed during import. Select the intended version in Drive.'),
+        rejected: t('drive_import_rejected', 'Could not import this Drive file. Check the link, file name and supported file type.'),
+      };
+      toaster.show(messages[kind], 'warning');
+    } finally {
+      uploadAbortRef.current = null;
+      setIsImporting(false);
+    }
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -603,7 +647,7 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
                     className="sr-only"
                     accept={availability.data?.enabled ? 'image/*,video/*' : undefined}
                     onChange={handleFileInputChange}
-                    disabled={isUploading}
+                    disabled={isUploading || isImporting}
                   />
                   {isUploading ? (
                     <>
@@ -653,6 +697,22 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
                   <p role="status">{unavailableMessage}</p>
                   <Button type="button" secondary onClick={() => void availability.mutate().catch(() => undefined)}>
                     {t('retry', 'Retry')}
+                  </Button>
+                </div>
+              )}
+              {availability.data?.enabled && availability.data.ready && (
+                <div className="grid gap-2 rounded-lg border border-newTableBorder p-3">
+                  <Input disableForm name="driveLink" type="url" maxLength={2048} value={driveLink}
+                    label={t('drive_import_link', 'Google Drive file link')}
+                    aria-label={t('drive_import_link', 'Google Drive file link')}
+                    onChange={(event) => setDriveLink(event.target.value)} disabled={isImporting} />
+                  <Input disableForm name="driveName" maxLength={255} value={driveName}
+                    label={t('drive_import_name', 'Copy name')}
+                    aria-label={t('drive_import_name', 'Copy name')}
+                    onChange={(event) => setDriveName(event.target.value)} disabled={isImporting} />
+                  <Button secondary loading={isImporting} onClick={() => void importFromDrive()}
+                    disabled={isUploading || !driveLink.trim() || !driveName.trim()}>
+                    {t('drive_import_action', 'Import from Google Drive')}
                   </Button>
                 </div>
               )}

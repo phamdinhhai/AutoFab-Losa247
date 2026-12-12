@@ -53,7 +53,8 @@ For A38/A39, capture image inspect and layer history, OCI descriptor bytes, tran
 
 With `DRIVE_MANAGED_UPLOAD_ENABLED=true`, Marketing Core blocks the retained multipart
 upload routes before application staging and the legacy URL import before provider
-calls. Files links to Studio for new media, and the shared Brand image/video picker
+calls for the exact workspace set in `DRIVE_MANAGED_PILOT_ORGANIZATION_ID`. Files links
+to Studio for new media, and the shared Brand image/video picker
 uses the managed upload path. Files reads and verified original downloads remain
 available. With the flag off, the existing bounded multipart upload is available.
 The flag-on path still needs current candidate and authorized Drive evidence.

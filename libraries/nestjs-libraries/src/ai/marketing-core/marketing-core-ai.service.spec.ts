@@ -15,6 +15,7 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     vi.stubEnv('PRODUCT_PROFILE', 'MARKETING_CORE');
     vi.stubEnv('MARKETING_CORE_AI_ENABLED', 'true');
     vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'false');
+    vi.stubEnv('DRIVE_MANAGED_PILOT_ORGANIZATION_ID', 'org-1');
   });
   afterEach(() => vi.unstubAllEnvs());
 
@@ -80,6 +81,7 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     await expect(service.settings('org-1')).resolves.toMatchObject({ enabled: true, imageAvailable: true });
     vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
     await expect(service.settings('org-1')).resolves.toMatchObject({ enabled: true, imageAvailable: false });
+    await expect(service.settings('org-2')).resolves.toMatchObject({ enabled: true, imageAvailable: true });
   });
 
   it('gates new image work before provider configuration, quoting, charging or local storage in Drive mode', async () => {

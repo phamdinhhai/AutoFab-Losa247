@@ -13,6 +13,7 @@ import { CampaignActivity } from './activities/campaign.activity';
 import { RetentionActivity } from './activities/retention.activity';
 import { AgentDigestActivity } from './activities/agent-digest.activity';
 import { CompetitorAutomationActivity } from './activities/competitor-automation.activity';
+import { DriveSnapshotActivity } from './activities/drive-snapshot.activity';
 import { CommsInboundService } from '@postmill-ai/nestjs-libraries/comms/comms-inbound.service';
 import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments.service';
 import { InngestRunService } from './inngest-run.service';
@@ -50,6 +51,7 @@ export class InngestService {
     orgImportService: OrgImportService,
     templateStoreSubmissionService: TemplateStoreSubmissionService,
     competitorAutomationActivity: CompetitorAutomationActivity,
+    driveSnapshotActivity: DriveSnapshotActivity,
   ) {
     // Built in the constructor (not onModuleInit) so consumers that read
     // getFunctions() in their own constructor — e.g. InngestController, which
@@ -76,6 +78,7 @@ export class InngestService {
       orgImportService,
       templateStoreSubmissionService,
       competitorAutomationActivity,
+      driveSnapshotActivity,
     });
   }
 

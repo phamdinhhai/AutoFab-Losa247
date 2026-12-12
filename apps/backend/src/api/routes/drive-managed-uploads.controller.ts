@@ -35,6 +35,19 @@ class BeginDriveUploadDto {
   sha256!: string;
 }
 
+class BeginDriveImportDto {
+  @IsUUID('4')
+  commandId!: string;
+
+  @IsString()
+  @Length(1, 2048)
+  link!: string;
+
+  @IsString()
+  @Length(1, 255)
+  name!: string;
+}
+
 class DriveUploadProgressDto {
   commandId!: string;
 
@@ -45,6 +58,9 @@ class DriveUploadProgressDto {
 
   @ApiProperty({ type: String, nullable: true })
   fileId!: string | null;
+
+  @ApiPropertyOptional({ type: String })
+  mime?: string;
 
   @ApiPropertyOptional({ enum: ['OBJECT_NOT_VISIBLE', 'SESSION_NOT_VISIBLE', 'ACCESS_DENIED', 'INTEGRITY_MISMATCH', 'PROVIDER_UNKNOWN'] })
   reason?: string;
@@ -73,6 +89,29 @@ export class DriveManagedUploadsController {
   @ApiOkResponse({ type: DriveUploadProgressDto })
   begin(@GetOrgFromRequest() org: Organization, @GetUserFromRequest() user: User, @Body() body: BeginDriveUploadDto) {
     return this.uploads.begin(org.id, user.id, body);
+  }
+
+  @Post('/imports')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @HttpCode(200)
+  @RequirePermission('media', 'create')
+  @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA], [AuthorizationActions.Create, Sections.STORAGE])
+  @ApiOkResponse({ type: DriveUploadProgressDto })
+  beginImport(@GetOrgFromRequest() org: Organization, @GetUserFromRequest() user: User, @Body() body: BeginDriveImportDto) {
+    return this.uploads.beginImport(org.id, user.id, body);
+  }
+
+  @Put('/imports/:commandId/advance')
+  @Throttle({ default: { limit: 256, ttl: 60_000 } })
+  @RequirePermission('media', 'create')
+  @CheckPolicies([AuthorizationActions.Create, Sections.MEDIA], [AuthorizationActions.Create, Sections.STORAGE])
+  @ApiOkResponse({ type: DriveUploadProgressDto })
+  advanceImport(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('commandId', new ParseUUIDPipe({ version: '4' })) uploadId: string,
+  ) {
+    return this.uploads.advanceImport({ organizationId: org.id, actorId: user.id, uploadId });
   }
 
   @Put('/:commandId/reconcile')
