@@ -28,4 +28,11 @@ For Facebook Page authorization, the default channel OAuth redirect is `https://
 
 Credentials must be entered through the restricted deployment secret path. The Owner should provide scopes, identities, host access and budgets through secure channels. Raw secrets do not belong in chat, Git or logs.
 
-Before meaningful business use, establish encrypted off-host PostgreSQL and asset recovery with recorded RPO/RTO, retention and an isolated restore. Keep public registration disabled and retain the operator access boundary through bootstrap and internal UAT. Production remains **NO-GO** until the replacement host and these gates have evidence.
+The Owner waives backup or recovery of the removed host because it contained no
+important business data. Before meaningful new business use, establish encrypted
+off-host PostgreSQL and asset recovery with recorded RPO/RTO, retention and an
+isolated restore. Keep public registration disabled and retain the operator access
+boundary through bootstrap and internal UAT. Production remains **NO-GO** until
+the replacement host and these gates have evidence. Use
+[PHASE_IV_OWNER_INPUT_TEMPLATE.env.example](./PHASE_IV_OWNER_INPUT_TEMPLATE.env.example)
+for the non-secret input checklist.
