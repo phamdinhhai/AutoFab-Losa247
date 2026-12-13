@@ -1,5 +1,56 @@
 # Release evidence
 
+## V3 status on 2026-12-13 at 09:32 UTC+7
+
+**Hosted candidate passed. Bizfly release remains NO-GO.** The checked source is
+`06d4293a5194889814af067495b739ea47c29c02` on `feat/marketing-core-transformation`.
+Local and remote HEAD matched at the time of the report. Build, ESLint, Boot Guard,
+Designer Browser and Test passed. PostgreSQL passed all 25 integration test files,
+including scoped AI caption feedback and managed AI image receipts. Migration
+drift reported no difference. [Commit](https://github.com/phamdinhhai/AutoFab-Losa247/commit/06d4293a5194889814af067495b739ea47c29c02) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49052786095) · [Boot Guard](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49052785999)
+
+Chromium passed 38/38 before and after checksum-verified installation into empty
+PostgreSQL, with zero page errors and zero HTTP 5xx responses. The hosted handoff
+walkthrough exercised planning before draft creation, targeted caption feedback,
+independent review, ordered media download with exact bytes and idempotent
+recording of a manual receipt. The artifact also verified app and Inngest readiness
+after restart. [Candidate and browser artifacts](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49052786020)
+
+The image ID is
+`sha256:c670d65dca1deb62a6a1656b333c7d9315b4fb49f50ec1948eccccab220a4668`.
+Docker image size was 3,453,074,722 bytes and the transfer archive was 1,012,090,759
+bytes. App and Inngest reached readiness in 34 seconds. Idle app memory was
+1.046 GiB. With managed Drive disabled, the hosted probe uploaded two originals
+of 33,560,968 and 67,115,400 bytes concurrently. Authenticated downloads matched
+SHA-256, temporary spool cleanup passed and there were no added OOM kills. The
+peak sampled app cgroup memory was 1,687,511,040 bytes and the peak sampled upload
+spool was 67,115,400 bytes. [Runtime and resource evidence](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49052786020)
+
+V3 source now supports resumable managed uploads and pasted Drive links within the
+configured pilot workspace. PostgreSQL retains canonical caption revisions, and
+Inngest projects UTF-8 snapshots to Drive. AI caption rework reuses the selected
+slot feedback and requires independent review. The managed AI image path settles
+the provider charge before storing the verified File. PostgreSQL and fixture tests
+cover these contracts. Authorized live runs for Drive and OpenRouter remain pending,
+along with Picker, managed subfolder hierarchy, slot-specific image regeneration,
+the complete hybrid workflow, and native Meta dispatch and analytics. [V3 requirement status](./V3_FUNCTIONAL_TRACEABILITY.csv)
+
+Bizfly readiness returned HTTP 502 and SSH timed out during the latest check.
+Deployment of this candidate, host headroom and off-host recovery for new business
+data remain open. Restore access to Bizfly, verify host capacity and rehearse the
+new-data recovery path before onboarding business data. An authorized pilot root
+and account are needed for the Drive walkthrough. Live paid AI and Meta execution
+have separate authorization. [Fresh installation decision](./OWNER-DECISION-20261212-FRESH-INSTALL.md) · [Runtime runbook](./14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md)
+
+The latest local Claude session on 2026-12-12 used the M3 branch. Its transcript
+records a webpack build stopped to free VPS resources. The remaining Claude
+worktree dates to 2026-12-08 and still has 16 uncommitted items. Execution policy
+blocked recursive deletion of its dependency directory. The Marketing Core work
+used the existing checkout, with no additional worktrees. Drive D had about
+239 MB free during this check.
+
+## Historical evidence
+
 [Owner decision, 2026-12-12](./OWNER-DECISION-20261212-FRESH-INSTALL.md) supersedes historical old-production backup/restore/rollback blockers. Exact-SHA product and Fresh Installation Acceptance gates remain. Earlier observations below describe their recorded revision and time.
 
 ## B0 GitHub Actions
