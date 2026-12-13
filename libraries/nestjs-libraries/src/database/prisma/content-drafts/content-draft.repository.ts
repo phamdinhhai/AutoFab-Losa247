@@ -154,6 +154,13 @@ export class ContentDraftRepository {
     return this.prisma.$transaction(async (tx) => {
       const current = await this.lockDraft(tx, organizationId, id);
       if (current.revision !== expectedRevision) this.revisionConflict(current.revision);
+      const { attachmentIds } = input;
+      if (input.aiExecutionId && attachmentIds !== undefined) {
+        const currentIds = storedAttachments(current.attachments).map(({ fileId }) => fileId);
+        if (currentIds.length !== attachmentIds.length || currentIds.some((fileId, index) => fileId !== attachmentIds[index])) {
+          throw new ConflictException({ code: 'DRAFT_AI_CAPTION_ATTACHMENTS_CHANGED' });
+        }
+      }
       if (current.campaignId !== content.campaignId) {
         const item = await tx.campaignItem.findUnique({ where: { plannedDraftId: id }, select: { id: true } });
         if (item) throw new ConflictException({ code: 'PLAN_DRAFT_CAMPAIGN_FIXED' });

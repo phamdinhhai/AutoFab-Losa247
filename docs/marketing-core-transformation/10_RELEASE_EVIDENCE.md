@@ -1,5 +1,11 @@
 ﻿# Release evidence
 
+## Phase IV baseline and infrastructure · 2026-12-13
+
+The Owner intentionally removed the previous VPS. Infrastructure is OWNER_PLANNED_REPROVISIONING. New-host installation awaits authorization, measured capacity, authenticated smoke and an encrypted recovery rehearsal for new business data. [New-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) · [Owner readiness register](./11_OWNER_HANDOFF.md)
+
+The verified checkpoint 1a34cf9e760314ee208e01bc4552b43fe69f3c8e is a documentation-only descendant of runtime source 9dc0e8b4. Build, Test, ESLint, Boot Guard and Production Candidate Image passed. Chromium passed 40/40 before and after checksum-verified hosted reinstall. The checkpoint image ID is sha256:2a1711f1a744cd75f0b12310c972c223ec06e4670c48007b6a2ba9557aaa613f. Artifact 16656604027 expires 2026-12-18 04:50:51 UTC. New candidate and browser uploads request 30-day hosted retention. [Checkpoint image](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399256) · [Checkpoint Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399289)
+
 ## Execution realignment on 2026-12-13
 
 **Hosted baseline passed. Production remains NO-GO.** The documentation checkpoint
@@ -24,11 +30,13 @@ authenticated production assignees, includes immutable brief evidence in bounded
 AI text context and handles an AI image upload interrupted before the first chunk.
 [Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755767) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755810)
 
-The current `9dc0e8b41614e79909ad623be2d3de880d0cb7c7` candidate passed Build, ESLint, Boot Guard, Test, Production Candidate Image and Designer Browser. Its 40/40 browser checks passed before and after fresh-install reinstallation with zero page errors and zero HTTP 5xx. The image ID is `sha256:30d87af0f730e510a10cb7da46d082e4808bad4b5f322ed311ce676d02c58743`, image bytes are 3,453,121,254 and transfer archive bytes are 1,012,088,650. App and Inngest readiness was 35 seconds. Research → Brief → Studio and two-account assigned production queues passed in both runs. [Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580787) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580783)\r\n\r\nThe V2 and V3 registers cover F01–F72, J01–J15, A01–A40 and all 28 V3 test IDs.
+The current `9dc0e8b41614e79909ad623be2d3de880d0cb7c7` candidate passed Build, ESLint, Boot Guard, Test, Production Candidate Image and Designer Browser. Its 40/40 browser checks passed before and after fresh-install reinstallation with zero page errors and zero HTTP 5xx. The image ID is `sha256:30d87af0f730e510a10cb7da46d082e4808bad4b5f322ed311ce676d02c58743`, image bytes are 3,453,121,254 and transfer archive bytes are 1,012,088,650. App and Inngest readiness was 35 seconds. Research → Brief → Studio and two-account assigned production queues passed in both runs. [Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580787) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580783)
+
+The V2 and V3 registers cover F01–F72, J01–J15, A01–A40 and all 28 V3 test IDs.
 The manual draft and review have isolated browser evidence. Drive readiness,
 live image regeneration, the complete hybrid package, native dispatch and
 performance-to-learning remain open. The Owner selected hosted CI and fixtures
-while Bizfly responds HTTP 502 and the authorized Drive root is being prepared.
+while the previous VPS is OWNER_PLANNED_REPROVISIONING and the authorized Drive root is being prepared.
 [V2 functions](./12_PRODUCT_FUNCTION_CATALOG.csv) · [Journeys](./13_JOURNEY_ACCEPTANCE.md) · [V2 tests](./08_ACCEPTANCE_MATRIX.csv) · [V3 tests](./V3_FUNCTIONAL_TRACEABILITY.csv)
 
 ### Worktree and session register
@@ -38,16 +46,16 @@ while Bizfly responds HTTP 502 and the authorized Drive root is being prepared.
 | `Postmill-marketing-core` | Leader owns integration and CI on `feat/marketing-core-transformation`. Scope Evidence, Research and Production Assignments have closed. Their changes and checks were reconciled in the shared checkout. No local agent-owned processes or additional worktrees remain. |
 | `Postmill` | M3 at `c478e42b`. Five tracked modifications and one untracked amendment preserved. The legacy regenerate path sends an empty media array when generation returns text only. Claude aligned the UI to the replaced Post, so retaining attachments would require a change to the write contract as well. The changes have stayed on M3. |
 | `Postmill/.claude/worktrees/agent-a72b33df94e5eec6f` | At `21505377`. Thirteen tracked modifications, one migration and two untracked DTOs preserved. `node_modules` totals about 2.90 GB logical size. Cleanup remains pending. |
-| Claude project session `b6aa2059-40b6-40db-8757-aadbea739222` | December 12 local time. The transcript records copying uncommitted source to Bizfly, starting development services, multiple backend builds and stopping a frontend build to recover VPS resources. Causation for the current HTTP 502 remains unverified. |
+| Claude project session `b6aa2059-40b6-40db-8757-aadbea739222` | December 12 local time. The transcript records copying uncommitted source to Bizfly, starting development services, multiple backend builds and stopping a frontend build to recover VPS resources. The previous host is now retired by Owner decision, so no further causation or recovery work is planned. |
 
 Drive D had approximately 236 MB free. Work used existing dependencies and no new
-worktree. Bizfly operational access, rollout headroom and new-data recovery still
+worktree. New-host capacity, installation and new-data recovery still
 gate deployment. The fresh-install authorization applies to identified old app
 data. [Owner decision](./OWNER-DECISION-20261212-FRESH-INSTALL.md) · [Operating runbook](./14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md)
 
 ## V3 status on 2026-12-13 at 09:32 UTC+7
 
-**Hosted candidate passed. Bizfly release remains NO-GO.** The checked source is
+**Hosted candidate passed. New-host release remains NO-GO.** The checked source is
 `06d4293a5194889814af067495b739ea47c29c02` on `feat/marketing-core-transformation`.
 Local and remote HEAD matched at the time of the report. Build, ESLint, Boot Guard,
 Designer Browser and Test passed. PostgreSQL passed all 25 integration test files,
@@ -80,10 +88,9 @@ cover these contracts. Authorized live runs for Drive and OpenRouter remain pend
 along with Picker, managed subfolder hierarchy, slot-specific image regeneration,
 the complete hybrid workflow, and native Meta dispatch and analytics. [V3 requirement status](./V3_FUNCTIONAL_TRACEABILITY.csv)
 
-Bizfly readiness returned HTTP 502 and SSH timed out during the latest check.
+Historical previous-host readiness returned HTTP 502 and SSH timed out before the Owner removed that host. No further host recovery is planned.
 Deployment of this candidate, host headroom and off-host recovery for new business
-data remain open. Restore access to Bizfly, verify host capacity and rehearse the
-new-data recovery path before onboarding business data. An authorized pilot root
+data remain open. Verify replacement host capacity and rehearse new-data recovery before onboarding business data. An authorized pilot root
 and account are needed for the Drive walkthrough. Live paid AI and Meta execution
 have separate authorization. [Fresh installation decision](./OWNER-DECISION-20261212-FRESH-INSTALL.md) · [Runtime runbook](./14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md)
 
@@ -207,5 +214,5 @@ The Drive-off probe concurrently uploaded originals of 33,560,968 and
 It measured an application cgroup peak sample of 1,687,560,192 bytes and a
 peak temporary upload spool sample of 66,060,288 bytes. It observed both
 uploads in flight, no added OOM kills and temporary file cleanup. These are
-hosted results. Bizfly capacity, crash cleanup on the transitional upload route,
+hosted results. New-host capacity, crash cleanup on the transitional upload route,
 and authorized Drive operation remain open. [Candidate and artifacts](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49007296743) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49007296810)

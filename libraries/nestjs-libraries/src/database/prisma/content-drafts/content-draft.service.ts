@@ -153,7 +153,7 @@ export class ContentDraftService {
 
   async save(organizationId: string, id: string, revision: number, input: DraftInput, actorId: string) {
     normalizeDraft(input);
-    if (input.attachmentIds === undefined) {
+    if (input.attachmentIds === undefined || input.aiExecutionId) {
       return this.withPlanning(await this.repository.save(organizationId, id, revision, input, actorId));
     }
 

@@ -449,7 +449,7 @@ export const AiContentStudioComponent: FC = () => {
       brandId: brandId || null,
       campaignId: textDraft ? textDraft.campaignId ?? null : newDraftCampaignId,
       ...(!textDraft && newDraftPlannedItemId ? { plannedItemId: newDraftPlannedItemId } : {}),
-      attachmentIds: attachedMedia.map((file) => file.id),
+      ...(!candidate && { attachmentIds: attachedMedia.map((file) => file.id) }),
     });
     const command = textDraft ? null : (textDraftCommand.current ??= { id: crypto.randomUUID(), body });
     const endpoint = textDraft ? '/content-drafts/' + encodeURIComponent(textDraft.id) : '/content-drafts';

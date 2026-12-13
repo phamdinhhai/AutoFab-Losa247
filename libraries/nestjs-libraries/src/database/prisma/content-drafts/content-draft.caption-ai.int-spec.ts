@@ -16,7 +16,8 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
     const reviewer = randomUUID();
     const slotId = randomUUID();
     let campaignId: string | undefined;
-    const draftService = new ContentDraftService(new ContentDraftRepository(prisma), {} as FileService, {} as GroupDistributionService);
+    const repository = new ContentDraftRepository(prisma);
+    const draftService = new ContentDraftService(repository, {} as FileService, {} as GroupDistributionService);
     const db = { model: prisma };
     const plans = new CampaignItemRepository(db as never, db as never, prisma);
     try {
@@ -29,9 +30,14 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       await plans.replaceFacebookPlan(organizationId, campaign.id, plan.id, plan.planningRevision, [
         { id: slotId, role: 'TEXT', position: 0, required: true, assignment: 'AI', assigneeUserId: actor },
       ]);
-      const draft = await draftService.create(organizationId, actor, randomUUID(), {
-        content: 'Starting caption', campaignId: campaign.id, plannedItemId: plan.id,
-      });
+      const original = await prisma.file.create({ data: { organizationId, name: 'Original.png', path: '/fixtures/original.png' } });
+      const attachment = {
+        fileId: original.id, name: original.name, path: original.path, mime: 'image/png', size: 4,
+        checksum: createHash('sha256').update('original').digest('hex'),
+      };
+      const draft = await repository.create(organizationId, actor, randomUUID(), {
+        content: 'Starting caption', campaignId: campaign.id, plannedItemId: plan.id, attachmentIds: [original.id],
+      }, [attachment], async () => {});
       const settled = async (revision: number, text: string, rework?: { slotId: string; reviewId: string; feedbackHash: string }) => {
         const now = new Date();
         const run = await prisma.aIExecution.create({ data: {
@@ -43,7 +49,10 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
           result: { text, draftId: draft.id, baseRevision: revision,
             context: { brandId: null, campaignId: campaign.id, briefId: null, ...(rework ? { rework } : {}) } },
         } });
-        return draftService.save(organizationId, draft.id, revision, { campaignId: campaign.id, content: text, aiExecutionId: run.id }, actor);
+        const caption = { campaignId: campaign.id, content: text, aiExecutionId: run.id };
+        await expect(draftService.save(organizationId, draft.id, revision, { ...caption, attachmentIds: [] }, actor))
+          .rejects.toMatchObject({ response: { code: 'DRAFT_AI_CAPTION_ATTACHMENTS_CHANGED' } });
+        return draftService.save(organizationId, draft.id, revision, caption, actor);
       };
       const submit = (revision: number, expectedPreviousReviewId?: string) => draftService.submitComponentReview(
         organizationId, draft.id, slotId, actor, { revision, commandId: randomUUID(), expectedPreviousReviewId },
@@ -63,6 +72,9 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       const replacement = await submit(updated.revision, review.id);
       expect(replacement.component).toMatchObject({ submittedVia: 'AI', previousReviewId: review.id });
       expect(replacement.captionProvenance?.rework).toEqual(rework);
+      expect((await repository.findById(organizationId, draft.id))?.attachments).toEqual([attachment]);
+      expect(await prisma.contentDraftFileReference.findMany({ where: { draftId: draft.id } }))
+        .toEqual([{ draftId: draft.id, fileId: original.id }]);
       await expect(draftService.assertCaptionReworkCurrent(organizationId, draft.id, updated.revision, actor, rework))
         .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_SELECTION_CHANGED' } });
     } finally {

@@ -383,7 +383,7 @@ describe('CompetitorsService', () => {
     await expect(service.getItemById('org_2', 'item_deep')).rejects.toThrow('not found');
   });
 
-  it('passes existingPostId into native createPost when regenerating in Studio (GR-G12)', async () => {
+  it('preserves the existing draft media when regenerating text from research', async () => {
     const { service, repo, postsService, aiModelProvider } = createHarness();
     repo.findItemById.mockResolvedValueOnce({
       id: 'item_1',
@@ -412,6 +412,7 @@ describe('CompetitorsService', () => {
 
     const payload = postsService.createPost.mock.calls[0][1];
     expect(payload.posts[0].value[0].id).toBe('post_existing_1');
+    expect(postsService.createPost.mock.calls[0][4]).toBe('post_existing_1');
   });
 
   it('refreshes engagement metrics when a duplicate item is re-synced with updated counts', async () => {

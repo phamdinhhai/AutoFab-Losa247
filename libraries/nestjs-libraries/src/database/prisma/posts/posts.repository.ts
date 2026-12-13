@@ -811,6 +811,7 @@ export class PostsRepository {
     invalidateApproval = false,
     expectedApprovalHash?: string,
     existingPostIds?: string[],
+    preserveExistingMediaId?: string,
   ) {
     const posts: Prisma.PostGetPayload<{
       select: {
@@ -828,6 +829,7 @@ export class PostsRepository {
     const uuid = uuidv4();
 
     for (const value of body.value) {
+      const preserveMedia = Boolean(preserveExistingMediaId && value.id === preserveExistingMediaId);
       const updateData = (type: 'create' | 'update') => ({
         publishDate: dayjs(date).toDate(),
         integration: {
@@ -868,7 +870,7 @@ export class PostsRepository {
               state:
                 state === 'draft' ? ('DRAFT' as const) : ('QUEUE' as const),
             }),
-        image: JSON.stringify(value.image),
+        ...(type === 'update' && preserveMedia ? {} : { image: JSON.stringify(value.image) }),
         settings: JSON.stringify(body.settings),
         ...((type === 'create' && (campaignId || requireApproval)) || (state === 'draft' && (campaignId || requireApproval)) ||
         invalidateApproval
@@ -896,12 +898,13 @@ export class PostsRepository {
       } satisfies Prisma.PostSelect;
       // Existing rows never fall through to a create when a concurrent dispatch or
       // material revision invalidates this write's preconditions.
-      const existing = value.id && (existingPostIds
+      const existing = preserveMedia || (value.id && (existingPostIds
         ? existingPostIds.includes(value.id)
-        : Boolean(await this._post.model.post.findFirst({ where: { id: value.id, organizationId: orgId }, select: { id: true } })));
+        : Boolean(await this._post.model.post.findFirst({ where: { id: value.id, organizationId: orgId }, select: { id: true } }))));
       posts.push(existing ? await this._post.model.post.update({
         where: {
-          id: value.id, organizationId: orgId, state: { not: State.PUBLISHING },
+          id: value.id, organizationId: orgId,
+          ...(preserveMedia ? { state: State.DRAFT, deletedAt: null, integrationId: body.integration.id } : { state: { not: State.PUBLISHING } }),
           ...(expectedApprovalHash ? { approvalStatus: 'approved', approvalMaterialHash: expectedApprovalHash } : {}),
         },
         data: updateData('update'),

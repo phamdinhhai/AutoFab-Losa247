@@ -1,9 +1,31 @@
-# Owner handoff
+﻿# Owner handoff
 
-**2026-12-12:** [Fresh Installation Acceptance](./OWNER-DECISION-20261212-FRESH-INSTALL.md) replaces historical old-data preservation gates below. The Owner authorized discarding the old application. Cleanup freed 20,590,985,216 bytes; production awaits an accepted Marketing Core artifact. Do not request off-host storage, age keys or old-image rollback as prerequisites.
+Infrastructure state is **OWNER_PLANNED_REPROVISIONING**. The previous VPS was intentionally removed. Its old SSH, HTTP, disk and container observations are historical evidence only. Follow the [new-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) after the replacement environment is supplied.
 
-Strict SSH verified the Bizfly host. The two approved Option A copies freed 2,706,821,120 bytes. All five project volumes, the prior app image and the canonical B0 archive were preserved. Root still falls below the rollout reserve. Production remains on `feb1e902e12c577873af91716557e82afa3b0949`. See [runtime and recovery evidence](./14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md).
+The Phase IV baseline on `feat/marketing-core-transformation` is runtime source candidate `9dc0e8b41614e79909ad623be2d3de880d0cb7c7` and documentation checkpoint `1a34cf9e760314ee208e01bc4552b43fe69f3c8e`. The hosted rebuild at the documentation checkpoint passed 40/40 browser checks before and after fresh install. Its artifact `16656604027` expires on 2026-12-18 at 04:50:51 UTC. Stage the verified bytes in approved off-host storage before expiry or run the exact-source rebuild path and record the resulting image identity and evidence. Use hosted or authorized staging storage for the 1 GB transfer. [Candidate and checksums](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399256)
 
-Recovery needs a private off-host destination, the custodian's public age recipient and an isolated restore using the authorized custodian. The exact prior image ran successfully in a synthetic rehearsal and its available CI archive has an expiry. Rollout scope depends on measured peak capacity, a named maintenance window and the approved object manifest.
+## Owner readiness register
 
-A Studio-scoped OpenRouter configuration with a saved credential was verified through a count. Live provider acceptance still needs bounded execution and separate approval for spend. Meta starts with discovery and an authorized read-only Page sync. Live publishing requires separate authorization that names the Page and exact content. Leave public registration disabled and keep the operator gate until the internal release gates are met.
+| ID | Owner input | Blocked journey | Work that continues |
+|---|---|---|---|
+| O01 | New VPS address, capacity, OS and operator access | New-host deployment and live smoke | Hosted candidate and fixtures |
+| O02 | DNS/TLS authority for the approved hostname | Public HTTPS and OAuth callback | Private acceptance origin |
+| O03 | Local disk recovery or approved staging storage | Artifact load and backup staging | Keep bytes in hosted CI, rebuild later |
+| O04 | Google Cloud web OAuth client, Drive API and Picker setup | Drive connection and Picker | Drive-off implementation |
+| O05 | Private Drive pilot account, root folder and organization ID | Managed uploads, snapshots and AI image custody | Text/review/manual handoff |
+| O06 | OpenRouter credential and spend ceiling | Live AI text/image | Receipt, budget and reconciliation fixtures |
+| O07 | Meta App/Page and operation-specific authorization | Native Page publish and analytics | Manual handoff and approval |
+| O08 | Authorized research source credentials | Live multi-source research | Manual evidence imports |
+| O09 | Pilot users and roles | Multi-user UAT | Two-account hosted assignment |
+| O10 | Redacted UAT records and expected outcomes | Internal production UAT | Synthetic journeys |
+| O11 | Private backup destination, encryption recipient and custodian | New-data recovery gate | Synthetic restore rehearsal |
+| O12 | Disposition of Claude worktree and uncommitted changes | Cleanup or merge | Preserve frozen worktree |
+| O13 | Artifact retention or exact rebuild decision | Installation after artifact expiry | Hosted exact rebuild |
+
+For Google Drive, enable the Drive API and configure consent and a Web OAuth client for the approved HTTPS origin. Register `https://<approved-hostname>/settings/storage/drive/callback`, derived from `FRONTEND_URL`. Supply `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through `.env.production`. Authorize the pilot account in the app, verify the private managed root and match `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the pilot workspace before setting `DRIVE_MANAGED_UPLOAD_ENABLED=true`. Current Drive OAuth requests the `drive.file` scope. Prepare Picker API, project number and an origin-restricted browser key under the same project for the pending Picker implementation. The current Compose has no Picker environment variables.
+
+For Facebook Page authorization, the default channel OAuth redirect is `https://<approved-hostname>/integrations/social/facebook`. A saved per-org `redirectUri` takes precedence. Configure the app through the organization channel settings or the deployment fallback `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET`. Research collection has independent authorization and requires `FB_COLLECTOR_SECRET` when enabled. Configure OpenRouter through the workspace AI provider settings and supply a budget ceiling and authorized operations for live acceptance. [Provider contract](./07_PROVIDER_CAPABILITY_MATRIX.csv)
+
+Credentials must be entered through the restricted deployment secret path. The Owner should provide scopes, identities, host access and budgets through secure channels. Raw secrets do not belong in chat, Git or logs.
+
+Before meaningful business use, establish encrypted off-host PostgreSQL and asset recovery with recorded RPO/RTO, retention and an isolated restore. Keep public registration disabled and retain the operator access boundary through bootstrap and internal UAT. Production remains **NO-GO** until the replacement host and these gates have evidence.

@@ -1096,6 +1096,7 @@ export class CompetitorsService {
       const scheduleDate =
         dto.publishDate ||
         (await this._postsService.findFreeDateTime(orgId)) + 'Z';
+      const preserveExistingMediaId = activeIntegrations.length === 1 && !generatedImageUrl ? dto.existingPostId : undefined;
 
       const createdPosts = await this._postsService.createPost(
         orgId,
@@ -1138,6 +1139,7 @@ export class CompetitorsService {
         },
         userId ? 'WEB' : 'AUTOPOST',
         userId,
+        ...(preserveExistingMediaId ? [preserveExistingMediaId] : []),
       );
 
       const primaryPostId = createdPosts?.[0]?.postId ?? null;

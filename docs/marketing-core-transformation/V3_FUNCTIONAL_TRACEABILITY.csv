@@ -15,7 +15,7 @@ V3-P03,D4,Multi-component plan view,EXTEND,IMPLEMENTED,"9dc0e8b4. Hosted browser
 V3-P04,D5,Targeted human feedback,EXTEND,INTEGRATED,9dc0e8b4. Hosted targeted caption rework and PostgreSQL sibling preservation pass. Authorized replacement media remains open.
 V3-P05,D3,Authorized AI regeneration,EXTEND,IMPLEMENTED,9dc0e8b4. PostgreSQL verifies selected caption feedback and stale selection denial using seeded receipts. Slot-specific image regeneration and live provider proof remain open.
 V3-P06,D5,Mixed provenance,EXTEND,AUDITED,9dc0e8b4. Human/AI caption provenance and media origin fields exist. Whole hybrid package and queue acceptance remain missing.
-V3-P07,D5,Hybrid edit and stale AI,EXTEND,IMPLEMENTED,9dc0e8b4. PostgreSQL verifies scoped base revision and preserved HYBRID provenance. In-flight hybrid browser journey remains open.
+V3-P07,D5,Hybrid edit and stale AI,EXTEND,IMPLEMENTED,9dc0e8b4. PostgreSQL verifies scoped base revision and preserved HYBRID provenance. Phase IV adds a PostgreSQL attachment regression. In-flight hybrid browser journey remains open.
 V3-P08,D5,Four eyes and tenant scope,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL scopes reviews and rejects self approval; hosted two-account review passes. Full plan sign-off versus publish admission suite remains open.
 V3-P09,D5,Scoped component approval,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL verifies targeted component resubmission with sibling approvals intact and stale package rejected. AI image and hybrid gates remain open.
 V3-P10,D5,Final approval material,EXTEND,INTEGRATED,9dc0e8b4. Hosted human target release verifies exact ordered originals and PostgreSQL enforces revision fence. Native dispatch race and Drive byte access loss remain open.
@@ -25,5 +25,5 @@ V3-P13,D6,Live Page dispatch,EXTEND,AUDITED,"9dc0e8b4. BLOCKED_LIVE. Native Face
 V3-P14,D6,Plan and analytics,EXTEND,AUDITED,9dc0e8b4. Hosted browser verifies Calendar planning grid. Native publish metrics and campaign learning lineage remain open.
 V3-O01,D7,Keep scope without editor,EXTEND,INTEGRATED,9dc0e8b4. Hosted profile guards direct legacy editor routes and retains original uploads. Full legacy producer inventory remains open.
 V3-O02,D2,Protect referenced originals,EXTEND,IMPLEMENTED,"9dc0e8b4. PostgreSQL checks referenced-original protection and durable upload cleanup separation. Full cleanup race, source retention and hosted ops remain open."
-V3-O03,D7,Resource stress,EXTEND,INTEGRATED,9dc0e8b4. Hosted Drive-off concurrent 32 and 64 MiB upload probe verifies SHA-256 and spool cleanup. Drive-on and Bizfly capacity remain open.
-V3-O04,D7,Fresh installation,EXTEND,INTEGRATED,9dc0e8b4. Hosted exact image checksum and fresh install with app/Inngest restart pass. Live Drive and Bizfly recovery remain blocked.
+V3-O03,D7,Resource stress,EXTEND,INTEGRATED,9dc0e8b4. Hosted Drive-off concurrent 32 and 64 MiB upload probe verifies SHA-256 and spool cleanup. Drive-on and new-host capacity remains open.
+V3-O04,D7,Fresh installation,EXTEND,INTEGRATED,9dc0e8b4. Hosted exact image checksum and fresh install with app/Inngest restart pass. Live Drive and new-host recovery remains blocked.

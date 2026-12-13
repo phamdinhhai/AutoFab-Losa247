@@ -66,6 +66,25 @@ describe('PostsRepository', () => {
       expect(upsert).not.toHaveBeenCalled();
     });
 
+    it('updates a matching draft without writing its current attachments during text regeneration', async () => {
+      const update = vi.fn().mockResolvedValue({ id: 'draft', state: 'DRAFT' });
+      const upsert = vi.fn();
+      const repository = Object.create(PostsRepository.prototype) as PostsRepository;
+      (repository as any)._post = { model: { post: { update, upsert } } };
+      (repository as any)._tagsPosts = { model: { tagsPosts: { deleteMany: vi.fn() } } };
+
+      await repository.createOrUpdatePost('draft', 'org', new Date().toISOString(), {
+        integration: { id: 'page' }, settings: {}, value: [{ id: 'draft', content: 'Regenerated copy', image: [] }],
+      } as any, [], 'WEB', undefined, undefined, undefined, 'creator', false, undefined, true, undefined, ['draft'], 'draft');
+
+      expect(update.mock.calls[0][0]).toMatchObject({
+        where: { id: 'draft', organizationId: 'org', state: 'DRAFT', deletedAt: null, integrationId: 'page' },
+        data: { content: 'Regenerated copy', approvalStatus: 'pending', approvalMaterialHash: null },
+      });
+      expect(update.mock.calls[0][0].data).not.toHaveProperty('image');
+      expect(upsert).not.toHaveBeenCalled();
+    });
+
     it('creates an approval-required new value as pending draft even through an update request', async () => {
       const upsert = vi.fn().mockResolvedValue({ id: 'new', state: 'DRAFT' });
       const repository = Object.create(PostsRepository.prototype) as PostsRepository;

@@ -1,5 +1,13 @@
 # Marketing Core runtime and clean deployment
 
+## Phase IV infrastructure authority · 2026-12-13
+
+The previous VPS is classified as `OWNER_PLANNED_REPROVISIONING`. The Owner has
+removed it for infrastructure replacement. Do not SSH to it, probe its HTTP
+endpoints, recover its files, or deploy to it. The observations below are
+historical evidence from the removed host. New-host installation uses the exact
+candidate artifact, fresh migrations and the new-data recovery policy.
+
 **Current authority, 2026-12-12:** [Owner fresh-install decision and cleanup evidence](./OWNER-DECISION-20261212-FRESH-INSTALL.md) replaces historical old-data backup, restore and rollback gates below. Preserve infrastructure and use Fresh Installation Acceptance. New-data recovery policy remains required before important business use.
 
 ## Bizfly attestation and disk incident

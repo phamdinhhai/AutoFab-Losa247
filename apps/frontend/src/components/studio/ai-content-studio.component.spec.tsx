@@ -112,20 +112,24 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it('applies a settled suggestion in a revision-bound save and shows its persisted provenance', async () => {
+  it('applies a settled suggestion to the caption without writing existing attachments', async () => {
     vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
     queryString = 'draftId=draft-1';
     mockFetch.mockImplementation(async (endpoint, init) => {
       if (endpoint !== '/content-drafts/draft-1') return { ok: true, json: async () => ({ items: [] }) };
       return { ok: true, json: async () => init.method === 'PUT'
         ? { id: 'draft-1', revision: 2, captionProvenance: { origin: 'AI', model: 'fixture/text' } }
-        : { id: 'draft-1', revision: 1, content: 'Original caption' } };
+        : { id: 'draft-1', revision: 1, content: 'Original caption', attachments: [
+            { fileId: 'file-1', name: 'Existing original.png', mime: 'image/png' },
+          ] } };
     });
     render(<AiContentStudioComponent />);
     await screen.findByDisplayValue('Original caption');
     await act(async () => expect(aiPanel?.onApply('Settled suggestion', 'execution-1')).resolves.toBe(true));
     const save = mockFetch.mock.calls.find(([endpoint, init]) => endpoint === '/content-drafts/draft-1' && init.method === 'PUT');
     expect(JSON.parse(save![1].body)).toMatchObject({ revision: 1, aiExecutionId: 'execution-1', content: 'Settled suggestion' });
+    expect(JSON.parse(save![1].body)).not.toHaveProperty('attachmentIds');
+    expect(screen.getByText('Existing original.png')).toBeTruthy();
     expect(screen.getByDisplayValue('Settled suggestion')).toBeTruthy();
     expect(screen.getByText(/AI caption/)).toBeTruthy();
     expect(mockFetch.mock.calls.some(([endpoint]) => endpoint.endsWith('/ai-suggestions'))).toBe(false);
@@ -370,6 +374,42 @@ describe('AiContentStudioComponent (GR-G12, GR-G13, GR-G14)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /undo ai edit/i }));
     expect(textarea.value).toBe('User custom draft text');
+  });
+
+  it('keeps existing media when research regeneration returns text without a new image', async () => {
+    queryString = 'postId=existing-draft&itemId=research-1';
+    directItemState = {
+      data: {
+        id: 'research-1', platform: 'facebook', authorName: 'Competitor A',
+        title: 'Research reference', content: 'Reference body',
+      },
+    };
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ posts: [{
+          id: 'existing-draft', state: 'DRAFT', content: 'Original draft', competitorItemId: 'research-1',
+          image: [{ id: 'old-img', name: 'old.png', path: 'https://example.com/old.png' }],
+        }] }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ generatedPostId: 'existing-draft', content: 'Regenerated copy without new media', imageUrl: null }),
+      })
+      .mockResolvedValueOnce({ ok: true, json: async () => [{ postId: 'existing-draft' }] });
+
+    render(<AiContentStudioComponent />);
+    await screen.findByDisplayValue('Original draft');
+    fireEvent.click(screen.getByRole('button', { name: /regenerate from research/i }));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(2));
+    expect(screen.getByText('old.png')).toBeDefined();
+
+    fireEvent.click(screen.getByRole('button', { name: /save changes/i }));
+    await waitFor(() => expect(mockFetch).toHaveBeenCalledTimes(3));
+    const savePayload = JSON.parse(mockFetch.mock.calls[2][1].body);
+    expect(savePayload.posts[0].value[0].image).toEqual([
+      { id: 'old-img', path: 'https://example.com/old.png' },
+    ]);
   });
 
   it('shows direct LLM provider settings link and keeps manual drafting usable when AI is off', () => {

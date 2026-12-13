@@ -344,8 +344,26 @@ try {
       assert.equal(replay.status(), 201);
       assert.equal((await replay.json()).plannedItemId, item.plannedItemId);
 
+      const plannedIds = [item.plannedItemId];
+      for (const title of ['Offer follow-up', 'Customer questions', 'Product benefits', 'Campaign recap']) {
+        const command = { title, commandId: randomUUID() };
+        const created = await sessionCommand(context, itemsPath, command);
+        assert.equal(created.status(), 201);
+        const { plannedItemId, draftId } = await created.json();
+        assert.equal(draftId, null);
+        const repeated = await sessionCommand(context, itemsPath, command);
+        assert.equal(repeated.status(), 201);
+        assert.equal((await repeated.json()).plannedItemId, plannedItemId);
+        plannedIds.push(plannedItemId);
+      }
+      const persisted = await context.request.get(BASE_URL + '/api' + itemsPath + '?page=0');
+      assert.equal(persisted.status(), 200);
+      assert.deepEqual((await persisted.json()).items.map(({ plannedItemId }) => plannedItemId).sort(), plannedIds.sort());
+
       // Start both tabs with the same persisted revision.
       await openPlanning(otherPlanner);
+      await otherPlanner.getByTestId('production-plan-item').locator('option').filter({ hasText: 'Campaign recap' }).waitFor({ state: 'attached' });
+      assert.equal(await otherPlanner.getByTestId('production-plan-item').locator('option').count(), 5);
       await otherPlanner.getByTestId('production-plan-item').selectOption(item.plannedItemId);
       await otherPlanner.getByTestId('production-plan-add-TEXT').click();
 
@@ -461,7 +479,7 @@ try {
       }, 'PUT');
       assert.equal(configured.status(), 200);
       plannedCaption = { endpoint, openPlanning, draftId: draft.id, slotId: captionSlot.id, humanImageId: humanImage.id, videoSlotId: video.id };
-      record(check, true, 'Plan before draft, command replay, independent image slots, conflict, separated views and canonical Studio link');
+      record(check, true, 'Five persisted plan items with replay, independent slots, conflict, separate work views and canonical Studio link');
     } catch (error) {
       record(check, false, String(error));
     } finally {

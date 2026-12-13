@@ -1192,7 +1192,8 @@ export class PostsService {
     orgId: string,
     body: CreatePostDto,
     creationMethod: CreationMethod,
-    createdById?: string
+    createdById?: string,
+    preserveExistingMediaId?: string,
   ): Promise<any[]> {
     if (body.type === 'now' || body.type === 'schedule') {
       assertProductCapability('native_publication');
@@ -1234,6 +1235,11 @@ export class PostsService {
       const existingPostIds: string[] = [];
       for (const value of post.value || []) {
         const existing = value.id ? await this._postRepository.getPostById(value.id, orgId) : null;
+        const preserveMedia = Boolean(preserveExistingMediaId && value.id === preserveExistingMediaId);
+        if (preserveMedia && (!existing || existing.state !== State.DRAFT || existing.deletedAt ||
+            existing.integrationId !== post.integration.id)) {
+          throw new ConflictException('The matching draft is unavailable for regeneration');
+        }
         if (existing) existingPostIds.push(existing.id);
         if (existing?.state === State.PUBLISHING) {
           throw new ConflictException('Content is being published; wait for publication to finish before editing');
@@ -1245,7 +1251,7 @@ export class PostsService {
           organizationId: orgId,
           integrationId: post.integration.id,
           content: value.content,
-          image: value.image || [],
+          image: preserveMedia ? existing?.image : value.image || [],
           settings: post.settings || {},
           delay: value.delay || 0,
           intervalInDays: body.inter ? +body.inter : null,
@@ -1283,6 +1289,7 @@ export class PostsService {
         invalidateApproval,
         expectedApprovalHash,
         existingPostIds,
+        preserveExistingMediaId,
       );
 
       if (invalidateApproval && posts?.[0]?.id && isInngestEnabled()) {

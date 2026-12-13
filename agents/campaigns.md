@@ -200,6 +200,9 @@ Caption generation can read the draft's immutable, workspace-scoped ContentBrief
 The model receives bounded excerpts of saved evidence as source material. The execution
 result records the input and brief digests and the exact evidence item IDs and hashes used.
 Replaying a known command returns its existing execution without re-reading its sources.
+Applying a settled caption preserves the ordered attachments of the locked draft
+revision. Older clients may echo those same IDs. Changing media uses an ordinary
+revisioned save so a caption action cannot remove or reorder originals.
 
 ### Drive text snapshots
 
