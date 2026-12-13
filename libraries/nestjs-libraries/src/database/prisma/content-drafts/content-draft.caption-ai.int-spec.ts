@@ -15,6 +15,7 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
     const actor = randomUUID();
     const reviewer = randomUUID();
     const slotId = randomUUID();
+    let campaignId: string | undefined;
     const draftService = new ContentDraftService(new ContentDraftRepository(prisma), {} as FileService, {} as GroupDistributionService);
     const db = { model: prisma };
     const plans = new CampaignItemRepository(db as never, db as never, prisma);
@@ -23,6 +24,7 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       await prisma.user.create({ data: { id: actor, email: actor + '@example.invalid', providerName: 'LOCAL', activated: true } });
       await prisma.userOrganization.create({ data: { userId: actor, organizationId } });
       const campaign = await prisma.campaign.create({ data: { organizationId, name: 'Caption rework campaign' } });
+      campaignId = campaign.id;
       const plan = await plans.createFacebookPlan(organizationId, campaign.id, actor, randomUUID(), 'AI caption plan');
       await plans.replaceFacebookPlan(organizationId, campaign.id, plan.id, plan.planningRevision, [
         { id: slotId, role: 'TEXT', position: 0, required: true, assignment: 'AI', assigneeUserId: actor },
@@ -64,6 +66,14 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       await expect(draftService.assertCaptionReworkCurrent(organizationId, draft.id, updated.revision, actor, rework))
         .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_SELECTION_CHANGED' } });
     } finally {
+      if (campaignId) {
+        await prisma.campaignItemComponentSlot.deleteMany({ where: { campaignItem: { campaignId } } });
+        await prisma.campaignItem.deleteMany({ where: { campaignId } });
+        await prisma.campaign.deleteMany({ where: { id: campaignId } });
+      }
+      await prisma.contentDraft.deleteMany({ where: { organizationId } });
+      await prisma.aIExecution.deleteMany({ where: { organizationId } });
+      await prisma.userOrganization.deleteMany({ where: { organizationId } });
       await prisma.organization.deleteMany({ where: { id: organizationId } });
       await prisma.user.deleteMany({ where: { id: actor } });
       await prisma.$disconnect();
