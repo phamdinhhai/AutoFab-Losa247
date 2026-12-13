@@ -5,6 +5,8 @@ import useSWR from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { DriveUploadClientError, driveUploadCommandStore, importDriveFile } from '@postmill-ai/frontend/components/media-tools/drive-upload';
 
 const connectionPath = '/settings/storage/drive';
 
@@ -18,6 +20,7 @@ interface DriveConnection {
   managedUploadReady?: boolean;
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
 }
+interface PickerDocument { id?: string; name?: string; mimeType?: string; url?: string; resourceKey?: string }
 
 declare global {
   interface Window {
@@ -29,11 +32,15 @@ declare global {
 export function DriveConnectionCard() {
   const fetch = useFetch();
   const t = useT();
+  const user = useUser();
   const inFlight = useRef(false);
+  const commands = useRef(driveUploadCommandStore());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const [pickerBusy, setPickerBusy] = useState(false);
-  const [pickedIds, setPickedIds] = useState<string[]>([]);
+  const [pickedDocuments, setPickedDocuments] = useState<PickerDocument[]>([]);
+  const [importing, setImporting] = useState<string | null>(null);
+  const [importStatus, setImportStatus] = useState<Record<string, string>>({});
   const connection = useSWR<DriveConnection>(connectionPath + '/connection', async (url: string) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Drive connection status unavailable');
@@ -97,9 +104,9 @@ export function DriveConnectionCard() {
         .setOAuthToken(config.accessToken)
         .setDeveloperKey(config.developerKey)
         .setAppId(config.appId)
-        .setCallback((data: { action?: string; docs?: Array<{ id?: string }> }) => {
+        .setCallback((data: { action?: string; docs?: PickerDocument[] }) => {
           if (data.action === window.google.picker.Action.PICKED) {
-            setPickedIds((data.docs ?? []).map((doc) => doc.id).filter((id): id is string => Boolean(id)));
+            setPickedDocuments(data.docs ?? []);
           }
         })
         .build();
@@ -108,6 +115,25 @@ export function DriveConnectionCard() {
       setError(true);
     } finally {
       setPickerBusy(false);
+    }
+  }
+
+  async function importPicked(document: PickerDocument) {
+    if (!document.id || importing) return;
+    setImporting(document.id);
+    setImportStatus((current) => ({ ...current, [document.id!]: 'Importing…' }));
+    try {
+      const link = document.url || `https://drive.google.com/open?id=${encodeURIComponent(document.id)}`;
+      const scope = JSON.stringify([user?.orgId, user?.id, 'picker']);
+      await importDriveFile(fetch, link, document.name || document.id, scope, commands.current, new AbortController().signal);
+      setImportStatus((current) => ({ ...current, [document.id!]: 'Managed copy verified' }));
+    } catch (error) {
+      const status = error instanceof DriveUploadClientError && error.kind === 'pending'
+        ? 'Import pending reconciliation'
+        : 'Import failed. Check access and retry.';
+      setImportStatus((current) => ({ ...current, [document.id!]: status }));
+    } finally {
+      setImporting(null);
     }
   }
 
@@ -146,7 +172,14 @@ export function DriveConnectionCard() {
           )}
         </div>
       )}
-      {pickedIds.length > 0 && <p role="status" className="text-sm">{t('drive_picker_selected', 'Selected Drive file IDs')}: {pickedIds.join(', ')}</p>}
+      {pickedDocuments.length > 0 && <div className="flex flex-col gap-2">
+        <p role="status" className="text-sm">{t('drive_picker_selected', 'Selected Drive files')}: {pickedDocuments.map(({ id }) => id).filter(Boolean).join(', ')}</p>
+        {pickedDocuments.map((document) => document.id && <div key={document.id} className="flex flex-wrap items-center gap-2 text-sm">
+          <span>{document.name || document.id}</span>
+          <Button secondary disabled={Boolean(importing)} onClick={() => void importPicked(document)}>{t('drive_import_selected', 'Import managed copy')}</Button>
+          {importStatus[document.id] && <span role="status">{importStatus[document.id]}</span>}
+        </div>)}
+      </div>}
     </section>
   );
 }

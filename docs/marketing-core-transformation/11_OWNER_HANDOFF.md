@@ -1,4 +1,4 @@
-﻿# Owner handoff
+# Owner handoff
 
 Infrastructure state is **OWNER_PLANNED_REPROVISIONING**. The previous VPS was intentionally removed. Its old SSH, HTTP, disk and container observations are historical evidence only. Follow the [new-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) after the replacement environment is supplied.
 
@@ -22,7 +22,21 @@ The Phase IV baseline on `feat/marketing-core-transformation` is runtime source 
 | O12 | Disposition of Claude worktree and uncommitted changes | Cleanup or merge | Preserve frozen worktree |
 | O13 | Artifact retention or exact rebuild decision | Installation after artifact expiry | Hosted exact rebuild |
 
-## Provider readiness state`r`n`r`n| Capability | Owner state | Engineering state |`r`n|---|---|---|`r`n| Google credential preparation | OWNER_READY | CONFIGURED only after secure deployment injection and OAuth status check |`r`n| Google Picker preparation | OWNER_READY | CONFIGURED, live Picker journey pending |`r`n| Meta credential preparation | OWNER_READY | CONFIGURED only after org-scoped connection and token verification |`r`n| Meta User Token | AVAILABLE | Live verification pending execution |`r`n| Meta Page Token | AVAILABLE | Live Page binding and read-only sync pending |`r`n| OpenRouter credential preparation | OWNER_READY | CONFIGURED only after encrypted org config and provider verification |`r`n| Live provider verification | PENDING_EXECUTION | Not LIVE_ACCEPTED |`r`n| Previous VPS | REMOVED_BY_OWNER | No recovery action |`r`n| New production VPS | PENDING_PROVISIONING | Production deployment blocked |`r`n`r`nFor Google Drive, enable the Drive API and configure consent and a Web OAuth client for the approved HTTPS origin. Register `https://<approved-hostname>/settings/storage/drive/callback`, derived from `FRONTEND_URL`. Supply `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through `.env.production`. Authorize the pilot account in the app, verify the private managed root and match `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the pilot workspace before setting `DRIVE_MANAGED_UPLOAD_ENABLED=true`. Current Drive OAuth requests the `drive.file` scope. Prepare Picker API, project number and an origin-restricted browser key under the same project for the pending Picker implementation. The current Compose has no Picker environment variables.
+## Provider readiness state
+
+| Capability | Owner state | Engineering state |
+|---|---|---|
+| Google credential preparation | OWNER_READY | CONFIGURED only after secure deployment injection and OAuth status check |
+| Google Picker preparation | OWNER_READY | CONFIGURED, live Picker journey pending |
+| Meta credential preparation | OWNER_READY | CONFIGURED only after org-scoped connection and token verification |
+| Meta User Token | AVAILABLE | Live verification pending execution |
+| Meta Page Token | AVAILABLE | Live Page binding and read-only sync pending |
+| OpenRouter credential preparation | OWNER_READY | CONFIGURED only after encrypted org config and provider verification |
+| Live provider verification | PENDING_EXECUTION | Not LIVE_ACCEPTED |
+| Previous VPS | REMOVED_BY_OWNER | No recovery action |
+| New production VPS | PENDING_PROVISIONING | Production deployment blocked |
+
+For Google Drive, enable the Drive API and configure consent and a Web OAuth client for the approved HTTPS origin. Register `https://<approved-hostname>/settings/storage/drive/callback`, derived from `FRONTEND_URL`. Supply `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through `.env.production`. Authorize the pilot account in the app, verify the private managed root and match `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the pilot workspace before setting `DRIVE_MANAGED_UPLOAD_ENABLED=true`. Current Drive OAuth requests the `drive.file` scope. Prepare Picker API, project number and an origin-restricted browser key under the same project for the pending Picker implementation. The current Compose has no Picker environment variables.
 
 For Facebook Page authorization, the default channel OAuth redirect is `https://<approved-hostname>/integrations/social/facebook`. A saved per-org `redirectUri` takes precedence. Configure the app through the organization channel settings or the deployment fallback `FACEBOOK_APP_ID` and `FACEBOOK_APP_SECRET`. Research collection has independent authorization and requires `FB_COLLECTOR_SECRET` when enabled. Configure OpenRouter through the workspace AI provider settings and supply a budget ceiling and authorized operations for live acceptance. [Provider contract](./07_PROVIDER_CAPABILITY_MATRIX.csv)
 
