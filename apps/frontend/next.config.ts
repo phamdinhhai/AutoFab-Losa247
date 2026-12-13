@@ -90,15 +90,15 @@ const nextConfig: NextConfig = {
         key: 'Content-Security-Policy',
         value: [
           "default-src 'self'",
-          "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://plausible.io https://js.stripe.com https://m.stripe.network",
+          "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://www.googletagmanager.com https://plausible.io https://js.stripe.com https://m.stripe.network https://apis.google.com",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://js.stripe.com",
           "img-src 'self' data: blob: https:",
           "font-src 'self' data: https://fonts.gstatic.com",
-          `connect-src 'self' ${backendOrigin} ${sentryOrigin} ${epureOrigin} https://plausible.io https://api.stripe.com https://m.stripe.network https://www.googletagmanager.com ws://localhost:* wss://*`,
+          `connect-src 'self' ${backendOrigin} ${sentryOrigin} ${epureOrigin} https://plausible.io https://api.stripe.com https://m.stripe.network https://www.googletagmanager.com https://apis.google.com https://www.googleapis.com https://content.googleapis.com ws://localhost:* wss://*`,
           // Sentry Replay's compression worker boots from a blob: URL — without
           // worker-src the blob falls back to script-src and is blocked.
           "worker-src 'self' blob:",
-          "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+          "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://docs.google.com https://drive.google.com https://accounts.google.com",
           "frame-ancestors 'none'",
           "media-src 'self' data: blob: https:",
           "object-src 'none'",
