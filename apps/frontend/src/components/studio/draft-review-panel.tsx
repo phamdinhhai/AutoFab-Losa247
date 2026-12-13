@@ -223,7 +223,7 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
         const caption = slot.role === 'TEXT';
         const eligible = attachments.filter(({ mime }) => mime.startsWith(slot.role === 'IMAGE' ? 'image/' : 'video/'));
         const aiCaption = slot.assignment === 'AI' && caption;
-        const aiImage = slot.assignment === 'AI' && slot.role === 'IMAGE';
+        const aiImage = slot.assignment === 'AI' && slot.role === 'IMAGE' && eligible.length > 0;
         const canAct = canSubmit && (slot.assignment === 'HUMAN' || aiCaption || aiImage) &&
           (!slot.assigneeUserId || slot.assigneeUserId === userId);
         const provenance = draft.captionProvenance;
