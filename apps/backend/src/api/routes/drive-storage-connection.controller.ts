@@ -50,4 +50,10 @@ export class DriveStorageConnectionController {
   prepareRoot(@GetOrgFromRequest() org: Organization) {
     return this.drive.prepareRoot(org.id);
   }
+
+  @Get('picker/config')
+  @RequirePermission('storage-config', 'manage')
+  pickerConfig(@GetOrgFromRequest() org: Organization) {
+    return this.drive.pickerConfig(org.id);
+  }
 }

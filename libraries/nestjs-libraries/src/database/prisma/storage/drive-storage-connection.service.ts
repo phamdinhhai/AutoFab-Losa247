@@ -118,6 +118,14 @@ export class DriveStorageConnectionService {
     return { connectionId: row.id, ...await this.resolveReadGrant(org, row.id) };
   }
 
+  async pickerConfig(org: string) {
+    const developerKey = process.env.GOOGLE_DRIVE_PICKER_API_KEY;
+    const appId = process.env.GOOGLE_DRIVE_PICKER_APP_ID;
+    if (!developerKey || !appId) throw new ServiceUnavailableException({ code: 'DRIVE_PICKER_NOT_CONFIGURED' });
+    const { accessToken, rootId } = await this.resolveReadGrant(org, (await this.storage.findDriveConnection(org))?.id ?? '');
+    return { accessToken, developerKey, appId, rootId };
+  }
+
   async resolveReadGrant(org: string, connectionId: string) {
     const row = await this.storage.findDriveConnection(org);
     if (!row?.credentials || row.id !== connectionId || !row.bucket || !row.lastHealthCheck || row.lastHealthError) {

@@ -19,12 +19,21 @@ interface DriveConnection {
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
 }
 
+declare global {
+  interface Window {
+    google?: any;
+    gapi?: any;
+  }
+}
+
 export function DriveConnectionCard() {
   const fetch = useFetch();
   const t = useT();
   const inFlight = useRef(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [pickerBusy, setPickerBusy] = useState(false);
+  const [pickedIds, setPickedIds] = useState<string[]>([]);
   const connection = useSWR<DriveConnection>(connectionPath + '/connection', async (url: string) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error('Drive connection status unavailable');
@@ -65,6 +74,43 @@ export function DriveConnectionCard() {
     }
   }
 
+  async function openPicker() {
+    if (pickerBusy || connection.data?.rootAccess !== 'WRITABLE') return;
+    setPickerBusy(true);
+    setError(false);
+    try {
+      const response = await fetch(connectionPath + '/picker/config');
+      if (!response.ok) throw new Error('Picker configuration unavailable');
+      const config = await response.json();
+      await new Promise<void>((resolve, reject) => {
+        const finish = () => resolve();
+        if (window.google?.picker) return finish();
+        const script = document.createElement('script');
+        script.src = 'https://apis.google.com/js/api.js';
+        script.async = true;
+        script.onload = () => window.gapi?.load('picker', { callback: finish }) ?? reject(new Error('Picker unavailable'));
+        script.onerror = () => reject(new Error('Picker script unavailable'));
+        document.head.appendChild(script);
+      });
+      const picker = new window.google.picker.PickerBuilder()
+        .addView(window.google.picker.ViewId.DOCS)
+        .setOAuthToken(config.accessToken)
+        .setDeveloperKey(config.developerKey)
+        .setAppId(config.appId)
+        .setCallback((data: { action?: string; docs?: Array<{ id?: string }> }) => {
+          if (data.action === window.google.picker.Action.PICKED) {
+            setPickedIds((data.docs ?? []).map((doc) => doc.id).filter((id): id is string => Boolean(id)));
+          }
+        })
+        .build();
+      picker.setVisible(true);
+    } catch {
+      setError(true);
+    } finally {
+      setPickerBusy(false);
+    }
+  }
+
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
       <h3 className="font-semibold">Google Drive</h3>
@@ -93,8 +139,14 @@ export function DriveConnectionCard() {
           {connected && <Button secondary disabled={busy} onClick={() => void run('root/prepare')}>
             {connection.data.rootId ? t('drive_check_folder', 'Check folder access') : t('drive_create_folder', 'Create workspace folder')}
           </Button>}
+          {connected && connection.data.rootAccess === 'WRITABLE' && (
+            <Button secondary disabled={busy || pickerBusy} onClick={() => void openPicker()}>
+              {t('drive_open_picker', 'Choose Drive files')}
+            </Button>
+          )}
         </div>
       )}
+      {pickedIds.length > 0 && <p role="status" className="text-sm">{t('drive_picker_selected', 'Selected Drive file IDs')}: {pickedIds.join(', ')}</p>}
     </section>
   );
 }

@@ -239,4 +239,21 @@ describe('Drive storage setup', () => {
     repository.findDriveConnection.mockResolvedValue({ ...row, lastHealthCheck: new Date() });
     expect(await service.status('org-a')).toMatchObject({ rootAccess: 'UNVERIFIED', lastCheckedAt: null, storageActive: false });
   });
+
+  it('returns short-lived Picker configuration only for a verified root', async () => {
+    const { repository, service } = fixture();
+    vi.stubEnv('GOOGLE_DRIVE_PICKER_API_KEY', 'browser-key');
+    vi.stubEnv('GOOGLE_DRIVE_PICKER_APP_ID', '1234567890');
+    repository.findDriveConnection.mockResolvedValue({
+      ...row, version: 'v1', lastHealthCheck: new Date(),
+      credentials: crypto.encrypt(JSON.stringify({ ...JSON.parse(crypto.decrypt(credentials)), verifiedRootId: row.bucket })),
+    });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens));
+
+    const config = await service.pickerConfig('org-a');
+    expect(config).toEqual({
+      accessToken: 'access-token', developerKey: 'browser-key', appId: '1234567890', rootId: row.bucket,
+    });
+    expect(JSON.stringify(config)).not.toContain('refreshToken');
+  });
 });
