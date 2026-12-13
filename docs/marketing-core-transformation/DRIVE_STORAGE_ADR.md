@@ -50,8 +50,9 @@ private review path. Studio can import a pasted Google Drive link when the pilot
 connection can download and copy the source. The import checks the source before
 commit and writes a private managed copy against the same resumable command. If
 access is lost or the original changes during import, the file is held out of the
-library. The Picker flow, full folder hierarchy, video Range and signed publishing
-have separate acceptance gates.
+library. Picker selection now uses the same verified-copy path and carries a
+resource key when Google returns one. Live Picker authorization, the full folder
+hierarchy, video Range and signed publishing have separate acceptance gates.
 
 The Inngest worker writes UTF-8 caption snapshots for saved, submitted, approved
 and manually reported revisions under the private managed root. Each operation uses
