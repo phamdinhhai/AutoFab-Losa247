@@ -1,0 +1,79 @@
+﻿name: Marketing Core CI Final Status
+
+# This workflow is a reusable post-CI gate. It wakes after each core workflow,
+# waits until every core workflow for the same commit has finished, and emits one
+# durable summary. It never builds, deploys, downloads artifacts, or receives secrets.
+on:
+  push:
+    branches: [main, feat/m3-production-transformation, feat/marketing-core-transformation]
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  summarize:
+    name: Summarize same-SHA core CI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Wait for core workflows for this SHA
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(Build Test ESLint "Boot Guard" "Production Candidate Image")
+          optional=("Designer Browser" "Designer video acceptance")
+          for attempt in $(seq 1 80); do
+            runs=$(gh api --paginate \
+              -H 'Accept: application/vnd.github+json' \
+              "/repos/${GITHUB_REPOSITORY}/actions/runs?head_sha=${HEAD_SHA}&per_page=100" \
+              | jq -s 'map(.workflow_runs) | add')
+            ready=true
+            for name in "${required[@]}"; do
+              if ! jq -e --arg name "$name" 'any(.[]; .name == $name and .status == "completed")' <<<"$runs" >/dev/null; then
+                ready=false
+              fi
+            done
+            if [[ "$ready" == true ]]; then
+              break
+            fi
+            if [[ "$attempt" == 80 ]]; then
+              echo 'Timed out waiting for same-SHA core workflows.' >&2
+              exit 1
+            fi
+            sleep 15
+          done
+
+          {
+            echo "HEAD SHA: \`$HEAD_SHA\`"
+            echo
+            echo '| Workflow | Status | Conclusion | Run |'
+            echo '|---|---|---|---|'
+            for name in "${required[@]}" "${optional[@]}"; do
+              row=$(jq -r --arg name "$name" '
+                [.[] | select(.name == $name)] | sort_by(.run_started_at) | last // {} |
+                [(.name // $name), (.status // "not-found"), (.conclusion // "pending"), (.html_url // "-")] | @tsv
+              ' <<<"$runs")
+              IFS=$'\t' read -r workflow status conclusion url <<<"$row"
+              echo "| $workflow | $status | $conclusion | $url |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          failed=false
+          for name in "${required[@]}"; do
+            conclusion=$(jq -r --arg name "$name" '
+              [.[] | select(.name == $name and .status == "completed")] |
+              sort_by(.run_started_at) | last | .conclusion // "missing"
+            ' <<<"$runs")
+            if [[ "$conclusion" != success ]]; then
+              failed=true
+            fi
+          done
+          if [[ "$failed" == true ]]; then
+            echo 'One or more required core workflows failed.' >&2
+            exit 1
+          fi
