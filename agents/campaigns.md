@@ -196,6 +196,11 @@ Campaign planning can assign an AI caption to a workspace member who operates th
 AI workflow. The campaign work views can filter loaded slots by the signed-in member's
 ID and show the selected review status and Studio link for each slot.
 
+Caption generation can read the draft's immutable, workspace-scoped ContentBrief.
+The model receives bounded excerpts of saved evidence as source material. The execution
+result records the input and brief digests and the exact evidence item IDs and hashes used.
+Replaying a known command returns its existing execution without re-reading its sources.
+
 ### Drive text snapshots
 
 For the enabled Drive pilot workspace, save and whole-package submit, approve and manual receipt create projection intents

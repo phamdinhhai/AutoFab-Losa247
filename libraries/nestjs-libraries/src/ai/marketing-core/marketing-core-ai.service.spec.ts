@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Prisma } from '@prisma/client';
+import { createHash } from 'node:crypto';
 import { MarketingCoreAiService } from './marketing-core-ai.service';
 
 const configurationAt = new Date('2026-12-12T00:00:00Z');
@@ -48,10 +49,11 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
       recordManagedImageFailure: vi.fn().mockImplementation(async (settled, outcomeCode) => ({ ...settled, outcomeCode })),
     };
     const drafts = {
-      read: vi.fn().mockResolvedValue({ content: 'Original', revision: 3, brandId: null, campaignId: null }),
+      read: vi.fn().mockResolvedValue({ content: 'Original', revision: 3, brandId: null, campaignId: null, briefId: null }),
       readCaptionReworkFeedback: vi.fn(),
       assertCaptionReworkCurrent: vi.fn(),
     };
+    const briefs = { read: vi.fn() };
     const image = { quoteTextToImage: vi.fn(), executeTextToImage: vi.fn() };
     const brands = { getBrandStrict: vi.fn().mockResolvedValue({ id: 'brand-1', name: 'Education', updatedAt: configurationAt }) };
     const knowledge = { getContext: vi.fn().mockResolvedValue([{
@@ -68,9 +70,9 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     const service = new MarketingCoreAiService(
       repository as any, { decrypt: () => JSON.stringify({ apiKey: 'fixture-only' }) } as any,
       { resolveAI: () => text, resolveMedia } as any,
-      drafts as any, brands as any, storage as any, {} as any, knowledge as any, driveUploads as any,
+      drafts as any, briefs as any, brands as any, storage as any, {} as any, knowledge as any, driveUploads as any,
     );
-    return { service, repository, text, image, storage, driveUploads, resolveMedia, drafts, brands, knowledge };
+    return { service, repository, text, image, storage, driveUploads, resolveMedia, drafts, brands, knowledge, briefs };
   }
 
   const request = { commandId: 'command-1', revision: 3, task: 'AI_DRAFT' as const, instructions: 'Shorten this.' };
@@ -91,6 +93,32 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     expect(JSON.parse(text.executeText.mock.calls[0][0].input)).toMatchObject({
       draft: 'Reviewed caption', reviewerFeedback: 'Use the approved offer',
     });
+  });
+
+  it('uses the immutable org-scoped brief as bounded source context and records its digest', async () => {
+    const { service, drafts, text, briefs, repository } = harness();
+    drafts.read.mockResolvedValue({ content: 'Original', revision: 3, brandId: null, campaignId: null, briefId: 'brief-1' });
+    const contentHash = 'a'.repeat(64);
+    briefs.read.mockResolvedValue({ id: 'brief-1', title: 'Launch', objective: 'Objective', instructions: 'Use facts', evidence: [
+      { itemId: 'item-1', title: 'Source', content: 'Evidence\u202E ' + 'x'.repeat(500), contentHash,
+        canonicalUrl: 'https://example.invalid/non-forwarded' },
+    ] });
+    const result = await service.suggest('org-1', 'actor-1', 'draft-1', request);
+    const sent = text.executeText.mock.calls[0][0].input;
+    const brief = { id: 'brief-1', title: 'Launch', objective: 'Objective', instructions: 'Use facts', evidence: [
+      { itemId: 'item-1', title: 'Source', contentHash, content: 'Evidence ' + 'x'.repeat(391) },
+    ] };
+    expect(JSON.parse(sent).brief).toEqual(brief);
+    expect(result).toMatchObject({ status: 'SETTLED', result: { context: {
+      briefId: 'brief-1', evidence: [{ itemId: 'item-1', contentHash }],
+      briefDigest: createHash('sha256').update(JSON.stringify(JSON.parse(sent).brief)).digest('hex'),
+      inputDigest: createHash('sha256').update(sent).digest('hex'),
+    } } });
+    expect(briefs.read).toHaveBeenCalledWith('org-1', 'brief-1');
+    repository.findReplay.mockResolvedValue(execution);
+    await service.suggest('org-1', 'actor-1', 'draft-1', request);
+    expect(briefs.read).toHaveBeenCalledOnce();
+    expect(text.executeText).toHaveBeenCalledOnce();
   });
 
   it('does not quote or dispatch when rework scope is invalid or the selected review changed', async () => {

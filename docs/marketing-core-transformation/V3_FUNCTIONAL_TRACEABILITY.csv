@@ -1,29 +1,29 @@
 id,lane,requirement,disposition,status,evidence
-V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,Org-bound OAuth and private root write/read/delete probe fixtures; live authorization pending
-V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,Studio pasted-link flow and provider fixtures; Picker and authorized Drive proof pending
-V3-D03,D2,My Drive upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
-V3-D04,D2,Resumable multi-file upload,EXTEND,IMPLEMENTED,Studio chunk flow plus provider and PG receipt fixtures; exact browser with authorized Drive pending
-V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,Bounded link import through Studio and durable multipart receipts; authorized Drive proof pending
-V3-D06,D2,Altered and revoked file,EXTEND,IMPLEMENTED,Private Drive read and import verify version and bytes; live access-loss review and dispatch pending
-V3-D07,D2,Private preview and Range,EXTEND,IMPLEMENTED,Authenticated verified-original preview; Drive Range and live test pending
-V3-D08,D2,Quota and uncertain upload,EXTEND,AUDITED,DRIVE_STORAGE_ADR.md
-V3-D09,D3,Text snapshot retry,EXTEND,IMPLEMENTED,Transactional PostgreSQL projection and Inngest worker reuse the upload ledger; authorized Drive proof pending
-V3-D10,D3,AI storage receipt,EXTEND,INTEGRATED,06d4293a PG verifies charge-before-storage and one verified File receipt; authorized Drive and provider proof pending
-V3-P01,D4,Plan and assignment,EXTEND,IMPLEMENTED,Plan before draft and command replay; task execution and exact browser acceptance remain open
-V3-P02,D3,Standalone quick post,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P03,D4,Multi-component plan view,EXTEND,IMPLEMENTED,Individually assigned slots and revision conflicts; full grid and readiness pending
-V3-P04,D5,Targeted human feedback,EXTEND,INTEGRATED,Human slot submission and targeted caption resubmission proved in PG and Drive-off Chromium 06d4293a; media correction with Drive pending
-V3-P05,D3,Authorized AI regeneration,EXTEND,IMPLEMENTED,06d4293a PG verifies selected caption feedback and stale selection denial with seeded receipts; image correction and live provider proof pending
-V3-P06,D5,Mixed provenance,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P07,D5,Hybrid edit and stale AI,EXTEND,IMPLEMENTED,06d4293a PG verifies revision-bound settled receipt and HYBRID lineage; browser hybrid acceptance pending
-V3-P08,D5,Four eyes and tenant scope,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P09,D5,Scoped component approval,EXTEND,IMPLEMENTED,PG verifies sibling approval retention and final package invalidation; AI component gates pending
-V3-P10,D5,Final approval material,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P11,D6,Manual receipt,EXTEND,INTEGRATED,06d4293a Drive-off planned and quick Chromium handoffs verified exact ordered bytes and idempotent human-reported receipt
-V3-P12,D6,Multi-target release,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P13,D6,Live Page dispatch,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-P14,D6,Plan and analytics,EXTEND,AUDITED,PRODUCTION_APPROVAL_CONTRACT.md
-V3-O01,D7,Keep scope without editor,EXTEND,IMPLEMENTED,Negative profile routes and producer guards covered; exact artifact inventory and browser pending
-V3-O02,D2,Protect referenced originals,EXTEND,AUDITED,14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md
-V3-O03,D7,Resource stress,EXTEND,INTEGRATED,06d4293a hosted concurrent 32 and 64 MiB upload cleanup and SHA-256 passed; Drive-on and Bizfly capacity pending
-V3-O04,D7,Fresh installation,EXTEND,INTEGRATED,06d4293a checksum-verified isolated artifact reinstall and app-worker restart passed; authorized Drive and Bizfly still pending
+V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,fefb44ed. OAuth admission browser and scoped OAuth/root fixtures pass. Authorized consent and reconnect remain blocked.
+V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,fefb44ed. Pasted link copy path and provider fixtures pass. Picker is missing and authorized import is blocked.
+V3-D03,D2,My Drive upload,EXTEND,IMPLEMENTED,fefb44ed. Provider fixtures cover authenticated upload and private root proof. Real My Drive upload remains blocked.
+V3-D04,D2,Resumable multi-file upload,EXTEND,INTEGRATED,fefb44ed. PostgreSQL validates durable Drive intent and replay; provider fixtures cover resumable offsets. Drive-on multi-file browser run remains blocked.
+V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,fefb44ed. Original verified before managed copy and preserved in recorded tests. Authorized copy still blocked.
+V3-D06,D2,Altered and revoked file,EXTEND,IMPLEMENTED,fefb44ed. Recorded Drive source and original tests deny changed bytes and unavailable access. Live access-loss during actual review and dispatch remains open.
+V3-D07,D2,Private preview and Range,EXTEND,IMPLEMENTED,fefb44ed. Authenticated original preview present and Drive writer uses bounded custody. Drive-on media Range and wrong-org browser evidence remain open.
+V3-D08,D2,Quota and uncertain upload,EXTEND,IMPLEMENTED,fefb44ed. Source and provider fixtures cover resumable recovery and denied media; live quota and provider edge-case matrix remains blocked.
+V3-D09,D3,Text snapshot retry,EXTEND,INTEGRATED,fefb44ed. PostgreSQL verifies canonical save during Drive outage and idempotent retry receipt. Authorized Drive projection remains blocked.
+V3-D10,D3,AI storage receipt,EXTEND,INTEGRATED,fefb44ed. PostgreSQL verifies verified one-file receipt after settled charge. Paid provider and authorized Drive reconciliation remain blocked.
+V3-P01,D4,Plan and assignment,EXTEND,INTEGRATED,fefb44ed. PostgreSQL verifies five replay-safe items and distinct slots. Hosted planning before draft passes; multi-user production handoff remains open.
+V3-P02,D3,Standalone quick post,EXTEND,INTEGRATED,fefb44ed. Hosted key-free draft save/reopen and manual handoff pass with Drive disabled. Attaching real Drive later remains blocked.
+V3-P03,D4,Multi-component plan view,EXTEND,IMPLEMENTED,"fefb44ed. Hosted browser verifies independent image slots and stale plan conflict. Full role, due date and missing-slot grid evidence remains open."
+V3-P04,D5,Targeted human feedback,EXTEND,INTEGRATED,fefb44ed. Hosted targeted caption rework and PostgreSQL sibling preservation pass. Authorized replacement media remains open.
+V3-P05,D3,Authorized AI regeneration,EXTEND,IMPLEMENTED,fefb44ed. PostgreSQL verifies selected caption feedback and stale selection denial using seeded receipts. Slot-specific image regeneration and live provider proof remain open.
+V3-P06,D5,Mixed provenance,EXTEND,AUDITED,fefb44ed. Human/AI caption provenance and media origin fields exist. Whole hybrid package and queue acceptance remain missing.
+V3-P07,D5,Hybrid edit and stale AI,EXTEND,IMPLEMENTED,fefb44ed. PostgreSQL verifies scoped base revision and preserved HYBRID provenance. In-flight hybrid browser journey remains open.
+V3-P08,D5,Four eyes and tenant scope,EXTEND,INTEGRATED,fefb44ed. PostgreSQL scopes reviews and rejects self approval; hosted two-account review passes. Full plan sign-off versus publish admission suite remains open.
+V3-P09,D5,Scoped component approval,EXTEND,INTEGRATED,fefb44ed. PostgreSQL verifies targeted component resubmission with sibling approvals intact and stale package rejected. AI image and hybrid gates remain open.
+V3-P10,D5,Final approval material,EXTEND,INTEGRATED,fefb44ed. Hosted human target release verifies exact ordered originals and PostgreSQL enforces revision fence. Native dispatch race and Drive byte access loss remain open.
+V3-P11,D6,Manual receipt,EXTEND,INTEGRATED,fefb44ed. Hosted planned and quick handoff verify exact bytes and idempotent human-reported receipt.
+V3-P12,D6,Multi-target release,EXTEND,AUDITED,fefb44ed. Target-scoped review and manual receipt are present. Multi-target release and timezone/revocation dispatch proof remain missing.
+V3-P13,D6,Live Page dispatch,EXTEND,AUDITED,"fefb44ed. BLOCKED_LIVE. Native Facebook Page dispatch, target-approved scope and exact Drive asset transfer remain open."
+V3-P14,D6,Plan and analytics,EXTEND,AUDITED,fefb44ed. Hosted browser verifies Calendar planning grid. Native publish metrics and campaign learning lineage remain open.
+V3-O01,D7,Keep scope without editor,EXTEND,INTEGRATED,fefb44ed. Hosted profile guards direct legacy editor routes and retains original uploads. Full legacy producer inventory remains open.
+V3-O02,D2,Protect referenced originals,EXTEND,IMPLEMENTED,"fefb44ed. PostgreSQL checks referenced-original protection and durable upload cleanup separation. Full cleanup race, source retention and hosted ops remain open."
+V3-O03,D7,Resource stress,EXTEND,INTEGRATED,fefb44ed. Hosted Drive-off concurrent 32 and 64 MiB upload probe verifies SHA-256 and spool cleanup. Drive-on and Bizfly capacity remain open.
+V3-O04,D7,Fresh installation,EXTEND,INTEGRATED,fefb44ed. Hosted exact image checksum and fresh install with app/Inngest restart pass. Live Drive and Bizfly recovery remain blocked.

@@ -12,11 +12,15 @@ export async function verifyResearchBriefStudio({ context, page, baseUrl, record
     const item = await sessionCommand(context, '/competitors/import', {
       platform: 'facebook', title, content: observed, url: 'https://example.invalid/ci-research-evidence',
     });
-    assert.equal(item.status, 201, 'Research evidence import must commit');
+    assert.equal(item.status(), 201, 'Research evidence import must commit');
     const { inserted, createdIds } = await item.json();
     assert.equal(inserted, 1);
     const [itemId] = createdIds;
     assert.ok(itemId);
+    const itemResponse = await context.request.get(`${baseUrl}/api/competitors/items/${encodeURIComponent(itemId)}`);
+    assert.equal(itemResponse.status(), 200);
+    const savedItem = await itemResponse.json();
+    assert.match(savedItem.contentHash, /^[a-f0-9]{64}$/);
 
     await page.goto(`${baseUrl}/competitors?itemId=${encodeURIComponent(itemId)}`, { waitUntil: 'domcontentloaded' });
     const evidence = page.getByRole('dialog', { name: title });
@@ -35,7 +39,7 @@ export async function verifyResearchBriefStudio({ context, page, baseUrl, record
     const savedBrief = await brief.json();
     assert.equal(savedBrief.evidence[0].itemId, itemId);
     assert.equal(savedBrief.evidence[0].content, observed);
-    assert.match(savedBrief.evidence[0].contentHash, /^[a-f0-9]{64}$/);
+    assert.equal(savedBrief.evidence[0].contentHash, savedItem.contentHash);
 
     await page.waitForURL((url) => url.pathname === '/briefs' && url.searchParams.get('briefId') === savedBrief.id);
     await page.reload({ waitUntil: 'domcontentloaded' });

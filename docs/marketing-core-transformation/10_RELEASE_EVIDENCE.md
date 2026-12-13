@@ -1,5 +1,50 @@
 # Release evidence
 
+## Execution realignment on 2026-12-13
+
+**Hosted baseline passed. Production remains NO-GO.** The documentation checkpoint
+`fefb44edf9876efafa87d5a43e84b8a4661f6799` rebuilt the preceding source.
+Build, ESLint, Boot Guard and Test passed. PostgreSQL 17 passed 25 integration
+files with no migration drift. Drive-off Chromium passed 38/38 before and after the
+checksum-verified reinstall. The image ID was
+`sha256:87d815913422e563a0376b00705b9f09f97b14d2e52da300de14bfc229e50f71`,
+at 3,453,074,607 bytes. The archive was 1,012,091,831 bytes. App and Inngest
+reached readiness in 31 seconds. Idle app memory was 1.045 GiB.
+[Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49057154002) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49057153969)
+
+Source `470845cba4cc2c108bda1189ec3ce2cf037e04d8` restores the link from a saved
+brief to its original Research evidence, adds assignee and review status to the
+campaign work views, and recovers a lost Drive session-creation response using
+the reserved object ID. Focused frontend tests passed 7/7 and backend tests
+passed 26/26. Hosted Build, ESLint and Boot Guard passed. Chromium passed the
+38 existing checks. The new Research check failed at an assertion that treated
+Playwright's `status()` method as a value. That candidate stopped before
+packaging and reinstall. The follow-up fixes the assertion, adds two independently
+authenticated production assignees, includes immutable brief evidence in bounded
+AI text context and handles an AI image upload interrupted before the first chunk.
+[Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755767) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755810)
+
+The V2 and V3 registers cover F01–F72, J01–J15, A01–A40 and all 28 V3 test IDs.
+The manual draft and review have isolated browser evidence. Drive readiness,
+live image regeneration, the complete hybrid package, native dispatch and
+performance-to-learning remain open. The Owner selected hosted CI and fixtures
+while Bizfly responds HTTP 502 and the authorized Drive root is being prepared.
+[V2 functions](./12_PRODUCT_FUNCTION_CATALOG.csv) · [Journeys](./13_JOURNEY_ACCEPTANCE.md) · [V2 tests](./08_ACCEPTANCE_MATRIX.csv) · [V3 tests](./V3_FUNCTIONAL_TRACEABILITY.csv)
+
+### Worktree and session register
+
+| Checkout or session | Ownership and state |
+|---|---|
+| `Postmill-marketing-core` | Leader owns integration and CI on `feat/marketing-core-transformation`. Scope Evidence, Research and Production Assignments have closed. Their changes and checks were reconciled in the shared checkout. No local agent-owned processes or additional worktrees remain. |
+| `Postmill` | M3 at `c478e42b`. Five tracked modifications and one untracked amendment preserved. The legacy regenerate path sends an empty media array when generation returns text only. Claude aligned the UI to the replaced Post, so retaining attachments would require a change to the write contract as well. The changes have stayed on M3. |
+| `Postmill/.claude/worktrees/agent-a72b33df94e5eec6f` | At `21505377`. Thirteen tracked modifications, one migration and two untracked DTOs preserved. `node_modules` totals about 2.90 GB logical size. Cleanup remains pending. |
+| Claude project session `b6aa2059-40b6-40db-8757-aadbea739222` | December 12 local time. The transcript records copying uncommitted source to Bizfly, starting development services, multiple backend builds and stopping a frontend build to recover VPS resources. Causation for the current HTTP 502 remains unverified. |
+
+Drive D had approximately 236 MB free. Work used existing dependencies and no new
+worktree. Bizfly operational access, rollout headroom and new-data recovery still
+gate deployment. The fresh-install authorization applies to identified old app
+data. [Owner decision](./OWNER-DECISION-20261212-FRESH-INSTALL.md) · [Operating runbook](./14_RUNTIME_SLIMMING_AND_CLEAN_DEPLOYMENT.md)
+
 ## V3 status on 2026-12-13 at 09:32 UTC+7
 
 **Hosted candidate passed. Bizfly release remains NO-GO.** The checked source is

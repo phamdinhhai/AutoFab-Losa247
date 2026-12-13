@@ -138,6 +138,22 @@ describe('DriveManagedUploadService', () => {
     expect(provider.writeManagedOriginalChunk).toHaveBeenCalledTimes(2);
   });
 
+  it('settles the storage failure for a generated image whose upload session was never persisted', async () => {
+    const { service, repo, provider } = setup();
+    const execution = { organizationId: orgId, actorId, executionId: 'execution-session-lost' };
+    const storagePin = await service.prepareGeneratedImage(orgId);
+    provider.startManagedOriginal.mockRejectedValueOnce(new Error('lost session response'));
+    await expect(service.storeGeneratedImage({ ...execution, name: 'generated.png', mime: 'image/png', bytes: image, storagePin }))
+      .rejects.toThrow('lost session response');
+    provider.reconcileManagedOriginal.mockResolvedValueOnce({ status: 'UNRESOLVED', reason: 'OBJECT_NOT_VISIBLE' });
+
+    await expect(service.reconcileGeneratedImage(execution)).resolves.toEqual({ status: 'INCOMPLETE' });
+    expect(repo.releaseDriveIntent).toHaveBeenLastCalledWith(expect.anything(), expect.any(String), { state: 'failed', nextByte: 0 });
+    expect(provider.startManagedOriginal).toHaveBeenCalledOnce();
+    expect(provider.writeManagedOriginalChunk).not.toHaveBeenCalled();
+    expect(repo.finalizeDriveIntent).not.toHaveBeenCalled();
+  });
+
   it('rejects a changed Drive root before reserving an AI image upload', async () => {
     const { service, repo, provider, drive } = setup();
     const storagePin = await service.prepareGeneratedImage(orgId);

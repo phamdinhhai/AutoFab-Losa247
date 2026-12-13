@@ -61,6 +61,27 @@ async function sessionCommand(context, endpoint, data, method = 'POST') {
   });
 }
 
+async function createSignedInAccount(ownerContext, email, password, observePage, role = 'USER') {
+  const created = await sessionCommand(ownerContext, '/settings/team/create-user', { email, password, role });
+  assert.ok(created.ok(), `create ${email} status ${created.status()}`);
+  const accountContext = await browser.newContext({ locale: 'vi-VN', acceptDownloads: true });
+  try {
+  accountContext.on('page', observePage);
+  const page = await accountContext.newPage();
+  await page.goto(BASE_URL + '/auth/login', { waitUntil: 'domcontentloaded' });
+  await page.locator('input[name="email"]').fill(email);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('button[type="submit"]').click();
+  await page.waitForURL((url) => !url.pathname.startsWith('/auth'), { timeout: 20000 });
+  const self = await accountContext.request.get(BASE_URL + '/api/user/self');
+  assert.equal(self.status(), 200);
+  return { context: accountContext, page, user: await self.json() };
+  } catch (error) {
+    await accountContext.close();
+    throw error;
+  }
+}
+
 function expectResponse(page, endpoint, method, status) {
   return page.waitForResponse((response) =>
     new URL(response.url()).pathname === '/api' + endpoint &&
@@ -364,6 +385,46 @@ try {
       assert.equal(afterConflict.status(), 200);
       assert.deepEqual(await afterConflict.json(), saved);
 
+      // Each producer signs in independently and sees their assigned human work.
+      let assignedPlan;
+      let assigneeA;
+      let assigneeB;
+      try {
+        assigneeA = await createSignedInAccount(context, `producer-a-${randomUUID()}@losa247.internal`, `Ci!${randomUUID()}`, observePage);
+        assigneeB = await createSignedInAccount(context, `producer-b-${randomUUID()}@losa247.internal`, `Ci!${randomUUID()}`, observePage);
+        assert.notEqual(assigneeA.user.id, assigneeB.user.id);
+        const assignedA = { id: randomUUID(), role: 'IMAGE', required: false, assignment: 'HUMAN', assigneeUserId: assigneeA.user.id };
+        const assignedB = { ...assignedA, id: randomUUID(), assigneeUserId: assigneeB.user.id };
+        const assigned = await sessionCommand(context, endpoint, {
+          expectedRevision: saved.revision,
+          slots: [...saved.slots.map(({ selectedReviewId, selectedReview, ...slot }) => slot), assignedA, assignedB],
+        }, 'PUT');
+        assert.equal(assigned.status(), 200);
+        assignedPlan = await assigned.json();
+        assert.equal(assignedPlan.slots.find((slot) => slot.id === assignedA.id).assigneeUserId, assigneeA.user.id);
+        assert.equal(assignedPlan.slots.find((slot) => slot.id === assignedB.id).assigneeUserId, assigneeB.user.id);
+
+        const verifyMine = async (account, expectedId, hiddenId) => {
+          await openPlanning(account.page);
+          await account.page.getByTestId('production-plan-item').selectOption(item.plannedItemId);
+          const work = account.page.getByTestId('facebook-production-plan');
+          await work.getByTestId('production-plan-view-human').click();
+          const mine = work.getByRole('checkbox', { name: /Only my assigned work|Chỉ việc được giao cho tôi/i });
+          await mine.click();
+          assert.equal(await mine.getAttribute('aria-checked'), 'true');
+          await work.getByTestId(`production-work-slot-${expectedId}`).waitFor();
+          assert.equal(await work.getByTestId(`production-work-slot-${hiddenId}`).count(), 0);
+          assert.equal(await work.getByTestId(`production-work-slot-${aiImage.id}`).count(), 0);
+        };
+        await verifyMine(assigneeA, assignedA.id, assignedB.id);
+        await verifyMine(assigneeB, assignedB.id, assignedA.id);
+        record('campaign-production-two-account-assignee-handoff', true,
+          'Two authenticated producers see distinct assigned slots with Mine scoping');
+      } finally {
+        await assigneeA?.context.close();
+        await assigneeB?.context.close();
+      }
+
       await openPlanning(planner);
       await planner.getByTestId('production-plan-item').selectOption(item.plannedItemId);
       const workPlan = planner.getByTestId('facebook-production-plan');
@@ -392,14 +453,14 @@ try {
       assert.equal(linked.status(), 200);
       const linkedPlan = await linked.json();
       assert.equal(linkedPlan.draftId, draft.id);
-      assert.deepEqual(linkedPlan.slots, saved.slots);
+      assert.deepEqual(linkedPlan.slots, assignedPlan.slots);
       const captionSlot = { id: randomUUID(), role: 'TEXT', required: true, assignment: 'HUMAN' };
       const configured = await sessionCommand(context, endpoint, {
         expectedRevision: linkedPlan.revision,
         slots: [...linkedPlan.slots.map(({ selectedReviewId, selectedReview, ...slot }) => slot), captionSlot],
       }, 'PUT');
       assert.equal(configured.status(), 200);
-      plannedCaption = { draftId: draft.id, slotId: captionSlot.id, humanImageId: humanImage.id, videoSlotId: video.id };
+      plannedCaption = { endpoint, openPlanning, draftId: draft.id, slotId: captionSlot.id, humanImageId: humanImage.id, videoSlotId: video.id };
       record(check, true, 'Plan before draft, command replay, independent image slots, conflict, separated views and canonical Studio link');
     } catch (error) {
       record(check, false, String(error));
@@ -430,7 +491,7 @@ try {
 
       if (plannedCaption) {
         try {
-          const { draftId, slotId, humanImageId, videoSlotId } = plannedCaption;
+          const { endpoint, openPlanning, draftId, slotId, humanImageId, videoSlotId } = plannedCaption;
           const slot = writer.getByTestId('component-review-slot-' + slotId);
           const componentEndpoint = `/content-drafts/${draftId}/component-reviews/${slotId}`;
           const captionInput = writer.locator('textarea[rows="13"]');
@@ -451,7 +512,20 @@ try {
             expectResponse(reviewer, `/content-drafts/${draftId}/reviews/${previous.id}/decision`, 'POST', 201),
             reviewCard.getByRole('button', { name: /Request changes|Y\u00eau c\u1ea7u (s\u1eeda|ch\u1ec9nh)/i }).click(),
           ]);
-          await writer.reload({ waitUntil: 'domcontentloaded' });
+          const feedbackPlan = await context.request.get(BASE_URL + '/api' + endpoint);
+          assert.equal(feedbackPlan.status(), 200);
+          const feedbackSlots = (await feedbackPlan.json()).slots;
+          const changed = feedbackSlots.find((entry) => entry.id === slotId);
+          assert.equal(changed.selectedReview?.status, 'CHANGES_REQUESTED');
+          assert.equal(changed.selectedReviewId, previous.id);
+          assert.equal(feedbackSlots.find((entry) => entry.id === humanImageId).selectedReview, null);
+          assert.equal(feedbackSlots.find((entry) => entry.id === videoSlotId).selectedReview, null);
+          await openPlanning(writer);
+          const queue = writer.getByTestId('facebook-production-plan');
+          await queue.getByTestId('production-plan-view-human').click();
+          await queue.getByTestId('production-work-slot-' + slotId)
+            .getByText(/Changes requested|Đã yêu cầu chỉnh sửa/i).waitFor();
+          await writer.goto(BASE_URL + '/studio?draftId=' + encodeURIComponent(draftId), { waitUntil: 'domcontentloaded' });
           await slot.waitFor();
           await captionInput.fill('Caption revised after specific feedback');
           await Promise.all([

@@ -157,9 +157,16 @@ export class DriveManagedUploadService {
           return { status: 'INCOMPLETE' };
         }
         const { intent, provider, accessToken } = await this.resolveGeneratedImage(row);
-        const result = await provider.reconcileManagedOriginal(intent, this.session(row), accessToken, AbortSignal.timeout(90_000));
-        if (result.status === 'INCOMPLETE') {
-          await this.uploads.releaseDriveIntent(scope, claimId, { state: 'failed', nextByte: result.nextByte });
+        const session = this.session(row);
+        const result = await provider.reconcileManagedOriginal(intent, session, accessToken, AbortSignal.timeout(90_000));
+        const lostBeforeFirstChunk = row.state === 'unknown' && session === null && row.nextByte === 0 &&
+          result.status === 'UNRESOLVED' && result.reason === 'OBJECT_NOT_VISIBLE';
+        if (result.status === 'INCOMPLETE' || lostBeforeFirstChunk) {
+          // The generating request no longer holds the bytes. A missing session at
+          // offset zero proves no chunk was sent under this intent.
+          await this.uploads.releaseDriveIntent(scope, claimId, {
+            state: 'failed', nextByte: result.status === 'INCOMPLETE' ? result.nextByte : row.nextByte,
+          });
           locked = false;
           return { status: 'INCOMPLETE' };
         }
