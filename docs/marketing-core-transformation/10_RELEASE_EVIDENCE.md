@@ -2,6 +2,10 @@
 
 ## Phase IV baseline and infrastructure · 2026-12-13
 
+### Current hosted source checkpoint · `979b2f39`
+
+The current branch adds the managed Google Drive Picker handoff and Integration Center readiness views. Picker is gated on a verified writable managed root, uses the existing Drive import ledger and reconciliation path, preserves resource keys, rejects stale or unavailable script loading, and exposes Picker configuration with `private, no-store`. Production CSP allows the Google Picker script, API connections and Picker frames. Focused frontend storage tests passed 8/8, Drive connection service tests passed 11/11, targeted ESLint passed, and the worktree is clean. This source is not live-provider acceptance. The latest SHA's Build, Test, ESLint, Boot Guard, Production Candidate Image and final-status runs were still in progress at report time.
+
 The Owner intentionally removed the previous VPS. Infrastructure is
 `OWNER_PLANNED_REPROVISIONING`. New-host installation awaits authorization,
 measured capacity, authenticated smoke and an encrypted recovery rehearsal for

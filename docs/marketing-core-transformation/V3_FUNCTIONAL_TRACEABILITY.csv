@@ -1,6 +1,6 @@
 id,lane,requirement,disposition,status,evidence
 V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,9dc0e8b4. OAuth admission browser and scoped OAuth/root fixtures pass. Authorized consent and reconnect remain blocked.
-V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,9dc0e8b4. Pasted link copy path and provider fixtures pass. Picker is missing and authorized import is blocked.
+V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,979b2f39. Pasted-link and Picker selected-file paths reuse the managed import pipeline with resource-key handling, timeout, no-store config, and verified-copy status. Live Picker authorization remains pending.
 V3-D03,D2,My Drive upload,EXTEND,IMPLEMENTED,9dc0e8b4. Provider fixtures cover authenticated upload and private root proof. Real My Drive upload remains blocked.
 V3-D04,D2,Resumable multi-file upload,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL validates durable Drive intent and replay; provider fixtures cover resumable offsets. Drive-on multi-file browser run remains blocked.
 V3-D05,D2,Managed source copy,EXTEND,IMPLEMENTED,9dc0e8b4. Original verified before managed copy and preserved in recorded tests. Authorized copy still blocked.

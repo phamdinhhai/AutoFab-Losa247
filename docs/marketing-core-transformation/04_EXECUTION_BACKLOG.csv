@@ -12,7 +12,7 @@ W6-01,6,P0,Isolated restore and host inventory,A30 A31 A32 A33 A34 A35,OPEN,09_R
 W7-01,7,P0,Retained gates,A36 A37,OPEN,10_RELEASE_EVIDENCE.md,Prior gates incomplete
 V3-D0,3,P0,V2 and V3,V3 traceability,AUDITED,V3_FUNCTIONAL_TRACEABILITY.csv,Reconcile at each implementation checkpoint
 V3-D1,3,P0,StorageProviderConfig,V3-D01,IMPLEMENTED,DRIVE_STORAGE_ADR.md,Authorized live OAuth and root verification pending
-V3-D2,3,P0,V3-D1 and FileService,V3-D02 through V3-D08,IMPLEMENTED,DRIVE_STORAGE_ADR.md,Studio uploads and private reads wired; authorized browser proof and Picker/import remain open
+V3-D2,3,P0,V3-D1 and FileService,V3-D02 through V3-D08,IMPLEMENTED,DRIVE_STORAGE_ADR.md,Studio uploads, private reads, Picker configuration and verified managed import are wired; authorized Drive browser proof remains open
 V3-D3,3,P0,V3-D2 and AIExecution,V3-D09 V3-D10 V3-P02 V3-P05,AUDITED,DRIVE_STORAGE_ADR.md,Drive projection and AI storage receipt pending
 V3-D4,3,P0,Campaign and CampaignItem,V3-P01 V3-P03,IMPLEMENTED,PRODUCTION_APPROVAL_CONTRACT.md,Plan item and independent slots persist; production task transitions remain open
 V3-D5,3,P0,V3-D3 and V3-D4,V3-P04 V3-P06 through V3-P10,PARTIAL,PRODUCTION_APPROVAL_CONTRACT.md,Human slot review integrated; AI and hybrid provenance and regeneration pending
