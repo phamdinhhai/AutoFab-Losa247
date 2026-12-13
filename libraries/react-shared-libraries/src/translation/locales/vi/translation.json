@@ -6099,5 +6099,10 @@
   "drive_upload_pending": "Chưa thể xác nhận tải lên. Chọn lại đúng tệp để kiểm tra trạng thái.",
   "drive_upload_storage_label": "Tải lên Google Drive",
   "drive_managed_upload_active": "Có thể tải tệp lên Drive từ Studio.",
-  "production_component_reviews_required": "Duyệt các thành phần bắt buộc trong kế hoạch trước khi gửi duyệt phát hành toàn bài."
+  "production_component_reviews_required": "Duyệt các thành phần bắt buộc trong kế hoạch trước khi gửi duyệt phát hành toàn bài.",
+  "brief_plan_item": "Nội dung đã lên kế hoạch",
+  "brief_standalone_draft": "Bản nháp độc lập",
+  "brief_plan_load_failed": "Không tải được nội dung đã lên kế hoạch.",
+  "brief_plan_conflict": "Mục này không còn khả dụng. Hãy chọn mục khác hoặc tạo bản nháp độc lập.",
+  "brief_draft_failed": "Không tạo được bản nháp. Hãy thử lại."
 }

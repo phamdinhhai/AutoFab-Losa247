@@ -1,4 +1,4 @@
-﻿id,lane,requirement,disposition,status,evidence
+id,lane,requirement,disposition,status,evidence
 V3-D01,D1,OAuth and root,EXTEND,IMPLEMENTED,9dc0e8b4. OAuth admission browser and scoped OAuth/root fixtures pass. Authorized consent and reconnect remain blocked.
 V3-D02,D2,Picker and link,EXTEND,IMPLEMENTED,9dc0e8b4. Pasted link copy path and provider fixtures pass. Picker is missing and authorized import is blocked.
 V3-D03,D2,My Drive upload,EXTEND,IMPLEMENTED,9dc0e8b4. Provider fixtures cover authenticated upload and private root proof. Real My Drive upload remains blocked.
@@ -9,7 +9,7 @@ V3-D07,D2,Private preview and Range,EXTEND,IMPLEMENTED,9dc0e8b4. Authenticated o
 V3-D08,D2,Quota and uncertain upload,EXTEND,IMPLEMENTED,9dc0e8b4. Source and provider fixtures cover resumable recovery and denied media; live quota and provider edge-case matrix remains blocked.
 V3-D09,D3,Text snapshot retry,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL verifies canonical save during Drive outage and idempotent retry receipt. Authorized Drive projection remains blocked.
 V3-D10,D3,AI storage receipt,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL verifies verified one-file receipt after settled charge. Paid provider and authorized Drive reconciliation remain blocked.
-V3-P01,D4,Plan and assignment,EXTEND,INTEGRATED,9dc0e8b4. PostgreSQL verifies five replay-safe items and distinct slots. Hosted planning before draft passes; multi-user production handoff remains open.
+V3-P01,D4,Plan and assignment,EXTEND,INTEGRATED,0f58773c. Hosted PostgreSQL-backed browser verifies five replay-safe items and two producer queues. Multi-role production across all items remains open.
 V3-P02,D3,Standalone quick post,EXTEND,INTEGRATED,9dc0e8b4. Hosted key-free draft save/reopen and manual handoff pass with Drive disabled. Attaching real Drive later remains blocked.
 V3-P03,D4,Multi-component plan view,EXTEND,IMPLEMENTED,"9dc0e8b4. Hosted browser verifies independent image slots and stale plan conflict. Full role, due date and missing-slot grid evidence remains open."
 V3-P04,D5,Targeted human feedback,EXTEND,INTEGRATED,9dc0e8b4. Hosted targeted caption rework and PostgreSQL sibling preservation pass. Authorized replacement media remains open.

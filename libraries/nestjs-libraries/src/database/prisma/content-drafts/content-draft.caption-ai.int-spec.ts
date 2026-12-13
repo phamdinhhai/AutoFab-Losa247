@@ -30,13 +30,13 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       await plans.replaceFacebookPlan(organizationId, campaign.id, plan.id, plan.planningRevision, [
         { id: slotId, role: 'TEXT', position: 0, required: true, assignment: 'AI', assigneeUserId: actor },
       ]);
-      const original = await prisma.file.create({ data: { organizationId, name: 'Original.png', path: '/fixtures/original.png' } });
+      const originalFile = await prisma.file.create({ data: { organizationId, name: 'Original.png', path: '/fixtures/original.png' } });
       const attachment = {
-        fileId: original.id, name: original.name, path: original.path, mime: 'image/png', size: 4,
+        fileId: originalFile.id, name: originalFile.name, path: originalFile.path, mime: 'image/png', size: 4,
         checksum: createHash('sha256').update('original').digest('hex'),
       };
       const draft = await repository.create(organizationId, actor, randomUUID(), {
-        content: 'Starting caption', campaignId: campaign.id, plannedItemId: plan.id, attachmentIds: [original.id],
+        content: 'Starting caption', campaignId: campaign.id, plannedItemId: plan.id, attachmentIds: [originalFile.id],
       }, [attachment], async () => {});
       const settled = async (revision: number, text: string, rework?: { slotId: string; reviewId: string; feedbackHash: string }) => {
         const now = new Date();
@@ -74,7 +74,7 @@ describe('Apply a settled AI caption (PostgreSQL)', () => {
       expect(replacement.captionProvenance?.rework).toEqual(rework);
       expect((await repository.findById(organizationId, draft.id))?.attachments).toEqual([attachment]);
       expect(await prisma.contentDraftFileReference.findMany({ where: { draftId: draft.id } }))
-        .toEqual([{ draftId: draft.id, fileId: original.id }]);
+        .toEqual([{ draftId: draft.id, fileId: originalFile.id }]);
       await expect(draftService.assertCaptionReworkCurrent(organizationId, draft.id, updated.revision, actor, rework))
         .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_SELECTION_CHANGED' } });
     } finally {

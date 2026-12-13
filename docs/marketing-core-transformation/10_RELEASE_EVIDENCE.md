@@ -2,9 +2,29 @@
 
 ## Phase IV baseline and infrastructure · 2026-12-13
 
-The Owner intentionally removed the previous VPS. Infrastructure is OWNER_PLANNED_REPROVISIONING. New-host installation awaits authorization, measured capacity, authenticated smoke and an encrypted recovery rehearsal for new business data. [New-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) · [Owner readiness register](./11_OWNER_HANDOFF.md)
+The Owner intentionally removed the previous VPS. Infrastructure is
+`OWNER_PLANNED_REPROVISIONING`. New-host installation awaits authorization,
+measured capacity, authenticated smoke and an encrypted recovery rehearsal for
+new business data. [New-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) · [Owner readiness register](./11_OWNER_HANDOFF.md)
 
-The verified checkpoint 1a34cf9e760314ee208e01bc4552b43fe69f3c8e is a documentation-only descendant of runtime source 9dc0e8b4. Build, Test, ESLint, Boot Guard and Production Candidate Image passed. Chromium passed 40/40 before and after checksum-verified hosted reinstall. The checkpoint image ID is sha256:2a1711f1a744cd75f0b12310c972c223ec06e4670c48007b6a2ba9557aaa613f. Artifact 16656604027 expires 2026-12-18 04:50:51 UTC. New candidate and browser uploads request 30-day hosted retention. [Checkpoint image](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399256) · [Checkpoint Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399289)
+The verified checkpoint `1a34cf9e760314ee208e01bc4552b43fe69f3c8e` is a
+documentation-only descendant of runtime source `9dc0e8b4`. Build, Test, ESLint,
+Boot Guard and Production Candidate Image passed. Chromium passed 40/40 before
+and after checksum-verified hosted reinstall. The checkpoint image ID is
+`sha256:2a1711f1a744cd75f0b12310c972c223ec06e4670c48007b6a2ba9557aaa613f`.
+Artifact `16656604027` expires 2026-12-18 at 04:50:51 UTC.
+[Checkpoint image](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399256) · [Checkpoint Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399289)
+
+Source `0f58773c464406e9c1614f4bfac1fabf8b73cd37` passed 40/40 hosted
+Chromium checks before and after reinstall with fresh PostgreSQL 17. The browser
+created five replay-safe planning items, checked the producer queues and completed
+independent review and manual handoff on one of those items. Candidate artifact
+`16662127084` expires 2027-01-12 at 07:15:39 UTC. Image ID
+`sha256:b2a965d86e031c567e9c7c0a54ea8c155ed38395e0844b7bf2a6c1cdb1341589`,
+archive SHA-256 `3d61e3da4f6cf61f9019a5969d15d7fd8de67a5af7c3ff519ad8ed8e0b40d9cd`.
+The separate Test workflow failed to load the new attachment regression because of
+a duplicate fixture variable. The follow-up fixes the fixture and requires a fresh run.
+[Hosted image and reinstall](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49079839179) · [Test failure](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49079839161)
 
 ## Execution realignment on 2026-12-13
 
@@ -88,7 +108,7 @@ cover these contracts. Authorized live runs for Drive and OpenRouter remain pend
 along with Picker, managed subfolder hierarchy, slot-specific image regeneration,
 the complete hybrid workflow, and native Meta dispatch and analytics. [V3 requirement status](./V3_FUNCTIONAL_TRACEABILITY.csv)
 
-Historical previous-host readiness returned HTTP 502 and SSH timed out before the Owner removed that host. No further host recovery is planned.
+The previous host returned HTTP 502 and SSH timed out at a historical checkpoint. The Owner subsequently removed that host. No further host recovery is planned.
 Deployment of this candidate, host headroom and off-host recovery for new business
 data remain open. Verify replacement host capacity and rehearse new-data recovery before onboarding business data. An authorized pilot root
 and account are needed for the Drive walkthrough. Live paid AI and Meta execution

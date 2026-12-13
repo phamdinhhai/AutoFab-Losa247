@@ -13,6 +13,12 @@ class BriefCommandDto {
   @Matches(DRAFT_COMMAND_ID)
   commandId!: string;
 }
+
+class StartBriefDraftDto extends BriefCommandDto {
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  plannedItemId?: string;
+}
 class CreateBriefDto extends BriefCommandDto {
   @IsString()
   @MaxLength(200)
@@ -67,7 +73,7 @@ export class ContentBriefsController {
 
   @Post('/:id/draft')
   @RequirePermission('posts', 'create')
-  createDraft(@GetOrgFromRequest() org: Organization, @GetUserFromRequest() user: User, @Param('id') id: string, @Body() body: BriefCommandDto) {
-    return this.briefs.createDraft(org.id, user.id, id, body.commandId);
+  createDraft(@GetOrgFromRequest() org: Organization, @GetUserFromRequest() user: User, @Param('id') id: string, @Body() body: StartBriefDraftDto) {
+    return this.briefs.createDraft(org.id, user.id, id, body.commandId, body.plannedItemId);
   }
 }

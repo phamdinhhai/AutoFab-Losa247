@@ -196,6 +196,12 @@ Campaign planning can assign an AI caption to a workspace member who operates th
 AI workflow. The campaign work views can filter loaded slots by the signed-in member's
 ID and show the selected review status and Studio link for each slot.
 
+An immutable brief may be created with a campaign. Starting a draft from that
+brief can select an unlinked planned item in the same campaign. The canonical
+draft create command binds the brief and planned item in its replay hash and
+locks the item until the draft link commits. Without an item, the same workflow
+creates an independent draft with the saved brief context.
+
 Caption generation can read the draft's immutable, workspace-scoped ContentBrief.
 The model receives bounded excerpts of saved evidence as source material. The execution
 result records the input and brief digests and the exact evidence item IDs and hashes used.

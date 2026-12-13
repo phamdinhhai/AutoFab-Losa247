@@ -76,11 +76,13 @@ export class ContentBriefService {
     return this.read(organizationId, created.id);
   }
 
-  async createDraft(organizationId: string, actorId: string, id: string, commandId: string) {
+  async createDraft(organizationId: string, actorId: string, id: string, commandId: string, plannedItemId?: string) {
     const brief = await this.read(organizationId, id);
+    if (plannedItemId && !brief.campaignId) throw new BadRequestException({ code: 'BRIEF_PLAN_REQUIRES_CAMPAIGN' });
     // Evidence remains context. Starting a draft never copies competitor prose into publishable content.
     return this.drafts.create(organizationId, actorId, commandId, {
       content: '', brandId: brief.brandId, campaignId: brief.campaignId, briefId: brief.id,
+      ...(plannedItemId && { plannedItemId }),
     });
   }
 }
