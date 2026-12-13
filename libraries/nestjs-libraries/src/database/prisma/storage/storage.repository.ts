@@ -55,6 +55,20 @@ export class StorageRepository {
     });
   }
 
+  reconnectDriveConnection(orgId: string, id: string, credentials: string, recheckRoot = false) {
+    return this._storage.model.storageProviderConfig.updateMany({
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials: null },
+      data: { credentials, lastHealthError: recheckRoot ? 'DRIVE_ROOT_RECHECK_REQUIRED' : null },
+    });
+  }
+
+  disconnectDriveConnection(orgId: string, id: string, expectedCredentials: string) {
+    return this._storage.model.storageProviderConfig.updateMany({
+      where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials: expectedCredentials },
+      data: { credentials: null, lastHealthError: 'DRIVE_DISCONNECTED' },
+    });
+  }
+
   reserveDriveRoot(orgId: string, id: string, credentials: string, fileId: string) {
     return this._storage.model.storageProviderConfig.updateMany({
       where: { id, organizationId: orgId, type: StorageProviderType.GOOGLE_DRIVE, credentials, bucket: null },

@@ -112,6 +112,7 @@ export class AiDefaultsService {
     active: ProviderConfigSummary | null;
     providers: ProviderConfigSummary[];
     agentReady: boolean;
+    studioReady: boolean;
   }> {
     const active = await this._orgAiSettings.getActiveProvider(orgId);
     const allConfigs = await this._orgAiSettings.getProviders(orgId);
@@ -127,10 +128,16 @@ export class AiDefaultsService {
     const safeActive = active && isProductProviderVisible('ai', active.identifier)
       ? (({ credentials, ...rest }) => ({ ...rest, ...this._aiVersionMeta(rest.identifier) }))(active as any)
       : null;
+    const studioReady = Boolean(
+      safeActive &&
+      safeActive.enabled &&
+      (safeActive.isConfigured !== false),
+    );
     return {
       active: safeActive,
       providers: allConfigs.map((p: any) => ({ ...p, ...this._aiVersionMeta(p.identifier) })),
       agentReady,
+      studioReady,
     };
   }
 

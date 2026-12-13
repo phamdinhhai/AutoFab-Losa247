@@ -20,12 +20,13 @@ export interface DraftAttachment {
 }
 
 export type ReviewStatus = 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'INVALIDATED';
+export type ReviewQueue = 'ALL' | 'HUMAN' | 'AI' | 'HYBRID' | 'PACKAGE' | 'CHANGES_REQUESTED';
 
 interface ManualTarget {
   id: string;
   name: string;
   url: string;
-  kind: 'MANUAL' | 'FACEBOOK_GROUP';
+  kind: 'MANUAL' | 'FACEBOOK_GROUP' | 'FACEBOOK_PAGE';
 }
 
 export interface DraftReview {
@@ -34,6 +35,7 @@ export interface DraftReview {
   revision: number;
   status: ReviewStatus;
   content: string;
+  originSummary?: 'HUMAN' | 'AI' | 'HYBRID';
   captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string; initiatingActorId?: string } | null;
   attachments: DraftAttachment[];
   brandId: string | null;
@@ -48,8 +50,25 @@ export interface DraftReview {
   reason: string | null;
   changeTarget?: string | null;
   createdAt: string;
-  handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED';
-  receipt: { url: string; status: 'MANUAL_REPORTED'; reportedAt: string } | null;
+  handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
+  receipt: {
+    url: string;
+    status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
+    reportedAt: string;
+    remotePostId?: string | null;
+    channelId?: string | null;
+    pageId?: string | null;
+    pageName?: string | null;
+    metrics?: {
+      syncedAt: string;
+      source: 'META_GRAPH_API';
+      likes: number | null;
+      comments: number | null;
+      shares: number | null;
+      impressions: number | null;
+      reach: number | null;
+    } | null;
+  } | null;
 }
 
 type ComponentRole = 'TEXT' | 'IMAGE' | 'USER_VIDEO';
@@ -86,10 +105,20 @@ const labelForStatus = (status: ReviewStatus, t: ReturnType<typeof useT>) => ({
   INVALIDATED: t('draft_review_invalidated', 'Invalidated'),
 })[status];
 
-export function useDraftReviews(draftId: string | null, page = 0, status?: ReviewStatus, enabled = true) {
+export function useDraftReviews(
+  draftId: string | null,
+  page = 0,
+  status?: ReviewStatus,
+  enabled = true,
+  queue?: ReviewQueue,
+) {
   const fetch = useFetch();
   const path = draftId ? `/content-drafts/${encodeURIComponent(draftId)}/reviews` : '/content-drafts/reviews';
-  const query = new URLSearchParams({ page: String(page), ...(status ? { status } : {}) });
+  const query = new URLSearchParams({
+    page: String(page),
+    ...(status ? { status } : {}),
+    ...(!draftId && queue && queue !== 'ALL' ? { queue } : {}),
+  });
   return useSWR<{ items: DraftReview[]; hasMore: boolean }>(enabled ? `${path}?${query}` : null, async (url: string) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(String(response.status));
@@ -182,7 +211,8 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
         const caption = slot.role === 'TEXT';
         const eligible = attachments.filter(({ mime }) => mime.startsWith(slot.role === 'IMAGE' ? 'image/' : 'video/'));
         const aiCaption = slot.assignment === 'AI' && caption;
-        const canAct = canSubmit && (slot.assignment === 'HUMAN' || aiCaption) &&
+        const aiImage = slot.assignment === 'AI' && slot.role === 'IMAGE';
+        const canAct = canSubmit && (slot.assignment === 'HUMAN' || aiCaption || aiImage) &&
           (!slot.assigneeUserId || slot.assigneeUserId === userId);
         const provenance = draft.captionProvenance;
         const review = slot.selectedReview;

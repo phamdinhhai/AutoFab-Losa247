@@ -22,7 +22,11 @@ export const useAiActive = (): boolean | undefined => {
   const fetch = useFetch();
   const { data, isLoading } = useSWR(
     '/settings/ai/config',
-    (url: string) => fetch(url).then((r) => r.json()),
+    async (url: string) => {
+      const r = await fetch(url);
+      if (!r.ok) return null;
+      return r.json().catch(() => null);
+    },
     {
       revalidateOnFocus: false,
       // keep this cheap + shared across every consumer (layout + bridges)
@@ -30,11 +34,11 @@ export const useAiActive = (): boolean | undefined => {
       fallbackData: undefined,
     }
   );
-  if (isLoading && !data) return undefined;
+  if (isLoading && data === undefined) return undefined;
   return (
     data?.active !== null &&
     data?.active !== undefined &&
-    data?.agentReady === true
+    (data?.agentReady === true || data?.studioReady === true)
   );
 };
 

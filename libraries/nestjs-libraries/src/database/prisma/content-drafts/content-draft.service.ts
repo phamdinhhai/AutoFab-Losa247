@@ -12,8 +12,8 @@ import { checkUploadLimit, UPLOAD_LIMITS } from '../../../upload/upload-limits';
 import { FileService } from '../file/file.service';
 import { GroupDistributionService } from '../group-distribution/group-distribution.service';
 import {
-  DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftMaterial, DraftReceipt,
-  DraftTarget, draftLink, readCaptionProvenance,
+  DRAFT_COMMAND_ID, DraftAttachment, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftMaterial,
+  DraftProvenanceOrigin, DraftReceipt, DraftReviewQueue, DraftTarget, draftLink, readCaptionProvenance,
   normalizeDraft, storedAttachments,
 } from './content-draft-material';
 import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
@@ -42,6 +42,25 @@ function draftResponse({ id, revision, content, brandId, campaignId, briefId, at
   };
 }
 
+function computeOriginSummary(
+  component: DraftComponentReview | null,
+  captionProvenance: ReturnType<typeof readCaptionProvenance>,
+  attachments: DraftAttachment[],
+): DraftProvenanceOrigin {
+  if (component) {
+    if (component.role === 'TEXT' && captionProvenance?.origin === 'HYBRID') return 'HYBRID';
+    return component.submittedVia === 'AI' ? 'AI' : 'HUMAN';
+  }
+  if (captionProvenance?.origin === 'HYBRID') return 'HYBRID';
+  const hasAiCaption = captionProvenance?.origin === 'AI';
+  const hasAiAttachment = attachments.some((a) => a.name.startsWith('studio-'));
+  const hasHumanAttachment = attachments.some((a) => !a.name.startsWith('studio-'));
+  if (hasAiCaption && hasHumanAttachment) return 'HYBRID';
+  if (!hasAiCaption && hasAiAttachment && (hasHumanAttachment || Boolean(captionProvenance === null))) return 'HYBRID';
+  if (hasAiCaption || hasAiAttachment) return 'AI';
+  return 'HUMAN';
+}
+
 function reviewResponse(review: ContentDraftReview & { draft?: { revision: number } }) {
   const {
     id, draftId, revision, status, material, materialHash, submittedById, decidedById, reason,
@@ -49,14 +68,19 @@ function reviewResponse(review: ContentDraftReview & { draft?: { revision: numbe
   } = review;
   const snapshot = material as unknown as DraftMaterial;
   const manualReceipt = receipt as unknown as DraftReceipt | null;
+  const parsedComponent = component as unknown as DraftComponentReview | null;
+  const parsedCaption = readCaptionProvenance(snapshot.captionProvenance);
+  const parsedAttachments = storedAttachments(snapshot.attachments);
+  const originSummary = computeOriginSummary(parsedComponent, parsedCaption, parsedAttachments);
   return {
     id, draftId, revision, status, content: snapshot.content, brandId: snapshot.brandId,
-    captionProvenance: readCaptionProvenance(snapshot.captionProvenance),
+    captionProvenance: parsedCaption,
+    originSummary,
     campaignId: snapshot.campaignId, attachments: privateAttachmentLinks(
       snapshot.attachments, '/content-drafts/' + encodeURIComponent(draftId) + '/reviews/' + encodeURIComponent(id),
     ),
     target: target as unknown as DraftTarget | null, materialHash, submittedById, decidedById,
-    reason, changeTarget, component: component as unknown as DraftComponentReview | null,
+    reason, changeTarget, component: parsedComponent,
     createdAt, decidedAt, invalidatedAt, receipt: manualReceipt,
     handoffState: manualReceipt?.status ?? (
       target && status === 'APPROVED' && (!review.draft || review.draft.revision === revision) ? 'READY' : 'NOT_READY'
@@ -219,10 +243,44 @@ export class ContentDraftService {
     return { ...await this.repository.createManualTarget(organizationId, actorId, name, url), kind: 'MANUAL' };
   }
 
-  async reviews(organizationId: string, draftId: string | undefined, page: number, status?: ContentDraftReviewStatus) {
+  async reviews(
+    organizationId: string,
+    draftId: string | undefined,
+    page: number,
+    status?: ContentDraftReviewStatus,
+    queue?: DraftReviewQueue,
+  ) {
     if (draftId) await this.read(organizationId, draftId);
-    const rows = await this.repository.listReviews(organizationId, draftId, this.offset(page), PAGE_SIZE + 1, status);
-    return this.page(rows, reviewResponse);
+    const effectiveStatus = queue === 'CHANGES_REQUESTED' ? 'CHANGES_REQUESTED' : status;
+    const rows = await this.repository.listReviews(organizationId, draftId, this.offset(page), PAGE_SIZE + 1, effectiveStatus);
+    const mapped = this.page(rows, reviewResponse);
+    if (!queue || queue === 'ALL' || queue === 'CHANGES_REQUESTED') return mapped;
+    const filtered = mapped.items.filter((item) => {
+      if (queue === 'PACKAGE') return !item.component;
+      return item.originSummary === queue;
+    });
+    return { items: filtered, hasMore: mapped.hasMore };
+  }
+
+  async readReviewForOrganization(organizationId: string, reviewId: string) {
+    const review = await this.repository.findReviewById(organizationId, reviewId);
+    if (!review) throw new NotFoundException({ code: 'DRAFT_REVIEW_NOT_FOUND' });
+    return reviewResponse(review);
+  }
+
+  async saveProviderReceipt(
+    organizationId: string,
+    draftId: string,
+    reviewId: string,
+    receipt: DraftReceipt,
+  ) {
+    const updated = await this.repository.saveProviderReceipt(
+      organizationId,
+      draftId,
+      reviewId,
+      receipt as unknown as Prisma.InputJsonValue,
+    );
+    return reviewResponse(updated);
   }
 
   async submitReview(

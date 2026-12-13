@@ -5,7 +5,7 @@ import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { ProviderSurfaceDescriptor, SurfaceTestResult } from './provider-surface.types';
 
 /**
@@ -28,6 +28,14 @@ export function useProviderSurface<Meta = any>(
     { revalidateOnFocus: false },
   );
   const { mutate } = swr;
+  const { mutate: globalMutate } = useSWRConfig();
+  const revalidateRelated = useCallback(() => {
+    void mutate();
+    if (descriptor.key === 'ai') {
+      void globalMutate('/settings/ai/config');
+      void globalMutate('/content-drafts/ai-models');
+    }
+  }, [mutate, globalMutate, descriptor.key]);
   const base = descriptor.basePath;
 
   const setPrimary = useCallback(
@@ -45,10 +53,10 @@ export function useProviderSurface<Meta = any>(
         return false;
       }
       toaster.show(t('provider_activated', 'Provider activated'), 'success');
-      mutate();
+      revalidateRelated();
       return true;
     },
-    [fetch, base, mutate, toaster, t],
+    [fetch, base, revalidateRelated, toaster, t],
   );
 
   const toggle = useCallback(
@@ -61,10 +69,10 @@ export function useProviderSurface<Meta = any>(
         toaster.show(t('save_failed', 'Failed to save'), 'warning');
         return false;
       }
-      mutate();
+      revalidateRelated();
       return true;
     },
-    [fetch, base, mutate, toaster, t],
+    [fetch, base, revalidateRelated, toaster, t],
   );
 
   const remove = useCallback(
@@ -87,10 +95,10 @@ export function useProviderSurface<Meta = any>(
         return false;
       }
       toaster.show(t('deleted', 'Configuration deleted'), 'success');
-      mutate();
+      revalidateRelated();
       return true;
     },
-    [fetch, base, mutate, toaster, t, decision],
+    [fetch, base, revalidateRelated, toaster, t, decision],
   );
 
   const save = useCallback(
@@ -104,10 +112,10 @@ export function useProviderSurface<Meta = any>(
         return false;
       }
       toaster.show(t('saved', 'Configuration saved'), 'success');
-      mutate();
+      revalidateRelated();
       return true;
     },
-    [fetch, base, mutate, toaster, t],
+    [fetch, base, revalidateRelated, toaster, t],
   );
 
   const test = useCallback(

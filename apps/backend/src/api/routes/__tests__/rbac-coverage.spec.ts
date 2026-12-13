@@ -10,6 +10,7 @@ import { REQUIRE_PERMISSION_KEY } from '@postmill-ai/backend/services/auth/rbac/
 // Org-resource controllers whose mutating routes MUST carry @RequirePermission
 // (RBAC) — @CheckPolicies alone is the billing gate and does not count. Kept as static imports so Nest/reflect-metadata is deterministic.
 import { IntegrationsController } from '../integrations.controller';
+import { MetaIntegrationsController } from '../meta-integrations.controller';
 import { CampaignsController } from '../campaigns.controller';
 import { SocialCommentsController } from '../social-comments.controller';
 import { AiUserController } from '../ai-user.controller';
@@ -144,6 +145,7 @@ const OPS_CONTROLLERS = new Set<string>([
 // Org-resource controllers that have mutating handlers and must be covered.
 const ORG_RESOURCE_CONTROLLERS: Array<{ name: string; ctor: any }> = [
   { name: 'IntegrationsController', ctor: IntegrationsController },
+  { name: 'MetaIntegrationsController', ctor: MetaIntegrationsController },
   { name: 'CampaignsController', ctor: CampaignsController },
   { name: 'SocialCommentsController', ctor: SocialCommentsController },
   { name: 'AiUserController', ctor: AiUserController },

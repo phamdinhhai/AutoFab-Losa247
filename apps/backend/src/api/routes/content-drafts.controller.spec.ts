@@ -14,9 +14,12 @@ describe('ContentDraftsController', () => {
     const permissions = {
       list: ['posts', 'read'],
       studioAiModels: ['ai-config', 'read'],
+      studioAiCatalog: ['ai-config', 'read'],
       setStudioAiModels: ['ai-config', 'update'],
+      listStudioAiExecutions: ['ai-config', 'read'],
       studioAiExecution: ['posts', 'read'],
       reconcileStudioAiExecution: ['posts', 'update'],
+      reconcileOrgStudioAiExecution: ['ai-config', 'update'],
       generateStudioImage: ['media', 'create'],
       suggestDraftText: ['posts', 'update'],
       manualTargets: ['posts', 'read'],

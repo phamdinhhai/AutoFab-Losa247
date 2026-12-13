@@ -1340,7 +1340,10 @@ export const AiContentStudioComponent: FC = () => {
               setBrandId(version.brandId ?? '');
               setTextDraft({ ...textDraft, campaignId: version.campaignId });
               setAttachedMedia(version.attachments.map((file) => ({
-                id: file.fileId, name: file.name, path: (backendUrl || '').replace(/\/$/, '') + file.path + '?inline=1', mime: file.mime,
+                id: file.fileId,
+                name: file.name,
+                path: (backendUrl || '').replace(/\/$/, '') + (file.path.includes('?inline=1') ? file.path : file.path + '?inline=1'),
+                mime: file.mime,
               })));
               markDirty();
             }}

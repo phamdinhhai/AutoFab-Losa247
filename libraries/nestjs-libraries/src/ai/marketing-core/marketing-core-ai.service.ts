@@ -101,6 +101,9 @@ export class MarketingCoreAiService {
     const image = models.find(({ domain }) => domain === 'media');
     const imageAvailable = this.enabled() && (!isDriveManagedUploadEnabled(organizationId) ||
       (await this.driveUploads.availability(organizationId).catch(() => null))?.ready === true);
+    const budget = typeof this.executions.getBudgetSummary === 'function'
+      ? await this.executions.getBudgetSummary(organizationId).catch(() => null)
+      : null;
     return {
       enabled: this.enabled(),
       imageAvailable,
@@ -109,7 +112,64 @@ export class MarketingCoreAiService {
       imageModel: image?.model ?? null,
       suggestedTextModel: DEFAULT_TEXT,
       suggestedImageModel: DEFAULT_IMAGE,
+      ...(budget ? {
+        budgetConfigured: budget.budgetConfigured,
+        dailyCapUsd: budget.dailyCapUsd,
+        monthlyCapUsd: budget.monthlyCapUsd,
+        pendingReconciliations: budget.pendingReconciliations,
+      } : {}),
     };
+  }
+
+  async listExecutions(organizationId: string, actorId: string, includeAllOrg = false, limit = 25) {
+    const rows = await this.executions.listRecent(organizationId, limit, includeAllOrg ? undefined : actorId);
+    return {
+      items: rows.map((row) => ({
+        ...reply(row),
+        needsReconciliation: row.status === 'UNKNOWN' ||
+          (row.status === 'SETTLED' && row.operation === 'IMAGE' && awaitingManagedImage(row.outcomeCode)),
+      })),
+    };
+  }
+
+  async discoverModels(organizationId: string) {
+    const curatedText = [
+      { id: DEFAULT_TEXT, name: 'GLM 5.3 Flash (Default Text)', modality: 'text' },
+      { id: 'openai/gpt-4o-mini', name: 'OpenAI GPT-4o Mini', modality: 'text' },
+      { id: 'anthropic/claude-3.5-sonnet', name: 'Claude 3.5 Sonnet', modality: 'text' },
+      { id: 'google/gemini-2.5-flash', name: 'Google Gemini 2.5 Flash', modality: 'text' },
+    ];
+    const curatedImage = [
+      { id: DEFAULT_IMAGE, name: 'Seedream 5.5 (Default Image)', modality: 'image' },
+      { id: 'black-forest-labs/flux.2-pro', name: 'FLUX.2 Pro', modality: 'image' },
+      { id: 'openai/gpt-image-1', name: 'OpenAI GPT Image 1', modality: 'image' },
+    ];
+    const { provider } = await this.executions.getProviderAndModels(organizationId);
+    if (!provider) {
+      return { source: 'curated', textModels: curatedText, imageModels: curatedImage };
+    }
+    try {
+      const adapter = this.resolution.resolve('ai', PROVIDER, provider.version) as {
+        listModels?: (creds: Record<string, string>) => Promise<Array<{ id: string; name?: string; capabilities?: { text?: boolean; image?: boolean } }>>;
+      } | null;
+      const creds = this.credentials(provider);
+      const discovered = adapter?.listModels ? await adapter.listModels(creds).catch(() => []) : [];
+      const textModels = discovered
+        .filter((m) => m?.id && m.id.includes('/') && m.capabilities?.text !== false && m.capabilities?.image !== true)
+        .slice(0, 40)
+        .map((m) => ({ id: m.id, name: m.name || m.id, modality: 'text' }));
+      const imageModels = discovered
+        .filter((m) => m?.id && m.id.includes('/') && m.capabilities?.image === true)
+        .slice(0, 25)
+        .map((m) => ({ id: m.id, name: m.name || m.id, modality: 'image' }));
+      return {
+        source: textModels.length || imageModels.length ? 'openrouter' : 'curated',
+        textModels: textModels.length ? textModels : curatedText,
+        imageModels: imageModels.length ? imageModels : curatedImage,
+      };
+    } catch {
+      return { source: 'curated', textModels: curatedText, imageModels: curatedImage };
+    }
   }
 
   async updateSettings(organizationId: string, actorId: string, textModel: string, imageModel: string) {
@@ -140,10 +200,10 @@ export class MarketingCoreAiService {
     return reply(execution);
   }
 
-  async reconcile(organizationId: string, actorId: string, id: string) {
+  async reconcile(organizationId: string, actorId: string, id: string, allowOrgAdmin = false) {
     if (!isMarketingCore()) throw new ForbiddenException({ code: 'AI_STUDIO_NOT_AVAILABLE' });
     const execution = await this.executions.refresh(organizationId, id);
-    if (!execution || execution.actorId !== actorId) throw new NotFoundException({ code: 'AI_EXECUTION_NOT_FOUND' });
+    if (!execution || (!allowOrgAdmin && execution.actorId !== actorId)) throw new NotFoundException({ code: 'AI_EXECUTION_NOT_FOUND' });
     if (execution.status === 'SETTLED' && execution.operation === 'IMAGE' && awaitingManagedImage(execution.outcomeCode)) {
       return this.reconcileManagedImage(execution);
     }

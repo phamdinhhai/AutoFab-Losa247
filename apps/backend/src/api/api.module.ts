@@ -20,7 +20,10 @@ import { MediaStreamService } from '@postmill-ai/nestjs-libraries/media/stream/m
 import { PoliciesGuard } from '@postmill-ai/backend/services/auth/permissions/permissions.guard';
 import { PermissionsService } from '@postmill-ai/backend/services/auth/permissions/permissions.service';
 import { IntegrationsController } from '@postmill-ai/backend/api/routes/integrations.controller';
+import { MetaIntegrationsController } from '@postmill-ai/backend/api/routes/meta-integrations.controller';
 import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/integration.manager';
+import { MetaChannelVerificationService } from '@postmill-ai/nestjs-libraries/integrations/meta-channel-verification.service';
+import { MetaDraftPublishService } from '@postmill-ai/nestjs-libraries/integrations/meta-draft-publish.service';
 import { SettingsController } from '@postmill-ai/backend/api/routes/settings.controller';
 import { SetupController } from '@postmill-ai/backend/api/routes/setup.controller';
 import { OrganizationsController } from '@postmill-ai/backend/api/routes/organizations.controller';
@@ -127,6 +130,7 @@ import { GroupDistributionController } from './routes/group-distribution.control
 export const authenticatedController = [
   UsersController,
   IntegrationsController,
+  MetaIntegrationsController,
   SettingsController,
   SetupController,
   OrganizationsController,
@@ -230,6 +234,8 @@ export const authenticatedController = [
     PermissionsService,
     CodesService,
     IntegrationManager,
+    MetaChannelVerificationService,
+    MetaDraftPublishService,
     TrackService,
     ShortLinkService,
     AuthProviderManager,

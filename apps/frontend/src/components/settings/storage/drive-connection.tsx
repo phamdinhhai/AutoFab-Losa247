@@ -6,12 +6,21 @@ import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { useDecisionModal } from '@postmill-ai/frontend/components/layout/new-modal';
 import { DriveUploadClientError, driveUploadCommandStore, importDriveFile } from '@postmill-ai/frontend/components/media-tools/drive-upload';
 
 const connectionPath = '/settings/storage/drive';
 
-interface DriveConnection {
+export interface DriveStorageQuota {
+  limitBytes: string | null;
+  usageBytes: string | null;
+  usageInDriveBytes: string | null;
+  usageInDriveTrashBytes: string | null;
+}
+
+export interface DriveConnection {
   configured: boolean;
+  pickerConfigured?: boolean;
   accountEmail: string | null;
   rootId: string | null;
   lastCheckedAt: string | null;
@@ -19,8 +28,26 @@ interface DriveConnection {
   healthCode?: string | null;
   managedUploadReady?: boolean;
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
+  managedFolders?: Record<string, { id: string; name: string }> | null;
+  managedFoldersReady?: boolean;
+  quota?: DriveStorageQuota | null;
 }
-interface PickerDocument { id?: string; name?: string; url?: string; resourceKey?: string }
+export interface PickerDocument { id?: string; name?: string; url?: string; resourceKey?: string }
+
+function formatBytes(value: string | null | undefined): string {
+  if (!value) return '—';
+  const num = Number(value);
+  if (!Number.isFinite(num) || num < 0) return '—';
+  if (num < 1024) return `${num} B`;
+  const units = ['KB', 'MB', 'GB', 'TB'];
+  let n = num / 1024;
+  let i = 0;
+  while (n >= 1024 && i < units.length - 1) {
+    n /= 1024;
+    i += 1;
+  }
+  return `${n.toFixed(1)} ${units[i]}`;
+}
 
 declare global {
   interface Window {
@@ -33,10 +60,12 @@ export function DriveConnectionCard() {
   const fetch = useFetch();
   const t = useT();
   const user = useUser();
+  const decision = useDecisionModal();
   const inFlight = useRef(false);
   const commands = useRef(driveUploadCommandStore());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [customRootId, setCustomRootId] = useState('');
   const [pickerBusy, setPickerBusy] = useState(false);
   const [pickedDocuments, setPickedDocuments] = useState<PickerDocument[]>([]);
   const [importing, setImporting] = useState<string | null>(null);
@@ -47,7 +76,9 @@ export function DriveConnectionCard() {
     return response.json();
   });
   const connected = !!connection.data?.accountEmail;
-  const healthMessage = connection.data?.rootAccess === 'READ_ONLY'
+  const healthMessage = connection.data?.healthCode === 'DRIVE_DISCONNECTED'
+    ? t('drive_disconnected_notice', 'Google Drive is disconnected. Existing Drive file references remain protected until you reconnect.')
+    : connection.data?.rootAccess === 'READ_ONLY'
     ? t('drive_folder_read_only', 'This folder is read-only. Restore write access and check again.')
     : connection.data?.healthCode === 'DRIVE_ROOT_NOT_PRIVATE'
     ? t('drive_folder_not_private', 'Use a private My Drive folder. Check sharing settings and try again.')
@@ -55,13 +86,32 @@ export function DriveConnectionCard() {
     ? t('drive_probe_cleanup_unknown', 'The last test file could not be confirmed removed. Restore access before checking again.')
     : t('drive_root_unavailable', 'The workspace folder needs attention. Check access and try again.');
 
-  async function run(action: 'oauth/start' | 'root/prepare') {
+  async function run(action: 'oauth/start' | 'root/prepare' | 'root/select' | 'folders/initialize' | 'disconnect') {
     if (inFlight.current) return;
+    if (action === 'disconnect') {
+      const confirmed = await decision.open({
+        title: t('drive_disconnect_title', 'Disconnect Google Drive?'),
+        description: t(
+          'drive_disconnect_desc',
+          'This revokes the stored Google Drive token from this workspace. Your files in Google Drive are never deleted, and existing references stay marked unavailable until you reconnect.',
+        ),
+        approveLabel: t('disconnect', 'Disconnect'),
+        cancelLabel: t('cancel', 'Cancel'),
+      });
+      if (!confirmed) return;
+    }
     inFlight.current = true;
     setBusy(true);
     setError(false);
     try {
-      const response = await fetch(connectionPath + '/' + action, { method: 'POST' });
+      const response = action === 'disconnect'
+        ? await fetch(connectionPath + '/connection', { method: 'DELETE' })
+        : action === 'root/select'
+          ? await fetch(connectionPath + '/root/select', {
+              method: 'POST',
+              body: JSON.stringify({ rootId: customRootId.trim() }),
+            })
+          : await fetch(connectionPath + '/' + action, { method: 'POST' });
       if (!response.ok) throw new Error('Drive request failed');
       if (action === 'oauth/start') {
         const { url } = await response.json();
@@ -71,10 +121,11 @@ export function DriveConnectionCard() {
         window.location.assign(url);
       } else {
         await connection.mutate(await response.json(), { revalidate: false });
+        if (action === 'root/select') setCustomRootId('');
       }
     } catch {
       setError(true);
-      if (action === 'root/prepare') void connection.mutate();
+      if (action !== 'oauth/start') void connection.mutate();
     } finally {
       setBusy(false);
       inFlight.current = false;
@@ -192,6 +243,37 @@ export function DriveConnectionCard() {
           ? t('drive_managed_upload_active', 'Studio uploads to Drive are available.')
           : t('drive_folder_checked', 'Folder write and read verified. Media storage is not active yet.')}</p>
       )}
+      {connection.data?.quota && (
+        <p className="text-xs text-newTableText">
+          {t('drive_quota_summary', 'Drive storage: {{used}} / {{limit}}', {
+            used: formatBytes(connection.data.quota.usageBytes),
+            limit: connection.data.quota.limitBytes ? formatBytes(connection.data.quota.limitBytes) : t('drive_quota_unknown', 'Unknown'),
+          })}
+        </p>
+      )}
+      {connection.data?.managedFolders && Object.keys(connection.data.managedFolders).length > 0 && (
+        <div className="flex flex-wrap gap-1.5 text-xs text-newTableText">
+          {Object.values(connection.data.managedFolders).map((folder) => (
+            <span key={folder.id} className="rounded-md border border-newTableBorder bg-newBgColor px-2 py-0.5">
+              {folder.name}
+            </span>
+          ))}
+        </div>
+      )}
+      {connection.data?.configured && connected && !connection.data.rootId && (
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={customRootId}
+            onChange={(event) => setCustomRootId(event.target.value)}
+            placeholder={t('drive_custom_root_placeholder', 'Optional existing private My Drive folder ID')}
+            className="min-w-[240px] flex-1 rounded-lg border border-newTableBorder bg-newBgColor px-3 py-1.5 text-sm text-textColor"
+            maxLength={256}
+          />
+          <Button secondary disabled={busy || !customRootId.trim()} onClick={() => void run('root/select')}>
+            {t('drive_bind_existing_root', 'Use existing private folder')}
+          </Button>
+        </div>
+      )}
       {connection.data?.configured && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy} onClick={() => void run('oauth/start')}>
@@ -200,9 +282,21 @@ export function DriveConnectionCard() {
           {connected && <Button secondary disabled={busy} onClick={() => void run('root/prepare')}>
             {connection.data.rootId ? t('drive_check_folder', 'Check folder access') : t('drive_create_folder', 'Create workspace folder')}
           </Button>}
+          {connected && connection.data.rootAccess === 'WRITABLE' && (
+            <Button secondary disabled={busy} onClick={() => void run('folders/initialize')}>
+              {connection.data.managedFoldersReady
+                ? t('drive_verify_managed_folders', 'Verify managed folders')
+                : t('drive_init_managed_folders', 'Initialize managed folders')}
+            </Button>
+          )}
           {connected && connection.data.managedUploadReady && (
             <Button secondary disabled={busy || pickerBusy} onClick={() => void openPicker()}>
               {t('drive_open_picker', 'Choose Drive files')}
+            </Button>
+          )}
+          {connected && (
+            <Button danger disabled={busy} onClick={() => void run('disconnect')}>
+              {t('disconnect', 'Disconnect')}
             </Button>
           )}
         </div>

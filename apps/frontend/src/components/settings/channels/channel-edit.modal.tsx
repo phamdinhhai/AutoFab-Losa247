@@ -340,12 +340,13 @@ export const ChannelConfigForm: FC<ChannelConfigFormProps> = ({
   }, [name, enabled, clientId, clientSecret, extraFields, setup, selectedVersion, editSetupNotes, isDirect, platformConfigured, vpnOptions, vpnEnabled, vpnValue, isConfigured, isEdit, config, createdId, identifier, fetch, toaster, t]);
 
   const handleSave = useCallback(async () => {
-    const saved = await saveConfig();
+    const autoEnableNewByo = !isEdit && !isDirect && Boolean(clientId.trim() && clientSecret.trim());
+    const saved = await saveConfig(autoEnableNewByo ? { enable: true } : undefined);
     if (!saved) return;
     toaster.show(t('channel_saved', 'Channel saved'), 'success');
     onSaved();
     onClose();
-  }, [saveConfig, toaster, t, onSaved, onClose]);
+  }, [isEdit, isDirect, clientId, clientSecret, saveConfig, toaster, t, onSaved, onClose]);
 
   // Token-connect completion, shared by Telegram's inline /connect-word flow
   // and LINE's token-validation connect: POST code+state to social-connect
@@ -753,9 +754,9 @@ export const ChannelConfigForm: FC<ChannelConfigFormProps> = ({
   );
 
   // Connect path: the default for platform-app providers (OAuth popup or
-  // bot-token connect), and also offered on BYO token sets once credentials
-  // are stored (a token set without a token cannot connect).
-  const showConnect = hasPlatformApp || (isToken && isConfigured);
+  // bot-token connect), BYO token sets once credentials are stored, and
+  // saved+enabled BYO OAuth sets so self-hosted admins can connect immediately.
+  const showConnect = hasPlatformApp || (isToken && isConfigured) || (!isDirect && isConfigured && enabled);
 
   // Direct-channel account fields + Connect (Bluesky & co.) — the primary
   // content of Mode B for these providers.

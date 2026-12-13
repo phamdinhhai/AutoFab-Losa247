@@ -24,17 +24,17 @@ The Phase IV baseline on `feat/marketing-core-transformation` is runtime source 
 
 ## Provider readiness state
 
-| Capability | Owner state | Engineering state |
-|---|---|---|
-| Google credential preparation | OWNER_READY | CONFIGURED only after secure deployment injection and OAuth status check |
-| Google Picker preparation | OWNER_READY | CONFIGURED, live Picker journey pending |
-| Meta credential preparation | OWNER_READY | CONFIGURED only after org-scoped connection and token verification |
-| Meta User Token | AVAILABLE | Live verification pending execution |
-| Meta Page Token | AVAILABLE | Live Page binding and read-only sync pending |
-| OpenRouter credential preparation | OWNER_READY | CONFIGURED only after encrypted org config and provider verification |
-| Live provider verification | PENDING_EXECUTION | Not LIVE_ACCEPTED |
-| Previous VPS | REMOVED_BY_OWNER | No recovery action |
-| New production VPS | PENDING_PROVISIONING | Production deployment blocked |
+| Capability | Owner state | Engineering state | Target Next State |
+|---|---|---|---|
+| Google credential preparation | OWNER_READY | Implementation complete (OAuth, root select/probe, 6 managed folders, quota, disconnect, Studio+Settings Picker) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L01–L05) |
+| Google Picker preparation | OWNER_READY | Implementation complete (Settings + Studio Media Selector, `private, no-store`, CSP enabled) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `LIVE_JOURNEY_ACCEPTED` (L02) |
+| Meta credential preparation | OWNER_READY | Implementation complete (OAuth + Admin manual User/Page token verify & bind + read-only sync + controlled binary Page publish + metrics sync) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L09–L12) |
+| Meta User Token | AVAILABLE | Admin token verification & Page discovery endpoint/UI ready; live check pending execution | `CONNECTION_VERIFIED` (L09–L10) |
+| Meta Page Token | AVAILABLE | Admin token binding, read-only sync & controlled publish admission ready; live check pending execution | `CONNECTION_VERIFIED` → `LIVE_JOURNEY_ACCEPTED` (L09–L12) |
+| OpenRouter credential preparation | OWNER_READY | Implementation complete (bounded-key test, verified text/image model catalog, budget cap, usage receipts, org reconciliation, `useAiActive` fix) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L06–L07) |
+| Live provider verification (L01–L13) | PENDING_EXECUTION | Executable harness ready at `tools/ops/live-acceptance-suite.mjs` & [LIVE_ACCEPTANCE_L01_L13.md](./LIVE_ACCEPTANCE_L01_L13.md) · Not `LIVE_JOURNEY_ACCEPTED` | `LIVE_JOURNEY_ACCEPTED` |
+| Previous VPS | REMOVED_BY_OWNER | No recovery action | — |
+| New production VPS | PENDING_PROVISIONING | Production deployment blocked · Verdict remains `NO-GO` (`PRODUCTION_READY` not met) | Provision VPS + HTTPS + Off-host backup |
 
 For Google Drive, enable the Drive API and configure consent and a Web OAuth client for the approved HTTPS origin. Register `https://<approved-hostname>/settings/storage/drive/callback`, derived from `FRONTEND_URL`. Supply `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through `.env.production`. Authorize the pilot account in the app, verify the private managed root and match `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the pilot workspace before setting `DRIVE_MANAGED_UPLOAD_ENABLED=true`. Current Drive OAuth requests the `drive.file` scope. The Picker path is implemented and requires `GOOGLE_DRIVE_PICKER_API_KEY` plus the Google Cloud project number in `GOOGLE_DRIVE_PICKER_APP_ID`. The UI only opens Picker after a writable managed root probe and imports selected files through the existing verified managed-copy pipeline. Live Picker authorization remains pending.
 

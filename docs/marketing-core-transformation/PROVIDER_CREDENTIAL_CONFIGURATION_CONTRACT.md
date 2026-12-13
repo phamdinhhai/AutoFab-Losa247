@@ -69,8 +69,10 @@ provider request automatically.
 
 ## Meta/Facebook
 
-The existing channel OAuth flow uses the organization channel configuration and
-the provider adapter. App-level fallback configuration is limited to channels.
+The Integration Center supports both OAuth channel connection and an admin-only
+verified manual token flow (`@RequirePermission('channels', 'manage')`, CSRF +
+throttle protected, `Cache-Control: private, no-store`). App-level fallback
+configuration is limited to channels.
 
 ```text
 FACEBOOK_APP_ID
@@ -78,12 +80,55 @@ FACEBOOK_APP_SECRET
 FACEBOOK_CONFIG_ID (only for Facebook Login for Business when required)
 ```
 
-The default callback is `<FRONTEND_URL>/integrations/social/facebook`. OAuth
-and token data are encrypted by the existing channel credential infrastructure.
-The Integration Center must verify the connected identity, token scopes, Page
-binding and expiry before read-only sync. Publishing requires a separate
-operation authorization and a current target-specific approval. User and Page
-tokens must never appear in logs, client diagnostics or CI artifacts.
+Admin token and channel verification routes (redacted diagnostics only — raw
+tokens are never echoed, logged, or stored in audit details):
+
+```text
+POST /integrations/meta/token/verify
+POST /integrations/meta/token/connect
+POST /integrations/meta/:id/verify
+POST /integrations/meta/:id/read-only-sync
+POST /integrations/meta/drafts/:draftId/reviews/:reviewId/publish
+POST /integrations/meta/drafts/:draftId/reviews/:reviewId/metrics/sync
+```
+
+The default OAuth callback is `<FRONTEND_URL>/integrations/social/facebook`.
+OAuth and manual Page tokens are encrypted at rest through the existing native
+`IntegrationRepository` encryption path. Publishing requires an approved final
+package review at the current draft revision, exact SHA-256 verified attachment
+bytes streamed directly to Meta Graph API (never public Drive links), and
+explicit `confirmPublish: true` confirmation.
+
+## Google Drive Operations
+
+```text
+GET    /settings/storage/drive/connection
+POST   /settings/storage/drive/oauth/start
+POST   /settings/storage/drive/oauth/complete
+POST   /settings/storage/drive/root/prepare
+POST   /settings/storage/drive/root/select
+POST   /settings/storage/drive/folders/initialize
+DELETE /settings/storage/drive/connection
+GET    /settings/storage/drive/picker/config
+```
+
+Disconnecting revokes the stored OAuth grant from `StorageProviderConfig` and
+marks the connection `DRIVE_DISCONNECTED` without deleting customer Drive
+files. Existing file references stay protected and inaccessible until reconnect.
+
+## OpenRouter Studio Operations
+
+```text
+GET  /content-drafts/ai-models
+GET  /content-drafts/ai-models/catalog
+PUT  /content-drafts/ai-models
+GET  /content-drafts/ai-executions
+POST /content-drafts/ai-executions/:id/reconcile-org
+```
+
+`POST /settings/ai/config/openrouter/test` inspects `/api/v1/key` and returns
+redacted `boundedKeyReady`, `limitUsd`, `limitRemainingUsd`, and
+`isManagementKey` diagnostics alongside connectivity status.
 
 ## Evidence requirements
 

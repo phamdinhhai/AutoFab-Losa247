@@ -71,8 +71,33 @@ export async function verifyOfficialOpenRouterKey(fetch: SafeFetchPort | undefin
     const response = await fetch(OPENROUTER_API + '/key', {
       method: 'GET', headers: openRouterHeaders(credentials), redirect: 'error',
     });
-    await response.body?.cancel().catch(() => undefined);
-    return response.ok ? { ok: true } : { ok: false, error: 'OpenRouter key verification failed (HTTP ' + response.status + ')' };
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return { ok: false, error: 'OpenRouter key verification failed (HTTP ' + response.status + ')' };
+    }
+    try {
+      const bytes = await readCappedArrayBuffer(response, 8_192);
+      const parsed = JSON.parse(bytes.toString()) as {
+        data?: { limit?: number | null; limit_remaining?: number | null; is_management_key?: boolean; is_provisioning_key?: boolean };
+      };
+      const key = parsed?.data;
+      if (
+        key &&
+        typeof key === 'object' &&
+        ('limit' in key || 'limit_remaining' in key || 'is_management_key' in key || 'is_provisioning_key' in key)
+      ) {
+        const limitUsd = typeof key.limit === 'number' && Number.isFinite(key.limit) ? key.limit : null;
+        const limitRemainingUsd = typeof key.limit_remaining === 'number' && Number.isFinite(key.limit_remaining)
+          ? key.limit_remaining
+          : null;
+        const isManagementKey = Boolean(key.is_management_key || key.is_provisioning_key);
+        const boundedKeyReady = limitUsd !== null && limitUsd > 0 && limitRemainingUsd !== null && !isManagementKey;
+        return { ok: true, boundedKeyReady, limitUsd, limitRemainingUsd, isManagementKey };
+      }
+    } catch {
+      // Empty or minimal 200 OK body still proves key authentication succeeded.
+    }
+    return { ok: true };
   } catch {
     return { ok: false, error: 'OpenRouter key verification is unavailable' };
   }

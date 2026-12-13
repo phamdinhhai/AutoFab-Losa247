@@ -45,6 +45,18 @@ class CreateBriefDto extends BriefCommandDto {
   @ArrayUnique()
   @Matches(/^[A-Za-z0-9_-]{1,128}$/, { each: true })
   itemIds!: string[];
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/, { each: true })
+  reviewIds?: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  performanceNotes?: string;
 }
 
 @ApiExcludeController()

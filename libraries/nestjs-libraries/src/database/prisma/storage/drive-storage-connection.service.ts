@@ -1,6 +1,15 @@
 import { ConflictException, ForbiddenException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { DriveOAuth, DriveResumableUpload, DriveSource, DriveSourceError, parseUrl } from '@postmill-ai/provider-google-drive';
+import {
+  DriveOAuth,
+  DriveResumableUpload,
+  DriveSource,
+  DriveSourceError,
+  MANAGED_DRIVE_FOLDERS,
+  type DriveStorageQuota,
+  type ManagedDriveFolderKey,
+  parseUrl,
+} from '@postmill-ai/provider-google-drive';
 import { safeFetch } from '../../../dtos/webhooks/safe.fetch';
 import { isDriveManagedUploadEnabled } from './drive-managed-rollout';
 import { EncryptionService } from '../../../encryption/encryption.service';
@@ -22,6 +31,8 @@ interface Grant {
   pendingProbeId?: string;
   probeVerified?: boolean;
   verifiedRootId?: string;
+  managedFolders?: Partial<Record<ManagedDriveFolderKey, { id: string; name: string }>>;
+  quota?: DriveStorageQuota | null;
 }
 
 @Injectable()
@@ -53,8 +64,15 @@ export class DriveStorageConnectionService {
     const row = await this.storage.findDriveConnection(org);
     const grant = row?.credentials ? this.grant(row.credentials) : null;
     const verified = !!row?.bucket && grant?.verifiedRootId === row.bucket && !row.lastHealthError;
+    const managedFolders = grant?.managedFolders ?? null;
+    const managedFoldersReady = Boolean(
+      verified &&
+      managedFolders &&
+      MANAGED_DRIVE_FOLDERS.every(({ key }) => Boolean(managedFolders[key]?.id)),
+    );
     return {
       configured: !!this.clientConfig() && !!process.env.REDIS_URL,
+      pickerConfigured: Boolean(process.env.GOOGLE_DRIVE_PICKER_API_KEY && process.env.GOOGLE_DRIVE_PICKER_APP_ID),
       accountEmail: grant?.email ?? null,
       rootId: row?.bucket ?? null,
       lastCheckedAt: verified ? row?.lastHealthCheck ?? null : null,
@@ -64,6 +82,9 @@ export class DriveStorageConnectionService {
       storageActive: false,
       managedUploadReady: verified && !!this.clientConfig() && !!process.env.REDIS_URL &&
         isDriveManagedUploadEnabled(org),
+      managedFolders,
+      managedFoldersReady,
+      quota: grant?.quota ?? null,
     };
   }
 
@@ -96,6 +117,11 @@ export class DriveStorageConnectionService {
         }
         throw error;
       }
+    } else if (row && !row.credentials) {
+      const encrypted = this.crypto.encrypt(JSON.stringify(grant));
+      const updated = await this.storage.reconnectDriveConnection(org, row.id, encrypted, !!row.bucket);
+      if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+      this.cachedAccess.delete(row.id);
     } else {
       throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
     }
@@ -189,6 +215,92 @@ export class DriveStorageConnectionService {
     } finally {
       await releaseLock(lock, owner);
     }
+    return this.status(org);
+  }
+
+  async selectRoot(org: string, rootId: string) {
+    const oauth = this.oauth();
+    const lock = `drive:root-check:${org}`;
+    const owner = await acquireLockWithOwner(lock, 120);
+    if (!owner) throw new ConflictException({ code: 'DRIVE_ROOT_CHECK_IN_PROGRESS' });
+    try {
+      const row = await this.storage.findDriveConnection(org);
+      if (!row?.credentials) throw new ConflictException({ code: 'DRIVE_ACCOUNT_REQUIRED' });
+      if (row.bucket && row.bucket !== rootId) {
+        throw new ConflictException({ code: 'DRIVE_ROOT_ALREADY_BOUND' });
+      }
+      if (!row.bucket) {
+        const reserved = await this.storage.reserveDriveRoot(org, row.id, row.credentials, rootId);
+        if (!reserved.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+      }
+      await this.checkRoot(org, oauth, AbortSignal.timeout(45_000));
+    } finally {
+      await releaseLock(lock, owner);
+    }
+    return this.status(org);
+  }
+
+  async initializeManagedFolders(org: string) {
+    const oauth = this.oauth();
+    const lock = `drive:root-check:${org}`;
+    const owner = await acquireLockWithOwner(lock, 120);
+    if (!owner) throw new ConflictException({ code: 'DRIVE_ROOT_CHECK_IN_PROGRESS' });
+    try {
+      const row = await this.storage.findDriveConnection(org);
+      if (!row?.credentials || !row.bucket) throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+      let credentials = row.credentials;
+      let grant = this.grant(credentials);
+      if (grant.verifiedRootId !== row.bucket || row.lastHealthError) {
+        throw new ConflictException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+      }
+      const persist = async (next: Grant) => {
+        const encrypted = this.crypto.encrypt(JSON.stringify(next));
+        const updated = await this.storage.updateDriveConnection(org, row.id, credentials, encrypted);
+        if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+        credentials = encrypted;
+        grant = next;
+      };
+      const signal = AbortSignal.timeout(45_000);
+      const tokens = await oauth.refresh(grant.refreshToken, signal).catch(() => {
+        throw new ServiceUnavailableException({ code: 'DRIVE_ROOT_UNAVAILABLE' });
+      });
+      if (tokens.refreshToken !== grant.refreshToken) {
+        await persist({ ...grant, refreshToken: tokens.refreshToken });
+      }
+      const drive = new DriveSource(driveFetch, tokens.accessToken);
+      const upload = new DriveResumableUpload(driveFetch, tokens.accessToken);
+      const managedFolders: Partial<Record<ManagedDriveFolderKey, { id: string; name: string }>> = {
+        ...(grant.managedFolders ?? {}),
+      };
+      for (const spec of MANAGED_DRIVE_FOLDERS) {
+        const existingId = managedFolders[spec.key]?.id;
+        const folderId = existingId ?? await upload.reserveFileId(signal);
+        if (!existingId) {
+          managedFolders[spec.key] = { id: folderId, name: spec.name };
+          await persist({ ...grant, managedFolders });
+        }
+        const verifiedFolder = await drive.ensureManagedFolder(folderId, spec.name, row.bucket, spec.key, signal);
+        managedFolders[spec.key] = verifiedFolder;
+      }
+      const quota = await drive.readQuota(signal).catch(() => grant.quota ?? null);
+      await persist({ ...grant, managedFolders, quota });
+    } catch (error) {
+      if (error instanceof ConflictException || error instanceof ServiceUnavailableException) throw error;
+      throw new ServiceUnavailableException({ code: 'DRIVE_FOLDERS_INIT_FAILED' });
+    } finally {
+      await releaseLock(lock, owner);
+    }
+    return this.status(org);
+  }
+
+  async disconnect(org: string) {
+    const row = await this.storage.findDriveConnection(org);
+    if (!row) return this.status(org);
+    if (row.credentials) {
+      const updated = await this.storage.disconnectDriveConnection(org, row.id, row.credentials);
+      if (!updated.count) throw new ConflictException({ code: 'DRIVE_CONNECTION_CHANGED' });
+    }
+    this.cachedAccess.delete(row.id);
     return this.status(org);
   }
 

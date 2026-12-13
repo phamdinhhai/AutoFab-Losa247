@@ -268,6 +268,27 @@ export class ContentDraftRepository {
   findReview(organizationId: string, draftId: string, id: string) {
     return this.prisma.contentDraftReview.findFirst({
       where: { organizationId, draftId, id, draft: { organizationId } },
+      include: { draft: { select: { revision: true } } },
+    });
+  }
+
+  findReviewById(organizationId: string, id: string) {
+    return this.prisma.contentDraftReview.findFirst({
+      where: { organizationId, id, draft: { organizationId } },
+      include: { draft: { select: { revision: true } } },
+    });
+  }
+
+  async saveProviderReceipt(
+    organizationId: string,
+    draftId: string,
+    reviewId: string,
+    receipt: Prisma.InputJsonValue,
+  ) {
+    return this.prisma.contentDraftReview.update({
+      where: { id: reviewId, organizationId, draftId },
+      data: { receipt },
+      include: { draft: { select: { revision: true } } },
     });
   }
 
@@ -374,7 +395,8 @@ export class ContentDraftRepository {
       });
       if (!slot || slot.archivedAt) throw new NotFoundException({ code: 'PLAN_SLOT_NOT_FOUND' });
       const aiCaption = slot.assignment === 'AI' && slot.role === 'TEXT';
-      if ((!aiCaption && slot.assignment !== 'HUMAN') || (slot.assigneeUserId && slot.assigneeUserId !== actorId)) {
+      const aiImage = slot.assignment === 'AI' && slot.role === 'IMAGE';
+      if ((!aiCaption && !aiImage && slot.assignment !== 'HUMAN') || (slot.assigneeUserId && slot.assigneeUserId !== actorId)) {
         throw new ForbiddenException({ code: 'PLAN_SLOT_ASSIGNEE_REQUIRED' });
       }
       if (slot.selectedReviewId !== (input.expectedPreviousReviewId ?? null)) {
@@ -403,10 +425,18 @@ export class ContentDraftRepository {
           where: { id: input.fileId, organizationId }, select: { metadata: true },
         });
         const meta = file?.metadata as Record<string, unknown> | null;
-        if (meta?.origin === 'ai-generated' || meta?.executionId) {
-          throw new BadRequestException({ code: 'PLAN_SLOT_HUMAN_MATERIAL_REQUIRED' });
+        const isAiFile = meta?.origin === 'ai-generated' || Boolean(meta?.executionId);
+        if (aiImage) {
+          if (!isAiFile) {
+            throw new BadRequestException({ code: 'PLAN_SLOT_AI_IMAGE_REQUIRED' });
+          }
+          materialActorId = typeof meta?.initiatingActorId === 'string' ? meta.initiatingActorId : actorId;
+        } else {
+          if (isAiFile) {
+            throw new BadRequestException({ code: 'PLAN_SLOT_HUMAN_MATERIAL_REQUIRED' });
+          }
+          materialActorId = typeof meta?.uploadedById === 'string' ? meta.uploadedById : null;
         }
-        materialActorId = typeof meta?.uploadedById === 'string' ? meta.uploadedById : null;
       }
 
       const component: DraftComponentReview = {

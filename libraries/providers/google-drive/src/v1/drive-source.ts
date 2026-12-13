@@ -10,6 +10,24 @@ const probeContent = 'Losa247 Drive storage verification\n';
 const probeChecksum = createHash('sha256').update(probeContent).digest('hex');
 const probeProperties = { losa247Purpose: 'storage-probe' };
 const probeMimeTypes = new Set([probeMime]);
+
+export const MANAGED_DRIVE_FOLDERS = [
+  { key: 'brandKnowledge', name: '01_Brand_Knowledge' },
+  { key: 'research', name: '02_Research' },
+  { key: 'assets', name: '03_Assets' },
+  { key: 'campaigns', name: '04_Campaigns' },
+  { key: 'exports', name: '05_Exports' },
+  { key: 'systemReceipts', name: '99_System_Receipts' },
+] as const;
+
+export type ManagedDriveFolderKey = (typeof MANAGED_DRIVE_FOLDERS)[number]['key'];
+
+export interface DriveStorageQuota {
+  limitBytes: string | null;
+  usageBytes: string | null;
+  usageInDriveBytes: string | null;
+  usageInDriveTrashBytes: string | null;
+}
 const importChunkMax = 4 * 1024 * 1024;
 const driveChunkUnit = 256 * 1024;
 
@@ -68,6 +86,62 @@ export class DriveSource {
       throw new DriveSourceError('UNAVAILABLE');
     }
     return { id: info.user.permissionId as string, email: info.user.emailAddress as string };
+  }
+
+  async readQuota(signal: AbortSignal): Promise<DriveStorageQuota | null> {
+    const url = new URL('https://www.googleapis.com/drive/v3/about');
+    url.searchParams.set('fields', 'storageQuota(limit,usage,usageInDrive,usageInDriveTrash)');
+    const response = await this.fetch(url, {
+      headers: { Authorization: `Bearer ${this.accessToken}` }, redirect: 'error', signal,
+    });
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return null;
+    }
+    const info = await response.json().catch(() => null);
+    const q = info?.storageQuota;
+    if (!q || typeof q !== 'object') return null;
+    const numeric = (value: unknown) => typeof value === 'string' && /^\d+$/.test(value) ? value : null;
+    return {
+      limitBytes: numeric(q.limit),
+      usageBytes: numeric(q.usage),
+      usageInDriveBytes: numeric(q.usageInDrive),
+      usageInDriveTrashBytes: numeric(q.usageInDriveTrash),
+    };
+  }
+
+  async ensureManagedFolder(
+    fileId: string,
+    name: string,
+    rootId: string,
+    folderKey: ManagedDriveFolderKey,
+    signal: AbortSignal,
+  ) {
+    if (!identifier.test(rootId) || rootId === fileId) throw new DriveSourceError('INVALID_SOURCE');
+    const inspect = async () => {
+      const response = await this.#get({ fileId }, {
+        fields: 'id,name,mimeType,parents,appProperties,trashed,capabilities(canAddChildren)',
+      }, signal);
+      const info = await response.json().catch(() => null);
+      if (info?.id !== fileId || info.mimeType !== 'application/vnd.google-apps.folder' || info.trashed !== false ||
+          info.appProperties?.losa247Purpose !== 'managed-folder' ||
+          info.appProperties?.losa247FolderKey !== folderKey ||
+          !Array.isArray(info.parents) || info.parents.length !== 1 || info.parents[0] !== rootId ||
+          info.capabilities?.canAddChildren !== true) {
+        throw new DriveSourceError('INVALID_SOURCE');
+      }
+      return { id: info.id as string, name: (typeof info.name === 'string' ? info.name : name) };
+    };
+    try {
+      return await inspect();
+    } catch (error) {
+      if (!(error instanceof DriveSourceError) || error.status !== 404) throw error;
+    }
+    await this.#createFolder(fileId, name, signal, {
+      parents: [rootId],
+      appProperties: { losa247Purpose: 'managed-folder', losa247FolderKey: folderKey },
+    });
+    return inspect();
   }
 
   /** The caller must durably reserve the generated ID before creating the folder. */

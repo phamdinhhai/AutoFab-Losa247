@@ -216,11 +216,19 @@ export const CustomVariables: FC<{
         ]
           .filter(Boolean)
           .join('&');
-        const { url } = await (
-          await fetch(
-            `/integrations/social/${identifier}${query ? `?${query}` : ''}`
-          )
-        ).json();
+        const response = await fetch(
+          `/integrations/social/${identifier}${query ? `?${query}` : ''}`
+        );
+        const body = await response.json().catch(() => null);
+        const url = typeof body?.url === 'string' ? body.url.trim() : '';
+        if (!response.ok || !url) {
+          toaster.show(
+            (typeof body?.message === 'string' && body.message) ||
+              t('failed_to_connect_to_provider', 'Failed to connect to provider'),
+            'warning'
+          );
+          return;
+        }
         modals.closeAll();
         gotoUrl(
           `/integrations/social/${identifier}?state=${url}&code=${btoa(
@@ -540,8 +548,16 @@ export const AddProviderComponent: FC<{
           let url: string;
           try {
             const response = await fetch(socialUrl());
-            const data = await response.json();
-            url = data.url;
+            const data = await response.json().catch(() => null);
+            url = typeof data?.url === 'string' ? data.url.trim() : '';
+            if (!response.ok || !url) {
+              toaster.show(
+                (typeof data?.message === 'string' && data.message) ||
+                  t('failed_to_connect_to_provider', 'Failed to connect to provider'),
+                'warning'
+              );
+              return;
+            }
           } catch {
             toaster.show(
               t('failed_to_connect_to_provider', 'Failed to connect to provider'),
@@ -735,8 +751,16 @@ export const AddProviderComponent: FC<{
             let url: string;
             try {
               const response = await fetch(socialUrl());
-              const data = await response.json();
-              url = data.url;
+              const data = await response.json().catch(() => null);
+              url = typeof data?.url === 'string' ? data.url.trim() : '';
+              if (!response.ok || !url) {
+                toaster.show(
+                  (typeof data?.message === 'string' && data.message) ||
+                    t('failed_to_connect_to_provider', 'Failed to connect to provider'),
+                  'warning'
+                );
+                return;
+              }
             } catch {
               toaster.show(
                 t('failed_to_connect_to_provider', 'Failed to connect to provider'),

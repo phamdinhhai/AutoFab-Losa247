@@ -12,7 +12,7 @@ import {
 import { ContentDraftReviewStatus, Organization, User } from '@prisma/client';
 import type { Readable } from 'node:stream';
 import {
-  DRAFT_COMMAND_ID, DRAFT_MAX_ATTACHMENTS,
+  DRAFT_COMMAND_ID, DRAFT_MAX_ATTACHMENTS, type DraftReviewQueue,
 } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft-material';
 import { ContentDraftService } from '@postmill-ai/nestjs-libraries/database/prisma/content-drafts/content-draft.service';
 import { MarketingCoreAiService } from '@postmill-ai/nestjs-libraries/ai/marketing-core/marketing-core-ai.service';
@@ -237,14 +237,23 @@ export class ContentDraftsController {
     @GetOrgFromRequest() org: Organization,
     @Query('page', new DefaultValuePipe(0), ParseIntPipe) page: number,
     @Query('status', new ParseEnumPipe(ContentDraftReviewStatus, { optional: true })) status?: ContentDraftReviewStatus,
+    @Query('queue') queue?: DraftReviewQueue,
   ) {
-    return this.drafts.reviews(org.id, undefined, page, status);
+    const allowedQueues: ReadonlySet<string> = new Set(['ALL', 'HUMAN', 'AI', 'HYBRID', 'PACKAGE', 'CHANGES_REQUESTED']);
+    const safeQueue = queue && allowedQueues.has(queue) ? queue : undefined;
+    return this.drafts.reviews(org.id, undefined, page, status, safeQueue);
   }
 
   @Get('/ai-models')
   @RequirePermission('ai-config', 'read')
   studioAiModels(@GetOrgFromRequest() org: Organization) {
     return this.studioAi.settings(org.id);
+  }
+
+  @Get('/ai-models/catalog')
+  @RequirePermission('ai-config', 'read')
+  studioAiCatalog(@GetOrgFromRequest() org: Organization) {
+    return this.studioAi.discoverModels(org.id);
   }
 
   @Put('/ai-models')
@@ -256,6 +265,17 @@ export class ContentDraftsController {
     @Body() body: StudioModelSettingsDto,
   ) {
     return this.studioAi.updateSettings(org.id, user.id, body.textModel, body.imageModel);
+  }
+
+  @Get('/ai-executions')
+  @RequirePermission('ai-config', 'read')
+  @Header('Cache-Control', 'private, no-store')
+  listStudioAiExecutions(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+  ) {
+    return this.studioAi.listExecutions(org.id, user.id, true, limit);
   }
 
   @Get('/ai-executions/:id')
@@ -278,6 +298,17 @@ export class ContentDraftsController {
     @Param('id') id: string,
   ) {
     return this.studioAi.reconcile(org.id, user.id, id);
+  }
+
+  @Post('/ai-executions/:id/reconcile-org')
+  @RequirePermission('ai-config', 'update')
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  reconcileOrgStudioAiExecution(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+  ) {
+    return this.studioAi.reconcile(org.id, user.id, id, true);
   }
 
   @Post('/ai-images')

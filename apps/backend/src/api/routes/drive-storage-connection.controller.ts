@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Header, Post, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { IsString, Length, Matches } from 'class-validator';
 import type { Organization, User } from '@prisma/client';
@@ -17,6 +17,11 @@ class DriveOAuthCompletionDto {
   code!: string;
 }
 
+class DriveSelectRootDto {
+  @Matches(/^[A-Za-z0-9_-]{1,256}$/)
+  rootId!: string;
+}
+
 @ApiExcludeController()
 @Controller('/settings/storage/drive')
 @UseGuards(OrgRbacGuard)
@@ -24,7 +29,7 @@ export class DriveStorageConnectionController {
   constructor(private readonly drive: DriveStorageConnectionService) {}
 
   @Get('connection')
-  @RequirePermission('storage-config', 'manage')
+  @RequirePermission('media', 'read')
   status(@GetOrgFromRequest() org: Organization) {
     return this.drive.status(org.id);
   }
@@ -51,9 +56,27 @@ export class DriveStorageConnectionController {
     return this.drive.prepareRoot(org.id);
   }
 
+  @Post('root/select')
+  @RequirePermission('storage-config', 'manage')
+  selectRoot(@GetOrgFromRequest() org: Organization, @Body() body: DriveSelectRootDto) {
+    return this.drive.selectRoot(org.id, body.rootId);
+  }
+
+  @Post('folders/initialize')
+  @RequirePermission('storage-config', 'manage')
+  initializeManagedFolders(@GetOrgFromRequest() org: Organization) {
+    return this.drive.initializeManagedFolders(org.id);
+  }
+
+  @Delete('connection')
+  @RequirePermission('storage-config', 'manage')
+  disconnect(@GetOrgFromRequest() org: Organization) {
+    return this.drive.disconnect(org.id);
+  }
+
   @Get('picker/config')
   @Header('Cache-Control', 'private, no-store')
-  @RequirePermission('storage-config', 'manage')
+  @RequirePermission('media', 'create')
   pickerConfig(@GetOrgFromRequest() org: Organization) {
     return this.drive.pickerConfig(org.id);
   }

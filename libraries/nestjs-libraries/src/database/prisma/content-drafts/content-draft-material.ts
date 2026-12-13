@@ -125,15 +125,36 @@ export interface DraftTarget {
   id: string;
   name: string;
   url: string;
-  kind: 'MANUAL' | 'FACEBOOK_GROUP';
+  kind: 'MANUAL' | 'FACEBOOK_GROUP' | 'FACEBOOK_PAGE';
+}
+
+export interface DraftPublicationMetrics {
+  syncedAt: string;
+  source: 'META_GRAPH_API';
+  likes: number | null;
+  comments: number | null;
+  shares: number | null;
+  impressions: number | null;
+  reach: number | null;
 }
 
 export interface DraftReceipt {
-  status: 'MANUAL_REPORTED';
+  status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
   url: string;
   reportedById: string;
   reportedAt: string;
+  remotePostId?: string | null;
+  channelId?: string | null;
+  pageId?: string | null;
+  pageName?: string | null;
+  commandId?: string | null;
+  materialHash?: string | null;
+  errorCode?: string | null;
+  metrics?: DraftPublicationMetrics | null;
 }
+
+export type DraftProvenanceOrigin = 'HUMAN' | 'AI' | 'HYBRID';
+export type DraftReviewQueue = 'ALL' | 'HUMAN' | 'AI' | 'HYBRID' | 'PACKAGE' | 'CHANGES_REQUESTED';
 
 export function draftHash(input: unknown): string {
   return createHash('sha256').update(JSON.stringify(input)).digest('hex');

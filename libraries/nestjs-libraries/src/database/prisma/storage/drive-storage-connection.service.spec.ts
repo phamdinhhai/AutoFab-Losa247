@@ -31,6 +31,8 @@ function fixture() {
     findDriveConnection: vi.fn().mockResolvedValue(null),
     createDriveConnection: vi.fn().mockResolvedValue({}),
     updateDriveConnection: vi.fn().mockResolvedValue({ count: 1 }),
+    reconnectDriveConnection: vi.fn().mockResolvedValue({ count: 1 }),
+    disconnectDriveConnection: vi.fn().mockResolvedValue({ count: 1 }),
     reserveDriveRoot: vi.fn().mockResolvedValue({ count: 1 }),
     finishDriveCheck: vi.fn().mockResolvedValue({ count: 1 }),
   };
@@ -255,5 +257,74 @@ describe('Drive storage setup', () => {
       accessToken: 'access-token', developerKey: 'browser-key', appId: '1234567890', rootId: row.bucket,
     });
     expect(JSON.stringify(config)).not.toContain('refreshToken');
+  });
+
+  it('initializes all 6 managed folders idempotently and stores storage quota', async () => {
+    const { repository, service } = fixture();
+    const verifiedGrant = crypto.encrypt(JSON.stringify({
+      accountId: 'a', email: 'a@example.test', refreshToken: 'test-grant', verifiedRootId: row.bucket,
+    }));
+    repository.findDriveConnection.mockResolvedValue({
+      ...row, version: 'v1', credentials: verifiedGrant, lastHealthCheck: new Date(),
+    });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens));
+    const specs = [
+      ['brandKnowledge', '01_Brand_Knowledge'],
+      ['research', '02_Research'],
+      ['assets', '03_Assets'],
+      ['campaigns', '04_Campaigns'],
+      ['exports', '05_Exports'],
+      ['systemReceipts', '99_System_Receipts'],
+    ];
+    for (const [key, name] of specs) {
+      const folderId = `fld_${key}`;
+      safeFetch
+        .mockResolvedValueOnce(Response.json({ ids: [folderId] }))
+        .mockResolvedValueOnce(missing())
+        .mockResolvedValueOnce(Response.json({ id: folderId }))
+        .mockResolvedValueOnce(Response.json({
+          id: folderId, name, mimeType: 'application/vnd.google-apps.folder',
+          parents: [row.bucket], trashed: false, capabilities: { canAddChildren: true },
+          appProperties: { losa247Purpose: 'managed-folder', losa247FolderKey: key },
+        }));
+    }
+    safeFetch.mockResolvedValueOnce(Response.json({
+      storageQuota: { limit: '16106127360', usage: '1048576', usageInDrive: '524288', usageInDriveTrash: '0' },
+    }));
+
+    await service.initializeManagedFolders('org-a');
+    expect(repository.updateDriveConnection).toHaveBeenCalled();
+    const lastSaved = JSON.parse(crypto.decrypt(repository.updateDriveConnection.mock.calls.at(-1)![3]));
+    expect(Object.keys(lastSaved.managedFolders)).toHaveLength(6);
+    expect(lastSaved.quota).toEqual({
+      limitBytes: '16106127360',
+      usageBytes: '1048576',
+      usageInDriveBytes: '524288',
+      usageInDriveTrashBytes: '0',
+    });
+  });
+
+  it('disconnects stored credentials without deleting customer root reference and permits reconnect', async () => {
+    const { repository, service } = fixture();
+    repository.findDriveConnection.mockResolvedValueOnce(row);
+    repository.findDriveConnection.mockResolvedValueOnce({
+      ...row, credentials: null, lastHealthError: 'DRIVE_DISCONNECTED',
+    });
+    const statusAfterDisconnect = await service.disconnect('org-a');
+    expect(repository.disconnectDriveConnection).toHaveBeenCalledWith('org-a', row.id, credentials);
+    expect(statusAfterDisconnect.accountEmail).toBeNull();
+    expect(statusAfterDisconnect.healthCode).toBe('DRIVE_DISCONNECTED');
+
+    const state = new URL((await service.start('org-a', 'owner')).url).searchParams.get('state')!;
+    repository.findDriveConnection.mockResolvedValueOnce({
+      ...row, credentials: null, lastHealthError: 'DRIVE_DISCONNECTED',
+    });
+    repository.findDriveConnection.mockResolvedValueOnce({
+      ...row, lastHealthError: 'DRIVE_ROOT_RECHECK_REQUIRED',
+    });
+    safeFetch.mockResolvedValueOnce(Response.json(tokens))
+      .mockResolvedValueOnce(Response.json({ user: { permissionId: 'a', emailAddress: 'a@example.test' } }));
+    await service.complete('org-a', 'owner', state, 'code');
+    expect(repository.reconnectDriveConnection).toHaveBeenCalledOnce();
   });
 });

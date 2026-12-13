@@ -498,6 +498,71 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
     }
   };
 
+  const pickFromGoogleDrive = async () => {
+    if (isImporting || isUploading || !availability.data?.ready) return;
+    try {
+      const response = await fetch('/settings/storage/drive/picker/config');
+      if (!response.ok) {
+        toaster.show(t('drive_picker_unavailable', 'Google Picker is not configured or Drive is not ready.'), 'warning');
+        return;
+      }
+      const config = await response.json();
+      await new Promise<void>((resolve, reject) => {
+        if ((window as any).google?.picker) {
+          resolve();
+          return;
+        }
+        const script = document.createElement('script');
+        const timer = window.setTimeout(() => fail(), 15_000);
+        function fail() {
+          window.clearTimeout(timer);
+          script.remove();
+          reject(new Error('Picker unavailable'));
+        }
+        script.src = 'https://apis.google.com/js/api.js';
+        script.async = true;
+        script.onload = () => {
+          if (!(window as any).gapi?.load) {
+            fail();
+            return;
+          }
+          (window as any).gapi.load('picker', {
+            callback: () => {
+              if (!(window as any).google?.picker) {
+                fail();
+                return;
+              }
+              window.clearTimeout(timer);
+              resolve();
+            },
+          });
+        };
+        script.onerror = fail;
+        document.head.appendChild(script);
+      });
+      const g = (window as any).google;
+      const picker = new g.picker.PickerBuilder()
+        .addView(g.picker.ViewId.DOCS)
+        .setOAuthToken(config.accessToken)
+        .setDeveloperKey(config.developerKey)
+        .setAppId(config.appId)
+        .setCallback((data: { action?: string; docs?: Array<{ id?: string; name?: string; url?: string; resourceKey?: string }> }) => {
+          if (data.action === g.picker.Action.PICKED && data.docs?.[0]?.id) {
+            const doc = data.docs[0];
+            const link = new URL('https://drive.google.com/open');
+            link.searchParams.set('id', doc.id!);
+            if (doc.resourceKey) link.searchParams.set('resourcekey', doc.resourceKey);
+            setDriveLink(link.href);
+            setDriveName(doc.name || doc.id!);
+          }
+        })
+        .build();
+      picker.setVisible(true);
+    } catch {
+      toaster.show(t('drive_picker_unavailable', 'Google Picker is not configured or Drive is not ready.'), 'warning');
+    }
+  };
+
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
     e.stopPropagation();
@@ -710,10 +775,16 @@ export const MediaSelectorModal: React.FC<MediaSelectorModalProps> = ({
                     label={t('drive_import_name', 'Copy name')}
                     aria-label={t('drive_import_name', 'Copy name')}
                     onChange={(event) => setDriveName(event.target.value)} disabled={isImporting} />
-                  <Button secondary loading={isImporting} onClick={() => void importFromDrive()}
-                    disabled={isUploading || !driveLink.trim() || !driveName.trim()}>
-                    {t('drive_import_action', 'Import from Google Drive')}
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button secondary type="button" onClick={() => void pickFromGoogleDrive()}
+                      disabled={isUploading || isImporting}>
+                      {t('drive_open_picker', 'Choose Drive files')}
+                    </Button>
+                    <Button secondary loading={isImporting} onClick={() => void importFromDrive()}
+                      disabled={isUploading || !driveLink.trim() || !driveName.trim()}>
+                      {t('drive_import_action', 'Import from Google Drive')}
+                    </Button>
+                  </div>
                 </div>
               )}
               <FileManager

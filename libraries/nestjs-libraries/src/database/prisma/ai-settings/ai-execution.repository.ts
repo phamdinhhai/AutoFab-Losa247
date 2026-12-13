@@ -126,6 +126,40 @@ export class AIExecutionRepository {
     });
   }
 
+  listRecent(organizationId: string, limit = 25, actorId?: string) {
+    const capped = Math.max(1, Math.min(50, limit));
+    return this.prisma.aIExecution.findMany({
+      where: { organizationId, ...(actorId ? { actorId } : {}) },
+      orderBy: { createdAt: 'desc' },
+      take: capped,
+    });
+  }
+
+  async getBudgetSummary(organizationId: string) {
+    const [org, pendingReconciliations] = await Promise.all([
+      this.prisma.organization.findUnique({
+        where: { id: organizationId },
+        select: { aiBudgetDailyCap: true, aiBudgetMonthlyCap: true, aiBudgetAlertThresholdPct: true },
+      }),
+      this.prisma.aIExecution.count({
+        where: {
+          organizationId,
+          OR: [
+            { status: 'UNKNOWN' },
+            { outcomeCode: { in: [MANAGED_IMAGE_PENDING, MANAGED_IMAGE_RECONCILIATION] } },
+          ],
+        },
+      }),
+    ]);
+    return {
+      dailyCapUsd: org?.aiBudgetDailyCap ?? null,
+      monthlyCapUsd: org?.aiBudgetMonthlyCap ?? null,
+      alertThresholdPct: org?.aiBudgetAlertThresholdPct ?? null,
+      budgetConfigured: org?.aiBudgetDailyCap != null || org?.aiBudgetMonthlyCap != null,
+      pendingReconciliations,
+    };
+  }
+
   async findReplay(organizationId: string, actorId: string, commandId: string, requestHash: string) {
     const previous = await this.prisma.aIExecution.findUnique({
       where: { organizationId_commandId: { organizationId, commandId } },

@@ -20,9 +20,12 @@ import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import {
   useCompetitorSources,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
+import { MetaManualTokenPanel } from './meta-manual-token.panel';
+import { OpenRouterOperationsPanel } from './openrouter-operations.panel';
 
 interface DriveConnectionStatus {
   configured: boolean;
+  pickerConfigured?: boolean;
   accountEmail: string | null;
   rootId: string | null;
   lastCheckedAt: string | null;
@@ -30,6 +33,9 @@ interface DriveConnectionStatus {
   healthCode?: string | null;
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
   managedUploadReady?: boolean;
+  managedFolders?: Record<string, { id: string; name: string }> | null;
+  managedFoldersReady?: boolean;
+  quota?: { limitBytes: string | null; usageBytes: string | null } | null;
 }
 
 export const IntegrationCenterComponent: FC = () => {
@@ -72,6 +78,10 @@ export const IntegrationCenterComponent: FC = () => {
   const [mintedKey, setMintedKey] = useState<string | null>(null);
   const [clipperError, setClipperError] = useState<string | null>(null);
   const [busyClipper, setBusyClipper] = useState(false);
+  const [driveActionBusy, setDriveActionBusy] = useState<'prepare' | 'folders' | null>(null);
+  const [driveFeedback, setDriveFeedback] = useState<{ error: boolean; text: string } | null>(null);
+  const [channelActionBusy, setChannelActionBusy] = useState<string | null>(null);
+  const [channelFeedback, setChannelFeedback] = useState<Record<string, { error: boolean; text: string }>>({});
   const [platformSearch, setPlatformSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<'facebook' | 'instagram' | 'drive' | 'ai' | 'clipper'>('facebook');
   const [selectedIntent, setSelectedIntent] = useState<'publish' | 'research' | 'analytics'>('publish');
@@ -82,6 +92,85 @@ export const IntegrationCenterComponent: FC = () => {
   );
   const isAdmin =
     permissions.isResolved && permissions.isAdmin;
+  const canManageChannels =
+    permissions.isResolved && permissions.hasPermission('channels', 'manage');
+  const canManageStorage =
+    permissions.isResolved && permissions.hasPermission('storage-config', 'manage');
+  const canReadAiConfig =
+    permissions.isResolved && permissions.hasPermission('ai-config', 'read');
+  const canUpdateAiConfig =
+    permissions.isResolved && permissions.hasPermission('ai-config', 'update');
+
+  const handleDriveAction = async (action: 'prepare' | 'folders') => {
+    setDriveActionBusy(action);
+    setDriveFeedback(null);
+    try {
+      const endpoint = action === 'prepare'
+        ? '/settings/storage/drive/root/prepare'
+        : '/settings/storage/drive/folders/initialize';
+      const res = await fetch(endpoint, { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(typeof body?.code === 'string' ? body.code : t('drive_connection_error', 'Could not complete the Google Drive request.'));
+      }
+      await mutateDriveStatus(body, { revalidate: false });
+      setDriveFeedback({
+        error: false,
+        text: action === 'prepare'
+          ? t('drive_folder_checked', 'Folder write and read verified.')
+          : t('drive_managed_folders_ready', 'Managed Drive folders initialized and verified.'),
+      });
+    } catch (err) {
+      setDriveFeedback({
+        error: true,
+        text: err instanceof Error ? err.message : t('drive_connection_error', 'Could not complete the Google Drive request.'),
+      });
+      await mutateDriveStatus();
+    } finally {
+      setDriveActionBusy(null);
+    }
+  };
+
+  const handleChannelVerify = async (channelId: string, mode: 'verify' | 'read-only-sync') => {
+    setChannelActionBusy(`${channelId}:${mode}`);
+    try {
+      const res = await fetch(`/integrations/meta/${encodeURIComponent(channelId)}/${mode}`, { method: 'POST' });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || body?.ok === false) {
+        throw new Error(
+          typeof body?.error === 'string'
+            ? body.error
+            : typeof body?.message === 'string'
+              ? body.message
+              : t('meta_verify_failed', 'Verification failed.'),
+        );
+      }
+      await mutateIntegrations();
+      const text = mode === 'verify'
+        ? t('meta_channel_verified_msg', 'Verified ({{caps}})', {
+            caps: [
+              body?.capabilities?.canRead ? 'Read' : null,
+              body?.capabilities?.canPublish ? 'Publish' : null,
+              body?.capabilities?.canAnalyze ? 'Analytics' : null,
+            ].filter(Boolean).join(', ') || 'Read',
+          })
+        : t('meta_readonly_sync_msg', 'Read-only sync OK · {{count}} recent posts · Insights: {{insights}}', {
+            count: body?.postCount ?? 0,
+            insights: body?.insightsAvailable ? t('available', 'Available') : t('unavailable', 'Unavailable'),
+          });
+      setChannelFeedback((prev) => ({ ...prev, [channelId]: { error: false, text } }));
+    } catch (err) {
+      setChannelFeedback((prev) => ({
+        ...prev,
+        [channelId]: {
+          error: true,
+          text: err instanceof Error ? err.message : t('meta_verify_failed', 'Verification failed.'),
+        },
+      }));
+    } finally {
+      setChannelActionBusy(null);
+    }
+  };
 
   const handleMintClipperKey = async () => {
     setBusyClipper(true);
@@ -293,12 +382,12 @@ export const IntegrationCenterComponent: FC = () => {
                 ))}
               </div>
               <div className="flex flex-wrap items-center justify-end gap-[10px]">
-                {selectedIntent === 'publish' && isAdmin && (
+                {selectedIntent === 'publish' && canManageChannels && (
                   <Link href="/settings/channels" className="text-[13px] font-[600] underline">
                     {t('integ_configure_facebook_app', 'Configure Facebook App (App ID and Secret)')}
                   </Link>
                 )}
-                {selectedIntent === 'publish' && isAdmin && (
+                {selectedIntent === 'publish' && canManageChannels && (
                   <Button onClick={addChannel}>
                     {t('integ_continue_oauth', 'Continue OAuth Connection')}
                   </Button>
@@ -320,6 +409,9 @@ export const IntegrationCenterComponent: FC = () => {
                   </Link>
                 )}
               </div>
+              {selectedPlatform === 'facebook' && canManageChannels && (
+                <MetaManualTokenPanel onConnected={() => mutateIntegrations()} />
+              )}
             </>
           ) : selectedPlatform === 'drive' ? (
             <div className="flex flex-col gap-[10px]">
@@ -334,10 +426,34 @@ export const IntegrationCenterComponent: FC = () => {
                 />
                 {driveStatus?.accountEmail && <span className="text-[12px] text-newTableText">{driveStatus.accountEmail}</span>}
                 {driveStatus?.rootAccess && <span className="text-[12px] text-newTableText">{driveStatus.rootAccess}</span>}
+                {driveStatus?.managedFoldersReady && (
+                  <StatusPill status="green" label={t('drive_managed_folders_badge', 'Managed folders ready')} />
+                )}
+                {driveStatus?.pickerConfigured && (
+                  <StatusPill status="blue" label="Google Picker" />
+                )}
               </div>
+              {driveStatus?.rootId && driveStatus.lastCheckedAt && (
+                <div className="flex flex-wrap items-center gap-[10px] text-[12px] text-newTableText">
+                  <a
+                    href={`https://drive.google.com/drive/folders/${encodeURIComponent(driveStatus.rootId)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-[600] text-btnPrimaryAccent underline"
+                  >
+                    {t('drive_open_folder', 'Open workspace folder in Drive')}
+                  </a>
+                  <span>{t('drive_last_verified', 'Last verified: {{date}}', { date: new Date(driveStatus.lastCheckedAt).toLocaleString() })}</span>
+                </div>
+              )}
               {driveStatusError && (
                 <p role="alert" className="text-[12px] text-dangerText">
                   {t('integ_drive_status_unavailable', 'Drive status is unavailable for this member.')}
+                </p>
+              )}
+              {driveFeedback && (
+                <p role={driveFeedback.error ? 'alert' : 'status'} className={`text-[12px] ${driveFeedback.error ? 'text-dangerText' : 'text-positive'}`}>
+                  {driveFeedback.text}
                 </p>
               )}
               <p className="text-[13px] text-newTableText">
@@ -349,6 +465,28 @@ export const IntegrationCenterComponent: FC = () => {
                 <Button secondary onClick={() => void mutateDriveStatus()}>
                   {t('refresh', 'Refresh')}
                 </Button>
+                {canManageStorage && driveStatus?.accountEmail && (
+                  <Button
+                    secondary
+                    loading={driveActionBusy === 'prepare'}
+                    disabled={driveActionBusy !== null}
+                    onClick={() => void handleDriveAction('prepare')}
+                  >
+                    {t('drive_check_folder', 'Check folder access')}
+                  </Button>
+                )}
+                {canManageStorage && driveStatus?.rootAccess === 'WRITABLE' && (
+                  <Button
+                    secondary
+                    loading={driveActionBusy === 'folders'}
+                    disabled={driveActionBusy !== null}
+                    onClick={() => void handleDriveAction('folders')}
+                  >
+                    {driveStatus.managedFoldersReady
+                      ? t('drive_verify_managed_folders', 'Verify managed folders')
+                      : t('drive_init_managed_folders', 'Initialize managed folders')}
+                  </Button>
+                )}
                 <Link
                   href="/settings/storage/providers"
                   className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
@@ -358,19 +496,17 @@ export const IntegrationCenterComponent: FC = () => {
               </div>
             </div>
           ) : selectedPlatform === 'ai' ? (
-            <div className="flex flex-wrap items-center justify-between gap-[10px]">
+            <div className="flex flex-col gap-[10px]">
               <p className="text-[13px] text-newTableText">
                 {t(
                   'integ_group_ai_desc',
                   'Bring-your-own API key (encrypted at rest) powers competitor scoring, AI Content Studio, Daily Brief, and image generation. No hidden fallback keys.',
                 )}
               </p>
-              <Link
-                href="/settings/ai/llm-providers"
-                className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
-              >
-                {t('integ_manage_ai', 'Configure AI Providers →')}
-              </Link>
+              <OpenRouterOperationsPanel
+                canReadConfig={canReadAiConfig}
+                canUpdateConfig={canUpdateAiConfig}
+              />
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-[10px]">
@@ -433,29 +569,66 @@ export const IntegrationCenterComponent: FC = () => {
             {channels.map((ch) => (
               <div
                 key={ch.id}
-                className="flex items-center justify-between gap-[10px] rounded-[10px] border border-newTableBorder bg-newBgColor p-[12px]"
+                className="flex flex-col gap-[8px] rounded-[10px] border border-newTableBorder bg-newBgColor p-[12px]"
               >
-                <div className="min-w-0">
-                  <div className="text-[13px] font-[600] truncate">{ch.name}</div>
-                  <div className="text-[11px] uppercase text-newTableText">
-                    {ch.identifier}
+                <div className="flex items-center justify-between gap-[10px]">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-[600] truncate">{ch.name}</div>
+                    <div className="text-[11px] uppercase text-newTableText">
+                      {ch.identifier}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-[4px]">
+                    <StatusPill
+                      status={ch.disabled || ch.refreshNeeded ? 'red' : ch.inBetweenSteps ? 'amber' : 'green'}
+                      label={ch.disabled
+                        ? t('workspace_status_disabled', 'Disabled')
+                        : ch.refreshNeeded
+                          ? t('workspace_status_reconnect', 'Reconnect required')
+                          : ch.inBetweenSteps
+                            ? t('workspace_status_page_pending', 'Page selection pending')
+                            : t('workspace_status_connected', 'Connected')}
+                    />
+                    {ch.identifier === 'facebook' && !ch.disabled && !ch.inBetweenSteps && !ch.refreshNeeded && (
+                      <span className="text-[10px] text-newTableText">{t('meta_page_binding_ready', 'Page binding ready')}</span>
+                    )}
                   </div>
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-[4px]">
-                  <StatusPill
-                    status={ch.disabled || ch.refreshNeeded ? 'red' : ch.inBetweenSteps ? 'amber' : 'green'}
-                    label={ch.disabled
-                      ? t('workspace_status_disabled', 'Disabled')
-                      : ch.refreshNeeded
-                        ? t('workspace_status_reconnect', 'Reconnect required')
-                        : ch.inBetweenSteps
-                          ? t('workspace_status_page_pending', 'Page selection pending')
-                          : t('workspace_status_connected', 'Connected')}
-                  />
-                  {ch.identifier === 'facebook' && !ch.disabled && !ch.inBetweenSteps && !ch.refreshNeeded && (
-                    <span className="text-[10px] text-newTableText">{t('meta_page_binding_ready', 'Page binding ready')}</span>
-                  )}
-                </div>
+                {ch.identifier === 'facebook' && canManageChannels && (
+                  <div className="flex flex-wrap items-center gap-[6px]">
+                    <Button
+                      secondary
+                      type="button"
+                      loading={channelActionBusy === `${ch.id}:verify`}
+                      disabled={channelActionBusy !== null}
+                      onClick={() => void handleChannelVerify(ch.id, 'verify')}
+                    >
+                      {t('verify', 'Verify')}
+                    </Button>
+                    <Button
+                      secondary
+                      type="button"
+                      loading={channelActionBusy === `${ch.id}:read-only-sync`}
+                      disabled={channelActionBusy !== null || ch.disabled || ch.inBetweenSteps}
+                      onClick={() => void handleChannelVerify(ch.id, 'read-only-sync')}
+                    >
+                      {t('meta_readonly_sync_btn', 'Read-only Sync')}
+                    </Button>
+                    {ch.refreshNeeded && (
+                      <Button secondary type="button" onClick={addChannel}>
+                        {t('reconnect', 'Reconnect')}
+                      </Button>
+                    )}
+                  </div>
+                )}
+                {channelFeedback[ch.id] && (
+                  <p
+                    role={channelFeedback[ch.id].error ? 'alert' : 'status'}
+                    className={`text-[11px] ${channelFeedback[ch.id].error ? 'text-dangerText' : 'text-positive'}`}
+                  >
+                    {channelFeedback[ch.id].text}
+                  </p>
+                )}
               </div>
             ))}
           </div>
