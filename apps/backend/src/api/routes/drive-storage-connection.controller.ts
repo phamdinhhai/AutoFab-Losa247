@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post, UseGuards } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { IsString, Length, Matches } from 'class-validator';
 import type { Organization, User } from '@prisma/client';
@@ -52,6 +52,7 @@ export class DriveStorageConnectionController {
   }
 
   @Get('picker/config')
+  @Header('Cache-Control', 'private, no-store')
   @RequirePermission('storage-config', 'manage')
   pickerConfig(@GetOrgFromRequest() org: Organization) {
     return this.drive.pickerConfig(org.id);

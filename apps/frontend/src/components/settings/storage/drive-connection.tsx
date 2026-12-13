@@ -20,7 +20,7 @@ interface DriveConnection {
   managedUploadReady?: boolean;
   rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
 }
-interface PickerDocument { id?: string; name?: string; mimeType?: string; url?: string; resourceKey?: string }
+interface PickerDocument { id?: string; name?: string; url?: string; resourceKey?: string }
 
 declare global {
   interface Window {
@@ -82,7 +82,7 @@ export function DriveConnectionCard() {
   }
 
   async function openPicker() {
-    if (pickerBusy || connection.data?.rootAccess !== 'WRITABLE') return;
+    if (pickerBusy || !connection.data?.managedUploadReady) return;
     setPickerBusy(true);
     setError(false);
     try {
@@ -90,19 +90,34 @@ export function DriveConnectionCard() {
       if (!response.ok) throw new Error('Picker configuration unavailable');
       const config = await response.json();
       await new Promise<void>((resolve, reject) => {
-        const finish = () => resolve();
-        if (window.google?.picker) return finish();
+        if (window.google?.picker) {
+          resolve();
+          return;
+        }
         const script = document.createElement('script');
+        const timer = window.setTimeout(() => fail(), 15_000);
+        function fail() {
+          window.clearTimeout(timer);
+          script.remove();
+          reject(new Error('Picker unavailable'));
+        }
         script.src = 'https://apis.google.com/js/api.js';
         script.async = true;
         script.onload = () => {
           if (!window.gapi?.load) {
-            reject(new Error('Picker unavailable'));
+            fail();
             return;
           }
-          window.gapi.load('picker', { callback: finish });
+          window.gapi.load('picker', { callback: () => {
+            if (!window.google?.picker) {
+              fail();
+              return;
+            }
+            window.clearTimeout(timer);
+            resolve();
+          } });
         };
-        script.onerror = () => reject(new Error('Picker script unavailable'));
+        script.onerror = fail;
         document.head.appendChild(script);
       });
       const picker = new window.google.picker.PickerBuilder()
@@ -125,22 +140,33 @@ export function DriveConnectionCard() {
   }
 
   async function importPicked(document: PickerDocument) {
-    if (!document.id || importing) return;
-    setImporting(document.id);
-    setImportStatus((current) => ({ ...current, [document.id!]: 'Importing…' }));
+    const fileId = document.id;
+    if (!fileId || importing || !connection.data?.managedUploadReady) return;
+    setImporting(fileId);
+    setImportStatus((current) => ({ ...current, [fileId]: t('drive_picker_importing', 'Importing…') }));
     try {
-      const linkUrl = new URL(document.url || 'https://drive.google.com/open');
-      if (!document.url) linkUrl.searchParams.set('id', document.id);
-      if (document.resourceKey) linkUrl.searchParams.set('resourcekey', document.resourceKey);
-      const link = linkUrl.href;
+      const link = new URL('https://drive.google.com/open');
+      link.searchParams.set('id', fileId);
+      let resourceKey = document.resourceKey;
+      if (!resourceKey && document.url) {
+        try {
+          const sourceUrl = new URL(document.url);
+          if (sourceUrl.protocol === 'https:' && /(^|\.)google\.com$/i.test(sourceUrl.hostname)) {
+            resourceKey = sourceUrl.searchParams.get('resourcekey') || undefined;
+          }
+        } catch {
+          resourceKey = undefined;
+        }
+      }
+      if (resourceKey) link.searchParams.set('resourcekey', resourceKey);
       const scope = JSON.stringify([user?.orgId, user?.id, 'picker']);
-      await importDriveFile(fetch, link, document.name || document.id, scope, commands.current, new AbortController().signal);
-      setImportStatus((current) => ({ ...current, [document.id!]: 'Managed copy verified' }));
+      await importDriveFile(fetch, link.href, document.name || fileId, scope, commands.current, new AbortController().signal);
+      setImportStatus((current) => ({ ...current, [fileId]: t('drive_picker_import_verified', 'Managed copy verified') }));
     } catch (error) {
       const status = error instanceof DriveUploadClientError && error.kind === 'pending'
-        ? 'Import pending reconciliation'
-        : 'Import failed. Check access and retry.';
-      setImportStatus((current) => ({ ...current, [document.id!]: status }));
+        ? t('drive_picker_import_pending', 'Import pending reconciliation')
+        : t('drive_picker_import_failed', 'Import failed. Check access and retry.');
+      setImportStatus((current) => ({ ...current, [fileId]: status }));
     } finally {
       setImporting(null);
     }
@@ -174,7 +200,7 @@ export function DriveConnectionCard() {
           {connected && <Button secondary disabled={busy} onClick={() => void run('root/prepare')}>
             {connection.data.rootId ? t('drive_check_folder', 'Check folder access') : t('drive_create_folder', 'Create workspace folder')}
           </Button>}
-          {connected && connection.data.rootAccess === 'WRITABLE' && (
+          {connected && connection.data.managedUploadReady && (
             <Button secondary disabled={busy || pickerBusy} onClick={() => void openPicker()}>
               {t('drive_open_picker', 'Choose Drive files')}
             </Button>
@@ -182,10 +208,10 @@ export function DriveConnectionCard() {
         </div>
       )}
       {pickedDocuments.length > 0 && <div className="flex flex-col gap-2">
-        <p role="status" className="text-sm">{t('drive_picker_selected', 'Selected Drive files')}: {pickedDocuments.map(({ id }) => id).filter(Boolean).join(', ')}</p>
+        <p className="text-sm">{t('drive_picker_selected', 'Selected Drive files')}</p>
         {pickedDocuments.map((document) => document.id && <div key={document.id} className="flex flex-wrap items-center gap-2 text-sm">
           <span>{document.name || document.id}</span>
-          <Button secondary disabled={Boolean(importing)} onClick={() => void importPicked(document)}>{t('drive_import_selected', 'Import managed copy')}</Button>
+          <Button secondary disabled={Boolean(importing) || !connection.data?.managedUploadReady} onClick={() => void importPicked(document)}>{t('drive_import_selected', 'Import managed copy')}</Button>
           {importStatus[document.id] && <span role="status">{importStatus[document.id]}</span>}
         </div>)}
       </div>}
