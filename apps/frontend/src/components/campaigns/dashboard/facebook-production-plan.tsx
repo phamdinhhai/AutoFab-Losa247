@@ -15,6 +15,7 @@ import { Input } from '@postmill-ai/react/form/input';
 import { Select } from '@postmill-ai/react/form/select';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { useTeamMembers, type TeamMemberItem } from '@postmill-ai/frontend/components/settings/roles/hooks/use-roles';
 import { EmptyState } from '@postmill-ai/frontend/components/ui/empty-state';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
@@ -51,7 +52,6 @@ function useProductionPlans(campaignId: string) {
       if (!response.ok) throw new Error();
       return response.json();
     },
-    { revalidateOnFocus: false },
   );
   return { ...query, endpoint };
 }
@@ -78,23 +78,39 @@ function memberName(user: TeamMemberItem['user']) {
   return user.profile?.name?.trim() || user.email;
 }
 
-function SlotWorkView({ plans, view, memberNames }: {
+function productionDraftHref(campaignId: string, plan: Plan) {
+  return plan.draftId
+    ? '/studio?draftId=' + encodeURIComponent(plan.draftId)
+    : '/studio?draft=new&campaignId=' + encodeURIComponent(campaignId) + '&plannedItemId=' + encodeURIComponent(plan.plannedItemId);
+}
+
+function SlotWorkView({ plans, view, memberNames, campaignId, canCreate }: {
   plans: Plan[];
   view: Exclude<WorkView, 'PLAN'>;
   memberNames: Map<string, string>;
+  campaignId: string;
+  canCreate: boolean;
 }) {
   const t = useT();
   const labels = useSlotRoleLabels();
+  const actorId = useUser()?.id;
+  const [mineOnly, setMineOnly] = useState(false);
+  const reviewLabels = {
+    PENDING: t('approval_pending', 'Pending approval'),
+    APPROVED: t('approval_approved', 'Approved'),
+    CHANGES_REQUESTED: t('draft_review_changes_requested', 'Changes requested'),
+    INVALIDATED: t('draft_review_invalidated', 'Invalidated'),
+  };
   const work = plans.flatMap((plan) => plan.slots
-    .filter((slot) => slot.assignment === view)
+    .filter((slot) => slot.assignment === view && (!mineOnly || slot.assigneeUserId === actorId))
     .map((slot) => ({ plan, slot })));
-  if (!work.length) return (
-    <EmptyState title={t('production_plan_no_work', 'No work in this view.')}
-      description={t('production_plan_no_work_description', 'Slots assigned to this work view will appear here.')} />
-  );
   return (
     <div className="flex flex-col gap-2" data-testid={'production-plan-work-' + view.toLowerCase()}>
-      {work.map(({ plan, slot }) => (
+      {actorId && (
+        <Checkbox disableForm checked={mineOnly} label={t('production_plan_my_work_only', 'Only my assigned work')}
+          onChange={({ target }) => setMineOnly(target.value)} />
+      )}
+      {work.length ? work.map(({ plan, slot }) => (
         <div key={plan.plannedItemId + ':' + slot.id} data-testid={'production-work-slot-' + slot.id} data-slot-role={slot.role}
           className="flex flex-wrap items-start justify-between gap-3 rounded-[8px] border border-newTableBorder p-3"
         >
@@ -103,21 +119,33 @@ function SlotWorkView({ plans, view, memberNames }: {
             <p className="text-[12px] text-newTableText">
               {labels[slot.role]} · {slot.required ? t('production_plan_required', 'Required') : t('production_plan_optional', 'Optional')}
             </p>
-            {view === 'HUMAN' && (
-              <p className="text-[12px] text-newTableText">
-                {slot.assigneeUserId
+            <p className="text-[12px] text-newTableText">
+              {slot.assigneeUserId === actorId
+                ? t('production_plan_assigned_to_me', 'Assigned to me')
+                : slot.assigneeUserId
                   ? memberNames.get(slot.assigneeUserId) || t('production_plan_current_assignee', 'Current assignee')
                   : t('production_plan_unassigned', 'Unassigned')}
-              </p>
+            </p>
+            <p className="text-[12px] text-newTableText">{slot.selectedReview
+              ? reviewLabels[slot.selectedReview.status]
+              : t('production_plan_not_submitted', 'Not submitted for review')}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {slot.dueAt && (
+              <time dateTime={slot.dueAt} title={planTimezone} className="text-[12px] text-newTableText">
+                {dayjs(slot.dueAt).tz(planTimezone).format('YYYY-MM-DD HH:mm Z')}
+              </time>
+            )}
+            {(plan.draftId || canCreate) && (
+              <Link href={productionDraftHref(campaignId, plan)} className="text-[13px] font-semibold text-btnPrimaryAccent underline">
+                {plan.draftId ? t('production_plan_open_draft', 'Open draft') : t('production_plan_new_draft', 'New campaign draft')}
+              </Link>
             )}
           </div>
-          {slot.dueAt && (
-            <time dateTime={slot.dueAt} title={planTimezone} className="text-[12px] text-newTableText">
-              {dayjs(slot.dueAt).tz(planTimezone).format('YYYY-MM-DD HH:mm Z')}
-            </time>
-          )}
         </div>
-      ))}
+      )) : <EmptyState title={t('production_plan_no_work', 'No work in this view.')}
+        description={mineOnly ? t('production_plan_no_my_work', 'You have no assigned work in this view.') : t('production_plan_no_work_description', 'Slots assigned to this work view will appear here.')} />}
     </div>
   );
 }
@@ -205,9 +233,7 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, onSave, team, te
     </div>
   ) : <p role="status" className="text-[13px] text-newTableText">{t('loading', 'Loading')}</p>;
 
-  const draftHref = data.draftId
-    ? '/studio?draftId=' + encodeURIComponent(data.draftId)
-    : '/studio?draft=new&campaignId=' + encodeURIComponent(campaignId) + '&plannedItemId=' + encodeURIComponent(data.plannedItemId);
+  const draftHref = productionDraftHref(campaignId, data);
   const mediaSlots = slots.filter(({ role }) => role !== 'TEXT').length;
 
   return (
@@ -248,14 +274,15 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, onSave, team, te
               />
               <Select disableForm hideErrors label={assignment} aria-label={assignment} name={id + '-assignment'}
                 data-testid="production-slot-assignment" disabled={video} value={slot.assignment}
-                onChange={(event) => editSlot({
-                  ...slot, assignment: event.target.value === 'AI' ? 'AI' : 'HUMAN', assigneeUserId: null,
-                })}
+                onChange={(event) => {
+                  const assignment = event.target.value === 'AI' ? 'AI' : 'HUMAN';
+                  editSlot({ ...slot, assignment, assigneeUserId: assignment === 'AI' && role === 'IMAGE' ? null : slot.assigneeUserId });
+                }}
               >
                 <option value="HUMAN">{human}</option>
                 {!video && <option value="AI">{t('production_plan_ai', 'AI')}</option>}
               </Select>
-              {slot.assignment === 'HUMAN' && (
+              {(slot.assignment === 'HUMAN' || role === 'TEXT') && (
                 <Select disableForm hideErrors label={assignee} aria-label={assignee} name={id + '-assignee'}
                   disabled={!team && !slot.assigneeUserId} value={slot.assigneeUserId ?? ''}
                   onChange={(event) => editSlot({ ...slot, assigneeUserId: event.target.value || null })}
@@ -280,7 +307,7 @@ function SlotEditor({ campaignId, endpoint, canCreate, canEdit, onSave, team, te
           </fieldset>
         );
       })}
-      {chooseAssignees && slots.some(({ assignment }) => assignment === 'HUMAN') && (
+      {chooseAssignees && slots.some(({ assignment, role }) => assignment === 'HUMAN' || role === 'TEXT') && (
         <Button type="button" className="self-start" secondary onClick={chooseAssignees}>
           {t('production_plan_choose_assignees', 'Choose assignees')}
         </Button>
@@ -326,15 +353,14 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
   const [selection, setSelection] = useState<string>();
   const [view, setView] = useState<WorkView>('PLAN');
   const [showAssignees, setShowAssignees] = useState(false);
-  const [openedHumanWork, setOpenedHumanWork] = useState(false);
+  const [openedWork, setOpenedWork] = useState(false);
   const [title, setTitle] = useState('');
   const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState(false);
   const createCommand = useRef<{ id: string; title: string } | null>(null);
   const plans = [...new Map(data?.flatMap(({ items }) => items.map((plan) => [plan.plannedItemId, plan] as const))).values()];
   const selected = plans.find(({ plannedItemId }) => plannedItemId === selection) ?? plans[0];
-  const needsMemberNames = openedHumanWork && plans.some((plan) =>
-    plan.slots.some((slot) => slot.assignment === 'HUMAN' && slot.assigneeUserId));
+  const needsMemberNames = openedWork && plans.some((plan) => plan.slots.some((slot) => slot.assigneeUserId));
   const { data: team, error: teamError } = useTeamMembers(canListMembers && (
     (canEdit && showAssignees) || needsMemberNames
   ));
@@ -377,8 +403,8 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
 
   const viewItems = [
     { key: 'PLAN', label: t('production_plan_view_plan', 'Plan editor'), onClick: () => setView('PLAN') },
-    { key: 'HUMAN', label: t('production_plan_view_human', 'Human work'), testId: 'production-plan-view-human', onClick: () => { setOpenedHumanWork(true); setView('HUMAN'); } },
-    { key: 'AI', label: t('production_plan_view_ai', 'AI work'), testId: 'production-plan-view-ai', onClick: () => setView('AI') },
+    { key: 'HUMAN', label: t('production_plan_view_human', 'Human work'), testId: 'production-plan-view-human', onClick: () => { setOpenedWork(true); setView('HUMAN'); } },
+    { key: 'AI', label: t('production_plan_view_ai', 'AI work'), testId: 'production-plan-view-ai', onClick: () => { setOpenedWork(true); setView('AI'); } },
   ];
   return (
     <section aria-labelledby={titleId} data-testid="facebook-production-plan"
@@ -433,7 +459,7 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
           />
         </div>
       )}
-      {view !== 'PLAN' && data && <SlotWorkView plans={plans} view={view} memberNames={memberNames} />}
+      {view !== 'PLAN' && data && <SlotWorkView plans={plans} view={view} memberNames={memberNames} campaignId={campaignId} canCreate={canCreate} />}
     </section>
   );
 }

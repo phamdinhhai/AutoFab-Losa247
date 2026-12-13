@@ -35,6 +35,7 @@ type Scope = { organizationId: string; actorId: string; uploadId: string };
 type UploadInput = { commandId: string; name: string; mime: string; size: number; sha256: string };
 type SnapshotInput = { id: string; organizationId: string; actorId: string; name: string; sha256: string; text: string };
 type GeneratedImageExecution = { organizationId: string; actorId: string; executionId: string };
+type UploadResult = ManagedOriginalUploadResult & { secretSessionCiphertext?: string };
 
 export type GeneratedImageStoragePin = { connectionId: string; rootId: string; version: string; fileId: string };
 type GeneratedImageResult = { fileId: string; path: string; name: string; mime: string; checksum: string; size: number };
@@ -367,9 +368,9 @@ export class DriveManagedUploadService {
       const proof = this.importProof(claimed, intent);
       const signal = AbortSignal.timeout(90_000);
       const session = this.session(claimed);
-      let result: ManagedOriginalUploadResult;
+      let result: UploadResult;
       if (claimed.state === 'unknown') {
-        result = await provider.reconcileManagedOriginal(intent, session, accessToken, signal);
+        result = await this.reconcileOriginal(claimed, { intent, provider, accessToken }, signal);
       } else {
         const offset = claimed.nextByte;
         if (!Number.isSafeInteger(offset) || offset < 0 || offset >= intent.size || offset % CHUNK_UNIT !== 0) {
@@ -433,10 +434,8 @@ export class DriveManagedUploadService {
       const claimed = await this.claim(scope, claimId);
       locked = claimed.claimId === claimId;
       if (!locked) return this.publicProgress(claimed);
-      const { intent, provider, accessToken } = await this.resolve(claimed);
-      const result = await provider.reconcileManagedOriginal(
-        intent, this.session(claimed), accessToken, AbortSignal.timeout(90_000),
-      );
+      const binding = await this.resolve(claimed);
+      const result = await this.reconcileOriginal(claimed, binding, AbortSignal.timeout(90_000));
       return await this.record(scope, claimId, result);
     } finally {
       try {
@@ -493,6 +492,23 @@ export class DriveManagedUploadService {
   private async verifyImageOrVideoSignature(bytes: Buffer, mime: string) {
     const signature = await fromBuffer(bytes.subarray(0, 8192)).catch(() => undefined);
     if (signature?.mime !== mime) throw new BadRequestException({ code: 'DRIVE_UPLOAD_SIGNATURE_MISMATCH' });
+  }
+
+  private async reconcileOriginal(row: MultipartUpload, binding: {
+    intent: ManagedOriginalWriteIntent; provider: ManagedOriginalWriteCapability; accessToken: string;
+  }, signal: AbortSignal): Promise<UploadResult> {
+    const { intent, provider, accessToken } = binding;
+    const session = this.session(row);
+    const result = await provider.reconcileManagedOriginal(intent, session, accessToken, signal);
+    if (row.state !== 'unknown' || session !== null || row.nextByte !== 0 ||
+        result.status !== 'UNRESOLVED' || result.reason !== 'OBJECT_NOT_VISIBLE') return result;
+
+    // Sending a chunk requires a session already stored under the claim. With
+    // no session and no offset, only the session-creation response can be lost.
+    // Drive checks the same reserved object ID again before opening a session.
+    const reopened = await provider.startManagedOriginal(intent, accessToken, signal);
+    if (reopened.status !== 'OPEN') return reopened;
+    return { status: 'INCOMPLETE', nextByte: 0, secretSessionCiphertext: this.encryption.encrypt(reopened.secretSessionUrl) };
   }
 
   private async writeClaimedChunk(scope: Scope, claimId: string, intent: ManagedOriginalWriteIntent,
@@ -567,12 +583,15 @@ export class DriveManagedUploadService {
     return row.secretSessionCiphertext ? this.encryption.decrypt(row.secretSessionCiphertext) : null;
   }
 
-  private async record(scope: Scope, claimId: string, result: ManagedOriginalUploadResult) {
+  private async record(scope: Scope, claimId: string, result: UploadResult) {
     if (result.status === 'VERIFIED') {
       return this.publicProgress(await this.uploads.finalizeDriveIntent(scope, claimId, result.receipt));
     }
     if (result.status === 'INCOMPLETE') {
-      const row = await this.uploads.commitDriveProgress(scope, claimId, { state: 'uploading', nextByte: result.nextByte });
+      const row = await this.uploads.commitDriveProgress(scope, claimId, {
+        state: 'uploading', nextByte: result.nextByte,
+        ...(result.secretSessionCiphertext ? { secretSessionCiphertext: result.secretSessionCiphertext } : {}),
+      });
       return this.publicProgress(row);
     }
     const row = await this.uploads.commitDriveProgress(scope, claimId, { state: 'unknown' });

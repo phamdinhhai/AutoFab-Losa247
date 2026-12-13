@@ -57,11 +57,28 @@ describe('Facebook planning slots', () => {
   it.each([
     [{ ...image, role: 'USER_VIDEO' }],
     [{ ...image, assigneeUserId: 'human' }],
+    [{ ...image, role: 'USER_VIDEO', assigneeUserId: 'human' }],
     [{ ...image, role: 'TEXT' }, { ...image, id: secondId, role: 'TEXT' }],
   ])('rejects unsupported slot combinations: %j', async (...slots) => {
     const { repository, service } = setup();
     const body = await validate({ expectedRevision: 1, slots });
     await expect(service.set('workspace', 'campaign', 'item', body)).rejects.toMatchObject({ status: 400 });
     expect(repository.replaceFacebookPlan).not.toHaveBeenCalled();
+  });
+
+  it('assigns an AI caption to a workspace operator through the revisioned plan write', async () => {
+    const { repository, service } = setup();
+    const caption = { ...image, id: secondId, role: 'TEXT', required: true, assigneeUserId: 'ai-operator' } as const;
+    repository.replaceFacebookPlan.mockResolvedValue({
+      id: 'item', plannedDraftId: null, plannedTitle: 'Launch', planningRevision: 2,
+      componentSlots: [caption],
+    });
+    const body = await validate({ expectedRevision: 1, slots: [caption] });
+    await expect(service.set('workspace', 'campaign', 'item', body)).resolves.toMatchObject({
+      slots: [caption],
+    });
+    expect(repository.replaceFacebookPlan).toHaveBeenCalledWith('workspace', 'campaign', 'item', 1, [
+      { ...caption, position: 0, dueAt: null },
+    ]);
   });
 });

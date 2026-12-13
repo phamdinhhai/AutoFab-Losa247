@@ -187,6 +187,21 @@ describe('DriveManagedUploadService', () => {
     expect(repo.finalizeDriveIntent).toHaveBeenCalledOnce();
   });
 
+  it('reopens the same reserved Drive object when session creation acknowledgement is lost', async () => {
+    const { service, provider, repo } = setup();
+    provider.startManagedOriginal
+      .mockRejectedValueOnce(new Error('lost session response'))
+      .mockResolvedValueOnce({ status: 'OPEN', secretSessionUrl: 'reopened-session' });
+    provider.reconcileManagedOriginal.mockResolvedValueOnce({ status: 'UNRESOLVED', reason: 'OBJECT_NOT_VISIBLE' });
+    await service.begin(orgId, actorId, input);
+    await expect(service.uploadChunk(scope, 0, request(image))).rejects.toThrow('lost session response');
+    await expect(service.reconcile(scope)).resolves.toMatchObject({ status: 'UPLOADING', nextByte: 0 });
+    expect(provider.startManagedOriginal).toHaveBeenCalledTimes(2);
+    expect(repo.commitDriveProgress).toHaveBeenLastCalledWith(scope, expect.any(String), {
+      state: 'uploading', nextByte: 0, secretSessionCiphertext: 'cipher:reopened-session',
+    });
+  });
+
   it('checks first chunk signature before opening a Drive upload', async () => {
     const { service, provider } = setup();
     await service.begin(orgId, actorId, input);

@@ -5,8 +5,10 @@ import { FacebookProductionPlan } from './facebook-production-plan';
 
 const fetchMock = vi.fn();
 const hasPermission = vi.fn();
+const useUser = vi.fn();
 vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({ useFetch: () => fetchMock }));
 vi.mock('@postmill-ai/frontend/components/layout/use-permissions', () => ({ usePermissions: () => ({ hasPermission }) }));
+vi.mock('@postmill-ai/frontend/components/layout/user.context', () => ({ useUser: () => useUser() }));
 vi.mock('@postmill-ai/react/translation/get.transation.service.client', () => ({
   useT: () => (_key: string, fallback: string) => fallback,
 }));
@@ -35,6 +37,41 @@ describe('Facebook production plan', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     hasPermission.mockReset().mockReturnValue(true);
+    useUser.mockReset();
+  });
+
+  it.each(['creator-1', 'creator-2'])('shows %s only their assigned work and its review state', async (actorId) => {
+    useUser.mockReturnValue({ id: actorId });
+    hasPermission.mockImplementation((resource) => resource !== 'settings');
+    const assigned = { role: 'IMAGE', required: true, dueAt: null, assignment: 'HUMAN' };
+    const plan = { ...planned, draftId: 'draft-1', slots: [
+      { ...assigned, id: '11', assigneeUserId: 'creator-1', selectedReview: { status: 'CHANGES_REQUESTED', revision: 2 } },
+      { ...assigned, id: '22', assigneeUserId: 'creator-2', selectedReview: { status: 'APPROVED', revision: 2 } },
+      { ...assigned, id: '33', assigneeUserId: null },
+      { ...assigned, id: '44', role: 'TEXT', assignment: 'AI', assigneeUserId: 'creator-1' },
+    ] };
+    fetchMock.mockImplementation(async (path: string) => path === listPath ? response({ items: [plan], hasMore: false }) : response(plan));
+    renderPlan();
+    await screen.findByTestId('production-plan-item');
+    fireEvent.click(screen.getByTestId('production-plan-view-human'));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Only my assigned work' }));
+    const ownSlot = actorId === 'creator-1' ? '11' : '22';
+    const work = within(screen.getByTestId('production-plan-work-human'));
+    const card = within(work.getByTestId('production-work-slot-' + ownSlot));
+    expect(work.getAllByTestId(/^production-work-slot-/)).toHaveLength(1);
+    expect(card.getByText('Assigned to me')).toBeTruthy();
+    expect(card.getByText(ownSlot === '11' ? 'Changes requested' : 'Approved')).toBeTruthy();
+    expect(card.getByRole('link', { name: 'Open draft' }).getAttribute('href')).toBe('/studio?draftId=draft-1');
+
+    fireEvent.click(screen.getByTestId('production-plan-view-ai'));
+    const aiWork = within(screen.getByTestId('production-plan-work-ai'));
+    if (actorId === 'creator-1') {
+      expect(aiWork.getByTestId('production-work-slot-44')).toBeTruthy();
+      expect(aiWork.getByText('Not submitted for review')).toBeTruthy();
+    } else {
+      expect(aiWork.queryByTestId('production-work-slot-44')).toBeNull();
+    }
+    expect(fetchMock).not.toHaveBeenCalledWith('/settings/team');
   });
 
   it('creates an item before writing a draft, then persists independent media slots with the revision and Vietnam time', async () => {

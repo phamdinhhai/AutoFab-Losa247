@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { verifyKnowledge } from './ci-knowledge-acceptance.mjs';
+import { verifyResearchBriefStudio } from './ci-research-brief-acceptance.mjs';
 
 const e2eRequire = createRequire(path.resolve('e2e/package.json'));
 const { chromium } = e2eRequire('@playwright/test');
@@ -218,6 +219,7 @@ try {
       }
     }
     await verifyKnowledge({ context, page, baseUrl: BASE_URL, record, snap, sessionCommand });
+    await verifyResearchBriefStudio({ context, page, baseUrl: BASE_URL, record, snap, sessionCommand });
     try {
       await page.goto(BASE_URL + '/settings/storage/providers', { waitUntil: 'domcontentloaded' });
       const drive = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Google Drive' }) });

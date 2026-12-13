@@ -4,7 +4,7 @@ import { researchErrorMessage, researchSyncNotice, sourceAuthorizationLabel, sou
 
 import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/frontend/components/launches/helpers/use.integration.list';
 
-import { FC, useEffect, useMemo, useState } from 'react';
+import { FC, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import useSWR from 'swr';
@@ -23,6 +23,7 @@ import {
   useBrandsForCompetitors,
   useCompetitorAdapters,
   useCompetitorHistory,
+  useCompetitorItem,
   useCompetitorItems,
   useCompetitorSources,
   canAccessCompetitorSource,
@@ -116,6 +117,9 @@ export const CompetitorsComponent: FC = () => {
   const { data: adaptersData } = useCompetitorAdapters();
   const { data: sources, error: sourcesError, mutate: mutateSources } = useCompetitorSources();
   const { data: itemsData, error: itemsError, mutate: mutateItems } = useCompetitorItems(queryString);
+  const linkedItemId = searchParams.get('itemId');
+  const { data: linkedItem, error: linkedItemError, mutate: reloadLinkedItem } = useCompetitorItem(linkedItemId);
+  const openedLinkedItem = useRef<string | null>(null);
   const { data: historyLogs, error: historyError, mutate: mutateHistory } = useCompetitorHistory();
   const { data: groupTargets, error: targetsError, mutate: mutateTargets } = useGroupTargets();
   const { data: groupQueue, error: queueError, mutate: mutateQueue } = useGroupDistributionQueue();
@@ -147,6 +151,15 @@ export const CompetitorsComponent: FC = () => {
   );
 
   const visibleItems = itemsData?.items || [];
+
+  useEffect(() => {
+    if (!linkedItemId) {
+      openedLinkedItem.current = null;
+    } else if (linkedItem?.id === linkedItemId && openedLinkedItem.current !== linkedItemId) {
+      openedLinkedItem.current = linkedItemId;
+      setSelectedItem(linkedItem);
+    }
+  }, [linkedItem, linkedItemId]);
 
   // Quick manual import state
   const [showImport, setShowImport] = useState(false);
@@ -728,6 +741,12 @@ export const CompetitorsComponent: FC = () => {
         <div role="alert" className="flex items-center gap-[12px] text-dangerText">
           {loadError.message || t('competitors_load_failed', 'Could not load competitor research.')}
           <Button secondary onClick={retryLoad}>{t('retry', 'Retry')}</Button>
+        </div>
+      )}
+      {linkedItemId && linkedItemError && (
+        <div role="alert" className="flex items-center gap-[12px] text-dangerText">
+          {t('competitors_linked_item_failed', 'Could not open the linked research evidence.')}
+          <Button secondary onClick={() => void reloadLinkedItem()}>{t('retry', 'Retry')}</Button>
         </div>
       )}
       {feedback && (

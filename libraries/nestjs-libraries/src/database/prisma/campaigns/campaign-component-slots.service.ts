@@ -46,7 +46,7 @@ export class CampaignComponentSlotsService {
     const textSlots = input.slots.filter(({ role }) => role === 'TEXT').length;
     if (textSlots > 1 || input.slots.length - textSlots > 10) throw new BadRequestException({ code: 'PLAN_SLOT_LIMIT' });
     const data = input.slots.map(({ id, role, required, assignment, assigneeUserId, dueAt }, position) => {
-      if (assignment === 'AI' && (role === 'USER_VIDEO' || assigneeUserId)) {
+      if (assignment === 'AI' && (role === 'USER_VIDEO' || (role === 'IMAGE' && assigneeUserId))) {
         throw new BadRequestException({ code: 'PLAN_INVALID_AI_ASSIGNMENT' });
       }
       return {

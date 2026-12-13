@@ -192,6 +192,10 @@ the currently selected change request and its feedback digest to the AI executio
 caption save and resubmission. The action still requires a human click and budget
 admission. The initiating account and material editor are excluded from independent review.
 
+Campaign planning can assign an AI caption to a workspace member who operates the
+AI workflow. The campaign work views can filter loaded slots by the signed-in member's
+ID and show the selected review status and Studio link for each slot.
+
 ### Drive text snapshots
 
 For the enabled Drive pilot workspace, save and whole-package submit, approve and manual receipt create projection intents
