@@ -1,5 +1,23 @@
 ﻿# Release evidence
 
+## Phase V0–V2, V4–V6 replacement host activation · 2026-12-14 (UTC+7)
+
+**Replacement VPS `14.225.44.225` is `HOST_VERIFIED`, `V1 INSTALLED`, and `V2 FOUNDATION_VERIFIED` behind an operator IP allowlist. Full `PRODUCTION_READY` remains `NO-GO` pending Owner bootstrap, Phase V3 credential onboarding, staged live acceptance (`L01`–`L13`), and off-host encrypted backup destination.**
+
+### Exact deployed candidate & CI reconciliation
+- **Deployed app source SHA:** `cb0f22633dd5101d496ad32c52c98153c574391a` (`feat/marketing-core-transformation`)
+- **CI runs verified PASS on `cb0f2263`:** ESLint (`49134272715`), Boot Guard (`49134272734`), Build (`49134272814`), Test (`49134272771`), Production Candidate Image (`49134272752`, 40/40 Playwright Chromium E2E), Designer Browser (`49134272753`).
+- **Cancelled workflow disposition:** `Designer video acceptance` (`49134272816`) was `CANCELLED` at its 30-minute timeout and is classified `NOT_APPLICABLE_LEGACY` (`designer_edit` & `media_audio_video` disabled by `PRODUCT_PROFILE=MARKETING_CORE`; never treated as PASS).
+- **Candidate Artifact `16684588599`:** `1,012,932,791` bytes, ZIP SHA-256 `df78cce1f5159c603d1ef8e2033dc816abdb0ce9ff15bcd1211729f5bbf0db14` (bit-for-bit verified on VPS, 0 bytes written to Windows D:), `SHA256SUMS` (`losa247-studio.tar.gz`) `OK`, Docker config digest `sha256:1c6a1fd43983271dc49392741f5540309e8750def0f6eb1d726c04ff597d4c00` (exact match), Docker 29 containerd OCI manifest ID `sha256:02c4a1ccf2d7bfaca0337270d79cdc83856f0e53c7dac38baae457e5b1511c2d`, OCI label `org.opencontainers.image.revision=cb0f22633dd5101d496ad32c52c98153c574391a`.
+
+### Phase V0–V2 live measurements on `14.225.44.225` (`ubuntu-4vcpu-8gb-1-0dehf`)
+- **Host identity:** Ubuntu 26.04 LTS, Kernel `7.0.0-15-generic x86_64`, 4 vCPU (`Xeon Silver 4214`), `7.8 GiB` RAM + `4.0 GiB` swap (`/swapfile`), `96 GiB` ext4 HDD (`100G` `vda`), SSH ED25519 fingerprint `SHA256:mUA4nDI0T1vP+5YdkIY3UjuIKUnVnBcIhrjXDKTGJBA`. Strict SSH PASS for `root` and `losadev` (`uid=1000`, groups `losadev, users` — no sudo, no docker).
+- **Runtime & firewall:** Docker `29.1.3` + Compose `v2.40.3` (log rotation `10m × 3`), Caddy `2.6.2`, UFW active (`22/tcp`, `80/tcp`, `443/tcp` ONLY; `4007` bound strictly to `127.0.0.1`; Postgres/Redis/Inngest private).
+- **HTTPS & Operator Boundary:** `autofa.losa247.vn` resolves to `14.225.44.225`; Caddy issued valid Let's Encrypt TLS (`https://autofa.losa247.vn/api/health/ready` → `HTTP 200`, `{"status":"ok","dependencies":{"database":{"ok":true},"redis":{"ok":true}}}`). Operator IP allowlist (`1.55.18.189/32` + loopback) active on Caddy while `User` count = `0` to block public scanners (`403`) before Owner bootstrap.
+- **Database, Inngest & Restart:** Fresh empty PostgreSQL 17 migrated cleanly (`64` applied migrations, `0` unfinished, `117` public tables). `REDIS=PONG`, `LIVE=200`, `READY=200`, `FRONTEND_AUTH_HTTP=200`, unsigned `POST/GET /api/inngest` → `401 Unauthorized`, authenticated event send `app → inngest` → `HTTP 200` (`01M9R9KW5GMBR7BTVAZ861V3SZ`), signed Inngest function executions `206/200`. Restarting `app` + `inngest` recovered to `READY=200`.
+- **Full-stack resource headroom:** Total container RAM `~1.24 GiB` (`app` `1.146 GiB`, `inngest` `48.62 MiB`, `postgres` `40.94 MiB`, `redis` `4.13 MiB`); host available RAM `5.8 GiB / 7.8 GiB`; swap used `80 KiB / 4.0 GiB`; disk post-install `17 GiB / 96 GiB` (**18% used, `80 GiB` free** — peak during transfer+extract was 10%).
+- **Phase V6 Isolated Backup & Encrypted Restore Rehearsal:** `backup-production.sh` captured PG17 dump (`2226e9dcbceb6e7cb7fda702bcd083d8026c28ec4fba99be2c743f21dfbc0451`) + uploads tarball + manifest; `restore-postgres.sh` verified SHA-256 and restored cleanly into isolated DB `losa247_restore_verify` (`64` migrations, `117` tables), then dropped the temp DB. Dedicated `age` encryption (`age1ms9nvhqn5w2qxkhyxmjnvctve9ntr7lmxrw36gk8x9llctwece9sdtw6t6`) verified round-trip identical SHA-256 for both `.env.production` (`env.production.age`) and PostgreSQL dump. Off-host transfer destination and key custodian handoff remain open for Owner approval.
+
 ## Phase IV baseline and infrastructure · 2026-12-13
 
 ### Current hosted source checkpoint · `979b2f39`

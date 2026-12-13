@@ -1,40 +1,40 @@
 # Owner handoff
 
-Infrastructure state is **OWNER_PLANNED_REPROVISIONING**. The previous VPS was intentionally removed. Its old SSH, HTTP, disk and container observations are historical evidence only. Follow the [new-host runbook](./09_RUNBOOK_OPERATIONS_AND_RECOVERY.md) after the replacement environment is supplied.
+Infrastructure state is **HOST_VERIFIED — PHASE V1 INSTALLATION IN PROGRESS** on the replacement Bizfly Cloud VPS `14.225.44.225` (`ubuntu-4vcpu-8gb-1-0dehf`, 4 vCPU, 8 GB RAM + 4 GB swap, 100 GB ext4 HDD, Ubuntu 26.04 LTS). The previous VPS (`14.225.29.61`) was intentionally removed and is never accessed.
 
-The Phase IV baseline on `feat/marketing-core-transformation` is runtime source candidate `9dc0e8b41614e79909ad623be2d3de880d0cb7c7` and documentation checkpoint `1a34cf9e760314ee208e01bc4552b43fe69f3c8e`. The hosted rebuild at the documentation checkpoint passed 40/40 browser checks before and after fresh install. Its artifact `16656604027` expires on 2026-12-18 at 04:50:51 UTC. Stage the verified bytes in approved off-host storage before expiry or run the exact-source rebuild path and record the resulting image identity and evidence. Use hosted or authorized staging storage for the 1 GB transfer. [Candidate and checksums](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49067399256)
+The Phase V verified baseline on `feat/marketing-core-transformation` is **`cb0f22633dd5101d496ad32c52c98153c574391a`**. Hosted Linux CI passed ESLint (`49134272715`), Boot Guard (`49134272734`), Build (`49134272814`), Test (`49134272771`), Production Candidate Image (`49134272752`, 40/40 Chromium E2E before & after fresh-DB reinstall), and Designer Browser (`49134272753`). Legacy workflow `Designer video acceptance` (`49134272816`) was `CANCELLED` at its 30-minute timeout and is recorded as **NOT_APPLICABLE_LEGACY** (`designer_edit` and `media_audio_video` are disabled by `PRODUCT_PROFILE=MARKETING_CORE`; never classified as PASS). Production Candidate Artifact **`16684588599`** (`1,012,932,791` bytes, ZIP SHA-256 `df78cce1f5159c603d1ef8e2033dc816abdb0ce9ff15bcd1211729f5bbf0db14`, Docker image ID `sha256:1c6a1fd43983271dc49392741f5540309e8750def0f6eb1d726c04ff597d4c00`, expires `2027-01-12T16:40:42Z`).
 
 ## Owner readiness register
 
-| ID | Owner input | Blocked journey | Work that continues |
+| ID | Owner input | Blocked journey | Current status |
 |---|---|---|---|
-| O01 | New VPS address, capacity, OS and operator access | New-host deployment and live smoke | Hosted candidate and fixtures |
-| O02 | DNS/TLS authority for the approved hostname | Public HTTPS and OAuth callback | Private acceptance origin |
-| O03 | Local disk recovery or approved staging storage | Artifact load and backup staging | Keep bytes in hosted CI, rebuild later |
-| O04 | Google Cloud web OAuth client, Drive API and Picker setup | Drive connection and Picker | **OWNER_READY** · Live connection verification pending execution |
-| O05 | Private Drive pilot account, root folder and organization ID | Managed uploads, snapshots and AI image custody | **OWNER_READY** · Root connection and probe pending execution |
-| O06 | OpenRouter credential and spend ceiling | Live AI text/image | **OWNER_READY** · Provider verification and bounded execution pending |
-| O07 | Meta App/Page and operation-specific authorization | Native Page publish and analytics | **OWNER_READY** · Token/Page verification and live operation pending |
-| O08 | Authorized research source credentials | Live multi-source research | Manual evidence imports |
-| O09 | Pilot users and roles | Multi-user UAT | Two-account hosted assignment |
-| O10 | Redacted UAT records and expected outcomes | Internal production UAT | Synthetic journeys |
-| O11 | Private backup destination, encryption recipient and custodian | New-data recovery gate | Synthetic restore rehearsal |
-| O12 | Disposition of Claude worktree and uncommitted changes | Cleanup or merge | Preserve frozen worktree |
-| O13 | Artifact retention or exact rebuild decision | Installation after artifact expiry | Hosted exact rebuild |
+| O01 | New VPS address, capacity, OS and operator access | New-host deployment and live smoke | **HOST_VERIFIED** (`14.225.44.225`, `ubuntu-4vcpu-8gb-1-0dehf`, root & `losadev` strict SSH verified) |
+| O02 | DNS/TLS authority for `autofa.losa247.vn` | Public HTTPS & OAuth callbacks | **ACTION REQUIRED** — DNS A-record currently still resolves to removed IP `14.225.29.61` (update to `14.225.44.225`) |
+| O03 | Artifact transfer without Windows D: drive pressure | Artifact load & staging | **RESOLVED** — Direct VPS transfer of artifact `16684588599` (0 bytes on Windows D:) |
+| O04 | Google Cloud web OAuth client, Drive API and Picker setup | Drive connection and Picker | **OWNER_READY** · Pending secure `.env.production` delivery & OAuth consent |
+| O05 | Private Drive pilot account, root folder and organization ID | Managed uploads, snapshots and AI image custody | **OWNER_READY** · Pending OAuth + root probe on new VPS |
+| O06 | OpenRouter credential and bounded spend approval | Live AI text/image (`L06`–`L07`) | **OWNER_READY** · Pending workspace entry & Stage C spend authorization |
+| O07 | Meta App/Page and exact test-publish authorization | Native Page publish and analytics (`L09`–`L13`) | **OWNER_READY** · Pending workspace entry & Stage E publish authorization |
+| O08 | Authorized research source credentials | Live multi-source research | Manual evidence imports & authorized sources |
+| O09 | Pilot users and roles (distinct producer & reviewer) | Multi-user UAT | Pending pilot roster |
+| O10 | Redacted UAT records and expected outcomes | Internal production UAT | Synthetic journeys on new VPS |
+| O11 | Off-host encrypted backup destination & `age` recipient | New-data recovery gate (V6) | **ACTION REQUIRED** — Approve off-host private bucket/target & key custodian |
+| O12 | Disposition of Claude worktree and uncommitted changes | Cleanup or merge | Frozen worktree preserved untouched |
+| O13 | Durable private release registry (e.g., GHCR private) | Retention beyond `2027-01-12` | **ACTION REQUIRED** — Approve private GHCR/registry retention |
 
 ## Provider readiness state
 
 | Capability | Owner state | Engineering state | Target Next State |
 |---|---|---|---|
-| Google credential preparation | OWNER_READY | Implementation complete (OAuth, root select/probe, 6 managed folders, quota, disconnect, Studio+Settings Picker) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L01–L05) |
-| Google Picker preparation | OWNER_READY | Implementation complete (Settings + Studio Media Selector, `private, no-store`, CSP enabled) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `LIVE_JOURNEY_ACCEPTED` (L02) |
-| Meta credential preparation | OWNER_READY | Implementation complete (OAuth + Admin manual User/Page token verify & bind + read-only sync + controlled binary Page publish + metrics sync) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L09–L12) |
-| Meta User Token | AVAILABLE | Admin token verification & Page discovery endpoint/UI ready; live check pending execution | `CONNECTION_VERIFIED` (L09–L10) |
-| Meta Page Token | AVAILABLE | Admin token binding, read-only sync & controlled publish admission ready; live check pending execution | `CONNECTION_VERIFIED` → `LIVE_JOURNEY_ACCEPTED` (L09–L12) |
-| OpenRouter credential preparation | OWNER_READY | Implementation complete (bounded-key test, verified text/image model catalog, budget cap, usage receipts, org reconciliation, `useAiActive` fix) · Not yet `CONFIGURED` on new VPS | `CONFIGURED` → `CONNECTION_VERIFIED` (L06–L07) |
-| Live provider verification (L01–L13) | PENDING_EXECUTION | Executable harness ready at `tools/ops/live-acceptance-suite.mjs` & [LIVE_ACCEPTANCE_L01_L13.md](./LIVE_ACCEPTANCE_L01_L13.md) · Not `LIVE_JOURNEY_ACCEPTED` | `LIVE_JOURNEY_ACCEPTED` |
-| Previous VPS | REMOVED_BY_OWNER | No recovery action | — |
-| New production VPS | PENDING_PROVISIONING | Production deployment blocked · Verdict remains `NO-GO` (`PRODUCTION_READY` not met) | Provision VPS + HTTPS + Off-host backup |
+| Google credential preparation | OWNER_READY | Ready for `.env.production` onboarding on `14.225.44.225` | `CONFIGURED` → `CONNECTION_VERIFIED` (Stage A/B) |
+| Google Picker preparation | OWNER_READY | Ready for `.env.production` onboarding (`GOOGLE_DRIVE_PICKER_API_KEY`, `GOOGLE_DRIVE_PICKER_APP_ID`) | `CONFIGURED` → `LIVE_JOURNEY_ACCEPTED` (L02) |
+| Meta credential preparation | OWNER_READY | OAuth + Admin manual User/Page token verify & bind + read-only sync + controlled multi-Page/scheduled publish ready | `CONFIGURED` → `CONNECTION_VERIFIED` (Stage D) |
+| Meta User Token | AVAILABLE | Ready for live verification in Integration Center | `CONNECTION_VERIFIED` (L09–L10) |
+| Meta Page Token | AVAILABLE | Ready for live verification & Stage E controlled publish | `CONNECTION_VERIFIED` → `LIVE_JOURNEY_ACCEPTED` (L09–L12) |
+| OpenRouter credential preparation | OWNER_READY | Ready for workspace AI configuration (no env fallback) + Stage C bounded execution | `CONFIGURED` → `CONNECTION_VERIFIED` (Stage C) |
+| Live provider verification (L01–L13) | PENDING_EXECUTION | Hardened staged runner (`--stage=A..F`, `--session-file`, `--org-id`, explicit `--meta-integration-id`, stable `--op-key-*`) ready at `tools/ops/live-acceptance-suite.mjs` | `LIVE_JOURNEY_ACCEPTED` |
+| Previous VPS (`14.225.29.61`) | REMOVED_BY_OWNER | No recovery action | — |
+| Replacement VPS (`14.225.44.225`) | OWNER_PROVISIONED | **HOST_VERIFIED** · Docker 29.1.3 + Caddy 2.6.2 + 4G swap + UFW (22/80/443) installed | `V1 INSTALLED` → `V2 FOUNDATION_VERIFIED` |
 
 For Google Drive, enable the Drive API and configure consent and a Web OAuth client for the approved HTTPS origin. Register `https://<approved-hostname>/settings/storage/drive/callback`, derived from `FRONTEND_URL`. Supply `GOOGLE_DRIVE_OAUTH_CLIENT_ID` and `GOOGLE_DRIVE_OAUTH_CLIENT_SECRET` through `.env.production`. Authorize the pilot account in the app, verify the private managed root and match `DRIVE_MANAGED_PILOT_ORGANIZATION_ID` to the pilot workspace before setting `DRIVE_MANAGED_UPLOAD_ENABLED=true`. Current Drive OAuth requests the `drive.file` scope. The Picker path is implemented and requires `GOOGLE_DRIVE_PICKER_API_KEY` plus the Google Cloud project number in `GOOGLE_DRIVE_PICKER_APP_ID`. The UI only opens Picker after a writable managed root probe and imports selected files through the existing verified managed-copy pipeline. Live Picker authorization remains pending.
 

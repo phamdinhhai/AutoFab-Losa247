@@ -10,26 +10,55 @@ Every capability progresses strictly through five evidence-backed states:
 
 Synthetic fixtures, unit tests, and mocked CI runs prove contract correctness only; they **never** advance a capability past `CONFIGURED` into `CONNECTION_VERIFIED` or `LIVE_JOURNEY_ACCEPTED`.
 
-## Executable Harness
+## Executable Harness (Hardened Staged Execution — Phase V4)
 
-Run the redacted acceptance runner against an authorized live environment:
+Unrestricted single-command full-suite execution is disabled. Always run bounded stages (`A` through `F`) with an explicit `--org-id`, explicit `--meta-integration-id` (never implicit first-Page selection), stable operation keys (`--op-key-*`) to prevent duplicate charges or duplicate external posts on rerun, and a restricted `chmod 600` session file (`--session-file`) so cookies and CSRF tokens never enter shell history or reports:
 
 ```bash
-# 1. Read-only connection & readiness verification (safe default — zero paid calls, zero external publishing)
-LOSA247_BASE_URL=https://<approved-hostname> \
-LOSA247_COOKIE="auth=<session-cookie>; csrf_token=<csrf>" \
-LOSA247_CSRF_TOKEN="<csrf>" \
-node tools/ops/live-acceptance-suite.mjs --mode=read-only --out=live-acceptance-readonly.json
+# Stage A — Readiness and connection verification (zero mutations, zero spend)
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=A \
+  --base-url=https://autofa.losa247.vn \
+  --org-id="<ORG_ID>" \
+  --meta-integration-id="<FACEBOOK_INTEGRATION_ID>" \
+  --session-file=/root/.losa247-session.json \
+  --out=stage-a-readiness.json
 
-# 2. Full bounded live verification (ONLY after explicit owner authorization for bounded AI spend and test Page publish)
-LOSA247_BASE_URL=https://<approved-hostname> \
-LOSA247_COOKIE="auth=<session-cookie>; csrf_token=<csrf>" \
-LOSA247_CSRF_TOKEN="<csrf>" \
-LOSA247_META_INTEGRATION_ID="<connected-fb-integration-id>" \
-LOSA247_APPROVED_DRAFT_ID="<approved-draft-id>" \
-LOSA247_APPROVED_REVIEW_ID="<approved-package-review-id>" \
-node tools/ops/live-acceptance-suite.mjs --mode=full --confirm-paid --confirm-publish --out=live-acceptance-full.json
+# Stage B — L01–L05 real Google Drive workflows (requires --confirm-drive-write + stable op key)
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=B --confirm-drive-write --op-key-drive-upload="pilot20261214" \
+  --base-url=https://autofa.losa247.vn --org-id="<ORG_ID>" \
+  --session-file=/root/.losa247-session.json --out=stage-b-drive.json
+
+# Stage C — L06–L08 OpenRouter text & image + hybrid queues (requires Owner spend approval)
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=C --confirm-paid --op-key-text="pilot20261214t1" --op-key-image="pilot20261214i1" \
+  --base-url=https://autofa.losa247.vn --org-id="<ORG_ID>" \
+  --session-file=/root/.losa247-session.json --out=stage-c-ai.json
+
+# Stage D — L09–L10 Meta verification and read-only synchronization
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=D --base-url=https://autofa.losa247.vn --org-id="<ORG_ID>" \
+  --meta-integration-id="<FACEBOOK_INTEGRATION_ID>" \
+  --session-file=/root/.losa247-session.json --out=stage-d-meta-ro.json
+
+# Stage E — L11 controlled Facebook publishing (requires explicit Owner test-publish authorization)
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=E --confirm-publish --op-key-publish="pilot20261214p1" \
+  --base-url=https://autofa.losa247.vn --org-id="<ORG_ID>" \
+  --meta-integration-id="<FACEBOOK_INTEGRATION_ID>" \
+  --approved-draft-id="<DRAFT_ID>" --approved-review-id="<REVIEW_ID>" \
+  --session-file=/root/.losa247-session.json --out=stage-e-publish.json
+
+# Stage F — L12–L13 verified metrics and performance learning (L13 strictly fenced on L12 provenance)
+node tools/ops/live-acceptance-suite.mjs \
+  --stage=F --op-key-brief="pilot20261214b1" \
+  --base-url=https://autofa.losa247.vn --org-id="<ORG_ID>" \
+  --approved-draft-id="<DRAFT_ID>" --approved-review-id="<REVIEW_ID>" \
+  --session-file=/root/.losa247-session.json --out=stage-f-learning.json
 ```
+
+Pass `--require-accepted` to enforce a non-zero exit code whenever any mandatory journey scenario in the stage is not `ACCEPTED` (`READINESS_ONLY`, `SKIPPED`, `BLOCKED`, or `FAILED`).
 
 ## Scenario Matrix (L01–L13)
 
