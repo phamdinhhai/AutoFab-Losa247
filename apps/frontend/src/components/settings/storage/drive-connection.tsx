@@ -95,7 +95,13 @@ export function DriveConnectionCard() {
         const script = document.createElement('script');
         script.src = 'https://apis.google.com/js/api.js';
         script.async = true;
-        script.onload = () => window.gapi?.load('picker', { callback: finish }) ?? reject(new Error('Picker unavailable'));
+        script.onload = () => {
+          if (!window.gapi?.load) {
+            reject(new Error('Picker unavailable'));
+            return;
+          }
+          window.gapi.load('picker', { callback: finish });
+        };
         script.onerror = () => reject(new Error('Picker script unavailable'));
         document.head.appendChild(script);
       });
@@ -123,7 +129,10 @@ export function DriveConnectionCard() {
     setImporting(document.id);
     setImportStatus((current) => ({ ...current, [document.id!]: 'Importing…' }));
     try {
-      const link = document.url || `https://drive.google.com/open?id=${encodeURIComponent(document.id)}`;
+      const linkUrl = new URL(document.url || 'https://drive.google.com/open');
+      if (!document.url) linkUrl.searchParams.set('id', document.id);
+      if (document.resourceKey) linkUrl.searchParams.set('resourcekey', document.resourceKey);
+      const link = linkUrl.href;
       const scope = JSON.stringify([user?.orgId, user?.id, 'picker']);
       await importDriveFile(fetch, link, document.name || document.id, scope, commands.current, new AbortController().signal);
       setImportStatus((current) => ({ ...current, [document.id!]: 'Managed copy verified' }));
