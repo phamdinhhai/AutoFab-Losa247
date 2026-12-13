@@ -441,10 +441,21 @@ export const IntegrationCenterComponent: FC = () => {
                     {ch.identifier}
                   </div>
                 </div>
-                <StatusPill
-                  status={ch.disabled ? 'red' : 'green'}
-                  label={ch.disabled ? t('workspace_status_disabled', 'Disabled') : t('workspace_status_connected', 'Connected')}
-                />
+                <div className="flex shrink-0 flex-col items-end gap-[4px]">
+                  <StatusPill
+                    status={ch.disabled || ch.refreshNeeded ? 'red' : ch.inBetweenSteps ? 'amber' : 'green'}
+                    label={ch.disabled
+                      ? t('workspace_status_disabled', 'Disabled')
+                      : ch.refreshNeeded
+                        ? t('workspace_status_reconnect', 'Reconnect required')
+                        : ch.inBetweenSteps
+                          ? t('workspace_status_page_pending', 'Page selection pending')
+                          : t('workspace_status_connected', 'Connected')}
+                  />
+                  {ch.identifier === 'facebook' && !ch.disabled && !ch.inBetweenSteps && !ch.refreshNeeded && (
+                    <span className="text-[10px] text-newTableText">{t('meta_page_binding_ready', 'Page binding ready')}</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>

@@ -9,6 +9,8 @@ export interface ConnectedIntegration {
   name: string;
   identifier: string;
   disabled?: boolean;
+  inBetweenSteps?: boolean;
+  refreshNeeded?: boolean;
 }
 
 export const useIntegrationList = <Data = any,>() => {
