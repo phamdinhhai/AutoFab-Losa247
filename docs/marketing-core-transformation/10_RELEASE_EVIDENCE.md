@@ -1,4 +1,4 @@
-# Release evidence
+﻿# Release evidence
 
 ## Execution realignment on 2026-12-13
 
@@ -24,7 +24,7 @@ authenticated production assignees, includes immutable brief evidence in bounded
 AI text context and handles an AI image upload interrupted before the first chunk.
 [Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755767) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49063755810)
 
-The V2 and V3 registers cover F01–F72, J01–J15, A01–A40 and all 28 V3 test IDs.
+The current `9dc0e8b41614e79909ad623be2d3de880d0cb7c7` candidate passed Build, ESLint, Boot Guard, Test, Production Candidate Image and Designer Browser. Its 40/40 browser checks passed before and after fresh-install reinstallation with zero page errors and zero HTTP 5xx. The image ID is `sha256:30d87af0f730e510a10cb7da46d082e4808bad4b5f322ed311ce676d02c58743`, image bytes are 3,453,121,254 and transfer archive bytes are 1,012,088,650. App and Inngest readiness was 35 seconds. Research → Brief → Studio and two-account assigned production queues passed in both runs. [Candidate](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580787) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49064580783)\r\n\r\nThe V2 and V3 registers cover F01–F72, J01–J15, A01–A40 and all 28 V3 test IDs.
 The manual draft and review have isolated browser evidence. Drive readiness,
 live image regeneration, the complete hybrid package, native dispatch and
 performance-to-learning remain open. The Owner selected hosted CI and fixtures
