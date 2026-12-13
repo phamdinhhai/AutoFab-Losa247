@@ -149,11 +149,11 @@ export class MarketingCoreAiService {
       return { source: 'curated', textModels: curatedText, imageModels: curatedImage };
     }
     try {
-      const adapter = this.resolution.resolve('ai', PROVIDER, provider.version) as {
+      const { credentials, text } = this.providerAdapters(organizationId, provider);
+      const adapter = text as unknown as {
         listModels?: (creds: Record<string, string>) => Promise<Array<{ id: string; name?: string; capabilities?: { text?: boolean; image?: boolean } }>>;
-      } | null;
-      const creds = this.credentials(provider);
-      const discovered = adapter?.listModels ? await adapter.listModels(creds).catch(() => []) : [];
+      };
+      const discovered = adapter?.listModels ? await adapter.listModels(credentials).catch(() => []) : [];
       const textModels = discovered
         .filter((m) => m?.id && m.id.includes('/') && m.capabilities?.text !== false && m.capabilities?.image !== true)
         .slice(0, 40)

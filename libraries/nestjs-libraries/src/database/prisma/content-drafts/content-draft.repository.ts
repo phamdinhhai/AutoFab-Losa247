@@ -636,7 +636,10 @@ export class ContentDraftRepository {
       }
       await this.assertCurrentMaterial(tx, draft, review, resolveTarget, verifyAssets);
       const receipt: DraftReceipt = { status: 'MANUAL_REPORTED', url, reportedById: actorId, reportedAt: new Date().toISOString() };
-      const recorded = await tx.contentDraftReview.update({ where: { id: reviewId, organizationId }, data: { receipt: { ...receipt } } });
+      const recorded = await tx.contentDraftReview.update({
+        where: { id: reviewId, organizationId },
+        data: { receipt: receipt as unknown as Prisma.InputJsonValue },
+      });
       await this.storeRevision(tx, draft);
       await this.enqueueDriveSnapshot(tx, draft, 'PUBLISHED', actorId);
       return recorded;
