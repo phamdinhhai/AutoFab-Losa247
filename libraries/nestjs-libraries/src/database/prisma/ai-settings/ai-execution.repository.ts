@@ -9,6 +9,14 @@ const EXECUTION_LEASE_MS = 180_000;
 const EXPIRING_HOLD = ['RESERVED', 'DISPATCHING', 'UNKNOWN'] as const;
 const PROVIDER = 'openrouter';
 
+export const MANAGED_IMAGE_PENDING = 'AI_IMAGE_OUTPUT_PENDING_STORAGE';
+export const MANAGED_IMAGE_RECONCILIATION = 'AI_IMAGE_OUTPUT_NEEDS_RECONCILIATION';
+export const MANAGED_IMAGE_UNAVAILABLE = 'AI_IMAGE_OUTPUT_UNAVAILABLE';
+
+export function awaitingManagedImage(outcomeCode: string | null) {
+  return outcomeCode === MANAGED_IMAGE_PENDING || outcomeCode === MANAGED_IMAGE_RECONCILIATION;
+}
+
 interface LockedOrganization {
   aiBudgetDailyCap: number | null;
   aiBudgetMonthlyCap: number | null;
@@ -240,6 +248,47 @@ export class AIExecutionRepository {
   async refresh(organizationId: string, id: string) {
     return this.withOrgLock(organizationId, async (tx) =>
       tx.aIExecution.findUnique({ where: { id, organizationId } }));
+  }
+
+  recordManagedImageFailure(identity: ExecutionIdentity,
+    outcomeCode: typeof MANAGED_IMAGE_RECONCILIATION | typeof MANAGED_IMAGE_UNAVAILABLE) {
+    return this.withOrgLock(identity.organizationId, async (tx) => {
+      const current = await this.getFenced(tx, identity);
+      if (!this.hasPendingManagedImage(current)) return current;
+      return this.update(tx, current, { outcomeCode });
+    });
+  }
+
+  finalizeManagedImage(identity: ExecutionIdentity, fileId: string) {
+    return this.withOrgLock(identity.organizationId, async (tx) => {
+      const current = await this.getFenced(tx, identity);
+      if (!this.hasPendingManagedImage(current)) return current;
+      const upload = await tx.multipartUpload.findFirst({
+        where: {
+          organizationId: current.organizationId, actorId: current.actorId, uploadId: 'ai-image-' + current.id,
+          provider: 'GOOGLE_DRIVE', state: 'completed', resultFileId: fileId,
+        },
+      });
+      const file = upload && await tx.file.findFirst({
+        where: { id: fileId, organizationId: current.organizationId, deletedAt: null, storageConfigId: upload.storageConfigId },
+        select: { name: true, fileSize: true, metadata: true },
+      });
+      const metadata = file?.metadata as { origin?: unknown; executionId?: unknown; checksum?: unknown } | null;
+      if (!file || !upload?.storageConfigId || !upload.resultVersion || !upload.expectedMime?.startsWith('image/') ||
+          !upload.fileHash || file.fileSize !== upload.totalSize || metadata?.origin !== 'ai-generated' ||
+          metadata.executionId !== current.id || metadata.checksum !== upload.fileHash) {
+        throw new ConflictException({ code: 'AI_IMAGE_STORAGE_RECEIPT_INVALID' });
+      }
+      return this.update(tx, current, {
+        outcomeCode: null,
+        result: { fileId, path: '/files/drive-uploads/originals/' + fileId, name: file.name,
+          mime: upload.expectedMime, checksum: upload.fileHash, size: file.fileSize },
+      });
+    });
+  }
+
+  private hasPendingManagedImage(execution: AIExecution) {
+    return execution.operation === 'IMAGE' && execution.status === 'SETTLED' && awaitingManagedImage(execution.outcomeCode);
   }
 
   private withOrgLock<T>(

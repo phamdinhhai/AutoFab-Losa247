@@ -240,6 +240,16 @@ export class ContentDraftService {
     ));
   }
 
+  readCaptionReworkFeedback(organizationId: string, draftId: string, slotId: string, reviewId: string) {
+    return this.repository.readCaptionReworkFeedback(organizationId, draftId, slotId, reviewId);
+  }
+
+  assertCaptionReworkCurrent(
+    ...args: Parameters<ContentDraftRepository['assertCaptionReworkCurrent']>
+  ) {
+    return this.repository.assertCaptionReworkCurrent(...args);
+  }
+
   async submitComponentReview(
     organizationId: string, id: string, slotId: string, actorId: string, input: DraftComponentSubmission,
   ) {

@@ -38,6 +38,7 @@ export interface CoreAiPanelProps {
   brandId?: string;
   disabled: boolean;
   dirty: boolean;
+  captionRework?: { slotId: string; reviewId: string; reason?: string | null };
   onApply: (text: string, executionId: string) => Promise<boolean>;
   onAttach: (file: { id: string; name: string; path: string; mime?: string; kind: 'image' }) => void;
 }
@@ -54,7 +55,7 @@ function useStudioModels(allowed: boolean) {
   });
 }
 
-export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply, onAttach }: CoreAiPanelProps) {
+export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionRework, onApply, onAttach }: CoreAiPanelProps) {
   const t = useT();
   const fetch = useFetch();
   const permissions = usePermissions();
@@ -69,20 +70,35 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [execution, setExecution] = useState<Execution | null>(null);
-  const [base, setBase] = useState<{ draftId: string; revision: number; content: string } | null>(null);
+  const [base, setBase] = useState<{
+    draftId: string; revision: number; content: string; rework?: Pick<NonNullable<CoreAiPanelProps['captionRework']>, 'slotId' | 'reviewId'>;
+  } | null>(null);
   const [applied, setApplied] = useState(false);
   // Retain the exact intent after a lost response. Explicit recovery replays
   // this idempotency key and payload, never a newly charged request.
   const pending = useRef<{ path: string; body: string } | null>(null);
   const inFlight = useRef(false);
-  const uncertain = Boolean(pending.current || execution && ['RESERVED', 'DISPATCHING', 'UNKNOWN'].includes(execution.status));
-  const stale = !base || draft?.id !== base.draftId || draft?.revision !== base.revision || content !== base.content || dirty;
+  const pendingStorage = ['AI_IMAGE_OUTPUT_PENDING_STORAGE', 'AI_IMAGE_OUTPUT_NEEDS_RECONCILIATION'];
+  const uncertain = Boolean(pending.current || execution && (
+    ['RESERVED', 'DISPATCHING', 'UNKNOWN'].includes(execution.status) ||
+    pendingStorage.includes(execution.outcomeCode ?? '')
+  ));
+  const stale = !base || draft?.id !== base.draftId || draft?.revision !== base.revision || content !== base.content || dirty ||
+    Boolean(base.rework && (base.rework.slotId !== captionRework?.slotId || base.rework.reviewId !== captionRework?.reviewId));
 
   const imageStorageUnavailable = t('drive_upload_unavailable', 'Drive uploads are unavailable. Check the storage connection and try again.');
   const failure = t('studio_ai_failed_manual', 'AI could not complete this request. You can keep writing and saving manually. Check provider, model, budget and permissions in Settings.');
   const acceptExecution = (value: Execution) => {
     setExecution(value);
     setApplied(false);
+    if (pendingStorage.includes(value.outcomeCode ?? '')) {
+      setMessage(t('studio_ai_image_storage_pending', 'The generation receipt is recorded. The image is waiting for verified Drive storage. Check this request to recover it.'));
+      return;
+    }
+    if (value.outcomeCode === 'AI_IMAGE_OUTPUT_UNAVAILABLE') {
+      setMessage(t('studio_ai_image_output_unavailable', 'The generation receipt is recorded, but the image could not be recovered. A new generation is a separate paid request.'));
+      return;
+    }
     setMessage(['UNKNOWN', 'DISPATCHING', 'RESERVED'].includes(value.status)
       ? t('studio_ai_unknown', 'The provider outcome is uncertain. No automatic retry will run. Check this request before starting another.')
       : value.status !== 'SETTLED' || !value.result ? failure : '');
@@ -113,12 +129,17 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
     }
   };
 
-  const generateText = (task: 'AI_DRAFT' | 'AI_REFINE') => {
-    if (!draft || dirty || disabled || uncertain || !instructions.trim()) return;
-    setBase({ draftId: draft.id, revision: draft.revision, content });
+  const generateText = (task: 'AI_DRAFT' | 'AI_REFINE' | 'AI_REWORK') => {
+    if (!draft || dirty || disabled || busy || uncertain) return;
+    const rework = task === 'AI_REWORK' ? captionRework : undefined;
+    if (task === 'AI_REWORK' ? !rework || !models?.enabled || !models.credentialConfigured || !models.textModel : !instructions.trim()) return;
+    setBase({ draftId: draft.id, revision: draft.revision, content, rework });
     void dispatch({
       path: '/content-drafts/' + encodeURIComponent(draft.id) + '/ai-suggestions',
-      body: JSON.stringify({ commandId: crypto.randomUUID(), revision: draft.revision, task, instructions }),
+      body: JSON.stringify({
+        commandId: crypto.randomUUID(), revision: draft.revision, task, instructions,
+        ...(rework && { slotId: rework.slotId, expectedPreviousReviewId: rework.reviewId }),
+      }),
     });
   };
 
@@ -138,7 +159,7 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
     setBusy(true);
     try {
       const path = '/content-drafts/ai-executions/' + encodeURIComponent(execution.id);
-      const response = execution.status === 'UNKNOWN'
+      const response = execution.status === 'UNKNOWN' || pendingStorage.includes(execution.outcomeCode ?? '')
         ? await fetch(path + '/reconcile', { method: 'POST' })
         : await fetch(path);
       if (!response.ok) throw new Error();
@@ -187,6 +208,15 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, onApply,
           <Button disabled={disabled || !draft || dirty || uncertain || !instructions.trim()} loading={busy} onClick={() => generateText('AI_DRAFT')}>{t('studio_ai_suggest_text', 'Suggest text')}</Button>
           <Button secondary disabled={disabled || !draft || dirty || uncertain || !instructions.trim()} loading={busy} onClick={() => generateText('AI_REFINE')}>{t('studio_ai_suggest_refinement', 'Suggest a revision')}</Button>
         </div>
+        {captionRework && <div className="flex flex-col items-start gap-2 rounded-lg border border-newTableBorder p-3">
+          <p className="font-medium">{t('studio_ai_caption_feedback', 'Caption review feedback')}</p>
+          {captionRework.reason && <p className="whitespace-pre-wrap break-words text-sm">{captionRework.reason}</p>}
+          <Button secondary disabled={disabled || !draft || dirty || busy || uncertain ||
+            !models?.enabled || !models.credentialConfigured || !models.textModel}
+            loading={busy} onClick={() => generateText('AI_REWORK')}>
+            {t('studio_ai_caption_rework', 'Ask AI to revise from feedback')}
+          </Button>
+        </div>}
       </div>
       <div className="flex flex-col gap-3">
         <Textarea disableForm name="studio-ai-image-prompt" label={t('studio_ai_image_prompt', 'New image description')} aria-label={t('studio_ai_image_prompt', 'New image description')} maxLength={4096} value={imagePrompt} onChange={(event) => setImagePrompt(event.target.value)} />

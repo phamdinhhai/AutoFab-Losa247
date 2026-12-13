@@ -186,15 +186,17 @@ An explicit historical caption restore copies the scoped revision's attribution 
 matching submitted text exactly. It cannot be combined with applying a separate AI result.
 Historical captions with no trustworthy attribution remain unknown. Component caption
 hashes bind provenance when present and use the previous format for older material.
-Human proof and four-eyes rules still apply. AI-produced slot selection requires
-independent integration with the production assignment and approval path.
+An AI-assigned caption slot accepts an exact settled AI candidate submitted by its
+initiating account, subject to the slot's assignee. Targeted rework additionally binds
+the currently selected change request and its feedback digest to the AI execution,
+caption save and resubmission. The action still requires a human click and budget
+admission. The initiating account and material editor are excluded from independent review.
 
 ### Drive text snapshots
 
-For the enabled Drive pilot workspace, a previously verified managed connection enables text
-projection. Save and whole-package submit, approve and manual receipt create projection intents
+For the enabled Drive pilot workspace, save and whole-package submit, approve and manual receipt create projection intents
 in the same PostgreSQL transaction as the canonical revision or review. Drive availability does
-not block those writes. Published is a manual reporting milestone when the source is a manual
+not block those writes. The worker waits for a verified writable root. Published is a manual reporting milestone when the source is a manual
 receipt. Empty captions have no text projection.
 
 Each intent is unique by draft, revision and kind. It references immutable ContentDraftRevision

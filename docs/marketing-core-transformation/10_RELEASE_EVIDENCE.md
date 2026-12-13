@@ -95,3 +95,21 @@ App and Inngest reached readiness in 29 seconds. The app used 1.064 GiB idle and
 the image totaled 3,452,972,769 uncompressed bytes. The separate Test workflow
 failed one outdated controller field assertion. This candidate used the
 transitional Drive-off path. [Browser and reinstall](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49000975857) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49000976011)
+
+Candidate `7e71fb4722d2b3bf05ec937b7163c7426bc70bdb` passed Build, ESLint,
+Boot Guard, Test with PostgreSQL, and image acceptance. Chromium passed 38/38
+before and after checksum-verified reinstallation into empty PostgreSQL.
+The planned handoff ran under separate creator and reviewer sessions, with
+targeted caption rework, exact ordered media bytes and an idempotent manual
+receipt. The image ID was
+`sha256:e19089e35cf0e8c8c476709267de61f7ecf7fa27c537a255ef8f52b537014d1e`,
+image size 3,452,952,824 bytes and transfer archive 1,012,057,854 bytes. App
+and worker readiness took 35 seconds. App idle memory was 1.043 GiB.
+
+The Drive-off probe concurrently uploaded originals of 33,560,968 and
+67,115,400 bytes and compared each authenticated download by size and SHA-256.
+It measured an application cgroup peak sample of 1,687,560,192 bytes and a
+peak temporary upload spool sample of 66,060,288 bytes. It observed both
+uploads in flight, no added OOM kills and temporary file cleanup. These are
+hosted results. Bizfly capacity, crash cleanup on the transitional upload route,
+and authorized Drive operation remain open. [Candidate and artifacts](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49007296743) · [Test](https://github.com/phamdinhhai/AutoFab-Losa247/actions/runs/49007296810)

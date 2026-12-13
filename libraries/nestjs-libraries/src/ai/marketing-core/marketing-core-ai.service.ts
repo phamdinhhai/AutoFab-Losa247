@@ -1,13 +1,15 @@
 
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import type { GenerationReceipt, VerifiedImageGeneration, VerifiedImageRequest, VerifiedTextGeneration } from '@postmill-ai/provider-kernel';
 import type { AIExecution, AIOrgProviderConfig, OrgDefaultModel, Prisma } from '@prisma/client';
 import { createHash } from 'node:crypto';
 import { BrandsService } from '../../brands/brands.service';
 import { BrandKnowledgeService } from '../../brands/brand-knowledge.service';
-import { AIExecutionRepository, type AIExecutionConfigSnapshot, type ReserveAIExecution } from '../../database/prisma/ai-settings/ai-execution.repository';
+import { AIExecutionRepository, awaitingManagedImage, MANAGED_IMAGE_PENDING, MANAGED_IMAGE_RECONCILIATION, MANAGED_IMAGE_UNAVAILABLE, type AIExecutionConfigSnapshot, type ReserveAIExecution } from '../../database/prisma/ai-settings/ai-execution.repository';
 import { ContentDraftService } from '../../database/prisma/content-drafts/content-draft.service';
+import { DRAFT_COMMAND_ID } from '../../database/prisma/content-drafts/content-draft-material';
 import { FileService } from '../../database/prisma/file/file.service';
+import { DriveManagedUploadService } from '../../database/prisma/file/drive-managed-upload.service';
 import { StorageService } from '../../database/prisma/storage/storage.service';
 import { isDriveManagedUploadEnabled } from '../../database/prisma/storage/drive-managed-rollout';
 import { EncryptionService } from '../../encryption/encryption.service';
@@ -23,12 +25,15 @@ const IMAGE_PROMPT_VERSION = 'studio-image-v1';
 const DEFAULT_TEXT = 'z-ai/glm-5.3-flash';
 const DEFAULT_IMAGE = 'bytedance-seed/seedream-5-5';
 const MAX_IMAGE_BYTES = Math.min(10 * 1024 * 1024, UPLOAD_LIMITS.image.maxBytes);
+const MANAGED_IMAGE_RECOVERY_DELAY = 5 * 60 * 1000;
 
 export interface StudioTextRequest {
   commandId: string;
   revision: number;
-  task: 'AI_DRAFT' | 'AI_REFINE';
+  task: 'AI_DRAFT' | 'AI_REFINE' | 'AI_REWORK';
   instructions: string;
+  slotId?: string;
+  expectedPreviousReviewId?: string;
 }
 
 export interface StudioImageRequest {
@@ -74,6 +79,8 @@ function fingerprint(fields: unknown) {
 
 @Injectable()
 export class MarketingCoreAiService {
+  private activeManagedImages = 0;
+
   constructor(
     private readonly executions: AIExecutionRepository,
     private readonly encryption: EncryptionService,
@@ -83,15 +90,18 @@ export class MarketingCoreAiService {
     private readonly storage: StorageService,
     private readonly files: FileService,
     private readonly knowledge: BrandKnowledgeService,
+    private readonly driveUploads: DriveManagedUploadService,
   ) {}
 
   async settings(organizationId: string) {
     const { provider, models } = await this.executions.getProviderAndModels(organizationId);
     const text = models.find(({ domain }) => domain === 'ai');
     const image = models.find(({ domain }) => domain === 'media');
+    const imageAvailable = this.enabled() && (!isDriveManagedUploadEnabled(organizationId) ||
+      (await this.driveUploads.availability(organizationId).catch(() => null))?.ready === true);
     return {
       enabled: this.enabled(),
-      imageAvailable: this.enabled() && !isDriveManagedUploadEnabled(organizationId),
+      imageAvailable,
       credentialConfigured: Boolean(provider),
       textModel: text?.model ?? null,
       imageModel: image?.model ?? null,
@@ -132,6 +142,9 @@ export class MarketingCoreAiService {
     if (!isMarketingCore()) throw new ForbiddenException({ code: 'AI_STUDIO_NOT_AVAILABLE' });
     const execution = await this.executions.refresh(organizationId, id);
     if (!execution || execution.actorId !== actorId) throw new NotFoundException({ code: 'AI_EXECUTION_NOT_FOUND' });
+    if (execution.status === 'SETTLED' && execution.operation === 'IMAGE' && awaitingManagedImage(execution.outcomeCode)) {
+      return this.reconcileManagedImage(execution);
+    }
     if (execution.status !== 'UNKNOWN' || !execution.providerRequestId) return reply(execution);
     const { config } = await this.configuredModels(organizationId);
     // Credential changes require operator verification; never query another account's receipt.
@@ -150,7 +163,18 @@ export class MarketingCoreAiService {
 
   async suggest(organizationId: string, actorId: string, draftId: string, input: StudioTextRequest) {
     this.assertEnabled();
-    const requestHash = fingerprint([actorId, input.task, draftId, input.revision, input.instructions]);
+    const { slotId, expectedPreviousReviewId } = input;
+    if (input.task === 'AI_REWORK'
+      ? !slotId || !expectedPreviousReviewId || !DRAFT_COMMAND_ID.test(slotId) || !DRAFT_COMMAND_ID.test(expectedPreviousReviewId)
+      : slotId !== undefined || expectedPreviousReviewId !== undefined) {
+      throw new BadRequestException({ code: 'DRAFT_AI_REWORK_SCOPE_INVALID' });
+    }
+    const feedback = slotId && expectedPreviousReviewId
+      ? await this.drafts.readCaptionReworkFeedback(organizationId, draftId, slotId, expectedPreviousReviewId) : null;
+    const requestHash = fingerprint([
+      actorId, input.task, draftId, input.revision, input.instructions,
+      ...(feedback ? [feedback.rework.slotId, feedback.rework.reviewId, feedback.rework.feedbackHash] : []),
+    ]);
     const previous = await this.executions.findReplay(organizationId, actorId, input.commandId, requestHash);
     if (previous) return this.status(organizationId, actorId, previous.id);
 
@@ -158,6 +182,7 @@ export class MarketingCoreAiService {
     if (draft.revision !== input.revision) {
       throw new ConflictException({ code: 'DRAFT_REVISION_CONFLICT', currentRevision: draft.revision });
     }
+    if (feedback) await this.drafts.assertCaptionReworkCurrent(organizationId, draftId, input.revision, actorId, feedback.rework);
     const brand = await this.brandContext(organizationId, draft.brandId ?? undefined);
     const { config, models } = await this.configuredModels(organizationId);
     const model = this.requireModel(config, models, 'ai');
@@ -171,7 +196,10 @@ export class MarketingCoreAiService {
         'Do not invent prices, dates, results, endorsements or facts. Leave uncertain claims out.',
         'Return only the suggested text. Do not perform actions, call tools, or include private system information.',
       ].join(' '),
-      input: JSON.stringify({ task: input.task, draft: draft.content, requestedChange: input.instructions, brand }),
+      input: JSON.stringify({
+        task: input.task, draft: feedback?.original ?? draft.content, requestedChange: input.instructions, brand,
+        ...(feedback ? { reviewerFeedback: feedback.reason } : {}),
+      }),
     };
     const quote = await this.preflight(() => text.quoteText(request, credentials));
     await this.preflight(() => text.verifySpendLimit(quote.maxUsd, credentials));
@@ -187,11 +215,15 @@ export class MarketingCoreAiService {
           context: {
             brandId: draft.brandId, brandUpdatedAt: brand?.updatedAt ?? null, campaignId: draft.campaignId,
             briefId: draft.briefId ?? null,
+            ...(feedback ? { rework: feedback.rework } : {}),
             knowledge: brand?.knowledge.map(({ id, revision, source }) => ({ id, revision, source })) ?? [],
           },
         } : null,
       };
-    }, () => this.assertContextCurrent(organizationId, draft.brandId ?? undefined, brand));
+    }, async () => {
+      await this.assertContextCurrent(organizationId, draft.brandId ?? undefined, brand);
+      if (feedback) await this.drafts.assertCaptionReworkCurrent(organizationId, draftId, input.revision, actorId, feedback.rework);
+    });
   }
 
   async generateImage(organizationId: string, actorId: string, input: StudioImageRequest) {
@@ -201,11 +233,22 @@ export class MarketingCoreAiService {
     const previous = await this.executions.findReplay(organizationId, actorId, input.commandId, requestHash);
     if (previous) return this.status(organizationId, actorId, previous.id);
 
-    // A verified AI receipt needs a managed Drive asset before this flow can admit new charges.
-    if (isDriveManagedUploadEnabled(organizationId)) {
-      throw new ConflictException({ code: 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' });
+    const managed = isDriveManagedUploadEnabled(organizationId);
+    if (managed && this.activeManagedImages >= 2) {
+      throw new ServiceUnavailableException({ code: 'AI_IMAGE_STORAGE_BUSY' });
     }
+    if (managed) this.activeManagedImages++;
+    try {
+      return await this.generateAdmittedImage(organizationId, actorId, input, requestHash, managed);
+    } finally {
+      if (managed) this.activeManagedImages--;
+    }
+  }
 
+  private async generateAdmittedImage(organizationId: string, actorId: string, input: StudioImageRequest, requestHash: string, managed: boolean) {
+    const managedPin = managed ? await this.driveUploads.prepareGeneratedImage(organizationId).catch(() => {
+      throw new ConflictException({ code: 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' });
+    }) : null;
     const brand = await this.brandContext(organizationId, input.brandId);
     const { config, models } = await this.configuredModels(organizationId);
     const model = this.requireModel(config, models, 'media');
@@ -215,8 +258,8 @@ export class MarketingCoreAiService {
       prompt: brand?.instructions ? input.prompt + '\nBrand style context: ' + brand.instructions : input.prompt,
       aspectRatio: input.aspectRatio, resolution: input.resolution, format: input.format,
     };
-    const adapter = await this.storage.getBaseAdapterForOrg(organizationId);
-    await this.storage.assertWithinProviderQuota(adapter, organizationId, MAX_IMAGE_BYTES);
+    const adapter = managedPin ? null : await this.storage.getBaseAdapterForOrg(organizationId);
+    if (adapter) await this.storage.assertWithinProviderQuota(adapter, organizationId, MAX_IMAGE_BYTES);
     const quote = await this.preflight(() => image.quoteTextToImage(request, credentials));
     await this.preflight(() => text.verifySpendLimit(quote.maxUsd, credentials));
     return this.run({
@@ -224,9 +267,21 @@ export class MarketingCoreAiService {
       promptVersion: IMAGE_PROMPT_VERSION, quoteUsd: quote.maxUsd, ...this.snapshot(config, model, request.model),
     }, async (execution) => {
       const generated = await image.executeTextToImage(request, quote, credentials);
+      if (managedPin) {
+        const bytes = generated.bytes;
+        return {
+          receipt: generated.receipt,
+          result: async () => null,
+          storeManaged: bytes && bytes.length > 0 && bytes.length <= MAX_IMAGE_BYTES
+            ? () => this.driveUploads.storeGeneratedImage({ organizationId, actorId, executionId: execution.id,
+                bytes, mime: 'image/' + request.format, name: 'studio-' + execution.id + '.' + request.format,
+                storagePin: managedPin })
+            : null,
+        };
+      }
       return {
         receipt: generated.receipt,
-        result: async () => generated.bytes ? this.storeImage(organizationId, execution.id, adapter, generated.bytes, request.format) : null,
+        result: async () => generated.bytes && adapter ? this.storeImage(organizationId, execution.id, adapter, generated.bytes, request.format) : null,
       };
     }, () => this.assertContextCurrent(organizationId, input.brandId, brand));
   }
@@ -244,6 +299,7 @@ export class MarketingCoreAiService {
     dispatch: (execution: AIExecution) => Promise<{
       receipt: GenerationReceipt;
       result: () => Promise<Prisma.InputJsonValue | null>;
+      storeManaged?: (() => Promise<{ fileId: string }>) | null;
     }>,
     recheckContext?: () => Promise<void>,
   ) {
@@ -269,6 +325,12 @@ export class MarketingCoreAiService {
     const { receipt } = response;
     if (!receipt.requestId || receipt.costUsd === null || !receipt.model) {
       return reply(await this.executions.markUnknown(execution, 'AI_PROVIDER_RECEIPT_INCOMPLETE', receipt.requestId ?? undefined));
+    }
+
+    if (response.storeManaged !== undefined) {
+      return this.settleManagedImage(execution, {
+        ...receipt, requestId: receipt.requestId, model: receipt.model, costUsd: receipt.costUsd,
+      }, response.storeManaged);
     }
 
     let result: Prisma.InputJsonValue | undefined;
@@ -297,6 +359,40 @@ export class MarketingCoreAiService {
       const failure = safeProviderFailure(error);
       return reply(await this.executions.markUnknown(execution, failure.code, receipt.requestId));
     }
+  }
+
+  private async settleManagedImage(execution: AIExecution, receipt: GenerationReceipt & { requestId: string; model: string; costUsd: number },
+    store: (() => Promise<{ fileId: string }>) | null) {
+    let settled: AIExecution;
+    try {
+      settled = await this.executions.settle(execution, {
+        requestId: receipt.requestId, model: receipt.model, costUsd: receipt.costUsd,
+        inputTokens: receipt.inputTokens ?? undefined, outputTokens: receipt.outputTokens ?? undefined,
+        outcomeCode: receipt.model !== execution.requestedModel ? 'AI_PROVIDER_MODEL_MISMATCH'
+          : store ? MANAGED_IMAGE_PENDING : MANAGED_IMAGE_UNAVAILABLE,
+      });
+    } catch (error) {
+      return reply(await this.executions.markUnknown(execution, safeProviderFailure(error).code, receipt.requestId));
+    }
+    if (settled.outcomeCode !== MANAGED_IMAGE_PENDING || !store) return reply(settled);
+    try {
+      const file = await store();
+      return reply(await this.executions.finalizeManagedImage(settled, file.fileId));
+    } catch {
+      return this.reconcileManagedImage(settled, true);
+    }
+  }
+
+  private async reconcileManagedImage(execution: AIExecution, bytesReleased = false) {
+    const { organizationId, actorId, id } = execution;
+    const stored = await this.driveUploads.reconcileGeneratedImage({ organizationId, actorId, executionId: id })
+      .catch(() => ({ status: 'UNRESOLVED' as const }));
+    if (stored.status === 'VERIFIED') return reply(await this.executions.finalizeManagedImage(execution, stored.result.fileId));
+    if (!bytesReleased && (!execution.settledAt || Date.now() - execution.settledAt.getTime() < MANAGED_IMAGE_RECOVERY_DELAY)) {
+      return reply(execution);
+    }
+    const code = stored.status === 'UNRESOLVED' ? MANAGED_IMAGE_RECONCILIATION : MANAGED_IMAGE_UNAVAILABLE;
+    return reply(await this.executions.recordManagedImageFailure(execution, code));
   }
 
   private async storeImage(

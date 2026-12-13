@@ -28,10 +28,19 @@ const MAX_CONCURRENT_CHUNKS = 2;
 const importMime = new Set([...UPLOAD_ALLOWED_MIME_TYPES].filter((mime) => /^(image|video)\//.test(mime)));
 const driveFetch = (url: URL | string, init?: RequestInit) => safeFetch(String(url), init);
 const LEASE_MS = 180_000;
+const MAX_GENERATED_IMAGE_BYTES = Math.min(10 * 1024 * 1024, UPLOAD_LIMITS.image.maxBytes, UPLOAD_LIMITS.maxBytes);
+const GENERATED_IMAGE_MIME = new Set(['image/png', 'image/jpeg', 'image/webp']);
 
 type Scope = { organizationId: string; actorId: string; uploadId: string };
 type UploadInput = { commandId: string; name: string; mime: string; size: number; sha256: string };
 type SnapshotInput = { id: string; organizationId: string; actorId: string; name: string; sha256: string; text: string };
+type GeneratedImageExecution = { organizationId: string; actorId: string; executionId: string };
+
+export type GeneratedImageStoragePin = { connectionId: string; rootId: string; version: string; fileId: string };
+type GeneratedImageResult = { fileId: string; path: string; name: string; mime: string; checksum: string; size: number };
+export type GeneratedImageReconciliation =
+  | { status: 'VERIFIED'; result: GeneratedImageResult }
+  | { status: 'NO_INTENT' | 'INCOMPLETE' | 'UNRESOLVED' };
 
 @Injectable()
 export class DriveManagedUploadService {
@@ -49,6 +58,158 @@ export class DriveManagedUploadService {
     if (!enabled) return { enabled, ready: false };
     const status = await this.drive.status(organizationId);
     return { enabled, ready: status.configured && status.rootAccess === 'WRITABLE' };
+  }
+
+  async prepareGeneratedImage(organizationId: string): Promise<GeneratedImageStoragePin> {
+    this.assertEnabled(organizationId);
+    const { connectionId, rootId, version, accessToken } = await this.drive.resolveManagedUploadGrant(organizationId);
+    await this.uploads.assertDriveCapacity(organizationId, connectionId, rootId, MAX_GENERATED_IMAGE_BYTES);
+    const fileId = await this.provider(organizationId, rootId, version)
+      .reserveManagedOriginalId(accessToken, AbortSignal.timeout(15_000));
+    return { connectionId, rootId, version, fileId };
+  }
+
+  async storeGeneratedImage(input: GeneratedImageExecution & {
+    bytes: Buffer; mime: string; name: string; storagePin: GeneratedImageStoragePin;
+  }): Promise<GeneratedImageResult> {
+    const { organizationId, bytes, mime, storagePin } = input;
+    this.assertEnabled(organizationId);
+    const name = input.name.trim().normalize('NFC');
+    if (!GENERATED_IMAGE_MIME.has(mime) || !bytes.length || bytes.length > MAX_GENERATED_IMAGE_BYTES ||
+        !name || Buffer.byteLength(name) > 255 || /[\u0000-\u001f\u007f/\\]/u.test(name)) {
+      throw new BadRequestException({ code: 'DRIVE_UPLOAD_FILE_UNSUPPORTED' });
+    }
+    await this.verifyImageOrVideoSignature(bytes, mime);
+    const scope = this.generatedImageScope(input);
+    const checksum = createHash('sha256').update(bytes).digest('hex');
+    const requestHash = this.generatedImageHash(name, mime, bytes.length, checksum, storagePin.version);
+    const receiptMarker = createHash('sha256')
+      .update(JSON.stringify([organizationId, storagePin.connectionId, scope.uploadId, requestHash])).digest('hex');
+    this.admitChunk();
+    const claimId = randomUUID();
+    let locked = false;
+    try {
+      const current = await this.drive.resolveReadGrant(organizationId, storagePin.connectionId);
+      if (current.rootId !== storagePin.rootId || current.version !== storagePin.version) {
+        throw new ConflictException({ code: 'DRIVE_UPLOAD_ROOT_CHANGED' });
+      }
+      let row = await this.uploads.reserveDriveIntent(scope, {
+        key: storagePin.fileId, storageConfigId: storagePin.connectionId, rootId: storagePin.rootId,
+        requestHash, receiptMarker, fileName: name, expectedMime: mime, fileHash: checksum, totalSize: bytes.length,
+      });
+      if (row.key !== storagePin.fileId) throw new ConflictException({ code: 'DRIVE_UPLOAD_COMMAND_CONFLICT' });
+      if (row.state !== 'completed') {
+        row = await this.claim(scope, claimId);
+        locked = row.claimId === claimId;
+      }
+      if (locked) {
+        const { intent, provider, accessToken } = await this.resolveGeneratedImage(row);
+        const signal = AbortSignal.timeout(90_000);
+        if (row.state === 'unknown' && this.session(row)) {
+          const reconciled = await provider.reconcileManagedOriginal(intent, this.session(row), accessToken, signal);
+          await this.record(scope, claimId, reconciled);
+          row = await this.find(scope);
+        }
+        while (row.state === 'uploading' || row.state === 'reserved' || (row.state === 'unknown' && !this.session(row))) {
+          const offset = row.nextByte;
+          this.assertGeneratedImageOffset(offset, intent.size);
+          const chunk = bytes.subarray(offset, offset + MAX_CHUNK);
+          const result = await this.writeClaimedChunk(scope, claimId, intent, provider,
+            accessToken, this.session(row), offset, chunk, signal);
+          await this.record(scope, claimId, result);
+          row = await this.find(scope);
+          if (result.status !== 'INCOMPLETE' || result.nextByte <= offset) break;
+        }
+      }
+      const result = this.completedGeneratedImage(row);
+      if (!result) throw new ConflictException({ code: 'DRIVE_IMAGE_UPLOAD_UNCONFIRMED' });
+      return result;
+    } finally {
+      try {
+        if (locked) await this.unlock(scope, claimId);
+      } finally {
+        this.activeChunks--;
+      }
+    }
+  }
+
+  async reconcileGeneratedImage(input: GeneratedImageExecution): Promise<GeneratedImageReconciliation> {
+    this.assertEnabled(input.organizationId);
+    const scope = this.generatedImageScope(input);
+    let row = await this.uploads.findDriveIntent(scope);
+    if (!row) return { status: 'NO_INTENT' };
+    const verified = this.completedGeneratedImage(row);
+    if (verified) return { status: 'VERIFIED', result: verified };
+    if (row.state === 'failed') return { status: 'INCOMPLETE' };
+    // The request that settled the charge may still be between reservation and claim.
+    if (row.state === 'reserved' && row.createdAt.getTime() > Date.now() - LEASE_MS) return { status: 'UNRESOLVED' };
+    this.admitChunk();
+    const claimId = randomUUID();
+    let locked = false;
+    try {
+      row = await this.claim(scope, claimId);
+      locked = row.claimId === claimId;
+      if (locked) {
+        if (row.state === 'reserved') {
+          await this.uploads.releaseDriveIntent(scope, claimId, { state: 'failed' });
+          locked = false;
+          return { status: 'INCOMPLETE' };
+        }
+        const { intent, provider, accessToken } = await this.resolveGeneratedImage(row);
+        const result = await provider.reconcileManagedOriginal(intent, this.session(row), accessToken, AbortSignal.timeout(90_000));
+        if (result.status === 'INCOMPLETE') {
+          await this.uploads.releaseDriveIntent(scope, claimId, { state: 'failed', nextByte: result.nextByte });
+          locked = false;
+          return { status: 'INCOMPLETE' };
+        }
+        await this.record(scope, claimId, result);
+        row = await this.find(scope);
+      }
+      const result = this.completedGeneratedImage(row);
+      if (result) return { status: 'VERIFIED', result };
+      return { status: row.state === 'failed' ? 'INCOMPLETE' : 'UNRESOLVED' };
+    } finally {
+      try {
+        if (locked) await this.unlock(scope, claimId);
+      } finally {
+        this.activeChunks--;
+      }
+    }
+  }
+
+  private generatedImageScope({ organizationId, actorId, executionId }: GeneratedImageExecution): Scope {
+    if (!/^[A-Za-z0-9_-]{1,100}$/.test(executionId)) {
+      throw new BadRequestException({ code: 'DRIVE_UPLOAD_INTENT_INVALID' });
+    }
+    return { organizationId, actorId, uploadId: 'ai-image-' + executionId };
+  }
+
+  private generatedImageHash(name: string, mime: string, size: number, checksum: string, version: string) {
+    return createHash('sha256').update(JSON.stringify(['AI_IMAGE', name, mime, size, checksum, version])).digest('hex');
+  }
+
+  private async resolveGeneratedImage(row: MultipartUpload) {
+    const resolved = await this.resolve(row);
+    const { name, mime, size, sha256 } = resolved.intent;
+    if (row.requestHash !== this.generatedImageHash(name, mime, size, sha256, resolved.version)) {
+      throw new ConflictException({ code: 'DRIVE_UPLOAD_ROOT_CHANGED' });
+    }
+    return resolved;
+  }
+
+  private assertGeneratedImageOffset(offset: number, size: number) {
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset >= size || offset % CHUNK_UNIT !== 0) {
+      throw new ConflictException({ code: 'DRIVE_UPLOAD_RECONCILE' });
+    }
+  }
+
+  private completedGeneratedImage(row: MultipartUpload): GeneratedImageResult | null {
+    const { resultFileId, resultVersion, fileName, expectedMime, fileHash, totalSize } = row;
+    if (row.state !== 'completed' || !resultFileId || !resultVersion || !fileName || !expectedMime || !fileHash || !totalSize) return null;
+    return {
+      fileId: resultFileId, path: '/files/drive-uploads/originals/' + encodeURIComponent(resultFileId),
+      name: fileName, mime: expectedMime, checksum: fileHash, size: totalSize,
+    };
   }
 
   async begin(organizationId: string, actorId: string, input: UploadInput) {
@@ -399,7 +560,7 @@ export class DriveManagedUploadService {
       fileId: row.key, parentId: rootId, name: row.fileName!, mime: row.expectedMime!,
       size: row.totalSize!, sha256: row.fileHash!, receiptMarker: row.receiptMarker!,
     };
-    return { intent, accessToken, provider: this.provider(row.organizationId, rootId, version) };
+    return { intent, accessToken, version, provider: this.provider(row.organizationId, rootId, version) };
   }
 
   private session(row: MultipartUpload) {

@@ -140,8 +140,16 @@ class StudioTextDto {
   @Max(2147483647)
   revision!: number;
 
-  @IsIn(['AI_DRAFT', 'AI_REFINE'])
-  task!: 'AI_DRAFT' | 'AI_REFINE';
+  @IsIn(['AI_DRAFT', 'AI_REFINE', 'AI_REWORK'])
+  task!: 'AI_DRAFT' | 'AI_REFINE' | 'AI_REWORK';
+
+  @IsOptional()
+  @Matches(DRAFT_COMMAND_ID)
+  slotId?: string;
+
+  @IsOptional()
+  @Matches(DRAFT_COMMAND_ID)
+  expectedPreviousReviewId?: string;
 
   @IsString()
   @MaxLength(4096)

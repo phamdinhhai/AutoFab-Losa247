@@ -51,6 +51,45 @@ describe('Marketing Core contextual AI', () => {
         quotedUsd: '0.01', costUsd: '0.001', result: { text: 'Suggested caption', draftId: 'draft-1', baseRevision: 3 } }));
   });
 
+  it('starts a rework explicitly for the selected feedback and protects the current editor if feedback changes', async () => {
+    const { props, update } = setup({ captionRework: { slotId: 'slot-1', reviewId: 'review-1', reason: 'Clarify the schedule' } });
+    const action = await screen.findByRole<HTMLButtonElement>('button', { name: 'Ask AI to revise from feedback' });
+    expect(screen.getByText('Clarify the schedule')).toBeTruthy();
+    expect(fetchMock.mock.calls.some(([path]) => path.endsWith('/ai-suggestions'))).toBe(false);
+    await waitFor(() => expect(action.disabled).toBe(false));
+    fireEvent.click(action);
+    const apply = await screen.findByRole<HTMLButtonElement>('button', { name: 'Apply and save suggestion' });
+    const [, request] = fetchMock.mock.calls.find(([path]) => path.endsWith('/ai-suggestions'))!;
+    expect(JSON.parse(request.body)).toMatchObject({
+      revision: 3, task: 'AI_REWORK', slotId: 'slot-1', expectedPreviousReviewId: 'review-1', instructions: '',
+    });
+    expect(props.onApply).not.toHaveBeenCalled();
+    update({ captionRework: { slotId: 'slot-1', reviewId: 'review-2', reason: 'New feedback' } });
+    expect(apply.disabled).toBe(true);
+  });
+
+  it('checks the storage receipt for a paid image without starting another generation', async () => {
+    const pending = { id: 'image-1', status: 'SETTLED', requestedModel: 'verified/image',
+      quotedUsd: '0.10', costUsd: '0.09', outcomeCode: 'AI_IMAGE_OUTPUT_PENDING_STORAGE' };
+    fetchMock.mockImplementation(async (path: string) => {
+      if (path === '/content-drafts/ai-models') return response(models);
+      if (path.endsWith('/reconcile')) return response({ ...pending, outcomeCode: 'AI_IMAGE_OUTPUT_UNAVAILABLE' });
+      return response(pending);
+    });
+    setup();
+    fireEvent.change(screen.getByLabelText('New image description'), { target: { value: 'A classroom' } });
+    const generate = await screen.findByRole<HTMLButtonElement>('button', { name: 'Generate a new image' });
+    await waitFor(() => expect(generate.disabled).toBe(false));
+    fireEvent.click(generate);
+    const check = await screen.findByRole('button', { name: 'Check this request' });
+    expect(screen.getByText(/0.09 USD/)).toBeTruthy();
+    expect(generate.disabled).toBe(true);
+    fireEvent.click(check);
+    await screen.findByText(/the image could not be recovered/);
+    expect(fetchMock.mock.calls.filter(([path]) => path === '/content-drafts/ai-images')).toHaveLength(1);
+    expect(fetchMock).toHaveBeenCalledWith('/content-drafts/ai-executions/image-1/reconcile', { method: 'POST' });
+  });
+
   it('shows a suggestion without mutating the draft until explicit apply', async () => {
     const { props } = setup();
     fireEvent.change(screen.getByLabelText('Text instructions'), { target: { value: 'Make the CTA clearer' } });

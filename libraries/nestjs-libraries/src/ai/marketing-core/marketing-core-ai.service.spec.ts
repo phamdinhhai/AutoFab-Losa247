@@ -43,8 +43,15 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
         ({ ...execution, status: 'NOT_EXECUTED', outcomeCode })),
       settle: vi.fn().mockImplementation(async (_identity, receipt) =>
         ({ ...execution, ...receipt, status: 'SETTLED', costUsd: new Prisma.Decimal(receipt.costUsd) })),
+      finalizeManagedImage: vi.fn().mockImplementation(async (settled, fileId) =>
+        ({ ...settled, outcomeCode: null, result: { fileId } })),
+      recordManagedImageFailure: vi.fn().mockImplementation(async (settled, outcomeCode) => ({ ...settled, outcomeCode })),
     };
-    const drafts = { read: vi.fn().mockResolvedValue({ content: 'Original', revision: 3, brandId: null, campaignId: null }) };
+    const drafts = {
+      read: vi.fn().mockResolvedValue({ content: 'Original', revision: 3, brandId: null, campaignId: null }),
+      readCaptionReworkFeedback: vi.fn(),
+      assertCaptionReworkCurrent: vi.fn(),
+    };
     const image = { quoteTextToImage: vi.fn(), executeTextToImage: vi.fn() };
     const brands = { getBrandStrict: vi.fn().mockResolvedValue({ id: 'brand-1', name: 'Education', updatedAt: configurationAt }) };
     const knowledge = { getContext: vi.fn().mockResolvedValue([{
@@ -53,15 +60,50 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     }]) };
     const resolveMedia = vi.fn(() => image);
     const storage = { getBaseAdapterForOrg: vi.fn(), assertWithinProviderQuota: vi.fn() };
+    const driveUploads = {
+      availability: vi.fn().mockResolvedValue({ enabled: true, ready: false }),
+      prepareGeneratedImage: vi.fn().mockRejectedValue(new Error('Drive unavailable')),
+      storeGeneratedImage: vi.fn(), reconcileGeneratedImage: vi.fn(),
+    };
     const service = new MarketingCoreAiService(
       repository as any, { decrypt: () => JSON.stringify({ apiKey: 'fixture-only' }) } as any,
       { resolveAI: () => text, resolveMedia } as any,
-      drafts as any, brands as any, storage as any, {} as any, knowledge as any,
+      drafts as any, brands as any, storage as any, {} as any, knowledge as any, driveUploads as any,
     );
-    return { service, repository, text, image, storage, resolveMedia, drafts, brands, knowledge };
+    return { service, repository, text, image, storage, driveUploads, resolveMedia, drafts, brands, knowledge };
   }
 
   const request = { commandId: 'command-1', revision: 3, task: 'AI_DRAFT' as const, instructions: 'Shorten this.' };
+  const rework = { slotId: 'caption-slot', reviewId: 'review-1', feedbackHash: 'b'.repeat(64) };
+  const reworkRequest = {
+    ...request, task: 'AI_REWORK' as const, slotId: rework.slotId, expectedPreviousReviewId: rework.reviewId, instructions: '',
+  };
+
+  it('dispatches against stored caption feedback and returns a candidate scoped to the exact review', async () => {
+    const { service, drafts, text, repository } = harness();
+    drafts.readCaptionReworkFeedback.mockResolvedValue({ reason: 'Use the approved offer', original: 'Reviewed caption', rework });
+    await expect(service.suggest('org-1', 'actor-1', 'draft-1', reworkRequest)).resolves.toMatchObject({
+      status: 'SETTLED', result: { text: 'Suggestion', draftId: 'draft-1', baseRevision: 3, context: { rework } },
+    });
+    expect(drafts.assertCaptionReworkCurrent).toHaveBeenCalledTimes(2);
+    expect(drafts.assertCaptionReworkCurrent).toHaveBeenLastCalledWith('org-1', 'draft-1', 3, 'actor-1', rework);
+    expect(repository.reserve).toHaveBeenCalledWith(expect.objectContaining({ operation: 'TEXT', task: 'AI_REWORK' }));
+    expect(JSON.parse(text.executeText.mock.calls[0][0].input)).toMatchObject({
+      draft: 'Reviewed caption', reviewerFeedback: 'Use the approved offer',
+    });
+  });
+
+  it('does not quote or dispatch when rework scope is invalid or the selected review changed', async () => {
+    const { service, drafts, text, repository } = harness();
+    await expect(service.suggest('org-1', 'actor-1', 'draft-1', { ...reworkRequest, slotId: undefined }))
+      .rejects.toMatchObject({ response: { code: 'DRAFT_AI_REWORK_SCOPE_INVALID' } });
+    expect(drafts.readCaptionReworkFeedback).not.toHaveBeenCalled();
+    drafts.readCaptionReworkFeedback.mockResolvedValue({ reason: 'Use the approved offer', original: 'Reviewed caption', rework });
+    drafts.assertCaptionReworkCurrent.mockRejectedValue(new Error('Selection changed'));
+    await expect(service.suggest('org-1', 'actor-1', 'draft-1', reworkRequest)).rejects.toThrow('Selection changed');
+    expect(text.quoteText).not.toHaveBeenCalled();
+    expect(repository.reserve).not.toHaveBeenCalled();
+  });
 
   it('denies disabled inference before any lookup or provider call', async () => {
     const { service, repository, text } = harness();
@@ -96,6 +138,47 @@ describe('Marketing Core AI admission and uncertain outcomes', () => {
     expect(image.quoteTextToImage).not.toHaveBeenCalled();
     expect(image.executeTextToImage).not.toHaveBeenCalled();
     expect(text.verifySpendLimit).not.toHaveBeenCalled();
+    expect(storage.getBaseAdapterForOrg).not.toHaveBeenCalled();
+  });
+
+  it('settles the charge before writing image bytes and recovers a verified Drive output without regenerating', async () => {
+    vi.stubEnv('DRIVE_MANAGED_UPLOAD_ENABLED', 'true');
+    const { service, repository, image, driveUploads, storage, text } = harness();
+    const imageExecution = { ...execution, operation: 'IMAGE', task: 'GENERATE_IMAGE', requestedModel: 'fixture/image' };
+    const pin = { connectionId: 'drive-config', rootId: 'root', version: 'v1', fileId: 'remote-file' };
+    const receipt = { requestId: 'generation', model: 'fixture/image', costUsd: 0.01 };
+    driveUploads.prepareGeneratedImage.mockResolvedValue(pin);
+    repository.getProviderAndModels.mockResolvedValue({
+      provider: { id: 'config-1', credentials: 'encrypted', version: 'v1', updatedAt: configurationAt },
+      models: [{ id: 'image-1', domain: 'media', model: 'fixture/image', providerId: 'openrouter', version: 'v1', updatedAt: configurationAt }],
+    });
+    repository.reserve.mockResolvedValue({ execution: imageExecution, created: true });
+    repository.claim.mockResolvedValue({ execution: imageExecution, claimed: true });
+    repository.settle.mockImplementation(async (row, charge) => ({ ...row, ...charge, status: 'SETTLED',
+      costUsd: new Prisma.Decimal(charge.costUsd), settledAt: new Date() }));
+    const bytes = Buffer.from('fixture');
+    image.quoteTextToImage.mockResolvedValue({ maxUsd: 0.03 });
+    image.executeTextToImage.mockResolvedValue({ bytes, receipt });
+    driveUploads.storeGeneratedImage.mockImplementation(async (input) => {
+      expect(repository.settle).toHaveBeenCalledExactlyOnceWith(imageExecution, expect.objectContaining({
+        outcomeCode: 'AI_IMAGE_OUTPUT_PENDING_STORAGE', costUsd: 0.01,
+      }));
+      expect(input).toMatchObject({ bytes, organizationId: 'org-1', actorId: 'actor-1', executionId: 'execution-1', storagePin: pin });
+      throw new Error('Lost upload response');
+    });
+    driveUploads.reconcileGeneratedImage.mockResolvedValueOnce({ status: 'UNRESOLVED' })
+      .mockResolvedValueOnce({ status: 'VERIFIED', result: { fileId: 'verified-file' } });
+    await expect(service.generateImage('org-1', 'actor-1', imageRequest)).resolves.toMatchObject({
+      status: 'SETTLED', costUsd: '0.01', outcomeCode: 'AI_IMAGE_OUTPUT_NEEDS_RECONCILIATION',
+    });
+    const pending = { ...await repository.recordManagedImageFailure.mock.results[0].value };
+    repository.refresh.mockResolvedValue(pending);
+    await expect(service.reconcile('org-1', 'actor-1', 'execution-1')).resolves.toMatchObject({
+      status: 'SETTLED', costUsd: '0.01', outcomeCode: null, result: { fileId: 'verified-file' },
+    });
+    expect(repository.settle).toHaveBeenCalledOnce();
+    expect(image.executeTextToImage).toHaveBeenCalledOnce();
+    expect(text.readGenerationReceipt).not.toHaveBeenCalled();
     expect(storage.getBaseAdapterForOrg).not.toHaveBeenCalled();
   });
 

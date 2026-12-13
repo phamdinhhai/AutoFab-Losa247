@@ -33,6 +33,21 @@ export interface DraftCaptionProvenance {
   model: string;
   promptVersion: string;
   sourceSha256: string;
+  rework?: DraftCaptionRework;
+}
+
+export type DraftCaptionRework = {
+  slotId: string;
+  reviewId: string;
+  feedbackHash: string;
+};
+
+export function readCaptionRework(value: unknown): DraftCaptionRework | null {
+  const record = value as Partial<DraftCaptionRework> | null;
+  if (!record || typeof record.slotId !== 'string' || !DRAFT_COMMAND_ID.test(record.slotId) ||
+      typeof record.reviewId !== 'string' || !DRAFT_COMMAND_ID.test(record.reviewId) ||
+      typeof record.feedbackHash !== 'string' || !/^[a-f0-9]{64}$/.test(record.feedbackHash)) return null;
+  return { slotId: record.slotId, reviewId: record.reviewId, feedbackHash: record.feedbackHash };
 }
 
 export function readCaptionProvenance(value: unknown): DraftCaptionProvenance | null {
@@ -43,7 +58,8 @@ export function readCaptionProvenance(value: unknown): DraftCaptionProvenance | 
       typeof record.promptVersion !== 'string' || typeof record.sourceSha256 !== 'string' ||
       !/^[a-f0-9]{64}$/.test(record.sourceSha256)) return null;
   const { origin, executionId, initiatingActorId, provider, model, promptVersion, sourceSha256 } = record;
-  return { origin, executionId, initiatingActorId, provider, model, promptVersion, sourceSha256 };
+  const rework = readCaptionRework(record.rework);
+  return { origin, executionId, initiatingActorId, provider, model, promptVersion, sourceSha256, ...(rework ? { rework } : {}) };
 }
 
 export interface DraftMaterial {
@@ -67,7 +83,7 @@ export interface DraftComponentReview {
   plannedItemId: string;
   slotId: string;
   role: DraftComponentRole;
-  submittedVia: 'HUMAN';
+  submittedVia: 'HUMAN' | 'AI';
   materialActorId: string | null;
   previousReviewId: string | null;
 }
@@ -86,6 +102,7 @@ export function draftComponentHash(
     caption ? 'draft-component-v2' : 'draft-component-v1', component.plannedItemId, component.slotId, component.role,
     ...materialParts,
     ...(caption ? [[caption.origin, caption.executionId, caption.initiatingActorId, caption.sourceSha256]] : []),
+    ...(caption?.rework ? [[caption.rework.slotId, caption.rework.reviewId, caption.rework.feedbackHash]] : []),
   ]);
 }
 

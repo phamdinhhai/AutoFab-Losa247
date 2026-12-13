@@ -18,7 +18,7 @@ import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import { useMediaPicker } from '@postmill-ai/frontend/components/media-tools/use-media-picker';
 import type { MediaSelectorItem } from '@postmill-ai/frontend/components/media-tools/media-selector-modal';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
-import { DraftReviewPanel, type DraftAttachment } from './draft-review-panel';
+import { DraftReviewPanel, useDraftComponentSlots, useDraftReviews, type DraftAttachment } from './draft-review-panel';
 import { DraftVersionsPanel } from './draft-versions-panel';
 import { BriefContext } from '../briefs/content-briefs.component';
 import { CoreAiPanel } from './core-ai-panel';
@@ -102,15 +102,23 @@ export const AiContentStudioComponent: FC = () => {
   const newDraftCampaignId = !requestedPostId && !copyPostId && !requestedTextDraftId &&
     searchParams.get('draft') === 'new' ? searchParams.get('campaignId') : null;
   const newDraftPlannedItemId = newDraftCampaignId ? searchParams.get('plannedItemId') : null;
-  const marketingCore = isMarketingCoreNavigation(useUser()?.productProfile);
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const textDraftMode = !requestedPostId && !copyPostId &&
     (marketingCore || Boolean(requestedTextDraftId) || searchParams.get('draft') === 'new');
   const [textDraft, setTextDraft] = useState<{
     id: string; revision: number; campaignId?: string | null; briefId?: string | null;
     plannedItemId?: string | null; componentReviewRequired?: boolean;
     driveSnapshots?: { kind: string; status: string }[];
-    captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string } | null;
+    captionProvenance?: {
+      origin: 'AI' | 'HYBRID'; model: string; initiatingActorId?: string; rework?: { slotId: string; reviewId: string };
+    } | null;
   } | null>(null);
+  const componentSlots = useDraftComponentSlots(marketingCore ? textDraft : null);
+  const captionRework = componentSlots.data?.slots.find((slot) => slot.role === 'TEXT' && slot.assignment === 'AI' &&
+    (!slot.assigneeUserId || slot.assigneeUserId === user?.id) &&
+    slot.selectedReview?.status === 'CHANGES_REQUESTED' && slot.selectedReviewId);
+  const captionFeedback = useDraftReviews(textDraft?.id ?? null, 0, 'CHANGES_REQUESTED', Boolean(captionRework));
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
   const restoredCaption = useRef<{ draftId: string; revision: number; content: string } | null>(null);
@@ -1200,9 +1208,16 @@ export const AiContentStudioComponent: FC = () => {
           brandId={brandId}
           disabled={!canSaveDraft || draftUnavailable || loadingDraft || busyAction !== null}
           dirty={draftDirty}
+          captionRework={captionRework?.selectedReviewId ? {
+            slotId: captionRework.id, reviewId: captionRework.selectedReviewId,
+            reason: captionFeedback.data?.items.find(({ id }) => id === captionRework.selectedReviewId)?.reason,
+          } : undefined}
           onApply={(text, aiExecutionId) => handleSaveDraft({ text, aiExecutionId })}
           onAttach={(file) => {
-            setAttachedMedia((previous) => previous.some(({ id }) => id === file.id) ? previous : [...previous, file]);
+            const media = file.path.startsWith('/files/drive-uploads/originals/')
+              ? { ...file, path: (backendUrl || '').replace(/\/$/, '') + file.path }
+              : file;
+            setAttachedMedia((previous) => previous.some(({ id }) => id === file.id) ? previous : [...previous, media]);
             markDirty();
           }}
         />}

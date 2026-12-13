@@ -34,14 +34,14 @@ export interface DraftReview {
   revision: number;
   status: ReviewStatus;
   content: string;
-  captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string } | null;
+  captionProvenance?: { origin: 'AI' | 'HYBRID'; model: string; initiatingActorId?: string } | null;
   attachments: DraftAttachment[];
   brandId: string | null;
   campaignId: string | null;
   materialHash: string;
   target: ManualTarget | null;
   component?: {
-    slotId: string; role: ComponentRole; submittedVia?: 'HUMAN'; materialActorId?: string | null;
+    slotId: string; role: ComponentRole; submittedVia?: 'HUMAN' | 'AI'; materialActorId?: string | null;
   } | null;
   submittedById: string;
   decidedById: string | null;
@@ -65,6 +65,9 @@ type ComponentSlot = {
 type ReviewableDraft = {
   id: string; revision: number; campaignId?: string | null;
   plannedItemId?: string | null; componentReviewRequired?: boolean;
+  captionProvenance?: {
+    origin: 'AI' | 'HYBRID'; initiatingActorId?: string; rework?: { slotId: string; reviewId: string };
+  } | null;
 };
 type ReviewableAttachment = { id: string; name: string; mime: string };
 
@@ -83,11 +86,11 @@ const labelForStatus = (status: ReviewStatus, t: ReturnType<typeof useT>) => ({
   INVALIDATED: t('draft_review_invalidated', 'Invalidated'),
 })[status];
 
-export function useDraftReviews(draftId: string | null, page = 0, status?: ReviewStatus) {
+export function useDraftReviews(draftId: string | null, page = 0, status?: ReviewStatus, enabled = true) {
   const fetch = useFetch();
   const path = draftId ? `/content-drafts/${encodeURIComponent(draftId)}/reviews` : '/content-drafts/reviews';
   const query = new URLSearchParams({ page: String(page), ...(status ? { status } : {}) });
-  return useSWR<{ items: DraftReview[]; hasMore: boolean }>(`${path}?${query}`, async (url: string) => {
+  return useSWR<{ items: DraftReview[]; hasMore: boolean }>(enabled ? `${path}?${query}` : null, async (url: string) => {
     const response = await fetch(url);
     if (!response.ok) throw new Error(String(response.status));
     return response.json();
@@ -111,6 +114,19 @@ export function draftReviewChangeLabel(review: DraftReview, t: ReturnType<typeof
 
 const controlClass = 'rounded-lg border border-newTableBorder bg-newBgColor px-3 py-2 text-textColor';
 
+export function useDraftComponentSlots(draft: ReviewableDraft | null) {
+  const fetch = useFetch();
+  const path = draft?.componentReviewRequired && draft.campaignId && draft.plannedItemId
+    ? '/campaigns/' + encodeURIComponent(draft.campaignId) + '/planned-items/' +
+      encodeURIComponent(draft.plannedItemId) + '/slots'
+    : null;
+  return useSWR<{ slots: ComponentSlot[] }>(path, async (url: string) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error();
+    return response.json();
+  });
+}
+
 function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }: {
   draft: ReviewableDraft;
   attachments: ReviewableAttachment[];
@@ -121,15 +137,7 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
   const t = useT();
   const fetch = useFetch();
   const userId = useUser()?.id;
-  const path = draft.campaignId && draft.plannedItemId
-    ? '/campaigns/' + encodeURIComponent(draft.campaignId) + '/planned-items/' +
-      encodeURIComponent(draft.plannedItemId) + '/slots'
-    : null;
-  const plan = useSWR<{ slots: ComponentSlot[] }>(path, async (url: string) => {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error();
-    return response.json();
-  });
+  const plan = useDraftComponentSlots(draft);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -163,7 +171,7 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
     }
   }
 
-  if (!path) return null;
+  if (!draft.campaignId || !draft.plannedItemId) return null;
   if (plan.error) return <Button secondary onClick={() => void plan.mutate()}>{t('retry', 'Retry')}</Button>;
   if (plan.isLoading) return <p role="status">{t('loading', 'Loading')}</p>;
   return (
@@ -173,8 +181,14 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
         const candidate = picks[slot.id];
         const caption = slot.role === 'TEXT';
         const eligible = attachments.filter(({ mime }) => mime.startsWith(slot.role === 'IMAGE' ? 'image/' : 'video/'));
-        const canAct = canSubmit && slot.assignment === 'HUMAN' && (!slot.assigneeUserId || slot.assigneeUserId === userId);
+        const aiCaption = slot.assignment === 'AI' && caption;
+        const canAct = canSubmit && (slot.assignment === 'HUMAN' || aiCaption) &&
+          (!slot.assigneeUserId || slot.assigneeUserId === userId);
+        const provenance = draft.captionProvenance;
         const review = slot.selectedReview;
+        const needsAiCandidate = aiCaption && (provenance?.origin !== 'AI' || provenance.initiatingActorId !== userId ||
+          (review?.status === 'CHANGES_REQUESTED' &&
+            (provenance.rework?.slotId !== slot.id || provenance.rework?.reviewId !== slot.selectedReviewId)));
         const waiting = review?.status === 'PENDING' ||
           (review?.status === 'APPROVED' && review.revision === draft.revision);
         return (
@@ -196,12 +210,15 @@ function DraftComponentSlots({ draft, attachments, dirty, canSubmit, onChange }:
                   <option value="">{t('draft_review_change_attachment', 'Attachment')}</option>
                   {eligible.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
                 </select>}
-                <Button secondary loading={busy === slot.id} disabled={dirty || busy !== null || (!caption && !candidate)}
+                <Button secondary loading={busy === slot.id} disabled={dirty || busy !== null || needsAiCandidate || (!caption && !candidate)}
                   onClick={() => void submit(slot, caption ? undefined : candidate)}>
                   {t('studio_submit_approval', 'Submit for Approval')}
                 </Button>
               </>
             )}
+            {canAct && !waiting && needsAiCandidate && <p className="text-sm text-newTableText">
+              {t('studio_ai_save_candidate_for_review', 'Apply and save an AI caption before submitting this slot.')}
+            </p>}
             {failed === slot.id && <p role="alert" className="text-dangerText">
               {t('studio_submit_approval_failed', 'Could not submit for review.')}
             </p>}

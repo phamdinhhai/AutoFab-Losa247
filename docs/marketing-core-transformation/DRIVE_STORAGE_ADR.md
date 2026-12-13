@@ -62,4 +62,12 @@ queues saved revisions before connection and the worker waits for a verified wri
 root before claiming them. A workspace policy to enforce required Drive snapshots at
 dispatch remains open.
 
+In the pilot, image generation checks the root, writable grant and configured upload
+capacity before paid dispatch. The existing AI execution ledger settles provider cost
+before a bounded image buffer enters the managed upload flow. The application records
+the verified File separately against the same execution and upload command. Where Drive
+cannot confirm the write, reconciliation checks the existing object and session. If
+the result bytes have been lost and Drive confirms the upload is incomplete, a user
+can explicitly run a new generation at a new cost.
+
 References: [Drive scopes](https://developers.google.com/workspace/drive/api/guides/api-specific-auth), [OAuth web servers](https://developers.google.com/identity/protocols/oauth2/web-server), [Upload file data](https://developers.google.com/workspace/drive/api/guides/manage-uploads), [Download files](https://developers.google.com/workspace/drive/api/guides/manage-downloads).

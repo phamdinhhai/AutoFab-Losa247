@@ -13,6 +13,7 @@ const MAX_DRIVE_CLAIM_MS = 5 * 60 * 1000;
 const UNSTARTED_DRIVE_RESERVATION_MS = 30 * 60 * 1000;
 const OPEN_DRIVE_STATES = ['reserved', 'uploading', 'unknown'];
 const SHA256_PATTERN = /^[a-f0-9]{64}$/;
+const AI_IMAGE_PREFIX = 'ai-image-';
 const DRIVE_FILE_ID_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
 const UPLOAD_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -173,6 +174,14 @@ export class MultipartUploadRepository {
     return this._multipart.model.multipartUpload.findFirst({ where: driveWhere(scope) });
   }
 
+  assertDriveCapacity(organizationId: string, storageConfigId: string, rootId: string, bytes: number) {
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockDriveOrganization(tx, organizationId);
+      const { quotaBytes } = await this.lockDriveRoot(tx, organizationId, storageConfigId, rootId);
+      await this.checkDriveCapacity(tx, organizationId, storageConfigId, bytes, quotaBytes);
+    });
+  }
+
   reserveDriveIntent(scope: DriveUploadScope, input: ReserveDriveUpload) {
     if (!scope.actorId || !UPLOAD_ID_PATTERN.test(scope.uploadId) || !DRIVE_FILE_ID_PATTERN.test(input.key) ||
         !DRIVE_FILE_ID_PATTERN.test(input.rootId) || !SHA256_PATTERN.test(input.requestHash) ||
@@ -203,32 +212,15 @@ export class MultipartUploadRepository {
       }
 
       const config = await this.lockDriveRoot(tx, scope.organizationId, input.storageConfigId, input.rootId);
+      if (scope.uploadId.startsWith(AI_IMAGE_PREFIX)) {
+        await this.assertGeneratedImageExecution(tx, scope, input.expectedMime);
+      }
       const keyReuse = await tx.multipartUpload.findFirst({
         where: { organizationId: scope.organizationId, storageConfigId: input.storageConfigId, provider: 'GOOGLE_DRIVE', key: input.key },
         select: { id: true },
       });
       if (keyReuse) throw new ConflictException({ code: 'DRIVE_UPLOAD_FILE_ID_CONFLICT' });
-      const reserved = await tx.multipartUpload.aggregate({
-        where: { organizationId: scope.organizationId, provider: 'GOOGLE_DRIVE', state: { in: OPEN_DRIVE_STATES } },
-        _count: true,
-        _sum: { totalSize: true },
-      });
-      const nextReservationBytes = BigInt(reserved._sum.totalSize ?? 0) + BigInt(input.totalSize);
-      if (reserved._count >= MAX_OUTSTANDING_DRIVE_INTENTS || nextReservationBytes > BigInt(MAX_RESERVED_DRIVE_BYTES)) {
-        throw new ConflictException({ code: 'DRIVE_UPLOAD_RESERVATION_LIMIT' });
-      }
-      if (config.quotaBytes !== null) {
-        const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
-          SELECT (COALESCE((SELECT SUM("fileSize") FROM "File"
-            WHERE "organizationId" = ${scope.organizationId} AND "storageConfigId" = ${input.storageConfigId}), 0)
-            + COALESCE((SELECT SUM("totalSize") FROM "MultipartUpload"
-              WHERE "organizationId" = ${scope.organizationId} AND "storageConfigId" = ${input.storageConfigId}
-                AND "provider" = 'GOOGLE_DRIVE' AND "expectedMime" = 'text/plain' AND "state" = 'completed'), 0))::bigint AS bytes
-        `;
-        if (usage.bytes + nextReservationBytes > config.quotaBytes) {
-          throw new ConflictException({ code: 'DRIVE_UPLOAD_QUOTA_LIMIT' });
-        }
-      }
+      await this.checkDriveCapacity(tx, scope.organizationId, input.storageConfigId, input.totalSize, config.quotaBytes);
 
       const created = await tx.multipartUpload.createMany({
         data: { ...input, ...driveWhere(scope), state: 'reserved' },
@@ -238,6 +230,27 @@ export class MultipartUploadRepository {
       if (!created.count) this.assertDriveReplay(record, scope, input);
       return record;
     });
+  }
+
+  private async checkDriveCapacity(tx: Prisma.TransactionClient, organizationId: string, storageConfigId: string,
+    bytes: number, quotaBytes: bigint | null) {
+    const reserved = await tx.multipartUpload.aggregate({
+      where: { organizationId, provider: 'GOOGLE_DRIVE', state: { in: OPEN_DRIVE_STATES } },
+      _count: true, _sum: { totalSize: true },
+    });
+    const nextReservationBytes = BigInt(reserved._sum.totalSize ?? 0) + BigInt(bytes);
+    if (reserved._count >= MAX_OUTSTANDING_DRIVE_INTENTS || nextReservationBytes > BigInt(MAX_RESERVED_DRIVE_BYTES)) {
+      throw new ConflictException({ code: 'DRIVE_UPLOAD_RESERVATION_LIMIT' });
+    }
+    if (quotaBytes === null) return;
+    const [usage] = await tx.$queryRaw<{ bytes: bigint }[]>`
+      SELECT (COALESCE((SELECT SUM("fileSize") FROM "File"
+        WHERE "organizationId" = ${organizationId} AND "storageConfigId" = ${storageConfigId}), 0)
+        + COALESCE((SELECT SUM("totalSize") FROM "MultipartUpload"
+          WHERE "organizationId" = ${organizationId} AND "storageConfigId" = ${storageConfigId}
+            AND "provider" = 'GOOGLE_DRIVE' AND "expectedMime" = 'text/plain' AND "state" = 'completed'), 0))::bigint AS bytes
+    `;
+    if (usage.bytes + nextReservationBytes > quotaBytes) throw new ConflictException({ code: 'DRIVE_UPLOAD_QUOTA_LIMIT' });
   }
 
   claimDriveIntent(scope: DriveUploadScope, claimId: string, claimExpiresAt: Date) {
@@ -276,6 +289,7 @@ export class MultipartUploadRepository {
       const intent = await this.lockDriveIntent(tx, scope);
       const { key, fileName, fileHash, expectedMime, totalSize, storageConfigId, rootId } = intent;
       const snapshot = expectedMime === 'text/plain' && scope.uploadId.startsWith('snapshot-');
+      const generatedImage = scope.uploadId.startsWith(AI_IMAGE_PREFIX);
       const locator = parseDriveOriginalLocator(receipt.locator);
       if (!locator || !storageConfigId || !rootId || !fileName || !totalSize || !fileHash || !expectedMime ||
           receipt.fileId !== key || receipt.sha256 !== fileHash || receipt.size !== totalSize || receipt.mime !== expectedMime ||
@@ -285,6 +299,7 @@ export class MultipartUploadRepository {
       if (intent.state === 'completed' && (snapshot || intent.resultFileId) && intent.resultVersion === receipt.version) return intent;
       this.assertDriveClaim(intent, claimId);
       await this.lockDriveRoot(tx, scope.organizationId, storageConfigId, rootId);
+      if (generatedImage) await this.assertGeneratedImageExecution(tx, scope, expectedMime);
 
       const file = snapshot ? null : await tx.file.create({
         data: {
@@ -293,6 +308,7 @@ export class MultipartUploadRepository {
           metadata: {
             source: intent.driveSourceCiphertext ? 'google-drive-import' : 'google-drive', mimeType: expectedMime, originalName: fileName, fileSize: totalSize,
             sha256: fileHash, uploadedById: scope.actorId,
+            ...(generatedImage ? { origin: 'ai-generated', executionId: scope.uploadId.slice(AI_IMAGE_PREFIX.length), checksum: fileHash } : {}),
           },
         },
         select: { id: true },
@@ -305,6 +321,22 @@ export class MultipartUploadRepository {
         },
       });
     });
+  }
+
+  private async assertGeneratedImageExecution(tx: Prisma.TransactionClient, scope: DriveUploadScope, mime: string) {
+    const execution = await tx.aIExecution.findFirst({
+      where: {
+        id: scope.uploadId.slice(AI_IMAGE_PREFIX.length), organizationId: scope.organizationId,
+        actorId: scope.actorId, operation: 'IMAGE', status: 'SETTLED', costUsd: { not: null },
+        providerRequestId: { not: null }, actualModel: { not: null },
+        outcomeCode: { in: ['AI_IMAGE_OUTPUT_PENDING_STORAGE', 'AI_IMAGE_OUTPUT_NEEDS_RECONCILIATION'] },
+      },
+      select: { actualModel: true, requestedModel: true, providerRequestId: true },
+    });
+    if (!mime.startsWith('image/') || !execution?.providerRequestId || !execution.actualModel ||
+        execution.actualModel !== execution.requestedModel) {
+      throw new ConflictException({ code: 'DRIVE_IMAGE_EXECUTION_UNVERIFIED' });
+    }
   }
 
   private assertDriveReplay(intent: MultipartUpload, scope: DriveUploadScope, input: ReserveDriveUpload) {

@@ -5,12 +5,66 @@ import { getTestPrisma } from '../../../testing/test-db';
 import type { PrismaRepository, PrismaService } from '../prisma.service';
 import { RetentionRepository } from '../retention/retention.repository';
 import { DRIVE_CONNECTION_KEY } from '../storage/storage.repository';
+import { AIExecutionRepository, MANAGED_IMAGE_PENDING } from '../ai-settings/ai-execution.repository';
 import { MultipartUploadRepository } from './multipart-upload.repository';
 
 const sha256 = 'a'.repeat(64);
 const claimDeadline = () => new Date(Date.now() + 60_000);
 
 describe('Durable Drive upload receipts (PostgreSQL)', () => {
+  it('requires a settled charge before storing a generated image and attaches just one verified receipt', async () => {
+    const db = getTestPrisma(inject('dbUrl')) as PrismaService;
+    const uploads = new MultipartUploadRepository({ model: db } as PrismaRepository<'multipartUpload'>, db);
+    const ai = new AIExecutionRepository(db);
+    const organizationId = randomUUID();
+    const actorId = randomUUID();
+    await db.organization.create({ data: { id: organizationId, name: 'Managed image pilot', aiBudgetDailyCap: 1 } });
+    try {
+      const drive = await db.storageProviderConfig.create({ data: {
+        organizationId, name: 'Drive', type: 'GOOGLE_DRIVE', accountFingerprint: DRIVE_CONNECTION_KEY,
+        bucket: 'private-root', credentials: 'fixture-grant', lastHealthCheck: new Date(),
+      } });
+      const model = 'fixture/image';
+      const provider = await db.aIOrgProviderConfig.create({ data: {
+        organizationId, identifier: 'openrouter', enabled: true, isActive: true, credentials: 'fixture-key',
+      } });
+      const { execution } = await ai.reserve({
+        organizationId, actorId, commandId: randomUUID(), requestHash: sha256, operation: 'IMAGE', task: 'GENERATE_IMAGE',
+        providerVersion: provider.version, providerConfigId: provider.id, providerConfigAt: provider.updatedAt,
+        modelConfigId: null, modelConfigAt: null, requestedModel: model, promptVersion: 'fixture', quoteUsd: '0.04',
+      });
+      const scope = { organizationId, actorId, uploadId: 'ai-image-' + execution.id };
+      const intent = { key: 'reserved-image', storageConfigId: drive.id, rootId: 'private-root', requestHash: sha256,
+        receiptMarker: sha256, fileName: 'fixture.png', fileHash: sha256, expectedMime: 'image/png', totalSize: 42 };
+      const claim = await ai.claim(execution);
+      expect(claim.claimed).toBe(true);
+      await expect(uploads.reserveDriveIntent(scope, intent)).rejects.toMatchObject({ response: { code: 'DRIVE_IMAGE_EXECUTION_UNVERIFIED' } });
+      const settled = await ai.settle(execution, {
+        requestId: 'paid-generation', model, costUsd: '0.02', outcomeCode: MANAGED_IMAGE_PENDING,
+      });
+      expect(settled).toMatchObject({ status: 'SETTLED', outcomeCode: MANAGED_IMAGE_PENDING, result: null });
+      await uploads.reserveDriveIntent(scope, intent);
+      await expect(ai.finalizeManagedImage(settled, randomUUID())).rejects.toMatchObject({ response: { code: 'AI_IMAGE_STORAGE_RECEIPT_INVALID' } });
+
+      const claimId = randomUUID();
+      await uploads.claimDriveIntent(scope, claimId, claimDeadline());
+      const verified = await uploads.finalizeDriveIntent(scope, claimId, {
+        fileId: intent.key, version: '1', size: intent.totalSize, mime: intent.expectedMime,
+        sha256, locator: formatDriveOriginalLocator(intent.key, '1', intent.totalSize, sha256),
+      });
+      expect(verified.resultFileId).toBeTruthy();
+      const id = verified.resultFileId!;
+      const results = await Promise.all([ai.finalizeManagedImage(settled, id), ai.finalizeManagedImage(settled, id)]);
+      for (const result of results) expect(result).toMatchObject({ status: 'SETTLED', outcomeCode: null,
+        result: { fileId: id, checksum: sha256, mime: 'image/png', size: intent.totalSize } });
+      expect(await db.aISpendLog.count({ where: { organizationId } })).toBe(1);
+      expect(await db.file.count({ where: { organizationId } })).toBe(1);
+    } finally {
+      await db.organization.deleteMany({ where: { id: organizationId } });
+      await db.$disconnect();
+    }
+  });
+
   it('fences claims, scopes Drive intents, protects replay from legacy cleanup, and creates one verified File', async () => {
     const db = getTestPrisma(inject('dbUrl')) as PrismaService;
     const ledger = new MultipartUploadRepository({ model: db } as PrismaRepository<'multipartUpload'>, db);

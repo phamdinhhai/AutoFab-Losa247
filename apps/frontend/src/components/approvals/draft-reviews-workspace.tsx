@@ -52,7 +52,8 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey }: {
   const { backendUrl } = useVariables();
   const status = useDraftReviewStatus();
   const canManage = permissions.isResolved && permissions.hasPermission('posts', 'manage');
-  const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById && user.id !== review.component?.materialActorId;
+  const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById &&
+    user.id !== review.component?.materialActorId && user.id !== review.captionProvenance?.initiatingActorId;
   const handoffReady = review.handoffState === 'READY';
   const [reason, setReason] = useState('');
   const [changeTarget, setChangeTarget] = useState('');

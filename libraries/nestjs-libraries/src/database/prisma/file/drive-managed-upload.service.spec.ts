@@ -1,5 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import type { MultipartUpload } from '@prisma/client';
+import type { ManagedOriginalWriteCapability } from '@postmill-ai/provider-kernel';
 import { createHash } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { Readable } from 'node:stream';
@@ -30,8 +31,10 @@ function request(bytes: Buffer) {
 function setup() {
   let row: MultipartUpload | null = null;
   const repo = {
+    assertDriveCapacity: vi.fn().mockResolvedValue(undefined),
     findDriveIntent: vi.fn(async () => row),
     reserveDriveIntent: vi.fn(async (commandScope, values) => {
+      if (row?.uploadId === commandScope.uploadId) return row;
       row = { ...values, ...commandScope, state: 'reserved', nextByte: 0, resultFileId: null, secretSessionCiphertext: null };
       return row;
     }),
@@ -56,8 +59,8 @@ function setup() {
   const provider = {
     reserveManagedOriginalId: vi.fn(async () => 'remote-file'),
     startManagedOriginal: vi.fn(async () => ({ status: 'OPEN', secretSessionUrl: 'sensitive-provider-url' })),
-    writeManagedOriginalChunk: vi.fn(async () => ({ status: 'VERIFIED', receipt })),
-    reconcileManagedOriginal: vi.fn(async () => ({ status: 'VERIFIED', receipt })),
+    writeManagedOriginalChunk: vi.fn<ManagedOriginalWriteCapability['writeManagedOriginalChunk']>(async () => ({ status: 'VERIFIED', receipt })),
+    reconcileManagedOriginal: vi.fn<ManagedOriginalWriteCapability['reconcileManagedOriginal']>(async () => ({ status: 'VERIFIED', receipt })),
   };
   const providers = { resolveProvider: vi.fn(() => ({ capability: provider })) };
   const crypto = {
@@ -92,6 +95,59 @@ describe('DriveManagedUploadService', () => {
     await expect(service.begin('other-org', actorId, input)).rejects.toMatchObject({ status: 404 });
     expect(repo.findDriveIntent).not.toHaveBeenCalled();
     expect(drive.status).not.toHaveBeenCalled();
+  });
+
+  it('recovers a generated image after lost Drive acknowledgement without resending its bytes', async () => {
+    const { service, repo, provider } = setup();
+    const execution = { organizationId: orgId, actorId, executionId: 'execution-1' };
+    const storagePin = await service.prepareGeneratedImage(orgId);
+    expect(storagePin).toEqual({ connectionId: 'config-id', rootId: 'root-id', version: 'v1', fileId: 'remote-file' });
+    await expect(service.reconcileGeneratedImage(execution)).resolves.toEqual({ status: 'NO_INTENT' });
+    provider.writeManagedOriginalChunk.mockRejectedValueOnce(new Error('lost response'));
+    const generated = { ...execution, name: 'generated.png', mime: 'image/png', bytes: image, storagePin };
+    await expect(service.storeGeneratedImage(generated)).rejects.toThrow('lost response');
+    expect(repo.reserveDriveIntent).toHaveBeenCalledWith({ organizationId: orgId, actorId, uploadId: 'ai-image-execution-1' },
+      expect.objectContaining({ key: 'remote-file', fileHash: sha256, totalSize: image.length }));
+    const result = {
+      fileId, path: `/files/drive-uploads/originals/${fileId}`, name: 'generated.png', mime: 'image/png',
+      checksum: sha256, size: image.length,
+    };
+    await expect(service.reconcileGeneratedImage(execution)).resolves.toEqual({ status: 'VERIFIED', result });
+    await expect(service.reconcileGeneratedImage(execution)).resolves.toEqual({ status: 'VERIFIED', result });
+    expect(repo.finalizeDriveIntent).toHaveBeenCalledTimes(1);
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledTimes(1);
+    expect(provider.reconcileManagedOriginal).toHaveBeenCalledTimes(1);
+  });
+
+  it('bounds generated image chunks and halts on a confirmed incomplete session when bytes are gone', async () => {
+    const { service, repo, provider } = setup();
+    const firstChunk = 4 * 1024 * 1024;
+    const bytes = Buffer.concat([image, Buffer.alloc(firstChunk)]);
+    const execution = { organizationId: orgId, actorId, executionId: 'execution-2' };
+    const storagePin = await service.prepareGeneratedImage(orgId);
+    provider.writeManagedOriginalChunk.mockResolvedValueOnce({ status: 'INCOMPLETE', nextByte: firstChunk });
+    provider.writeManagedOriginalChunk.mockRejectedValueOnce(new Error('lost response'));
+    await expect(service.storeGeneratedImage({ ...execution, name: 'generated.png', mime: 'image/png', bytes, storagePin }))
+      .rejects.toThrow('lost response');
+    expect(provider.writeManagedOriginalChunk.mock.calls.map(([, , offset, chunk]) => [offset, chunk.length]))
+      .toEqual([[0, firstChunk], [firstChunk, image.length]]);
+    provider.reconcileManagedOriginal.mockResolvedValueOnce({ status: 'INCOMPLETE', nextByte: firstChunk });
+    await expect(service.reconcileGeneratedImage(execution)).resolves.toEqual({ status: 'INCOMPLETE' });
+    expect(repo.releaseDriveIntent).toHaveBeenLastCalledWith(expect.anything(), expect.any(String), { state: 'failed', nextByte: firstChunk });
+    expect(repo.finalizeDriveIntent).not.toHaveBeenCalled();
+    expect(provider.writeManagedOriginalChunk).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects a changed Drive root before reserving an AI image upload', async () => {
+    const { service, repo, provider, drive } = setup();
+    const storagePin = await service.prepareGeneratedImage(orgId);
+    drive.resolveReadGrant.mockResolvedValueOnce({ ...storagePin, rootId: 'changed-root', accessToken: 'short-lived-token' });
+    await expect(service.storeGeneratedImage({ organizationId: orgId, actorId, executionId: 'execution-3',
+      name: 'generated.png', mime: 'image/png', bytes: image, storagePin })).rejects.toMatchObject({
+      response: { code: 'DRIVE_UPLOAD_ROOT_CHANGED' },
+    });
+    expect(repo.reserveDriveIntent).not.toHaveBeenCalled();
+    expect(provider.startManagedOriginal).not.toHaveBeenCalled();
   });
 
   it('pins a command to its content and publishes only a verified File ID', async () => {

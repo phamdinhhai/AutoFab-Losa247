@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { inject } from 'vitest';
 import { getTestPrisma } from '../../../testing/test-db';
+import { CampaignItemRepository } from '../campaigns/campaign-item.repository';
 import type { FileService } from '../file/file.service';
 import type { GroupDistributionService } from '../group-distribution/group-distribution.service';
 import type { PrismaService } from '../prisma.service';
@@ -8,6 +9,67 @@ import { ContentDraftRepository } from './content-draft.repository';
 import { ContentDraftService } from './content-draft.service';
 
 describe('Apply a settled AI caption (PostgreSQL)', () => {
+  it('admits only a returned AI caption rework linked to the selected feedback', async () => {
+    const prisma = getTestPrisma(inject('dbUrl')) as PrismaService;
+    const organizationId = randomUUID();
+    const actor = randomUUID();
+    const reviewer = randomUUID();
+    const slotId = randomUUID();
+    const draftService = new ContentDraftService(new ContentDraftRepository(prisma), {} as FileService, {} as GroupDistributionService);
+    const db = { model: prisma };
+    const plans = new CampaignItemRepository(db as never, db as never, prisma);
+    try {
+      await prisma.organization.create({ data: { id: organizationId, name: 'AI rework' } });
+      await prisma.user.create({ data: { id: actor, email: actor + '@example.invalid', providerName: 'LOCAL', activated: true } });
+      await prisma.userOrganization.create({ data: { userId: actor, organizationId } });
+      const campaign = await prisma.campaign.create({ data: { organizationId, name: 'Caption rework campaign' } });
+      const plan = await plans.createFacebookPlan(organizationId, campaign.id, actor, randomUUID(), 'AI caption plan');
+      await plans.replaceFacebookPlan(organizationId, campaign.id, plan.id, plan.planningRevision, [
+        { id: slotId, role: 'TEXT', position: 0, required: true, assignment: 'AI', assigneeUserId: actor },
+      ]);
+      const draft = await draftService.create(organizationId, actor, randomUUID(), {
+        content: 'Starting caption', campaignId: campaign.id, plannedItemId: plan.id,
+      });
+      const settled = async (revision: number, text: string, rework?: { slotId: string; reviewId: string; feedbackHash: string }) => {
+        const now = new Date();
+        const run = await prisma.aIExecution.create({ data: {
+          organizationId, actorId: actor, commandId: randomUUID(), fenceToken: randomUUID(), providerRequestId: randomUUID(),
+          requestHash: 'request-hash', operation: 'TEXT', task: rework ? 'AI_REWORK' : 'AI_REFINE',
+          provider: 'openrouter', providerVersion: 'v1', providerConfigId: 'configured-provider', providerConfigAt: now,
+          requestedModel: 'test/model', actualModel: 'test/model', promptVersion: 'seeded-prompt',
+          quoteUsd: 0.01, costUsd: 0.004, expiresAt: now, settledAt: now, status: 'SETTLED',
+          result: { text, draftId: draft.id, baseRevision: revision,
+            context: { brandId: null, campaignId: campaign.id, briefId: null, ...(rework ? { rework } : {}) } },
+        } });
+        return draftService.save(organizationId, draft.id, revision, { campaignId: campaign.id, content: text, aiExecutionId: run.id }, actor);
+      };
+      const submit = (revision: number, expectedPreviousReviewId?: string) => draftService.submitComponentReview(
+        organizationId, draft.id, slotId, actor, { revision, commandId: randomUUID(), expectedPreviousReviewId },
+      );
+      await expect(submit(draft.revision)).rejects.toMatchObject({ response: { code: 'PLAN_SLOT_AI_CAPTION_REQUIRED' } });
+      const first = await settled(draft.revision, 'First AI caption');
+      const review = await submit(first.revision);
+      expect(review.component?.submittedVia).toBe('AI');
+      await draftService.decideReview(organizationId, draft.id, review.id, reviewer, { decision: 'REQUEST_CHANGES', reason: 'Use the approved offer' });
+      const { rework, reason, original } = await draftService.readCaptionReworkFeedback(organizationId, draft.id, slotId, review.id);
+      expect({ reason, original }).toEqual({ reason: 'Use the approved offer', original: 'First AI caption' });
+      await expect(draftService.assertCaptionReworkCurrent(organizationId, draft.id, first.revision, reviewer, rework))
+        .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_ASSIGNEE_REQUIRED' } });
+      const generic = await settled(first.revision, 'Generic suggestion');
+      await expect(submit(generic.revision, review.id)).rejects.toMatchObject({ response: { code: 'PLAN_AI_CAPTION_FEEDBACK_REQUIRED' } });
+      const updated = await settled(generic.revision, 'Caption with the approved offer', rework);
+      const replacement = await submit(updated.revision, review.id);
+      expect(replacement.component).toMatchObject({ submittedVia: 'AI', previousReviewId: review.id });
+      expect(replacement.captionProvenance?.rework).toEqual(rework);
+      await expect(draftService.assertCaptionReworkCurrent(organizationId, draft.id, updated.revision, actor, rework))
+        .rejects.toMatchObject({ response: { code: 'PLAN_SLOT_SELECTION_CHANGED' } });
+    } finally {
+      await prisma.organization.deleteMany({ where: { id: organizationId } });
+      await prisma.user.deleteMany({ where: { id: actor } });
+      await prisma.$disconnect();
+    }
+  });
+
   it('accepts the exact scoped text receipt and preserves provenance across later local edits', async () => {
     const prisma = getTestPrisma(inject('dbUrl')) as PrismaService;
     const editor = randomUUID();

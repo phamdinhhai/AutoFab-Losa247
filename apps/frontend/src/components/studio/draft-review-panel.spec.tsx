@@ -148,6 +148,35 @@ describe('Planned target release commands', () => {
 });
 
 describe('Planned component submission', () => {
+  it('keeps rejected AI caption submission disabled until the saved candidate matches the selected feedback', async () => {
+    request.mockReset();
+    const itemPath = '/campaigns/campaign-1/planned-items/item-1/slots';
+    const submission = '/content-drafts/draft-id/component-reviews/caption-1';
+    request.mockImplementation(async (path) => path === itemPath ? json({ slots: [
+      { id: 'caption-1', role: 'TEXT', required: true, assignment: 'AI', assigneeUserId: 'author',
+        selectedReviewId: 'feedback-2', selectedReview: { status: 'CHANGES_REQUESTED', revision: 3 } },
+      { id: 'image-1', role: 'IMAGE', required: false, assignment: 'AI', assigneeUserId: 'author' },
+    ] }) : json({ items: [], hasMore: false }));
+    const cache = new Map();
+    const planned = { ...draft, campaignId: 'campaign-1', plannedItemId: 'item-1', componentReviewRequired: true };
+    const view = (reviewId: string) => <SWRConfig value={{ provider: () => cache, dedupingInterval: 0 }}>
+      <DraftReviewPanel draft={{ ...planned, captionProvenance: {
+        origin: 'AI', initiatingActorId: 'author', rework: { slotId: 'caption-1', reviewId },
+      } }} dirty={false} />
+    </SWRConfig>;
+    const { rerender } = render(view('feedback-1'));
+    const action = (await screen.findByTestId('component-review-slot-caption-1')).querySelector('button')!;
+    expect(action.disabled).toBe(true);
+    expect(screen.getByTestId('component-review-slot-image-1').querySelector('button')).toBeNull();
+    rerender(view('feedback-2'));
+    expect(action.disabled).toBe(false);
+    fireEvent.click(action);
+    await waitFor(() => {
+      const [, options] = request.mock.calls.find(([path]) => path === submission)!;
+      expect(JSON.parse(options.body)).toMatchObject({ revision: 4, expectedPreviousReviewId: 'feedback-2' });
+    });
+  });
+
   it('submits the selected saved file to its own slot and references previous feedback', async () => {
     request.mockReset();
     const item = '/campaigns/campaign-1/planned-items/item-1/slots';

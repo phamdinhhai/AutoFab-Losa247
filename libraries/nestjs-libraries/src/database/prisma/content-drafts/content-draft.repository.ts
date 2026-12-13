@@ -7,7 +7,8 @@ import { isDriveManagedUploadEnabled } from '../storage/drive-managed-rollout';
 import { DRIVE_CONNECTION_KEY } from '../storage/storage.repository';
 import {
   DRAFT_COMMAND_ID, DraftAttachment, DraftCaptionProvenance, DraftComponentReview, DraftComponentSubmission, DraftInput, DraftReceipt,
-  DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, readCaptionProvenance, storedAttachments,
+  DraftTarget, draftComponentHash, draftComponentMaterial, draftHash, materialHash, normalizeDraft, readCaptionProvenance, readCaptionRework, storedAttachments,
+  type DraftCaptionRework,
   type DraftMaterial,
 } from './content-draft-material';
 
@@ -283,6 +284,64 @@ export class ContentDraftRepository {
     return review;
   }
 
+  async readCaptionReworkFeedback(organizationId: string, draftId: string, slotId: string, reviewId: string) {
+    const review = await this.prisma.contentDraftReview.findFirst({ where: { id: reviewId, organizationId, draftId } });
+    return this.captionReworkFeedback(review, slotId);
+  }
+
+  assertCaptionReworkCurrent(
+    organizationId: string, draftId: string, revision: number, actorId: string, rework: DraftCaptionRework,
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const draft = await this.lockDraft(tx, organizationId, draftId);
+      if (draft.revision !== revision) this.revisionConflict(draft.revision);
+      const plan = await this.lockReviewPlan(tx, draft);
+      return this.assertCaptionReworkSelection(tx, draft, plan, actorId, rework);
+    });
+  }
+
+  private captionReworkFeedback(review: ContentDraftReview | null, slotId: string) {
+    const component = review && componentReview(review);
+    const material = review?.material as unknown as DraftMaterial | undefined;
+    if (!review || review.status !== 'CHANGES_REQUESTED' || !review.reason || !component ||
+        component.slotId !== slotId || component.role !== 'TEXT' || component.submittedVia !== 'AI' ||
+        typeof material?.content !== 'string') {
+      throw new ConflictException({ code: 'PLAN_AI_CAPTION_FEEDBACK_REQUIRED' });
+    }
+    return {
+      reason: review.reason, original: material.content, plannedItemId: component.plannedItemId,
+      rework: { slotId, reviewId: review.id, feedbackHash: draftHash([review.id, review.revision, review.materialHash, review.reason]) },
+    };
+  }
+
+  private async assertCaptionReworkSelection(
+    tx: Prisma.TransactionClient, draft: ContentDraft, plan: ReviewPlan | undefined, actorId: string, rework: DraftCaptionRework,
+  ) {
+    if (!plan || plan.archived || plan.deletedAt || !plan.componentReviewRequired) {
+      throw new ConflictException({ code: 'PLAN_AI_CAPTION_FEEDBACK_REQUIRED' });
+    }
+    const slot = await tx.campaignItemComponentSlot.findUnique({
+      where: { campaignItemId_id: { campaignItemId: plan.id, id: rework.slotId } },
+      include: { selectedReview: true },
+    });
+    if (!slot || slot.archivedAt || slot.assignment !== 'AI' || slot.role !== 'TEXT' ||
+        slot.selectedReviewId !== rework.reviewId || slot.selectedReview?.organizationId !== draft.organizationId ||
+        slot.selectedReview.draftId !== draft.id) {
+      throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
+    }
+    if (slot.assigneeUserId && slot.assigneeUserId !== actorId) {
+      throw new ForbiddenException({ code: 'PLAN_SLOT_ASSIGNEE_REQUIRED' });
+    }
+    const feedback = this.captionReworkFeedback(slot.selectedReview, slot.id);
+    const component = componentReview(slot.selectedReview)!;
+    const reviewedMaterial = slot.selectedReview.material as unknown as DraftMaterial;
+    if (feedback.plannedItemId !== plan.id || feedback.rework.feedbackHash !== rework.feedbackHash ||
+        reviewedMaterial.brandId !== draft.brandId || reviewedMaterial.campaignId !== draft.campaignId ||
+        draftComponentHash(component, draft.briefId, reviewedMaterial) !== slot.selectedReview.materialHash) {
+      throw new ConflictException({ code: 'PLAN_SLOT_SELECTION_CHANGED' });
+    }
+  }
+
   submitComponentReview(
     organizationId: string, draftId: string, slotId: string, actorId: string,
     input: DraftComponentSubmission, verifyAssets: VerifyAssets,
@@ -307,7 +366,8 @@ export class ContentDraftRepository {
         include: { selectedReview: true },
       });
       if (!slot || slot.archivedAt) throw new NotFoundException({ code: 'PLAN_SLOT_NOT_FOUND' });
-      if (slot.assignment !== 'HUMAN' || (slot.assigneeUserId && slot.assigneeUserId !== actorId)) {
+      const aiCaption = slot.assignment === 'AI' && slot.role === 'TEXT';
+      if ((!aiCaption && slot.assignment !== 'HUMAN') || (slot.assigneeUserId && slot.assigneeUserId !== actorId)) {
         throw new ForbiddenException({ code: 'PLAN_SLOT_ASSIGNEE_REQUIRED' });
       }
       if (slot.selectedReviewId !== (input.expectedPreviousReviewId ?? null)) {
@@ -315,6 +375,19 @@ export class ContentDraftRepository {
       }
       const material = draftComponentMaterial(slot.role, input.fileId ?? null, this.snapshot(draft));
       if (!material) throw new BadRequestException({ code: 'PLAN_SLOT_MATERIAL_INVALID' });
+      if (aiCaption) {
+        const provenance = material.captionProvenance;
+        if (provenance?.origin !== 'AI' || provenance.initiatingActorId !== actorId ||
+            provenance.sourceSha256 !== textSha256(material.content)) {
+          throw new ConflictException({ code: 'PLAN_SLOT_AI_CAPTION_REQUIRED' });
+        }
+        if (slot.selectedReview?.status === 'CHANGES_REQUESTED' || provenance.rework) {
+          if (!provenance.rework || provenance.rework.slotId !== slot.id) {
+            throw new ConflictException({ code: 'PLAN_AI_CAPTION_FEEDBACK_REQUIRED' });
+          }
+          await this.assertCaptionReworkSelection(tx, draft, plan, actorId, provenance.rework);
+        }
+      }
       await this.pinAssets(tx, draft.id, material.attachments, verifyAssets);
 
       let materialActorId: string | null = draft.captionEditedById ?? draft.lastEditedById ?? draft.createdById;
@@ -330,7 +403,7 @@ export class ContentDraftRepository {
       }
 
       const component: DraftComponentReview = {
-        plannedItemId: plan.id, slotId, role: slot.role, submittedVia: 'HUMAN',
+        plannedItemId: plan.id, slotId, role: slot.role, submittedVia: slot.assignment,
         materialActorId, previousReviewId: slot.selectedReviewId,
       };
       const expectedHash = draftComponentHash(component, draft.briefId, material);
@@ -854,13 +927,13 @@ export class ContentDraftRepository {
         operation: 'TEXT', status: 'SETTLED', outcomeCode: null,
       },
       select: {
-        result: true, actorId: true, provider: true, actualModel: true, promptVersion: true,
+        result: true, actorId: true, provider: true, actualModel: true, promptVersion: true, task: true,
         providerRequestId: true, costUsd: true, settledAt: true,
       },
     });
     const result = execution?.result as {
       text?: unknown; draftId?: unknown; baseRevision?: unknown;
-      context?: { brandId?: unknown; campaignId?: unknown; briefId?: unknown };
+      context?: { brandId?: unknown; campaignId?: unknown; briefId?: unknown; rework?: unknown };
     } | null | undefined;
     if (!execution?.providerRequestId || !execution.actualModel || execution.costUsd === null || !execution.settledAt ||
         result?.draftId !== draft.id || result?.baseRevision !== draft.revision || result.text !== content.content ||
@@ -870,9 +943,15 @@ export class ContentDraftRepository {
         (result.context?.briefId ?? null) !== draft.briefId) {
       throw new ConflictException({ code: 'DRAFT_AI_CANDIDATE_MISMATCH' });
     }
+    const rework = execution.task === 'AI_REWORK' ? readCaptionRework(result.context?.rework) : null;
+    if (execution.task === 'AI_REWORK') {
+      if (!rework) throw new ConflictException({ code: 'DRAFT_AI_CANDIDATE_MISMATCH' });
+      await this.assertCaptionReworkSelection(tx, draft, await this.lockReviewPlan(tx, draft), actorId, rework);
+    }
     return {
       origin: 'AI', executionId, initiatingActorId: execution.actorId, provider: execution.provider,
       model: execution.actualModel, promptVersion: execution.promptVersion, sourceSha256: textSha256(content.content),
+      ...(rework ? { rework } : {}),
     };
   }
 
