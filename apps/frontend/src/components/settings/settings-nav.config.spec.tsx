@@ -187,4 +187,32 @@ describe('visibleSettingsNav', () => {
     const hrefs = visibleSettingsNav(openCtx(), t).map((i) => i.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
+
+  it('hides disabled legacy Postmill settings modules when productProfile is MARKETING_CORE', () => {
+    const mcCtx = ctx({
+      user: {
+        productProfile: 'MARKETING_CORE',
+        tier: { team_members: 5, brand_kits: 2, campaigns: true, api: true, webhooks: true },
+      },
+      permissions: { role: 'owner', hasPermission: () => true },
+    });
+    const keys = visibleSettingsNav(mcCtx, t).map((i) => i.key);
+    expect(keys).toEqual(
+      expect.arrayContaining(['channels', 'ai', 'storage', 'team', 'data', 'campaigns', 'developers']),
+    );
+    for (const hidden of [
+      'template-store',
+      'comms',
+      'autopost',
+      'content',
+      'vpn',
+      'shortlinks',
+      'broadcast',
+      'subscription',
+      'webhooks',
+      'approved-apps',
+    ]) {
+      expect(keys).not.toContain(hidden);
+    }
+  });
 });

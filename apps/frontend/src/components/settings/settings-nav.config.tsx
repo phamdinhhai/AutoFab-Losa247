@@ -31,6 +31,16 @@ export interface SettingsNavItem {
 
 export const SETTINGS_SECTION_ORDER = ['Workspace', 'Automation', 'Developer'];
 
+export const MARKETING_CORE_SETTINGS_KEYS = new Set([
+  'channels',
+  'ai',
+  'storage',
+  'team',
+  'data',
+  'campaigns',
+  'developers',
+]);
+
 /**
  * The nav items this user can see, in rail order: gate-filtered, then grouped by
  * section and sorted alphabetically by *translated* label within each group.
@@ -46,7 +56,15 @@ export const visibleSettingsNav = (
   ctx: SettingsGateCtx,
   t: (key: string, fallback: string) => string
 ): SettingsNavItem[] => {
-  const visible = SETTINGS_NAV.filter((i) => (i.gate ? i.gate(ctx) : true));
+  const isMarketingCore =
+    (ctx.user?.productProfile ?? process.env.NEXT_PUBLIC_PRODUCT_PROFILE) ===
+    'MARKETING_CORE';
+  const visible = SETTINGS_NAV.filter((i) => {
+    if (isMarketingCore && !MARKETING_CORE_SETTINGS_KEYS.has(i.key)) {
+      return false;
+    }
+    return i.gate ? i.gate(ctx) : true;
+  });
   return [...visible].sort((a, b) => {
     const sectionDiff =
       SETTINGS_SECTION_ORDER.indexOf(a.section || '') -
