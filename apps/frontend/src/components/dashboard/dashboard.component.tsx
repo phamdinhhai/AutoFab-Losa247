@@ -21,6 +21,7 @@ import { UsageWidget } from './widgets/usage.widget';
 import { RecommendationsStrip } from './widgets/recommendations.strip';
 import { AttentionFeed } from './widgets/attention.feed';
 import { WorkspacePulse } from './widgets/workspace.pulse';
+import { MyWorkPanel } from '@postmill-ai/frontend/components/workbench/my-work.component';
 import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { DailyBrief } from './widgets/daily.brief';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -136,6 +137,10 @@ export const DashboardComponent = () => {
             upcomingCount={summary?.upcomingPosts?.length ?? 0}
             summaryLoading={summaryLoading}
           />
+        </div>
+
+        <div className="lg:col-span-12 order-first">
+          <MyWorkPanel compact />
         </div>
 
         <div className="lg:col-span-12 order-first lg:order-1">

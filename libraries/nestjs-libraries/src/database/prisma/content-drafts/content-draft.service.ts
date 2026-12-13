@@ -262,6 +262,35 @@ export class ContentDraftService {
     return { items: filtered, hasMore: mapped.hasMore };
   }
 
+  async myWork(organizationId: string, actorId: string) {
+    const { assignedSlots, needsRevision, pendingReviews } = await this.repository.listMyWork(organizationId, actorId);
+    const eligibleApprovals = pendingReviews
+      .map(reviewResponse)
+      .filter((review) =>
+        review.submittedById !== actorId &&
+        review.component?.materialActorId !== actorId &&
+        review.captionProvenance?.initiatingActorId !== actorId,
+      );
+    return {
+      assignedSlots: assignedSlots.map((slot) => ({
+        slotId: slot.id,
+        plannedItemId: slot.campaignItem.id,
+        plannedTitle: slot.campaignItem.plannedTitle || slot.campaignItem.id,
+        campaignId: slot.campaignItem.campaignId,
+        campaignName: slot.campaignItem.campaign.name,
+        draftId: slot.campaignItem.plannedDraftId,
+        role: slot.role,
+        assignment: slot.assignment,
+        required: slot.required,
+        dueAt: slot.dueAt ? slot.dueAt.toISOString() : null,
+        reviewStatus: slot.selectedReview?.status ?? null,
+        reviewReason: slot.selectedReview?.reason ?? null,
+      })),
+      needsRevision: needsRevision.map(reviewResponse),
+      pendingApprovals: eligibleApprovals,
+    };
+  }
+
   async readReviewForOrganization(organizationId: string, reviewId: string) {
     const review = await this.repository.findReviewById(organizationId, reviewId);
     if (!review) throw new NotFoundException({ code: 'DRAFT_REVIEW_NOT_FOUND' });

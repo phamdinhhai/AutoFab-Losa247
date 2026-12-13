@@ -25,6 +25,7 @@ describe('ContentDraftsController', () => {
       manualTargets: ['posts', 'read'],
       createManualTarget: ['posts', 'manage'],
       reviewQueue: ['posts', 'read'],
+      myWork: ['posts', 'read'],
       read: ['posts', 'read'],
       create: ['posts', 'create'],
       save: ['posts', 'update'],

@@ -32,6 +32,7 @@ import {
 } from './use-competitors';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { SourceEditForm } from './source-edit.form';
+import { ResearchWeeklyPlanPanel } from './research-weekly-plan.panel';
 import { useDecisionModal, useModals } from '@postmill-ai/frontend/components/layout/new-modal';
 
 const RESEARCH_PAGE_SIZE = 30;
@@ -70,9 +71,24 @@ export const CompetitorsComponent: FC = () => {
   const [tab, setTab] = useState<ActiveTab>('inbox');
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [selectedItem, setSelectedItem] = useState<CompetitorContentItemRecord | null>(null);
+  const [selectedPlanItems, setSelectedPlanItems] = useState<Record<string, CompetitorContentItemRecord>>({});
+  const [showWeeklyPlan, setShowWeeklyPlan] = useState(false);
   const [showTechDetails, setShowTechDetails] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const selectedPlanList = useMemo(() => Object.values(selectedPlanItems), [selectedPlanItems]);
+  const togglePlanItem = (item: CompetitorContentItemRecord) => {
+    setSelectedPlanItems((prev) => {
+      const next = { ...prev };
+      if (next[item.id]) {
+        delete next[item.id];
+      } else if (Object.keys(next).length < 20) {
+        next[item.id] = item;
+      }
+      return next;
+    });
+  };
 
   useEffect(() => {
     const qTab = searchParams.get('tab') as ActiveTab | null;
@@ -953,6 +969,23 @@ export const CompetitorsComponent: FC = () => {
               </select>
             </div>
             <div className="flex items-center gap-[6px]">
+              {canCreate && (
+                <Button
+                  secondary={selectedPlanList.length === 0}
+                  onClick={() => setShowWeeklyPlan((v) => !v)}
+                >
+                  {selectedPlanList.length > 0
+                    ? t('research_weekly_plan_cta_count', 'Weekly Plan ({{count}})', {
+                        count: selectedPlanList.length,
+                      })
+                    : t('research_weekly_plan_cta', 'Build Weekly Plan')}
+                </Button>
+              )}
+              {selectedPlanList.length > 0 && (
+                <Button secondary onClick={() => setSelectedPlanItems({})}>
+                  {t('clear_selection', 'Clear')}
+                </Button>
+              )}
               <Button secondary={viewMode !== 'cards'} onClick={() => setViewMode('cards')}>
                 {t('intel_view_cards', 'Cards')}
               </Button>
@@ -961,6 +994,31 @@ export const CompetitorsComponent: FC = () => {
               </Button>
             </div>
           </div>
+
+          {showWeeklyPlan && (
+            <ResearchWeeklyPlanPanel
+              selectedItems={selectedPlanList.length > 0 ? selectedPlanList : visibleItems.slice(0, 5)}
+              brands={brands || []}
+              defaultBrandId={selectedBrandId}
+              onClose={() => setShowWeeklyPlan(false)}
+              onCompleted={({ plannedCount }) => {
+                setSelectedPlanItems({});
+                notify(
+                  'ok',
+                  plannedCount > 0
+                    ? t(
+                        'research_weekly_plan_created_both',
+                        'Created Content Brief and {{count}} planned Facebook posts with TEXT + IMAGE slots (UTC+7).',
+                        { count: plannedCount },
+                      )
+                    : t(
+                        'research_weekly_plan_created_brief_only',
+                        'Created grounded Content Brief from selected research items.',
+                      ),
+                );
+              }}
+            />
+          )}
 
           {visibleItems.length === 0 ? (
             <EmptyState
@@ -981,6 +1039,7 @@ export const CompetitorsComponent: FC = () => {
               <table className="w-full text-start text-[13px]">
                 <thead className="border-b border-newTableBorder bg-newTableHeader text-[11px] uppercase text-newTableText">
                   <tr>
+                    <th className="w-[36px] px-[10px] py-[10px]" aria-label={t('select', 'Select')} />
                     <th className="px-[14px] py-[10px] text-start">{t('intel_col_content', 'Content')}</th>
                     <th className="px-[12px] py-[10px] text-start">{t('intel_col_source', 'Source')}</th>
                     <th className="px-[12px] py-[10px] text-start">{t('intel_col_score', 'AI Score')}</th>
@@ -995,6 +1054,18 @@ export const CompetitorsComponent: FC = () => {
                       onClick={() => setSelectedItem(item)}
                       className="cursor-pointer hover:bg-boxHover/60 transition-colors"
                     >
+                      <td
+                        className="px-[10px] py-[12px]"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedPlanItems[item.id])}
+                          onChange={() => togglePlanItem(item)}
+                          aria-label={t('research_select_for_plan', 'Select for weekly plan')}
+                          className="h-[15px] w-[15px] accent-btnPrimary"
+                        />
+                      </td>
                       <td className="px-[14px] py-[12px] max-w-[420px]">
                         <div className="font-[600] truncate">{item.title || item.content.slice(0, 70)}</div>
                         <div className="text-[12px] text-newTableText truncate">{item.content}</div>
@@ -1048,6 +1119,13 @@ export const CompetitorsComponent: FC = () => {
                     <div className="flex flex-col gap-[10px]">
                       <div className="flex items-start justify-between gap-[8px]">
                         <div className="flex flex-wrap items-center gap-[6px] min-w-0">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(selectedPlanItems[item.id])}
+                            onChange={() => togglePlanItem(item)}
+                            aria-label={t('research_select_for_plan', 'Select for weekly plan')}
+                            className="h-[15px] w-[15px] shrink-0 accent-btnPrimary"
+                          />
                           <StatusPill
                             status={
                               item.status === 'GENERATED'

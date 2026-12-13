@@ -138,8 +138,19 @@ export interface DraftPublicationMetrics {
   reach: number | null;
 }
 
+export interface DraftPageReceipt {
+  channelId: string;
+  pageId: string;
+  pageName: string;
+  status: 'PROVIDER_VERIFIED' | 'SCHEDULED' | 'CANCELLED_STALE' | 'FAILED' | 'UNKNOWN';
+  remotePostId?: string | null;
+  url?: string | null;
+  scheduledAt?: string | null;
+  error?: string | null;
+}
+
 export interface DraftReceipt {
-  status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
+  status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'SCHEDULED' | 'CANCELLED_STALE' | 'UNKNOWN';
   url: string;
   reportedById: string;
   reportedAt: string;
@@ -149,6 +160,9 @@ export interface DraftReceipt {
   pageName?: string | null;
   commandId?: string | null;
   materialHash?: string | null;
+  scheduledAt?: string | null;
+  scheduledTimezone?: string | null;
+  pageReceipts?: DraftPageReceipt[] | null;
   errorCode?: string | null;
   metrics?: DraftPublicationMetrics | null;
 }

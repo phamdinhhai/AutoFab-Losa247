@@ -135,4 +135,53 @@ describe('MetaDraftPublishService', () => {
       reach: null,
     });
   });
+
+  it('schedules multi-Page publication in UTC+7 and cancels safely if approval becomes stale before publish time', async () => {
+    const { service, drafts, integrations } = createFixture();
+    const futureIso = new Date(Date.now() + 3600_000).toISOString();
+    drafts.readReviewForOrganization.mockResolvedValue({
+      id: 'rev-1',
+      draftId: 'draft-1',
+      revision: 2,
+      status: 'APPROVED',
+      invalidatedAt: null,
+      component: null,
+      content: 'Scheduled multi-page post',
+      materialHash: 'a'.repeat(64),
+      receipt: null,
+      attachments: [],
+    });
+    drafts.read.mockResolvedValue({ id: 'draft-1', revision: 2 });
+    integrations.getIntegrationById
+      .mockResolvedValueOnce({ id: 'int-1', internalId: 'p1', name: 'Page A', providerIdentifier: 'facebook', token: 't1', disabled: false, refreshNeeded: false, inBetweenSteps: false })
+      .mockResolvedValueOnce({ id: 'int-2', internalId: 'p2', name: 'Page B', providerIdentifier: 'facebook', token: 't2', disabled: false, refreshNeeded: false, inBetweenSteps: false });
+
+    const scheduled = await service.publishApprovedReview('org-1', 'draft-1', 'rev-1', 'admin-1', {
+      integrationIds: ['int-1', 'int-2'],
+      commandId: 'sched-cmd-1',
+      confirmPublish: true,
+      scheduledAt: futureIso,
+    });
+    expect(scheduled.receipt).toMatchObject({
+      status: 'SCHEDULED',
+      scheduledTimezone: 'Asia/Ho_Chi_Minh',
+      scheduledAt: futureIso,
+    });
+    expect(scheduled.receipt?.pageReceipts).toHaveLength(2);
+
+    // Simulate draft edit before scheduled time -> worker must cancel as CANCELLED_STALE without publishing.
+    drafts.read.mockResolvedValueOnce({ id: 'draft-1', revision: 3 });
+    const execResult = await service.executeScheduledPublish({
+      organizationId: 'org-1',
+      draftId: 'draft-1',
+      reviewId: 'rev-1',
+      actorId: 'admin-1',
+      integrationIds: ['int-1', 'int-2'],
+      commandId: 'sched-cmd-1',
+      expectedMaterialHash: 'a'.repeat(64),
+      expectedRevision: 2,
+    });
+    expect(execResult).toEqual({ status: 'CANCELLED_STALE' });
+    expect(safeFetch).not.toHaveBeenCalled();
+  });
 });

@@ -41,6 +41,10 @@ export interface StudioImageRequest {
   commandId: string;
   prompt: string;
   brandId?: string;
+  draftId?: string;
+  slotId?: string;
+  expectedPreviousReviewId?: string;
+  feedbackReason?: string;
   aspectRatio: string;
   resolution: string;
   format: VerifiedImageRequest['format'];
@@ -299,7 +303,10 @@ export class MarketingCoreAiService {
   async generateImage(organizationId: string, actorId: string, input: StudioImageRequest) {
     this.assertEnabled();
     const requestHash = fingerprint([actorId, 'GENERATE_IMAGE', input.prompt, input.brandId ?? null,
-      input.aspectRatio, input.resolution, input.format]);
+      input.aspectRatio, input.resolution, input.format,
+      ...(input.slotId || input.expectedPreviousReviewId || input.feedbackReason
+        ? [input.draftId ?? null, input.slotId ?? null, input.expectedPreviousReviewId ?? null, input.feedbackReason ?? null]
+        : [])]);
     const previous = await this.executions.findReplay(organizationId, actorId, input.commandId, requestHash);
     if (previous) return this.status(organizationId, actorId, previous.id);
 
@@ -323,9 +330,16 @@ export class MarketingCoreAiService {
     const { config, models } = await this.configuredModels(organizationId);
     const model = this.requireModel(config, models, 'media');
     const { text, image, credentials } = this.providerAdapters(organizationId, config);
+    const promptParts = [input.prompt];
+    if (input.feedbackReason?.trim()) {
+      promptParts.push('Reviewer revision feedback to address in a fresh image: ' + input.feedbackReason.trim().slice(0, 600));
+    }
+    if (brand?.instructions) {
+      promptParts.push('Brand style context: ' + brand.instructions);
+    }
     const request: VerifiedImageRequest = {
       model: model.model!,
-      prompt: brand?.instructions ? input.prompt + '\nBrand style context: ' + brand.instructions : input.prompt,
+      prompt: promptParts.join('\n'),
       aspectRatio: input.aspectRatio, resolution: input.resolution, format: input.format,
     };
     const adapter = managedPin ? null : await this.storage.getBaseAdapterForOrg(organizationId);

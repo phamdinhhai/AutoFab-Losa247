@@ -26,7 +26,22 @@ dayjs.extend(timezone);
 const planTimezone = 'Asia/Ho_Chi_Minh';
 const roles = ['TEXT', 'IMAGE', 'USER_VIDEO'] as const;
 type Role = typeof roles[number];
-type WorkView = 'PLAN' | 'HUMAN' | 'AI';
+type WorkView = 'PLAN' | 'HUMAN' | 'AI' | 'CALENDAR';
+type CampaignReviewItem = {
+  id: string;
+  draftId: string;
+  campaignId?: string | null;
+  content?: string;
+  status: 'PENDING' | 'APPROVED' | 'CHANGES_REQUESTED' | 'INVALIDATED';
+  createdAt: string;
+  receipt?: {
+    status: 'PROVIDER_VERIFIED' | 'MANUAL_REPORTED' | 'SCHEDULED' | 'CANCELLED_STALE';
+    url?: string;
+    reportedAt?: string;
+    scheduledAt?: string;
+    pageReceipts?: Array<{ integrationName?: string; status: string; url?: string }>;
+  } | null;
+};
 type Slot = {
   id: string;
   role: Role;
@@ -86,7 +101,7 @@ function productionDraftHref(campaignId: string, plan: Plan) {
 
 function SlotWorkView({ plans, view, memberNames, campaignId, canCreate }: {
   plans: Plan[];
-  view: Exclude<WorkView, 'PLAN'>;
+  view: 'HUMAN' | 'AI';
   memberNames: Map<string, string>;
   campaignId: string;
   canCreate: boolean;
@@ -146,6 +161,273 @@ function SlotWorkView({ plans, view, memberNames, campaignId, canCreate }: {
         </div>
       )) : <EmptyState title={t('production_plan_no_work', 'No work in this view.')}
         description={mineOnly ? t('production_plan_no_my_work', 'You have no assigned work in this view.') : t('production_plan_no_work_description', 'Slots assigned to this work view will appear here.')} />}
+    </div>
+  );
+}
+
+type CalendarStage = 'ALL' | 'PLANNED' | 'SCHEDULED' | 'PUBLISHED';
+
+function ProductionScheduleCalendarView({ plans, campaignId, memberNames, canCreate }: {
+  plans: Plan[];
+  campaignId: string;
+  memberNames: Map<string, string>;
+  canCreate: boolean;
+}) {
+  const t = useT();
+  const fetch = useFetch();
+  const labels = useSlotRoleLabels();
+  const [stageFilter, setStageFilter] = useState<CalendarStage>('ALL');
+  const { data: reviewData } = useSWR<{ items: CampaignReviewItem[] }>(
+    '/content-drafts/reviews?page=0',
+    async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) return { items: [] };
+      return response.json();
+    },
+    { revalidateOnFocus: false },
+  );
+
+  const planByDraftId = new Map(
+    plans.filter((p): p is Plan & { draftId: string } => Boolean(p.draftId)).map((p) => [p.draftId, p]),
+  );
+  const campaignReviews = (reviewData?.items ?? []).filter(
+    (review) => review.campaignId === campaignId || planByDraftId.has(review.draftId),
+  );
+
+  type CalendarEntry = {
+    key: string;
+    dateIso: string | null;
+    dayKey: string;
+    stage: Exclude<CalendarStage, 'ALL'>;
+    badge: string;
+    badgeTone: 'neutral' | 'amber' | 'blue' | 'green' | 'red';
+    title: string;
+    subtitle: string;
+    href: string;
+    actionLabel: string;
+    externalUrl?: string;
+  };
+
+  const entries: CalendarEntry[] = [];
+
+  for (const plan of plans) {
+    for (const slot of plan.slots) {
+      const dayKey = slot.dueAt ? dayjs(slot.dueAt).tz(planTimezone).format('YYYY-MM-DD') : 'UNSCHEDULED';
+      const assigneeName = slot.assigneeUserId
+        ? memberNames.get(slot.assigneeUserId) || t('production_plan_current_assignee', 'Current assignee')
+        : t('production_plan_unassigned', 'Unassigned');
+      const reviewStatus = slot.selectedReview?.status;
+      const badge = reviewStatus === 'APPROVED'
+        ? t('approval_approved', 'Approved')
+        : reviewStatus === 'PENDING'
+          ? t('approval_pending', 'Pending approval')
+          : reviewStatus === 'CHANGES_REQUESTED'
+            ? t('draft_review_changes_requested', 'Changes requested')
+            : t('production_plan_stage_planned', 'Planned');
+      const badgeTone = reviewStatus === 'APPROVED'
+        ? 'green'
+        : reviewStatus === 'PENDING'
+          ? 'amber'
+          : reviewStatus === 'CHANGES_REQUESTED'
+            ? 'red'
+            : 'neutral';
+      entries.push({
+        key: `slot:${plan.plannedItemId}:${slot.id}`,
+        dateIso: slot.dueAt,
+        dayKey,
+        stage: 'PLANNED',
+        badge,
+        badgeTone,
+        title: plan.title,
+        subtitle: `${labels[slot.role]} · ${slot.assignment} · ${assigneeName}`,
+        href: productionDraftHref(campaignId, plan),
+        actionLabel: plan.draftId
+          ? t('production_plan_open_draft', 'Open draft')
+          : canCreate
+            ? t('production_plan_new_draft', 'New campaign draft')
+            : t('production_plan_open_draft', 'Open draft'),
+      });
+    }
+  }
+
+  for (const review of campaignReviews) {
+    const receipt = review.receipt;
+    const reviewTitle =
+      planByDraftId.get(review.draftId)?.title ||
+      review.content?.replace(/\s+/g, ' ').trim().slice(0, 72) ||
+      review.draftId;
+    if (receipt?.status === 'SCHEDULED' && receipt.scheduledAt) {
+      const pageCount = receipt.pageReceipts?.length ?? 1;
+      entries.push({
+        key: `review-scheduled:${review.id}`,
+        dateIso: receipt.scheduledAt,
+        dayKey: dayjs(receipt.scheduledAt).tz(planTimezone).format('YYYY-MM-DD'),
+        stage: 'SCHEDULED',
+        badge: t('draft_review_scheduled', 'Scheduled'),
+        badgeTone: 'blue',
+        title: reviewTitle,
+        subtitle: t('production_plan_calendar_scheduled_pages', 'Auto-publish scheduled ({{count}} Page)', {
+          count: pageCount,
+        }),
+        href: `/approvals?reviewId=${encodeURIComponent(review.id)}`,
+        actionLabel: t('open_approval_inbox', 'Open approval'),
+      });
+    } else if (receipt?.status === 'PROVIDER_VERIFIED' || receipt?.status === 'MANUAL_REPORTED') {
+      const publishedAt = receipt.reportedAt || review.createdAt;
+      entries.push({
+        key: `review-published:${review.id}`,
+        dateIso: publishedAt,
+        dayKey: dayjs(publishedAt).tz(planTimezone).format('YYYY-MM-DD'),
+        stage: 'PUBLISHED',
+        badge: receipt.status === 'PROVIDER_VERIFIED'
+          ? t('draft_receipt_provider_verified', 'Published via Meta')
+          : t('draft_receipt_manual_reported', 'Published (manual receipt)'),
+        badgeTone: 'green',
+        title: reviewTitle,
+        subtitle: t('production_plan_calendar_published_meta', 'Published & ready for performance tracking'),
+        href: `/approvals?reviewId=${encodeURIComponent(review.id)}`,
+        actionLabel: t('open_approval_inbox', 'Open approval'),
+        externalUrl: receipt.url,
+      });
+    } else if (receipt?.status === 'CANCELLED_STALE') {
+      entries.push({
+        key: `review-stale:${review.id}`,
+        dateIso: receipt.scheduledAt || review.createdAt,
+        dayKey: dayjs(receipt.scheduledAt || review.createdAt).tz(planTimezone).format('YYYY-MM-DD'),
+        stage: 'SCHEDULED',
+        badge: t('draft_review_cancelled_stale', 'Cancelled (content changed)'),
+        badgeTone: 'red',
+        title: reviewTitle,
+        subtitle: t('production_plan_calendar_stale_hint', 'Re-approve before re-scheduling publication.'),
+        href: `/approvals?reviewId=${encodeURIComponent(review.id)}`,
+        actionLabel: t('open_approval_inbox', 'Open approval'),
+      });
+    }
+  }
+
+  const plannedCount = entries.filter((e) => e.stage === 'PLANNED').length;
+  const scheduledCount = entries.filter((e) => e.stage === 'SCHEDULED').length;
+  const publishedCount = entries.filter((e) => e.stage === 'PUBLISHED').length;
+
+  const filtered = stageFilter === 'ALL' ? entries : entries.filter((e) => e.stage === stageFilter);
+  const grouped = new Map<string, CalendarEntry[]>();
+  for (const entry of filtered) {
+    const list = grouped.get(entry.dayKey) ?? [];
+    list.push(entry);
+    grouped.set(entry.dayKey, list);
+  }
+  const sortedDays = [...grouped.keys()].sort((a, b) => {
+    if (a === 'UNSCHEDULED') return 1;
+    if (b === 'UNSCHEDULED') return -1;
+    return a.localeCompare(b);
+  });
+
+  const toneClasses: Record<CalendarEntry['badgeTone'], string> = {
+    neutral: 'border-newTableBorder bg-newBgColor text-newTableText',
+    amber: 'border-amber-500/40 bg-amber-500/10 text-amber-600',
+    blue: 'border-btnPrimary/40 bg-btnPrimary/10 text-btnPrimaryAccent',
+    green: 'border-positive/40 bg-positive/10 text-positive',
+    red: 'border-dangerText/40 bg-dangerText/10 text-dangerText',
+  };
+
+  return (
+    <div className="flex flex-col gap-3" data-testid="production-plan-calendar">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 text-[12px]">
+          {(
+            [
+              ['ALL', `${t('all', 'All')} (${entries.length})`],
+              ['PLANNED', `${t('production_plan_stage_planned', 'Planned')} (${plannedCount})`],
+              ['SCHEDULED', `${t('draft_review_scheduled', 'Scheduled')} (${scheduledCount})`],
+              ['PUBLISHED', `${t('published', 'Published')} (${publishedCount})`],
+            ] as Array<[CalendarStage, string]>
+          ).map(([stage, label]) => (
+            <button
+              key={stage}
+              type="button"
+              onClick={() => setStageFilter(stage)}
+              className={`rounded-full border px-3 py-1 text-[12px] font-medium transition-colors ${
+                stageFilter === stage
+                  ? 'border-btnPrimary bg-btnPrimary text-white'
+                  : 'border-newTableBorder bg-newBgColor text-newTableText hover:text-textColor'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[11px] text-newTableText">
+          {t('production_plan_timezone_note', 'All times shown in Vietnam time (UTC+7)')}
+        </span>
+      </div>
+
+      {sortedDays.length === 0 ? (
+        <EmptyState
+          title={t('production_plan_calendar_empty', 'No scheduled items yet')}
+          description={t(
+            'production_plan_calendar_empty_desc',
+            'Add due dates to production slots or schedule approved posts in Approval Center to see your unified timeline.',
+          )}
+        />
+      ) : (
+        <div className="flex flex-col gap-3">
+          {sortedDays.map((dayKey) => {
+            const dayItems = (grouped.get(dayKey) ?? []).sort((a, b) =>
+              (a.dateIso ?? '').localeCompare(b.dateIso ?? ''),
+            );
+            const heading =
+              dayKey === 'UNSCHEDULED'
+                ? t('unscheduled', 'Unscheduled')
+                : dayjs.tz(dayKey, planTimezone).format('dddd, DD/MM/YYYY');
+            return (
+              <div key={dayKey} className="rounded-[10px] border border-newTableBorder bg-newBgColor p-3 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <h5 className="text-[13px] font-semibold text-textColor">{heading}</h5>
+                  <span className="text-[11px] text-newTableText">{dayItems.length}</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {dayItems.map((entry) => (
+                    <div
+                      key={entry.key}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-[8px] border border-newTableBorder bg-newBgColorInner px-3 py-2"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${toneClasses[entry.badgeTone]}`}>
+                            {entry.badge}
+                          </span>
+                          {entry.dateIso && (
+                            <time dateTime={entry.dateIso} className="text-[12px] font-medium text-newTableText">
+                              {dayjs(entry.dateIso).tz(planTimezone).format('HH:mm')} (UTC+7)
+                            </time>
+                          )}
+                          <span className="text-[13px] font-semibold text-textColor truncate">{entry.title}</span>
+                        </div>
+                        <p className="mt-0.5 text-[12px] text-newTableText">{entry.subtitle}</p>
+                      </div>
+                      <div className="flex items-center gap-3 shrink-0">
+                        {entry.externalUrl && (
+                          <a
+                            href={entry.externalUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[12px] text-btnPrimaryAccent underline"
+                          >
+                            {t('view_live_post', 'View live post')}
+                          </a>
+                        )}
+                        <Link href={entry.href} className="text-[12px] font-semibold text-btnPrimaryAccent underline">
+                          {entry.actionLabel}
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
@@ -403,6 +685,7 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
 
   const viewItems = [
     { key: 'PLAN', label: t('production_plan_view_plan', 'Plan editor'), onClick: () => setView('PLAN') },
+    { key: 'CALENDAR', label: t('production_plan_view_calendar', 'Schedule calendar'), testId: 'production-plan-view-calendar', onClick: () => { setOpenedWork(true); setView('CALENDAR'); } },
     { key: 'HUMAN', label: t('production_plan_view_human', 'Human work'), testId: 'production-plan-view-human', onClick: () => { setOpenedWork(true); setView('HUMAN'); } },
     { key: 'AI', label: t('production_plan_view_ai', 'AI work'), testId: 'production-plan-view-ai', onClick: () => { setOpenedWork(true); setView('AI'); } },
   ];
@@ -459,7 +742,12 @@ function ProductionPlanPanel({ campaignId, canCreate, canEdit, canListMembers }:
           />
         </div>
       )}
-      {view !== 'PLAN' && data && <SlotWorkView plans={plans} view={view} memberNames={memberNames} campaignId={campaignId} canCreate={canCreate} />}
+      {(view === 'HUMAN' || view === 'AI') && data && (
+        <SlotWorkView plans={plans} view={view} memberNames={memberNames} campaignId={campaignId} canCreate={canCreate} />
+      )}
+      {view === 'CALENDAR' && data && (
+        <ProductionScheduleCalendarView plans={plans} campaignId={campaignId} memberNames={memberNames} canCreate={canCreate} />
+      )}
     </section>
   );
 }

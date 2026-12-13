@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import { IsBoolean, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { ArrayMaxSize, ArrayUnique, IsArray, IsBoolean, IsISO8601, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import type { Organization, User } from '@prisma/client';
 import { MetaChannelVerificationService } from '@postmill-ai/nestjs-libraries/integrations/meta-channel-verification.service';
 import { MetaDraftPublishService } from '@postmill-ai/nestjs-libraries/integrations/meta-draft-publish.service';
@@ -63,15 +63,27 @@ class MetaConnectTokenDto {
 }
 
 class MetaPublishApprovedDraftDto {
+  @IsOptional()
   @IsString()
   @MaxLength(128)
-  integrationId!: string;
+  integrationId?: string;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(10)
+  @ArrayUnique()
+  @IsString({ each: true })
+  integrationIds?: string[];
 
   @Matches(DRAFT_COMMAND_ID)
   commandId!: string;
 
   @IsBoolean()
   confirmPublish!: boolean;
+
+  @IsOptional()
+  @IsISO8601()
+  scheduledAt?: string;
 }
 
 @ApiExcludeController()

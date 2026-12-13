@@ -20,6 +20,8 @@ import { useCampaignDrafts } from '@postmill-ai/frontend/components/campaigns/ho
 import { Composer } from '@postmill-ai/frontend/components/composer/composer';
 import { CloseModalButton } from '@postmill-ai/frontend/components/shared/close-modal-button';
 import { useLaunchStore } from '@postmill-ai/frontend/components/composer/store';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { FacebookProductionPlan } from './facebook-production-plan';
 
 const ListIcon = (
@@ -63,6 +65,8 @@ export const PlanningWorkspace: FC<{ campaignId: string; onMutate: () => void }>
   const toast = useToaster();
   const modals = useModals();
   const router = useRouter();
+  const user = useUser();
+  const isMarketingCore = isMarketingCoreNavigation(user?.productProfile);
   const { data, error, mutate } = useCampaignDrafts(campaignId);
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -440,29 +444,8 @@ export const PlanningWorkspace: FC<{ campaignId: string; onMutate: () => void }>
     );
   };
 
-  return (
-    <div className="p-[16px] border border-newTableBorder rounded-[12px] bg-newBgColor flex flex-col gap-[16px]">
-      <div className="flex items-center justify-between gap-[12px]">
-        <h3 className="text-[16px] font-semibold text-textColor">
-          {t('planning_workspace', 'Planning Workspace')}
-        </h3>
-        <div className="flex items-center gap-[8px]">
-          {/* Desktop: selection actions inline. On mobile they move to their own
-              row below (see the mobile bar), so they don't crowd the header. */}
-          {selectedIds.length > 0 && (
-            <div className="hidden lg:flex items-center gap-[8px]">
-              {renderSelectionActions()}
-            </div>
-          )}
-          <Button type="button" onClick={openNewDraft}>
-            {t('new_draft', 'New Draft')}
-          </Button>
-          {groups.length > 0 && viewToggle('flex')}
-        </div>
-      </div>
-
-      <FacebookProductionPlan campaignId={campaignId} />
-
+  const renderLegacyDraftsBody = () => (
+    <>
       {/* Mobile: selection actions on their own row, kept together. */}
       {selectedIds.length > 0 && (
         <div className="flex lg:hidden items-center gap-[8px] flex-wrap">
@@ -515,6 +498,56 @@ export const PlanningWorkspace: FC<{ campaignId: string; onMutate: () => void }>
               : renderTable(group, posts as DraftPost[])}
           </div>
         ))}
+    </>
+  );
+
+  return (
+    <div className="p-[16px] border border-newTableBorder rounded-[12px] bg-newBgColor flex flex-col gap-[16px]">
+      <div className="flex items-center justify-between gap-[12px]">
+        <h3 className="text-[16px] font-semibold text-textColor">
+          {t('planning_workspace', 'Planning Workspace')}
+        </h3>
+        {!isMarketingCore && (
+          <div className="flex items-center gap-[8px]">
+            {/* Desktop: selection actions inline. On mobile they move to their own
+                row below (see the mobile bar), so they don't crowd the header. */}
+            {selectedIds.length > 0 && (
+              <div className="hidden lg:flex items-center gap-[8px]">
+                {renderSelectionActions()}
+              </div>
+            )}
+            <Button type="button" onClick={openNewDraft}>
+              {t('new_draft', 'New Draft')}
+            </Button>
+            {groups.length > 0 && viewToggle('flex')}
+          </div>
+        )}
+      </div>
+
+      <FacebookProductionPlan campaignId={campaignId} />
+
+      {!isMarketingCore ? (
+        renderLegacyDraftsBody()
+      ) : flatPosts.length > 0 ? (
+        <details className="rounded-[10px] border border-newTableBorder bg-newBgColorInner p-[12px]">
+          <summary className="cursor-pointer text-[13px] font-medium text-newTableText">
+            {t('planning_legacy_drafts', 'Legacy channel drafts ({{count}})', {
+              count: flatPosts.length,
+            })}
+          </summary>
+          <div className="mt-[12px] flex flex-col gap-[12px]">
+            <div className="flex flex-wrap items-center justify-end gap-[8px]">
+              {selectedIds.length > 0 && (
+                <div className="hidden lg:flex items-center gap-[8px]">
+                  {renderSelectionActions()}
+                </div>
+              )}
+              {groups.length > 0 && viewToggle('flex')}
+            </div>
+            {renderLegacyDraftsBody()}
+          </div>
+        </details>
+      ) : null}
     </div>
   );
 };

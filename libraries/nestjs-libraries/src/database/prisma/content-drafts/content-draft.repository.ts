@@ -265,6 +265,65 @@ export class ContentDraftRepository {
     });
   }
 
+  async listMyWork(organizationId: string, actorId: string) {
+    const [assignedSlots, needsRevision, pendingReviews] = await Promise.all([
+      this.prisma.campaignItemComponentSlot.findMany({
+        where: {
+          assigneeUserId: actorId,
+          archivedAt: null,
+          campaignItem: {
+            organizationId,
+            entityType: 'FACEBOOK_PLAN',
+            campaign: { organizationId, deletedAt: null, archived: false },
+          },
+          OR: [
+            { selectedReviewId: null },
+            { selectedReview: { status: { not: 'APPROVED' } } },
+          ],
+        },
+        orderBy: [{ dueAt: 'asc' }, { position: 'asc' }],
+        take: 30,
+        include: {
+          selectedReview: { select: { id: true, status: true, reason: true } },
+          campaignItem: {
+            select: {
+              id: true,
+              campaignId: true,
+              plannedTitle: true,
+              plannedDraftId: true,
+              campaign: { select: { id: true, name: true } },
+            },
+          },
+        },
+      }),
+      this.prisma.contentDraftReview.findMany({
+        where: {
+          organizationId,
+          status: 'CHANGES_REQUESTED',
+          OR: [
+            { submittedById: actorId },
+            { draft: { organizationId, createdById: actorId } },
+          ],
+        },
+        orderBy: [{ decidedAt: 'desc' }, { createdAt: 'desc' }],
+        take: 25,
+        include: { draft: { select: { revision: true } } },
+      }),
+      this.prisma.contentDraftReview.findMany({
+        where: {
+          organizationId,
+          status: 'PENDING',
+          submittedById: { not: actorId },
+          draft: { organizationId },
+        },
+        orderBy: [{ createdAt: 'asc' }],
+        take: 25,
+        include: { draft: { select: { revision: true } } },
+      }),
+    ]);
+    return { assignedSlots, needsRevision, pendingReviews };
+  }
+
   findReview(organizationId: string, draftId: string, id: string) {
     return this.prisma.contentDraftReview.findFirst({
       where: { organizationId, draftId, id, draft: { organizationId } },

@@ -2,8 +2,16 @@
 
 import Link from 'next/link';
 import Image from 'next/image';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useRef, useState } from 'react';
+import dayjs from 'dayjs';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+
+dayjs.extend(utc);
+dayjs.extend(timezone);
+
+const VN_TZ = 'Asia/Ho_Chi_Minh';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { Button } from '@postmill-ai/react/form/button';
@@ -44,46 +52,67 @@ function ReviewOriginalPreview({ file, url }: { file: DraftAttachment; url: stri
     : <Image src={url} alt={file.name} width={960} height={540} unoptimized className="max-h-[240px] w-full object-contain" onError={() => setFailed(true)} />;
 }
 
-function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages }: {
-  review: DraftReview; refresh: () => Promise<unknown>;
+function ReviewCard({ review, previousReview, refresh, previewKey, setPreviewKey, facebookPages }: {
+  review: DraftReview; previousReview?: DraftReview | null; refresh: () => Promise<unknown>;
   previewKey: string | null; setPreviewKey: (key: string | null) => void;
   facebookPages: ConnectedIntegration[];
 }) {
   const t = useT();
   const fetch = useFetch();
+  const router = useRouter();
   const user = useUser();
   const permissions = usePermissions();
   const { backendUrl } = useVariables();
   const status = useDraftReviewStatus();
   const canManage = permissions.isResolved && permissions.hasPermission('posts', 'manage');
+  const canCreateBrief = permissions.isResolved && permissions.hasPermission('posts', 'create');
   const canDecide = canManage && review.status === 'PENDING' && !!user?.id && user.id !== review.submittedById &&
     user.id !== review.component?.materialActorId && user.id !== review.captionProvenance?.initiatingActorId;
   const handoffReady = review.handoffState === 'READY';
   const [reason, setReason] = useState('');
   const [changeTarget, setChangeTarget] = useState('');
   const [receiptUrl, setReceiptUrl] = useState('');
-  const [selectedPageId, setSelectedPageId] = useState('');
+  const [selectedPageIds, setSelectedPageIds] = useState<string[]>([]);
+  const [scheduledVnTime, setScheduledVnTime] = useState('');
   const [confirmLivePublish, setConfirmLivePublish] = useState(false);
+  const [compareImages, setCompareImages] = useState(false);
+  const [showLearningForm, setShowLearningForm] = useState(false);
+  const [learningTitle, setLearningTitle] = useState('');
+  const [learningObjective, setLearningObjective] = useState('');
+  const [learningNotes, setLearningNotes] = useState('');
+  const [createdBriefId, setCreatedBriefId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState<'approve' | 'changes' | 'receipt' | 'publish' | 'metrics' | null>(null);
+  const [busy, setBusy] = useState<'approve' | 'changes' | 'receipt' | 'publish' | 'metrics' | 'brief' | null>(null);
   const inFlight = useRef(false);
   const endpoint = `/content-drafts/${encodeURIComponent(review.draftId)}/reviews/${encodeURIComponent(review.id)}`;
 
+  const currentImages = review.attachments.filter((a) => a.mime.startsWith('image/'));
+  const previousImages = (previousReview?.attachments || []).filter((a) => a.mime.startsWith('image/'));
+  const canCompareImages = currentImages.length > 0 && previousImages.length > 0 && Boolean(previousReview);
+
+  const togglePageSelection = (pageId: string) => {
+    setSelectedPageIds((prev) => (prev.includes(pageId) ? prev.filter((id) => id !== pageId) : [...prev, pageId]));
+  };
+
   async function publishToFacebookPage() {
-    if (inFlight.current || !selectedPageId || !confirmLivePublish) return;
+    if (inFlight.current || selectedPageIds.length === 0 || !confirmLivePublish) return;
     inFlight.current = true;
     setBusy('publish');
     setFeedback(null);
     try {
       const commandId = `fbpub-${review.id.slice(0, 16)}-${Date.now()}`;
+      const scheduledIso = scheduledVnTime.trim()
+        ? dayjs.tz(scheduledVnTime.trim(), VN_TZ).toISOString()
+        : undefined;
       const response = await fetch(
         `/integrations/meta/drafts/${encodeURIComponent(review.draftId)}/reviews/${encodeURIComponent(review.id)}/publish`,
         {
           method: 'POST',
           body: JSON.stringify({
-            integrationId: selectedPageId,
+            integrationIds: selectedPageIds,
             commandId,
             confirmPublish: true,
+            ...(scheduledIso ? { scheduledAt: scheduledIso } : {}),
           }),
         },
       );
@@ -93,7 +122,12 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
       }
       setConfirmLivePublish(false);
       await refresh();
-      setFeedback({ error: false, text: t('meta_publish_verified', 'Published to Facebook Page with verified receipt.') });
+      setFeedback({
+        error: false,
+        text: scheduledIso
+          ? t('meta_publish_scheduled_ok', 'Scheduled Facebook Page publication (UTC+7). Approval & bytes will be re-verified before publish.')
+          : t('meta_publish_verified', 'Published to Facebook Page with verified receipt.'),
+      });
     } catch (error) {
       setFeedback({
         error: true,
@@ -103,6 +137,59 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
     } finally {
       inFlight.current = false;
       setBusy(null);
+    }
+  }
+
+  async function createLearningBrief() {
+    if (inFlight.current || !learningTitle.trim() || !learningObjective.trim()) return;
+    inFlight.current = true;
+    setBusy('brief');
+    setFeedback(null);
+    try {
+      const response = await fetch('/content-briefs', {
+        method: 'POST',
+        body: JSON.stringify({
+          commandId: `learn-${review.id.slice(0, 14)}-${Date.now()}`,
+          title: learningTitle.trim(),
+          objective: learningObjective.trim(),
+          instructions: learningNotes.trim() || learningObjective.trim(),
+          brandId: review.brandId ?? null,
+          campaignId: review.campaignId ?? null,
+          itemIds: [],
+          reviewIds: [review.id],
+          performanceNotes: learningNotes.trim(),
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body?.id) {
+        throw new Error(typeof body?.message === 'string' ? body.message : t('workspace_update_failed', 'Update failed'));
+      }
+      setCreatedBriefId(body.id);
+      setShowLearningForm(false);
+      setFeedback({ error: false, text: t('learning_brief_created', 'Learning brief created from observed post results.') });
+    } catch (error) {
+      setFeedback({
+        error: true,
+        text: error instanceof Error ? error.message : t('workspace_update_failed', 'Update failed'),
+      });
+    } finally {
+      inFlight.current = false;
+      setBusy(null);
+    }
+  }
+
+  async function startDraftFromLearningBrief(briefId: string) {
+    try {
+      const res = await fetch(`/content-briefs/${encodeURIComponent(briefId)}/draft`, {
+        method: 'POST',
+        body: JSON.stringify({ commandId: `ldraft-${briefId.slice(0, 14)}-${Date.now()}` }),
+      });
+      const draft = await res.json().catch(() => ({}));
+      if (res.ok && draft?.id) {
+        router.push(`/studio?draftId=${encodeURIComponent(draft.id)}`);
+      }
+    } catch {
+      // User can also click the Brief link directly.
     }
   }
 
@@ -204,24 +291,57 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
       </p>}
       {review.content && <p className="whitespace-pre-wrap break-words rounded-lg bg-newBgColor p-3">{review.content}</p>}
       {review.attachments.length > 0 && (
-        <ol className="grid gap-2 sm:grid-cols-2">
-          {review.attachments.map((file) => {
-            const url = (backendUrl || '').replace(/\/$/, '') + `${endpoint}/attachments/${encodeURIComponent(file.fileId)}`;
-            const key = review.id + ':' + file.fileId;
-            const previewing = key === previewKey;
-            return (
-              <li key={file.fileId} className="flex min-w-0 flex-col gap-2 rounded-lg border border-newTableBorder p-2">
-                {previewing && <ReviewOriginalPreview file={file} url={url + '?inline=1'} />}
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button secondary aria-expanded={previewing} onClick={() => setPreviewKey(previewing ? null : key)}>
-                    {previewing ? t('close', 'Close') : t('preview', 'Preview')}
-                  </Button>
-                  <a className={linkClass + ' break-all'} href={url} download={file.name}>{t('download', 'Download')} {file.name}</a>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="flex flex-col gap-2">
+          {canCompareImages && (
+            <div>
+              <Button secondary type="button" onClick={() => setCompareImages((prev) => !prev)}>
+                {compareImages
+                  ? t('approvals_hide_compare', 'Hide side-by-side comparison')
+                  : t('approvals_compare_previous_image', 'Compare previous vs new image')}
+              </Button>
+            </div>
+          )}
+          {compareImages && canCompareImages && previousReview && (
+            <div className="grid gap-3 rounded-lg border border-newTableBorder bg-newBgColor p-3 sm:grid-cols-2">
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-newTableText">
+                  {t('approvals_previous_version', 'Previous revision ({{rev}})', { rev: previousReview.revision })}
+                </span>
+                <ReviewOriginalPreview
+                  file={previousImages[0]}
+                  url={`${(backendUrl || '').replace(/\/$/, '')}/content-drafts/${encodeURIComponent(previousReview.draftId)}/reviews/${encodeURIComponent(previousReview.id)}/attachments/${encodeURIComponent(previousImages[0].fileId)}?inline=1`}
+                />
+              </div>
+              <div className="flex flex-col gap-1">
+                <span className="text-xs font-semibold text-btnPrimaryAccent">
+                  {t('approvals_current_version', 'Current revision ({{rev}})', { rev: review.revision })}
+                </span>
+                <ReviewOriginalPreview
+                  file={currentImages[0]}
+                  url={`${(backendUrl || '').replace(/\/$/, '')}${endpoint}/attachments/${encodeURIComponent(currentImages[0].fileId)}?inline=1`}
+                />
+              </div>
+            </div>
+          )}
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {review.attachments.map((file) => {
+              const url = (backendUrl || '').replace(/\/$/, '') + `${endpoint}/attachments/${encodeURIComponent(file.fileId)}`;
+              const key = review.id + ':' + file.fileId;
+              const previewing = key === previewKey;
+              return (
+                <li key={file.fileId} className="flex min-w-0 flex-col gap-2 rounded-lg border border-newTableBorder p-2">
+                  {previewing && <ReviewOriginalPreview file={file} url={url + '?inline=1'} />}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button secondary aria-expanded={previewing} onClick={() => setPreviewKey(previewing ? null : key)}>
+                      {previewing ? t('close', 'Close') : t('preview', 'Preview')}
+                    </Button>
+                    <a className={linkClass + ' break-all'} href={url} download={file.name}>{t('download', 'Download')} {file.name}</a>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       )}
       {review.reason && (
         <p className="break-words whitespace-pre-wrap text-sm">
@@ -257,17 +377,64 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
             <span>
               {review.receipt.status === 'PROVIDER_VERIFIED'
                 ? t('draft_review_provider_verified', 'Published via Meta Graph API (Verified receipt)')
-                : review.receipt.status === 'UNKNOWN'
-                  ? t('draft_review_publish_unknown', 'Publish outcome unconfirmed — reconcile before retrying')
-                  : t('draft_review_reported', 'Reported manually')}{' '}
-              <a className={linkClass} href={review.receipt.url} target="_blank" rel="noopener noreferrer">{t('original_link', 'Original link')}</a>
+                : review.receipt.status === 'SCHEDULED'
+                  ? t('draft_review_scheduled', 'Scheduled for {{time}} (UTC+7)', {
+                      time: review.receipt.scheduledAt
+                        ? dayjs(review.receipt.scheduledAt).tz(VN_TZ).format('DD/MM/YYYY HH:mm')
+                        : '—',
+                    })
+                  : review.receipt.status === 'CANCELLED_STALE'
+                    ? t('draft_review_cancelled_stale', 'Scheduled publish cancelled — content changed before publish time')
+                    : review.receipt.status === 'UNKNOWN'
+                      ? t('draft_review_publish_unknown', 'Publish outcome unconfirmed — reconcile before retrying')
+                      : t('draft_review_reported', 'Reported manually')}{' '}
+              {review.receipt.url && (
+                <a className={linkClass} href={review.receipt.url} target="_blank" rel="noopener noreferrer">
+                  {t('original_link', 'Original link')}
+                </a>
+              )}
             </span>
-            {review.receipt.status === 'PROVIDER_VERIFIED' && canManage && (
-              <Button secondary loading={busy === 'metrics'} disabled={busy !== null} onClick={() => void syncMetrics()}>
-                {t('meta_sync_metrics', 'Sync metrics')}
-              </Button>
-            )}
+            <div className="flex flex-wrap items-center gap-2">
+              {review.receipt.status === 'PROVIDER_VERIFIED' && canManage && (
+                <Button secondary loading={busy === 'metrics'} disabled={busy !== null} onClick={() => void syncMetrics()}>
+                  {t('meta_sync_metrics', 'Sync metrics')}
+                </Button>
+              )}
+              {(review.receipt.status === 'PROVIDER_VERIFIED' || review.receipt.status === 'MANUAL_REPORTED') && canCreateBrief && (
+                <Button
+                  secondary
+                  type="button"
+                  onClick={() => {
+                    setShowLearningForm((prev) => !prev);
+                    if (!learningTitle) {
+                      setLearningTitle(
+                        t('learning_brief_default_title', 'Follow-up brief · {{page}}', {
+                          page: review.receipt?.pageName || review.target?.name || `Rev ${review.revision}`,
+                        }),
+                      );
+                    }
+                    if (!learningObjective) {
+                      setLearningObjective(t('learning_brief_default_objective', 'Apply verified post performance learnings to the next content piece.'));
+                    }
+                  }}
+                >
+                  {t('learning_brief_open_btn', 'Create Brief from Learning')}
+                </Button>
+              )}
+            </div>
           </div>
+          {review.receipt.pageReceipts && review.receipt.pageReceipts.length > 1 && (
+            <div className="flex flex-wrap gap-2 text-xs text-newTableText">
+              {review.receipt.pageReceipts.map((pr) => (
+                <span key={pr.channelId} className="rounded-md border border-newTableBorder px-2 py-0.5">
+                  {pr.pageName}: {pr.status}
+                  {pr.url && pr.status === 'PROVIDER_VERIFIED' && (
+                    <> · <a className="underline text-btnPrimaryAccent" href={pr.url} target="_blank" rel="noopener noreferrer">{t('open', 'Open')}</a></>
+                  )}
+                </span>
+              ))}
+            </div>
+          )}
           {review.receipt.metrics && (
             <p className="text-xs text-newTableText">
               {t('meta_metrics_summary', 'Likes: {{likes}} · Comments: {{comments}} · Shares: {{shares}} · Reach: {{reach}}', {
@@ -277,6 +444,50 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
                 reach: review.receipt.metrics.reach ?? '—',
               })}
             </p>
+          )}
+          {showLearningForm && (
+            <div className="flex flex-col gap-2 rounded-lg border border-newTableBorder bg-newBgColorInner p-3">
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                {t('brief_title', 'Brief title')}
+                <input className={fieldClass} value={learningTitle} onChange={(e) => setLearningTitle(e.target.value)} maxLength={200} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                {t('brief_objective', 'Objective')}
+                <input className={fieldClass} value={learningObjective} onChange={(e) => setLearningObjective(e.target.value)} maxLength={1000} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-medium">
+                {t('learning_brief_notes', 'What worked / key takeaway')}
+                <textarea
+                  className={fieldClass}
+                  rows={2}
+                  value={learningNotes}
+                  onChange={(e) => setLearningNotes(e.target.value)}
+                  placeholder={t('learning_brief_notes_placeholder', 'e.g. Short question hook drove strong comments; reuse structure next week.')}
+                  maxLength={2000}
+                />
+              </label>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button secondary type="button" onClick={() => setShowLearningForm(false)}>{t('cancel', 'Cancel')}</Button>
+                <Button
+                  type="button"
+                  loading={busy === 'brief'}
+                  disabled={busy !== null || !learningTitle.trim() || !learningObjective.trim()}
+                  onClick={() => void createLearningBrief()}
+                >
+                  {t('learning_brief_save', 'Save Learning Brief')}
+                </Button>
+              </div>
+            </div>
+          )}
+          {createdBriefId && (
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link href={`/briefs?briefId=${encodeURIComponent(createdBriefId)}`} className={linkClass}>
+                {t('learning_brief_view', 'Open Learning Brief →')}
+              </Link>
+              <Button secondary type="button" onClick={() => void startDraftFromLearningBrief(createdBriefId)}>
+                {t('brief_start_draft', 'Start content draft')}
+              </Button>
+            </div>
           )}
         </div>
       ) : (
@@ -309,21 +520,32 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
             </div>
           )}
           {canManage && review.status === 'APPROVED' && !review.component && facebookPages.length > 0 && (
-            <div className="flex flex-col gap-2 rounded-lg border border-newTableBorder p-3">
+            <div className="flex flex-col gap-3 rounded-lg border border-newTableBorder p-3">
               <h3 className="font-semibold">{t('meta_controlled_publish_title', 'Controlled Facebook Page Publish')}</h3>
-              <div className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-col gap-1 text-sm">
+                <span className="font-medium">{t('meta_select_pages_multi', 'Target Facebook Page(s)')}</span>
+                <div className="flex flex-wrap gap-3">
+                  {facebookPages.map((page) => (
+                    <label key={page.id} className="flex items-center gap-1.5 text-sm cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={selectedPageIds.includes(page.id)}
+                        onChange={() => togglePageSelection(page.id)}
+                      />
+                      <span>{page.name}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-end gap-3">
                 <label className="flex flex-col gap-1 text-sm">
-                  {t('meta_select_page', 'Target Facebook Page')}
-                  <select
+                  {t('meta_schedule_vn_optional', 'Schedule time (Vietnam UTC+7, optional)')}
+                  <input
+                    type="datetime-local"
                     className={fieldClass}
-                    value={selectedPageId}
-                    onChange={(event) => setSelectedPageId(event.target.value)}
-                  >
-                    <option value="">{t('select_option', 'Select a Page…')}</option>
-                    {facebookPages.map((page) => (
-                      <option key={page.id} value={page.id}>{page.name}</option>
-                    ))}
-                  </select>
+                    value={scheduledVnTime}
+                    onChange={(event) => setScheduledVnTime(event.target.value)}
+                  />
                 </label>
                 <label className="flex items-center gap-2 text-xs text-newTableText">
                   <input
@@ -335,10 +557,12 @@ function ReviewCard({ review, refresh, previewKey, setPreviewKey, facebookPages 
                 </label>
                 <Button
                   loading={busy === 'publish'}
-                  disabled={!selectedPageId || !confirmLivePublish || busy !== null}
+                  disabled={selectedPageIds.length === 0 || !confirmLivePublish || busy !== null}
                   onClick={() => void publishToFacebookPage()}
                 >
-                  {t('meta_publish_approved', 'Publish to Facebook Page')}
+                  {scheduledVnTime.trim()
+                    ? t('meta_schedule_approved', 'Schedule Publication (UTC+7)')
+                    : t('meta_publish_approved', 'Publish to Facebook Page')}
                 </Button>
               </div>
             </div>
@@ -423,8 +647,27 @@ export function DraftReviewsWorkspace() {
       </label>
       {error ? <ErrorState onRetry={() => void mutate()} />
         : isLoading ? <LoadingRows />
-          : ordered.length ? ordered.map((review) => <ReviewCard key={review.id} review={review} refresh={mutate}
-              previewKey={previewKey} setPreviewKey={setPreviewKey} facebookPages={facebookPages} />)
+          : ordered.length ? ordered.map((review) => {
+              const previousReview = review.component?.previousReviewId
+                ? items.find((candidate) => candidate.id === review.component?.previousReviewId)
+                : items.find((candidate) =>
+                    candidate.draftId === review.draftId &&
+                    candidate.id !== review.id &&
+                    candidate.revision < review.revision &&
+                    candidate.attachments.some((a) => a.mime.startsWith('image/')),
+                  );
+              return (
+                <ReviewCard
+                  key={review.id}
+                  review={review}
+                  previousReview={previousReview}
+                  refresh={mutate}
+                  previewKey={previewKey}
+                  setPreviewKey={setPreviewKey}
+                  facebookPages={facebookPages}
+                />
+              );
+            })
             : <EmptyState title={t('approvals_empty_title', 'No drafts to review')} />}
       {(page > 0 || data?.hasMore) && (
         <div className="flex gap-2">

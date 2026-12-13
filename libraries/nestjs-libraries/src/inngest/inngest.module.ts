@@ -15,6 +15,7 @@ import { RetentionRepository } from '@postmill-ai/nestjs-libraries/database/pris
 import { AgentDigestActivity } from './activities/agent-digest.activity';
 import { CompetitorAutomationActivity } from './activities/competitor-automation.activity';
 import { DriveSnapshotActivity } from './activities/drive-snapshot.activity';
+import { MetaDraftPublishService } from '../integrations/meta-draft-publish.service';
 import { InngestService } from './inngest.service';
 import { InngestRunService } from './inngest-run.service';
 
@@ -36,6 +37,7 @@ import { InngestRunService } from './inngest-run.service';
     AgentDigestActivity,
     CompetitorAutomationActivity,
     DriveSnapshotActivity,
+    MetaDraftPublishService,
     InngestRunService,
     InngestService,
   ],
@@ -55,6 +57,7 @@ import { InngestRunService } from './inngest-run.service';
     AgentDigestActivity,
     CompetitorAutomationActivity,
     DriveSnapshotActivity,
+    MetaDraftPublishService,
     InngestRunService,
     InngestService,
   ],

@@ -12,12 +12,16 @@ import { IntegrationService } from '../database/prisma/integrations/integration.
 import { ContentDraftService } from '../database/prisma/content-drafts/content-draft.service';
 import {
   DRAFT_COMMAND_ID,
+  type DraftPageReceipt,
   type DraftPublicationMetrics,
   type DraftReceipt,
 } from '../database/prisma/content-drafts/content-draft-material';
 import { AuditService } from '../database/prisma/audit/audit.service';
+import { inngest, isInngestEnabled } from '../inngest/inngest.client';
 
 const GRAPH_BASE = `https://graph.facebook.com/${FACEBOOK_GRAPH_API_VERSION}`;
+const MAX_MULTI_PAGES = 10;
+const VN_TIMEZONE = 'Asia/Ho_Chi_Minh';
 
 async function streamToBuffer(stream: Readable, maxBytes: number): Promise<Buffer> {
   const chunks: Buffer[] = [];
@@ -41,6 +45,14 @@ function sanitizeGraphMessage(body: any, fallback: string): string {
   return fallback;
 }
 
+export interface PublishApprovedReviewInput {
+  integrationId?: string;
+  integrationIds?: string[];
+  commandId: string;
+  confirmPublish: boolean;
+  scheduledAt?: string;
+}
+
 @Injectable()
 export class MetaDraftPublishService {
   private readonly logger = new Logger(MetaDraftPublishService.name);
@@ -51,12 +63,141 @@ export class MetaDraftPublishService {
     private readonly audit: AuditService,
   ) {}
 
+  private normalizeTargetIds(input: Pick<PublishApprovedReviewInput, 'integrationId' | 'integrationIds'>): string[] {
+    const raw = [
+      ...(Array.isArray(input.integrationIds) ? input.integrationIds : []),
+      ...(input.integrationId ? [input.integrationId] : []),
+    ]
+      .map((id) => (typeof id === 'string' ? id.trim() : ''))
+      .filter(Boolean);
+    const unique = Array.from(new Set(raw));
+    if (unique.length === 0) {
+      throw new BadRequestException({ code: 'META_PAGE_REQUIRED' });
+    }
+    if (unique.length > MAX_MULTI_PAGES) {
+      throw new BadRequestException({ code: 'META_TOO_MANY_PAGES' });
+    }
+    return unique;
+  }
+
+  private parseScheduledAt(scheduledAt?: string): Date | null {
+    if (!scheduledAt?.trim()) return null;
+    const parsed = new Date(scheduledAt.trim());
+    if (Number.isNaN(parsed.getTime())) {
+      throw new BadRequestException({ code: 'META_SCHEDULE_TIME_INVALID' });
+    }
+    const maxFutureMs = 365 * 24 * 60 * 60 * 1000;
+    if (parsed.getTime() > Date.now() + maxFutureMs) {
+      throw new BadRequestException({ code: 'META_SCHEDULE_TIME_TOO_FAR' });
+    }
+    return parsed;
+  }
+
+  private async publishToSinglePage(
+    pageId: string,
+    accessToken: string,
+    content: string,
+    images: Array<{ name: string; mime: string; bytes: Buffer }>,
+    videos: Array<{ name: string; mime: string; bytes: Buffer }>,
+  ): Promise<{ remotePostId: string; permalinkUrl: string }> {
+    let remotePostId: string;
+
+    if (videos.length === 1) {
+      const video = videos[0];
+      const form = new FormData();
+      form.append('access_token', accessToken);
+      if (content.trim()) form.append('description', content);
+      form.append('source', new Blob([new Uint8Array(video.bytes)], { type: video.mime }), video.name);
+
+      const res = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/videos`, {
+        method: 'POST',
+        body: form,
+        signal: AbortSignal.timeout(120_000),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok || !body?.id) {
+        throw new BadRequestException(sanitizeGraphMessage(body, 'Facebook video publishing failed.'));
+      }
+      remotePostId = String(body.id);
+    } else if (images.length > 0) {
+      const mediaFbids: string[] = [];
+      for (const image of images) {
+        const form = new FormData();
+        form.append('access_token', accessToken);
+        form.append('published', 'false');
+        form.append('source', new Blob([new Uint8Array(image.bytes)], { type: image.mime }), image.name);
+
+        const uploadRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/photos`, {
+          method: 'POST',
+          body: form,
+          signal: AbortSignal.timeout(60_000),
+        });
+        const uploadBody = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok || !uploadBody?.id) {
+          throw new BadRequestException(sanitizeGraphMessage(uploadBody, 'Facebook photo binary upload failed.'));
+        }
+        mediaFbids.push(String(uploadBody.id));
+      }
+
+      const feedParams = new URLSearchParams({ access_token: accessToken });
+      if (content.trim()) feedParams.set('message', content);
+      mediaFbids.forEach((fbid, idx) => {
+        feedParams.set(`attached_media[${idx}]`, JSON.stringify({ media_fbid: fbid }));
+      });
+
+      const feedRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/feed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: feedParams.toString(),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const feedBody = await feedRes.json().catch(() => ({}));
+      if (!feedRes.ok || !feedBody?.id) {
+        throw new BadRequestException(sanitizeGraphMessage(feedBody, 'Facebook photo feed post failed.'));
+      }
+      remotePostId = String(feedBody.id);
+    } else {
+      const feedParams = new URLSearchParams({
+        access_token: accessToken,
+        message: content,
+      });
+      const feedRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/feed`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: feedParams.toString(),
+        signal: AbortSignal.timeout(30_000),
+      });
+      const feedBody = await feedRes.json().catch(() => ({}));
+      if (!feedRes.ok || !feedBody?.id) {
+        throw new BadRequestException(sanitizeGraphMessage(feedBody, 'Facebook text post publishing failed.'));
+      }
+      remotePostId = String(feedBody.id);
+    }
+
+    let permalinkUrl = `https://www.facebook.com/${encodeURIComponent(remotePostId)}`;
+    const lookupUrl = new URL(`${GRAPH_BASE}/${encodeURIComponent(remotePostId)}`);
+    lookupUrl.searchParams.set('fields', 'permalink_url');
+    lookupUrl.searchParams.set('access_token', accessToken);
+    const lookupRes = await safeFetch(lookupUrl.toString(), {
+      method: 'GET',
+      signal: AbortSignal.timeout(10_000),
+    }).catch(() => null);
+    if (lookupRes?.ok) {
+      const lookupBody = await lookupRes.json().catch(() => ({}));
+      if (typeof lookupBody?.permalink_url === 'string' && lookupBody.permalink_url.startsWith('https://')) {
+        permalinkUrl = lookupBody.permalink_url;
+      }
+    }
+
+    return { remotePostId, permalinkUrl };
+  }
+
   async publishApprovedReview(
     orgId: string,
     draftId: string,
     reviewId: string,
     actorId: string,
-    input: { integrationId: string; commandId: string; confirmPublish: boolean },
+    input: PublishApprovedReviewInput,
   ) {
     if (!input.confirmPublish) {
       throw new BadRequestException({ code: 'META_PUBLISH_EXPLICIT_CONFIRMATION_REQUIRED' });
@@ -64,6 +205,10 @@ export class MetaDraftPublishService {
     if (!DRAFT_COMMAND_ID.test(input.commandId)) {
       throw new BadRequestException({ code: 'DRAFT_INVALID_COMMAND' });
     }
+
+    const targetIds = this.normalizeTargetIds(input);
+    const scheduledDate = this.parseScheduledAt(input.scheduledAt);
+    const isFutureSchedule = scheduledDate !== null && scheduledDate.getTime() > Date.now() + 30_000;
 
     const review = await this.drafts.readReviewForOrganization(orgId, reviewId);
     if (review.draftId !== draftId) {
@@ -76,27 +221,91 @@ export class MetaDraftPublishService {
       throw new ConflictException({ code: 'META_PUBLISH_APPROVAL_REQUIRED' });
     }
 
-    // Idempotent replay / double-publish fence: never publish twice for an already dispatched review.
-    if (review.receipt?.status === 'PROVIDER_VERIFIED' || review.receipt?.status === 'UNKNOWN') {
+    // Idempotent replay / double-publish fence.
+    if (
+      review.receipt?.status === 'PROVIDER_VERIFIED' ||
+      review.receipt?.status === 'UNKNOWN' ||
+      (isFutureSchedule && review.receipt?.status === 'SCHEDULED' && review.receipt.commandId === input.commandId)
+    ) {
       return review;
     }
 
-    // Re-read current draft to ensure revision has not drifted since approval.
     const currentDraft = await this.drafts.read(orgId, draftId);
     if (currentDraft.revision !== review.revision) {
       throw new ConflictException({ code: 'META_PUBLISH_STALE_APPROVAL' });
     }
 
-    const integration = await this.integrations.getIntegrationById(orgId, input.integrationId);
-    if (!integration || integration.providerIdentifier !== 'facebook') {
-      throw new NotFoundException({ code: 'META_PAGE_NOT_FOUND' });
-    }
-    if (integration.disabled || integration.refreshNeeded || integration.inBetweenSteps) {
-      throw new ConflictException({ code: 'META_PAGE_NOT_READY' });
-    }
+    const resolvedPages = await Promise.all(
+      targetIds.map(async (id) => {
+        const integration = await this.integrations.getIntegrationById(orgId, id);
+        if (!integration || integration.providerIdentifier !== 'facebook') {
+          throw new NotFoundException({ code: 'META_PAGE_NOT_FOUND' });
+        }
+        if (integration.disabled || integration.refreshNeeded || integration.inBetweenSteps) {
+          throw new ConflictException({ code: 'META_PAGE_NOT_READY' });
+        }
+        return integration;
+      }),
+    );
 
-    const pageId = integration.internalId;
-    const accessToken = integration.token;
+    // If scheduled for a future time (UTC+7 display, stored in ISO UTC), persist SCHEDULED receipt and enqueue Inngest.
+    if (isFutureSchedule && scheduledDate) {
+      const pageReceipts: DraftPageReceipt[] = resolvedPages.map((p) => ({
+        channelId: p.id,
+        pageId: p.internalId,
+        pageName: p.name,
+        status: 'SCHEDULED',
+        scheduledAt: scheduledDate.toISOString(),
+      }));
+      const scheduledReceipt: DraftReceipt = {
+        status: 'SCHEDULED',
+        url: `https://www.facebook.com/${encodeURIComponent(resolvedPages[0].internalId)}`,
+        reportedById: actorId,
+        reportedAt: new Date().toISOString(),
+        channelId: resolvedPages[0].id,
+        pageId: resolvedPages[0].internalId,
+        pageName: resolvedPages.map((p) => p.name).join(', '),
+        commandId: input.commandId,
+        materialHash: review.materialHash,
+        scheduledAt: scheduledDate.toISOString(),
+        scheduledTimezone: VN_TIMEZONE,
+        pageReceipts,
+      };
+      const updated = await this.drafts.saveProviderReceipt(orgId, draftId, reviewId, scheduledReceipt);
+      if (isInngestEnabled()) {
+        await inngest.send({
+          id: `meta-sched-${reviewId}-${input.commandId}`,
+          name: 'meta/draft-review.publish',
+          ts: scheduledDate.getTime(),
+          data: {
+            organizationId: orgId,
+            draftId,
+            reviewId,
+            actorId,
+            integrationIds: targetIds,
+            commandId: input.commandId,
+            expectedMaterialHash: review.materialHash,
+            expectedRevision: review.revision,
+          },
+        }).catch((err) => this.logger.warn(`Failed to enqueue scheduled Meta publish event: ${(err as Error)?.message}`));
+      }
+      await this.audit.create({
+        organizationId: orgId,
+        action: 'content_draft.facebook_scheduled',
+        entity: 'content_draft_review',
+        entityId: reviewId,
+        entityName: scheduledReceipt.pageName || undefined,
+        details: JSON.stringify({
+          actorId,
+          draftId,
+          revision: review.revision,
+          pageIds: resolvedPages.map((p) => p.internalId),
+          scheduledAt: scheduledDate.toISOString(),
+          timezone: VN_TIMEZONE,
+        }),
+      }).catch(() => undefined);
+      return updated;
+    }
 
     // Stream & verify exact SHA-256 verified attachment bytes before external dispatch.
     const verifiedFiles: Array<{ fileId: string; name: string; mime: string; bytes: Buffer }> = [];
@@ -120,147 +329,130 @@ export class MetaDraftPublishService {
       throw new BadRequestException({ code: 'META_PUBLISH_SINGLE_VIDEO_ONLY' });
     }
 
-    try {
-      let remotePostId: string | null = null;
-
-      if (videos.length === 1) {
-        const video = videos[0];
-        const form = new FormData();
-        form.append('access_token', accessToken);
-        if (review.content.trim()) form.append('description', review.content);
-        form.append('source', new Blob([new Uint8Array(video.bytes)], { type: video.mime }), video.name);
-
-        const res = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/videos`, {
-          method: 'POST',
-          body: form,
-          signal: AbortSignal.timeout(120_000),
-        });
-        const body = await res.json().catch(() => ({}));
-        if (!res.ok || !body?.id) {
-          throw new BadRequestException(sanitizeGraphMessage(body, 'Facebook video publishing failed.'));
-        }
-        remotePostId = String(body.id);
-      } else if (images.length > 0) {
-        const mediaFbids: string[] = [];
-        for (const image of images) {
-          const form = new FormData();
-          form.append('access_token', accessToken);
-          form.append('published', 'false');
-          form.append('source', new Blob([new Uint8Array(image.bytes)], { type: image.mime }), image.name);
-
-          const uploadRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/photos`, {
-            method: 'POST',
-            body: form,
-            signal: AbortSignal.timeout(60_000),
-          });
-          const uploadBody = await uploadRes.json().catch(() => ({}));
-          if (!uploadRes.ok || !uploadBody?.id) {
-            throw new BadRequestException(sanitizeGraphMessage(uploadBody, 'Facebook photo binary upload failed.'));
-          }
-          mediaFbids.push(String(uploadBody.id));
-        }
-
-        const feedParams = new URLSearchParams({ access_token: accessToken });
-        if (review.content.trim()) feedParams.set('message', review.content);
-        mediaFbids.forEach((fbid, idx) => {
-          feedParams.set(`attached_media[${idx}]`, JSON.stringify({ media_fbid: fbid }));
-        });
-
-        const feedRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/feed`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: feedParams.toString(),
-          signal: AbortSignal.timeout(30_000),
-        });
-        const feedBody = await feedRes.json().catch(() => ({}));
-        if (!feedRes.ok || !feedBody?.id) {
-          throw new BadRequestException(sanitizeGraphMessage(feedBody, 'Facebook photo feed post failed.'));
-        }
-        remotePostId = String(feedBody.id);
-      } else {
-        const feedParams = new URLSearchParams({
-          access_token: accessToken,
-          message: review.content,
-        });
-        const feedRes = await safeFetch(`${GRAPH_BASE}/${encodeURIComponent(pageId)}/feed`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-          body: feedParams.toString(),
-          signal: AbortSignal.timeout(30_000),
-        });
-        const feedBody = await feedRes.json().catch(() => ({}));
-        if (!feedRes.ok || !feedBody?.id) {
-          throw new BadRequestException(sanitizeGraphMessage(feedBody, 'Facebook text post publishing failed.'));
-        }
-        remotePostId = String(feedBody.id);
-      }
-
-      // Best-effort permalink lookup for verified receipt URL.
-      let permalinkUrl = `https://www.facebook.com/${encodeURIComponent(remotePostId)}`;
-      const lookupUrl = new URL(`${GRAPH_BASE}/${encodeURIComponent(remotePostId)}`);
-      lookupUrl.searchParams.set('fields', 'permalink_url');
-      lookupUrl.searchParams.set('access_token', accessToken);
-      const lookupRes = await safeFetch(lookupUrl.toString(), {
-        method: 'GET',
-        signal: AbortSignal.timeout(10_000),
-      }).catch(() => null);
-      if (lookupRes?.ok) {
-        const lookupBody = await lookupRes.json().catch(() => ({}));
-        if (typeof lookupBody?.permalink_url === 'string' && lookupBody.permalink_url.startsWith('https://')) {
-          permalinkUrl = lookupBody.permalink_url;
-        }
-      }
-
-      const receipt: DraftReceipt = {
-        status: 'PROVIDER_VERIFIED',
-        url: permalinkUrl,
-        reportedById: actorId,
-        reportedAt: new Date().toISOString(),
-        remotePostId,
-        channelId: integration.id,
-        pageId,
-        pageName: integration.name,
-        commandId: input.commandId,
-        materialHash: review.materialHash,
-      };
-      const updated = await this.drafts.saveProviderReceipt(orgId, draftId, reviewId, receipt);
-      await this.audit.create({
-        organizationId: orgId,
-        action: 'content_draft.facebook_published',
-        entity: 'content_draft_review',
-        entityId: reviewId,
-        entityName: integration.name,
-        details: JSON.stringify({
-          actorId,
-          draftId,
-          revision: review.revision,
-          pageId,
+    const pageReceipts: DraftPageReceipt[] = [];
+    for (const integration of resolvedPages) {
+      try {
+        const { remotePostId, permalinkUrl } = await this.publishToSinglePage(
+          integration.internalId,
+          integration.token,
+          review.content,
+          images,
+          videos,
+        );
+        pageReceipts.push({
+          channelId: integration.id,
+          pageId: integration.internalId,
+          pageName: integration.name,
+          status: 'PROVIDER_VERIFIED',
           remotePostId,
-          materialHash: review.materialHash,
-          attachmentCount: verifiedFiles.length,
-        }),
-      }).catch((err) => this.logger.warn(`Audit log failed: ${(err as Error)?.message}`));
-      return updated;
-    } catch (error) {
-      if (error instanceof BadRequestException || error instanceof ConflictException || error instanceof NotFoundException) {
-        throw error;
+          url: permalinkUrl,
+        });
+      } catch (error) {
+        if (resolvedPages.length === 1 && error instanceof BadRequestException) {
+          throw error;
+        }
+        const isBadReq = error instanceof BadRequestException;
+        pageReceipts.push({
+          channelId: integration.id,
+          pageId: integration.internalId,
+          pageName: integration.name,
+          status: isBadReq ? 'FAILED' : 'UNKNOWN',
+          url: `https://www.facebook.com/${encodeURIComponent(integration.internalId)}`,
+          error: isBadReq ? error.message : 'META_PUBLISH_OUTCOME_UNKNOWN',
+        });
       }
-      // Ambiguous transport/timeout failure after external dispatch: hold as UNKNOWN to prevent duplicate reposting.
-      const unknownReceipt: DraftReceipt = {
-        status: 'UNKNOWN',
-        url: `https://www.facebook.com/${encodeURIComponent(pageId)}`,
-        reportedById: actorId,
-        reportedAt: new Date().toISOString(),
-        remotePostId: null,
-        channelId: integration.id,
-        pageId,
-        pageName: integration.name,
-        commandId: input.commandId,
-        materialHash: review.materialHash,
-        errorCode: 'META_PUBLISH_OUTCOME_UNKNOWN',
-      };
-      return this.drafts.saveProviderReceipt(orgId, draftId, reviewId, unknownReceipt);
     }
+
+    const firstVerified = pageReceipts.find((r) => r.status === 'PROVIDER_VERIFIED');
+    const anyUnknown = pageReceipts.some((r) => r.status === 'UNKNOWN');
+    const receipt: DraftReceipt = {
+      status: firstVerified ? 'PROVIDER_VERIFIED' : anyUnknown ? 'UNKNOWN' : 'UNKNOWN',
+      url: firstVerified?.url || `https://www.facebook.com/${encodeURIComponent(resolvedPages[0].internalId)}`,
+      reportedById: actorId,
+      reportedAt: new Date().toISOString(),
+      remotePostId: firstVerified?.remotePostId ?? null,
+      channelId: firstVerified?.channelId ?? resolvedPages[0].id,
+      pageId: firstVerified?.pageId ?? resolvedPages[0].internalId,
+      pageName: resolvedPages.map((p) => p.name).join(', '),
+      commandId: input.commandId,
+      materialHash: review.materialHash,
+      pageReceipts,
+      ...(firstVerified ? {} : { errorCode: 'META_PUBLISH_OUTCOME_UNKNOWN' }),
+    };
+
+    const updated = await this.drafts.saveProviderReceipt(orgId, draftId, reviewId, receipt);
+    await this.audit.create({
+      organizationId: orgId,
+      action: 'content_draft.facebook_published',
+      entity: 'content_draft_review',
+      entityId: reviewId,
+      entityName: receipt.pageName || undefined,
+      details: JSON.stringify({
+        actorId,
+        draftId,
+        revision: review.revision,
+        pageIds: resolvedPages.map((p) => p.internalId),
+        verifiedCount: pageReceipts.filter((r) => r.status === 'PROVIDER_VERIFIED').length,
+        materialHash: review.materialHash,
+        attachmentCount: verifiedFiles.length,
+      }),
+    }).catch((err) => this.logger.warn(`Audit log failed: ${(err as Error)?.message}`));
+
+    return updated;
+  }
+
+  /**
+   * Executed by Inngest at scheduledAt. Strictly re-verifies approval, current draft revision,
+   * and materialHash before external publication; if anything changed, holds as CANCELLED_STALE.
+   */
+  async executeScheduledPublish(payload: {
+    organizationId: string;
+    draftId: string;
+    reviewId: string;
+    actorId: string;
+    integrationIds: string[];
+    commandId: string;
+    expectedMaterialHash: string;
+    expectedRevision: number;
+  }) {
+    const review = await this.drafts.readReviewForOrganization(payload.organizationId, payload.reviewId).catch(() => null);
+    if (!review || review.draftId !== payload.draftId) return { status: 'NOT_FOUND' };
+    if (review.receipt?.status === 'PROVIDER_VERIFIED' || review.receipt?.status === 'UNKNOWN') {
+      return { status: 'ALREADY_PROCESSED' };
+    }
+    const currentDraft = await this.drafts.read(payload.organizationId, payload.draftId).catch(() => null);
+    const stillValid =
+      review.status === 'APPROVED' &&
+      !review.invalidatedAt &&
+      review.materialHash === payload.expectedMaterialHash &&
+      review.revision === payload.expectedRevision &&
+      currentDraft?.revision === payload.expectedRevision;
+
+    if (!stillValid) {
+      const staleReceipt: DraftReceipt = {
+        ...(review.receipt ?? {
+          url: '',
+          reportedById: payload.actorId,
+          reportedAt: new Date().toISOString(),
+        }),
+        status: 'CANCELLED_STALE',
+        errorCode: 'META_SCHEDULED_PUBLISH_APPROVAL_STALE',
+        pageReceipts: (review.receipt?.pageReceipts ?? []).map((pr: DraftPageReceipt) => ({
+          ...pr,
+          status: 'CANCELLED_STALE' as const,
+          error: 'Draft or approval changed before scheduled publish time',
+        })),
+      };
+      await this.drafts.saveProviderReceipt(payload.organizationId, payload.draftId, payload.reviewId, staleReceipt);
+      return { status: 'CANCELLED_STALE' };
+    }
+
+    await this.publishApprovedReview(payload.organizationId, payload.draftId, payload.reviewId, payload.actorId, {
+      integrationIds: payload.integrationIds,
+      commandId: payload.commandId,
+      confirmPublish: true,
+    });
+    return { status: 'DISPATCHED' };
   }
 
   async syncReviewMetrics(orgId: string, draftId: string, reviewId: string) {
@@ -308,7 +500,6 @@ export class MetaDraftPublishService {
       }
     }
 
-    // Explicitly preserve null when a metric is unavailable rather than inventing 0.
     const metrics: DraftPublicationMetrics = {
       syncedAt: new Date().toISOString(),
       source: 'META_GRAPH_API',

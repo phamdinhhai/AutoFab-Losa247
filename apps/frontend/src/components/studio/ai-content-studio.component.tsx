@@ -118,7 +118,15 @@ export const AiContentStudioComponent: FC = () => {
   const captionRework = componentSlots.data?.slots.find((slot) => slot.role === 'TEXT' && slot.assignment === 'AI' &&
     (!slot.assigneeUserId || slot.assigneeUserId === user?.id) &&
     slot.selectedReview?.status === 'CHANGES_REQUESTED' && slot.selectedReviewId);
-  const captionFeedback = useDraftReviews(textDraft?.id ?? null, 0, 'CHANGES_REQUESTED', Boolean(captionRework));
+  const imageRework = componentSlots.data?.slots.find((slot) => slot.role === 'IMAGE' && slot.assignment === 'AI' &&
+    (!slot.assigneeUserId || slot.assigneeUserId === user?.id) &&
+    slot.selectedReview?.status === 'CHANGES_REQUESTED' && slot.selectedReviewId);
+  const captionFeedback = useDraftReviews(
+    textDraft?.id ?? null,
+    0,
+    'CHANGES_REQUESTED',
+    Boolean(captionRework || imageRework),
+  );
   const [textDraftConflict, setTextDraftConflict] = useState(false);
   const textDraftCommand = useRef<{ id: string; body: string } | null>(null);
   const restoredCaption = useRef<{ draftId: string; revision: number; content: string } | null>(null);
@@ -1211,6 +1219,10 @@ export const AiContentStudioComponent: FC = () => {
           captionRework={captionRework?.selectedReviewId ? {
             slotId: captionRework.id, reviewId: captionRework.selectedReviewId,
             reason: captionFeedback.data?.items.find(({ id }) => id === captionRework.selectedReviewId)?.reason,
+          } : undefined}
+          imageRework={imageRework?.selectedReviewId ? {
+            slotId: imageRework.id, reviewId: imageRework.selectedReviewId,
+            reason: captionFeedback.data?.items.find(({ id }) => id === imageRework.selectedReviewId)?.reason,
           } : undefined}
           onApply={(text, aiExecutionId) => handleSaveDraft({ text, aiExecutionId })}
           onAttach={(file) => {

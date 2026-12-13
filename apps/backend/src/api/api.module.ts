@@ -23,7 +23,6 @@ import { IntegrationsController } from '@postmill-ai/backend/api/routes/integrat
 import { MetaIntegrationsController } from '@postmill-ai/backend/api/routes/meta-integrations.controller';
 import { IntegrationManager } from '@postmill-ai/nestjs-libraries/integrations/integration.manager';
 import { MetaChannelVerificationService } from '@postmill-ai/nestjs-libraries/integrations/meta-channel-verification.service';
-import { MetaDraftPublishService } from '@postmill-ai/nestjs-libraries/integrations/meta-draft-publish.service';
 import { SettingsController } from '@postmill-ai/backend/api/routes/settings.controller';
 import { SetupController } from '@postmill-ai/backend/api/routes/setup.controller';
 import { OrganizationsController } from '@postmill-ai/backend/api/routes/organizations.controller';
@@ -235,7 +234,6 @@ export const authenticatedController = [
     CodesService,
     IntegrationManager,
     MetaChannelVerificationService,
-    MetaDraftPublishService,
     TrackService,
     ShortLinkService,
     AuthProviderManager,

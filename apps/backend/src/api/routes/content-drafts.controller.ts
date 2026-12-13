@@ -168,6 +168,23 @@ class StudioImageDto {
   @Matches(/^[A-Za-z0-9_-]{1,128}$/)
   brandId?: string;
 
+  @IsOptional()
+  @Matches(/^[A-Za-z0-9_-]{1,128}$/)
+  draftId?: string;
+
+  @IsOptional()
+  @Matches(DRAFT_COMMAND_ID)
+  slotId?: string;
+
+  @IsOptional()
+  @Matches(DRAFT_COMMAND_ID)
+  expectedPreviousReviewId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  feedbackReason?: string;
+
   @Matches(/^\d{1,2}(?:\.\d)?:\d{1,2}(?:\.\d)?$/)
   aspectRatio!: string;
 
@@ -242,6 +259,15 @@ export class ContentDraftsController {
     const allowedQueues: ReadonlySet<string> = new Set(['ALL', 'HUMAN', 'AI', 'HYBRID', 'PACKAGE', 'CHANGES_REQUESTED']);
     const safeQueue = queue && allowedQueues.has(queue) ? queue : undefined;
     return this.drafts.reviews(org.id, undefined, page, status, safeQueue);
+  }
+
+  @Get('/my-work')
+  @RequirePermission('posts', 'read')
+  myWork(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+  ) {
+    return this.drafts.myWork(org.id, user.id);
   }
 
   @Get('/ai-models')

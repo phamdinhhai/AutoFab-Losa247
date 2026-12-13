@@ -43,22 +43,34 @@ export interface DraftReview {
   materialHash: string;
   target: ManualTarget | null;
   component?: {
-    slotId: string; role: ComponentRole; submittedVia?: 'HUMAN' | 'AI'; materialActorId?: string | null;
+    slotId: string; role: ComponentRole; submittedVia?: 'HUMAN' | 'AI'; materialActorId?: string | null; previousReviewId?: string | null;
   } | null;
   submittedById: string;
   decidedById: string | null;
   reason: string | null;
   changeTarget?: string | null;
   createdAt: string;
-  handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
+  handoffState: 'READY' | 'NOT_READY' | 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'SCHEDULED' | 'CANCELLED_STALE' | 'UNKNOWN';
   receipt: {
     url: string;
-    status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'UNKNOWN';
+    status: 'MANUAL_REPORTED' | 'PROVIDER_VERIFIED' | 'SCHEDULED' | 'CANCELLED_STALE' | 'UNKNOWN';
     reportedAt: string;
     remotePostId?: string | null;
     channelId?: string | null;
     pageId?: string | null;
     pageName?: string | null;
+    scheduledAt?: string | null;
+    scheduledTimezone?: string | null;
+    pageReceipts?: Array<{
+      channelId: string;
+      pageId: string;
+      pageName: string;
+      status: string;
+      remotePostId?: string | null;
+      url?: string | null;
+      scheduledAt?: string | null;
+      error?: string | null;
+    }> | null;
     metrics?: {
       syncedAt: string;
       source: 'META_GRAPH_API';

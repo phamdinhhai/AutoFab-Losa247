@@ -19,7 +19,16 @@ import { PageHeader } from '../ui/page-header';
 export interface ContentBrief {
   id: string; title: string; objective: string; instructions: string; brandId: string | null;
   campaignId: string | null;
-  evidence: Array<{ itemId: string; sourceId: string | null; canonicalUrl: string | null; title: string | null; content: string; contentHash: string; observedAt: string }>;
+  evidence: Array<{
+    itemId: string;
+    sourceId: string | null;
+    canonicalUrl: string | null;
+    title: string | null;
+    content: string;
+    contentHash: string;
+    observedAt: string;
+    kind?: 'RESEARCH' | 'PERFORMANCE_LEARNING';
+  }>;
 }
 interface PlannedBriefItem { plannedItemId: string; title: string; draftId: string | null; }
 
@@ -51,11 +60,25 @@ export function BriefContext({ id }: { id: string }) {
     <p className="whitespace-pre-wrap">{data.objective}</p>
     <p className="whitespace-pre-wrap">{data.instructions}</p>
     <ul className="mt-[8px] space-y-[8px]">
-      {data.evidence.map((item) => <li key={item.itemId}>
-        <Link className="text-btnPrimaryAccent underline" href={'/competitors?itemId=' + encodeURIComponent(item.itemId)}>{item.title || item.itemId}</Link>
+      {data.evidence.map((item) => <li key={item.itemId} className="rounded-[8px] border border-newTableBorder bg-newBgColor p-[10px]">
+        <div className="flex flex-wrap items-center gap-[8px]">
+          <Link
+            className="text-btnPrimaryAccent underline font-[500]"
+            href={item.kind === 'PERFORMANCE_LEARNING'
+              ? '/approvals?reviewId=' + encodeURIComponent(item.itemId)
+              : '/competitors?itemId=' + encodeURIComponent(item.itemId)}
+          >
+            {item.title || item.itemId}
+          </Link>
+          {item.kind === 'PERFORMANCE_LEARNING' && (
+            <span className="rounded-full bg-btnPrimary/15 px-[8px] py-[2px] text-[11px] font-[600] text-btnPrimaryAccent">
+              {t('brief_evidence_learning_badge', 'Performance learning')}
+            </span>
+          )}
+        </div>
         <p className="text-[12px] text-newTableText">{item.observedAt}</p>
-        <details><summary>{t('brief_saved_evidence', 'Saved evidence')}</summary><p className="whitespace-pre-wrap">{item.content}</p></details>
-        {item.canonicalUrl && <a className="text-btnPrimaryAccent underline" href={item.canonicalUrl} target="_blank" rel="noreferrer">{t('original_link', 'Original link')}</a>}
+        <details><summary>{t('brief_saved_evidence', 'Saved evidence')}</summary><p className="whitespace-pre-wrap text-[13px] mt-[4px]">{item.content}</p></details>
+        {item.canonicalUrl && <a className="text-btnPrimaryAccent underline text-[12px]" href={item.canonicalUrl} target="_blank" rel="noreferrer">{t('original_link', 'Original link')}</a>}
       </li>)}
     </ul>
   </section>;

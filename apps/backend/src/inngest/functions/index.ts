@@ -13,6 +13,7 @@ import { RetentionActivity } from '@postmill-ai/nestjs-libraries/inngest/activit
 import { AgentDigestActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/agent-digest.activity';
 import { CompetitorAutomationActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/competitor-automation.activity';
 import { DriveSnapshotActivity } from '@postmill-ai/nestjs-libraries/inngest/activities/drive-snapshot.activity';
+import { MetaDraftPublishService } from '@postmill-ai/nestjs-libraries/integrations/meta-draft-publish.service';
 import { CommsInboundService } from '@postmill-ai/nestjs-libraries/comms/comms-inbound.service';
 import { PaymentsService } from '@postmill-ai/nestjs-libraries/payments/payments.service';
 import { InngestRunService } from '@postmill-ai/nestjs-libraries/inngest/inngest-run.service';
@@ -35,6 +36,7 @@ import {
 import { createCommentsCollection, createCommentsSyncOrg } from './comments-collection';
 import { createMissingPostFinder } from './missing-post-finder';
 import { createDriveSnapshotSweep } from './drive-snapshots';
+import { createMetaScheduledPublish } from './meta-scheduled-publish';
 import { createMediaJobsPoll } from './media-jobs-poll';
 import { createMediaJobsPollJob } from './media-jobs-poll-job';
 import { createMediaRender } from './media-render';
@@ -89,6 +91,7 @@ export interface InngestActivities {
   templateStoreSubmissionService: TemplateStoreSubmissionService;
   competitorAutomationActivity: CompetitorAutomationActivity;
   driveSnapshotActivity: DriveSnapshotActivity;
+  metaDraftPublishService: MetaDraftPublishService;
 }
 
 export const createFunctions = (activities: InngestActivities): InngestFunction.Any[] => [
@@ -122,6 +125,7 @@ export const createFunctions = (activities: InngestActivities): InngestFunction.
   ),
   createCompetitorRunRule(activities.competitorAutomationActivity),
   ...createPostPublishFunctions(activities.postActivity),
+  createMetaScheduledPublish(activities.metaDraftPublishService),
   ...(isMarketingCore()
     ? [createDriveSnapshotSweep(activities.driveSnapshotActivity, activities.inngestRunService)]
     : [

@@ -39,6 +39,7 @@ export interface CoreAiPanelProps {
   disabled: boolean;
   dirty: boolean;
   captionRework?: { slotId: string; reviewId: string; reason?: string | null };
+  imageRework?: { slotId: string; reviewId: string; reason?: string | null };
   onApply: (text: string, executionId: string) => Promise<boolean>;
   onAttach: (file: { id: string; name: string; path: string; mime?: string; kind: 'image' }) => void;
 }
@@ -55,7 +56,7 @@ function useStudioModels(allowed: boolean) {
   });
 }
 
-export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionRework, onApply, onAttach }: CoreAiPanelProps) {
+export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionRework, imageRework, onApply, onAttach }: CoreAiPanelProps) {
   const t = useT();
   const fetch = useFetch();
   const permissions = usePermissions();
@@ -143,11 +144,20 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionR
     });
   };
 
-  const generateImage = () => {
-    if (disabled || uncertain || models?.imageAvailable !== true || !imagePrompt.trim()) return;
+  const generateImage = (fromFeedback = false) => {
+    const promptText = imagePrompt.trim() || (fromFeedback && imageRework?.reason ? `Create an improved marketing image addressing reviewer feedback: ${imageRework.reason}` : '');
+    if (disabled || uncertain || models?.imageAvailable !== true || !promptText) return;
     setBase(null);
     void dispatch({ path: '/content-drafts/ai-images', body: JSON.stringify({
-      commandId: crypto.randomUUID(), prompt: imagePrompt, brandId: brandId || undefined,
+      commandId: crypto.randomUUID(),
+      prompt: promptText,
+      brandId: brandId || undefined,
+      ...(fromFeedback && imageRework ? {
+        draftId: draft?.id,
+        slotId: imageRework.slotId,
+        expectedPreviousReviewId: imageRework.reviewId,
+        feedbackReason: imageRework.reason || undefined,
+      } : {}),
       aspectRatio, resolution: '1K', format,
     }) });
   };
@@ -231,7 +241,21 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionR
         {models?.enabled && models.imageAvailable === false && (
           <p role="status" className="text-sm text-newTableText">{imageStorageUnavailable}</p>
         )}
-        <Button disabled={disabled || uncertain || models?.imageAvailable !== true || !imagePrompt.trim()} loading={busy} onClick={generateImage}>{t('studio_ai_new_image', 'Generate a new image')}</Button>
+        <Button disabled={disabled || uncertain || models?.imageAvailable !== true || !imagePrompt.trim()} loading={busy} onClick={() => generateImage(false)}>{t('studio_ai_new_image', 'Generate a new image')}</Button>
+        {imageRework && (
+          <div className="flex flex-col items-start gap-2 rounded-lg border border-newTableBorder p-3">
+            <p className="font-medium">{t('studio_ai_image_feedback', 'Image review feedback')}</p>
+            {imageRework.reason && <p className="whitespace-pre-wrap break-words text-sm">{imageRework.reason}</p>}
+            <Button
+              secondary
+              disabled={disabled || busy || uncertain || models?.imageAvailable !== true}
+              loading={busy}
+              onClick={() => generateImage(true)}
+            >
+              {t('studio_ai_image_rework', 'Generate fresh image from feedback')}
+            </Button>
+          </div>
+        )}
       </div>
     </div>
     {message && <p role="status" className="text-sm text-newTableText">{message}</p>}
