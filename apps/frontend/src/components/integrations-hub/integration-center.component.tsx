@@ -8,7 +8,7 @@ import { useIntegrationList, type ConnectedIntegration } from '@postmill-ai/fron
 
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSWRConfig } from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -20,6 +20,17 @@ import { StatusPill } from '@postmill-ai/frontend/components/ui/data-table';
 import {
   useCompetitorSources,
 } from '@postmill-ai/frontend/components/competitors/use-competitors';
+
+interface DriveConnectionStatus {
+  configured: boolean;
+  accountEmail: string | null;
+  rootId: string | null;
+  lastCheckedAt: string | null;
+  needsAttention: boolean;
+  healthCode?: string | null;
+  rootAccess?: 'UNVERIFIED' | 'WRITABLE' | 'READ_ONLY';
+  managedUploadReady?: boolean;
+}
 
 export const IntegrationCenterComponent: FC = () => {
   const t = useT();
@@ -48,12 +59,21 @@ export const IntegrationCenterComponent: FC = () => {
     isLoading: sourcesLoading,
     mutate: mutateSources,
   } = useCompetitorSources();
+  const { data: driveStatus, error: driveStatusError, mutate: mutateDriveStatus } = useSWR<DriveConnectionStatus>(
+    '/settings/storage/drive/connection',
+    async (url: string) => {
+      const response = await fetch(url);
+      if (!response.ok) throw new Error('Drive status unavailable');
+      return response.json();
+    },
+    { revalidateOnFocus: false },
+  );
 
   const [mintedKey, setMintedKey] = useState<string | null>(null);
   const [clipperError, setClipperError] = useState<string | null>(null);
   const [busyClipper, setBusyClipper] = useState(false);
   const [platformSearch, setPlatformSearch] = useState('');
-  const [selectedPlatform, setSelectedPlatform] = useState<'facebook' | 'instagram' | 'ai' | 'clipper'>('facebook');
+  const [selectedPlatform, setSelectedPlatform] = useState<'facebook' | 'instagram' | 'drive' | 'ai' | 'clipper'>('facebook');
   const [selectedIntent, setSelectedIntent] = useState<'publish' | 'research' | 'analytics'>('publish');
 
   const channels = useMemo(
@@ -177,6 +197,12 @@ export const IntegrationCenterComponent: FC = () => {
               connected: channels.some((c) => c.identifier.includes('instagram') && !c.disabled),
             },
             {
+              key: 'drive' as const,
+              name: 'Google Drive',
+              category: t('integ_cat_storage', 'Managed asset storage'),
+              connected: Boolean(driveStatus?.managedUploadReady),
+            },
+            {
               key: 'ai' as const,
               name: t('integ_group_ai', 'AI Providers (BYOK)'),
               category: t('integ_cat_ai', 'Artificial Intelligence'),
@@ -226,6 +252,7 @@ export const IntegrationCenterComponent: FC = () => {
           <div className="text-[14px] font-[600] text-textColor">
             {selectedPlatform === 'facebook' && t('integ_setup_facebook', 'Facebook Connection Setup')}
             {selectedPlatform === 'instagram' && t('integ_setup_instagram', 'Instagram Connection Setup')}
+            {selectedPlatform === 'drive' && t('integ_setup_drive', 'Google Drive Storage Setup')}
             {selectedPlatform === 'ai' && t('integ_setup_ai', 'AI Provider Configuration (BYOK)')}
             {selectedPlatform === 'clipper' && t('integ_setup_clipper', 'Chrome Clipper Extension Setup')}
           </div>
@@ -294,6 +321,42 @@ export const IntegrationCenterComponent: FC = () => {
                 )}
               </div>
             </>
+          ) : selectedPlatform === 'drive' ? (
+            <div className="flex flex-col gap-[10px]">
+              <div className="flex flex-wrap items-center gap-[8px]">
+                <StatusPill
+                  status={driveStatus?.managedUploadReady ? 'green' : driveStatus?.needsAttention ? 'red' : 'amber'}
+                  label={driveStatus?.managedUploadReady
+                    ? t('workspace_status_connected', 'Connected')
+                    : driveStatus?.needsAttention
+                      ? t('workspace_status_attention', 'Needs attention')
+                      : t('workspace_status_setup', 'Set up')}
+                />
+                {driveStatus?.accountEmail && <span className="text-[12px] text-newTableText">{driveStatus.accountEmail}</span>}
+                {driveStatus?.rootAccess && <span className="text-[12px] text-newTableText">{driveStatus.rootAccess}</span>}
+              </div>
+              {driveStatusError && (
+                <p role="alert" className="text-[12px] text-dangerText">
+                  {t('integ_drive_status_unavailable', 'Drive status is unavailable for this member.')}
+                </p>
+              )}
+              <p className="text-[13px] text-newTableText">
+                {driveStatus?.managedUploadReady
+                  ? t('integ_drive_ready_desc', 'Managed uploads, Picker imports, and private previews are available after the verified root probe.')
+                  : t('integ_drive_setup_desc', 'Connect a private My Drive root and complete the write/read/hash probe before enabling managed uploads.')}
+              </p>
+              <div className="flex flex-wrap items-center justify-end gap-[10px]">
+                <Button secondary onClick={() => void mutateDriveStatus()}>
+                  {t('refresh', 'Refresh')}
+                </Button>
+                <Link
+                  href="/settings/storage/providers"
+                  className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
+                >
+                  {t('integ_manage_drive', 'Manage Google Drive →')}
+                </Link>
+              </div>
+            </div>
           ) : selectedPlatform === 'ai' ? (
             <div className="flex flex-wrap items-center justify-between gap-[10px]">
               <p className="text-[13px] text-newTableText">
@@ -555,6 +618,13 @@ export const IntegrationCenterComponent: FC = () => {
             <p className="text-[12px] text-newTableText">
               {t('integ_group_media_desc', 'Configure object storage, stock media libraries, and Creative Designer studios.')}
             </p>
+            <div className="mt-[8px] flex flex-wrap items-center gap-[8px] text-[12px] text-newTableText">
+              <StatusPill
+                status={driveStatus?.managedUploadReady ? 'green' : driveStatus?.needsAttention ? 'red' : 'amber'}
+                label={driveStatus?.managedUploadReady ? t('workspace_status_connected', 'Connected') : t('workspace_status_setup', 'Set up')}
+              />
+              <span>{driveStatus?.accountEmail || t('drive_not_connected', 'Google Drive is not connected')}</span>
+            </div>
           </div>
           <Link
             href="/settings/storage/providers"
