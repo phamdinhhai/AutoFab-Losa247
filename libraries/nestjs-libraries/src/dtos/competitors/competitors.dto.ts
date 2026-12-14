@@ -667,3 +667,47 @@ export class CreateClipperKeyDto {
   @IsDateString()
   expiresAt?: string;
 }
+
+export const RESEARCH_INSIGHT_KINDS = [
+  'OBSERVATION',
+  'AI_PROPOSAL',
+  'HUMAN_VERIFIED',
+] as const;
+export type ResearchInsightKind = (typeof RESEARCH_INSIGHT_KINDS)[number];
+
+export class CreateResearchInsightDto {
+  @IsString()
+  @MaxLength(200)
+  title: string;
+
+  @IsString()
+  @MaxLength(4000)
+  summary: string;
+
+  /** Human observations and AI proposals start unverified; HUMAN_VERIFIED requires explicit verification. */
+  @IsOptional()
+  @IsIn(['OBSERVATION', 'AI_PROPOSAL'])
+  kind?: 'OBSERVATION' | 'AI_PROPOSAL';
+
+  @IsOptional()
+  @IsString()
+  brandId?: string;
+
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(20)
+  @IsString({ each: true })
+  evidenceItemIds: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  aiExecutionId?: string;
+}
+
+export class VerifyResearchInsightDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  verificationNote?: string;
+}

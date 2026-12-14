@@ -97,6 +97,7 @@ model Organization {
   templateStoreSubmissions TemplateStoreSubmission[]
   competitorSources        CompetitorSource[]
   competitorItems          CompetitorContentItem[]
+  researchInsights         ResearchInsight[]
   contentAutomationRules   ContentAutomationRule[]
   competitorExecutionLogs  CompetitorExecutionLog[]
   groupDistributionTargets GroupDistributionTarget[]
@@ -2740,4 +2741,26 @@ model PostGroupDistribution {
   @@unique([postId, targetId])
   @@index([organizationId, status])
   @@index([organizationId, postId])
+}
+
+model ResearchInsight {
+  id               String       @id @default(uuid())
+  organizationId   String
+  brandId          String?
+  title            String
+  summary          String
+  kind             String       @default("OBSERVATION") // OBSERVATION | AI_PROPOSAL | HUMAN_VERIFIED
+  evidenceItemIds  Json         // string[]
+  evidenceSnapshot Json?        // [{ itemId, title, authorName, canonicalUrl, contentHash }]
+  createdById      String?
+  verifiedById     String?
+  verifiedAt       DateTime?
+  verificationNote String?
+  aiExecutionId    String?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+  organization     Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind])
+  @@index([organizationId, createdAt])
 }

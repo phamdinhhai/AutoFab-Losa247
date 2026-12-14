@@ -222,10 +222,46 @@ export const useGroupDistributionQueue = () => {
   );
 };
 
+export interface ResearchInsightEvidenceSnapshot {
+  itemId: string;
+  title?: string | null;
+  authorName?: string | null;
+  canonicalUrl?: string | null;
+  contentHash?: string;
+  platform?: string;
+  aiOverallScore?: number | null;
+}
+
+export interface ResearchInsightRecord {
+  id: string;
+  brandId?: string | null;
+  title: string;
+  summary: string;
+  kind: 'OBSERVATION' | 'AI_PROPOSAL' | 'HUMAN_VERIFIED';
+  evidenceItemIds: string[];
+  evidenceSnapshot?: ResearchInsightEvidenceSnapshot[] | null;
+  createdById?: string | null;
+  verifiedById?: string | null;
+  verifiedAt?: string | null;
+  verificationNote?: string | null;
+  aiExecutionId?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export const useBrandsForCompetitors = () => {
   const fetch = useFetch();
   return useSWR<Array<{ id: string; name: string; isDefault?: boolean }>>(
     '/brands',
     (url: string) => fetchJsonStrict<Array<{ id: string; name: string; isDefault?: boolean }>>(fetch, url),
+  );
+};
+
+export const useResearchInsights = (kind?: string) => {
+  const fetch = useFetch();
+  const q = kind ? `?kind=${encodeURIComponent(kind)}` : '';
+  return useSWR<ResearchInsightRecord[]>(
+    `/competitors/insights${q}`,
+    (url: string) => fetchJsonStrict<ResearchInsightRecord[]>(fetch, url),
   );
 };

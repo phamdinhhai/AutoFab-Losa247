@@ -1,4 +1,4 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { ConflictException, Injectable, Optional } from '@nestjs/common';
 import { CompetitorExecutionLog, CompetitorSource, Prisma } from '@prisma/client';
 import { PrismaRepository, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 import type {
@@ -28,6 +28,7 @@ export class CompetitorsRepository {
     private _rule: PrismaRepository<'contentAutomationRule'>,
     private _log: PrismaRepository<'competitorExecutionLog'>,
     private _transaction: PrismaTransaction,
+    @Optional() private _insight?: PrismaRepository<'researchInsight'>,
   ) {}
 
   // --- Sources ---
@@ -657,6 +658,80 @@ export class CompetitorsRepository {
 
   deleteRule(orgId: string, id: string) {
     return this._rule.model.contentAutomationRule.deleteMany({
+      where: { id, organizationId: orgId },
+    });
+  }
+
+  // --- Research Insights ---
+
+  findItemsByIds(orgId: string, ids: string[]) {
+    return this._item.model.competitorContentItem.findMany({
+      where: {
+        organizationId: orgId,
+        id: { in: ids },
+      },
+      select: {
+        id: true,
+        title: true,
+        authorName: true,
+        canonicalUrl: true,
+        contentHash: true,
+        platform: true,
+        aiOverallScore: true,
+      },
+    });
+  }
+
+  listInsights(orgId: string, kind?: string) {
+    const model = (this._insight ?? this._source).model.researchInsight;
+    return model.findMany({
+      where: {
+        organizationId: orgId,
+        ...(kind ? { kind } : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+    });
+  }
+
+  findInsightById(orgId: string, id: string) {
+    const model = (this._insight ?? this._source).model.researchInsight;
+    return model.findFirst({
+      where: { id, organizationId: orgId },
+    });
+  }
+
+  createInsight(
+    orgId: string,
+    data: Omit<Prisma.ResearchInsightUncheckedCreateInput, 'organizationId'>,
+  ) {
+    const model = (this._insight ?? this._source).model.researchInsight;
+    return model.create({
+      data: { ...data, organizationId: orgId },
+    });
+  }
+
+  verifyInsight(
+    orgId: string,
+    id: string,
+    verifiedById: string,
+    verificationNote?: string,
+  ) {
+    const model = (this._insight ?? this._source).model.researchInsight;
+    return model.updateMany({
+      where: { id, organizationId: orgId },
+      data: {
+        kind: 'HUMAN_VERIFIED',
+        verifiedById,
+        verifiedAt: new Date(),
+        verificationNote: verificationNote?.trim() || null,
+      },
+    });
+  }
+
+  deleteInsight(orgId: string, id: string) {
+    const model = (this._insight ?? this._source).model.researchInsight;
+    return model.deleteMany({
       where: { id, organizationId: orgId },
     });
   }

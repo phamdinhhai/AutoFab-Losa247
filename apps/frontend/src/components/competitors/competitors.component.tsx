@@ -33,11 +33,14 @@ import {
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { SourceEditForm } from './source-edit.form';
 import { ResearchWeeklyPlanPanel } from './research-weekly-plan.panel';
+import { ResearchInsightsPanel } from './research-insights.panel';
+import { M3FilterChip } from '@postmill-ai/frontend/components/ui/m3-primitives';
 import { useDecisionModal, useModals } from '@postmill-ai/frontend/components/layout/new-modal';
 
 const RESEARCH_PAGE_SIZE = 30;
 
-type ActiveTab = 'inbox' | 'ads' | 'saved' | 'sources' | 'history' | 'groups';
+type ActiveTab = 'feed' | 'sources' | 'insights';
+type FeedViewFilter = 'all' | 'ads' | 'saved';
 
 const FRIENDLY_SOURCE_LABELS: Record<string, string> = {
   FACEBOOK_GQL_COLLECTOR: 'Facebook Direct Collector (Page / Nhóm / Ad Library)',
@@ -68,7 +71,11 @@ export const CompetitorsComponent: FC = () => {
   const canDelete = permissions.hasPermission('posts', 'delete');
   const searchParams = useSearchParams();
 
-  const [tab, setTab] = useState<ActiveTab>('inbox');
+  const [tab, setTab] = useState<ActiveTab>('feed');
+  const [feedView, setFeedView] = useState<FeedViewFilter>('all');
+  const [historyDrawerOpen, setHistoryDrawerOpen] = useState(false);
+  const [historySourceFilter, setHistorySourceFilter] = useState<string | null>(null);
+  const [legacyGroupNotice, setLegacyGroupNotice] = useState(false);
   const [viewMode, setViewMode] = useState<'cards' | 'table'>('cards');
   const [selectedItem, setSelectedItem] = useState<CompetitorContentItemRecord | null>(null);
   const [selectedPlanItems, setSelectedPlanItems] = useState<Record<string, CompetitorContentItemRecord>>({});
@@ -91,9 +98,31 @@ export const CompetitorsComponent: FC = () => {
   };
 
   useEffect(() => {
-    const qTab = searchParams.get('tab') as ActiveTab | null;
-    if (qTab && ['inbox', 'ads', 'saved', 'sources', 'history', 'groups'].includes(qTab)) {
-      setTab(qTab);
+    const qTab = searchParams.get('tab');
+    if (qTab === 'sources') {
+      setTab('sources');
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'insights') {
+      setTab('insights');
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'history') {
+      setTab('sources');
+      setHistoryDrawerOpen(true);
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'ads') {
+      setTab('feed');
+      setFeedView('ads');
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'saved') {
+      setTab('feed');
+      setFeedView('saved');
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'feed' || qTab === 'inbox') {
+      setTab('feed');
+      setFeedView('all');
+      setLegacyGroupNotice(false);
+    } else if (qTab === 'groups') {
+      setLegacyGroupNotice(true);
     }
   }, [searchParams]);
 
@@ -110,9 +139,9 @@ export const CompetitorsComponent: FC = () => {
   const baseQuery = useMemo(() => {
     const p = new URLSearchParams();
     p.set('limit', String(RESEARCH_PAGE_SIZE));
-    if (tab === 'ads') p.set('adsOnly', 'true');
+    if (feedView === 'ads') p.set('adsOnly', 'true');
     if (search.trim()) p.set('search', search.trim());
-    if (tab === 'saved') {
+    if (feedView === 'saved') {
       p.set('status', 'SELECTED');
     } else if (statusFilter) {
       p.set('status', statusFilter);
@@ -124,7 +153,7 @@ export const CompetitorsComponent: FC = () => {
     if (dateTo) p.set('to', dateTo);
     if (sortBy) p.set('sortBy', sortBy);
     return p.toString();
-  }, [tab, search, statusFilter, platformFilter, sourceFilter, minScore, dateFrom, dateTo, sortBy]);
+  }, [feedView, search, statusFilter, platformFilter, sourceFilter, minScore, dateFrom, dateTo, sortBy]);
 
   const [page, setPage] = useState({ query: '', offset: 0 });
   const offset = page.query === baseQuery ? page.offset : 0;
@@ -141,18 +170,15 @@ export const CompetitorsComponent: FC = () => {
   const { data: groupQueue, error: queueError, mutate: mutateQueue } = useGroupDistributionQueue();
   const { data: approvedPostsData } = useSWR<{
     items?: Array<{ id: string; content: string; integration?: { name: string } }>;
-  }>(tab === 'groups' ? '/posts/approvals?status=approved' : null, async (url: string) => {
+  }>(null, async (url: string) => {
     const r = await fetch(url);
     const body = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(body?.message || `HTTP ${r.status}`);
     return body;
   });
-  const loadError = tab === 'sources' ? sourcesError : tab === 'history' ? historyError :
-    tab === 'groups' ? targetsError || queueError : itemsError;
+  const loadError = tab === 'sources' ? sourcesError : itemsError;
   const retryLoad = () => {
     if (tab === 'sources') return mutateSources();
-    if (tab === 'history') return mutateHistory();
-    if (tab === 'groups') return Promise.all([mutateTargets(), mutateQueue()]);
     return mutateItems();
   };
 
@@ -717,15 +743,12 @@ export const CompetitorsComponent: FC = () => {
   };
 
   const tabs = [
-    { key: 'inbox', label: t('competitors_tab_discovery', 'Content Discovery') },
-    { key: 'ads', label: t('intel_tab_ads', 'Ad Research') },
-    { key: 'saved', label: t('intel_tab_saved', 'Saved Content') },
-    { key: 'sources', label: t('competitors_tab_sources', 'Competitor Sources') },
-    { key: 'history', label: t('competitors_tab_history', 'Acquisition History') },
-    { key: 'groups', label: t('competitors_tab_groups', 'Community Distribution') },
+    { key: 'feed', label: t('research_tab_feed', 'Research Feed') },
+    { key: 'sources', label: t('research_tab_sources', 'Source Management') },
+    { key: 'insights', label: t('research_tab_insights', 'Insights') },
   ];
 
-  const isResearchListTab = tab === 'inbox' || tab === 'ads' || tab === 'saved';
+  const isResearchListTab = tab === 'feed';
 
   return (
     <div className="flex flex-col gap-[16px] p-[16px] lg:p-[24px] text-textColor">
@@ -737,13 +760,6 @@ export const CompetitorsComponent: FC = () => {
         )}
         action={
           <div className="flex flex-wrap items-center gap-[8px]">
-            <Link href="/briefs" className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder px-[12px] text-[13px] text-btnPrimaryAccent">{t('brief_library', 'Content briefs')}</Link>
-            <Link
-              href="/automation"
-              className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColorInner px-[12px] text-[13px] font-[500] text-textColor hover:bg-boxHover"
-            >
-              {t('nav_automation', 'Automation Center')}
-            </Link>
             <Button onClick={() => setShowImport((v) => !v)}>
               {showImport
                 ? t('close', 'Close')
@@ -752,6 +768,23 @@ export const CompetitorsComponent: FC = () => {
           </div>
         }
       />
+
+      {legacyGroupNotice && (
+        <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-btnPrimary/30 bg-boxFocused/40 px-[16px] py-[12px] text-[13px]">
+          <span>
+            {t(
+              'group_dist_moved_notice',
+              'Community Group Distribution has moved to Calendar & Distribution so Research stays focused on market intelligence.',
+            )}
+          </span>
+          <Link
+            href="/posts?tab=groups"
+            className="font-[600] text-btnPrimaryAccent underline shrink-0"
+          >
+            {t('group_dist_open_in_distribution', 'Open Group Distribution →')}
+          </Link>
+        </div>
+      )}
 
       {loadError && (
         <div role="alert" className="flex items-center gap-[12px] text-dangerText">
@@ -861,6 +894,23 @@ export const CompetitorsComponent: FC = () => {
 
       {isResearchListTab && (
         <div className="flex flex-col gap-[14px]">
+          <div className="flex flex-wrap items-center gap-[8px]">
+            <M3FilterChip
+              selected={feedView === 'all'}
+              onClick={() => setFeedView('all')}
+              label={t('research_feed_all', 'All items')}
+            />
+            <M3FilterChip
+              selected={feedView === 'ads'}
+              onClick={() => setFeedView('ads')}
+              label={t('intel_tab_ads', 'Ad Research')}
+            />
+            <M3FilterChip
+              selected={feedView === 'saved'}
+              onClick={() => setFeedView('saved')}
+              label={t('intel_tab_saved', 'Saved Content')}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] md:grid-cols-4 lg:grid-cols-7">
             <input
               value={search}
@@ -892,7 +942,7 @@ export const CompetitorsComponent: FC = () => {
               <option value="instagram">Instagram</option>
               <option value="youtube">YouTube</option>
             </select>
-            {tab !== 'saved' && (
+            {feedView !== 'saved' && (
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
@@ -1023,9 +1073,9 @@ export const CompetitorsComponent: FC = () => {
           {visibleItems.length === 0 ? (
             <EmptyState
               title={
-                tab === 'ads'
+                feedView === 'ads'
                   ? t('intel_ads_empty_title', 'No competitor ads collected yet')
-                  : tab === 'saved'
+                  : feedView === 'saved'
                     ? t('intel_saved_empty_title', 'No saved competitor items yet')
                     : t('competitors_empty_title', 'No competitor content collected yet')
               }
@@ -1225,6 +1275,32 @@ export const CompetitorsComponent: FC = () => {
 
       {tab === 'sources' && (
         <div className="flex flex-col gap-[16px]">
+          <div className="flex flex-wrap items-center justify-between gap-[10px] rounded-[12px] border border-newTableBorder bg-newBgColorInner px-[16px] py-[12px]">
+            <div className="text-[12px] text-newTableText">
+              {t(
+                'research_sources_context_hint',
+                'Manage authorized research sources here. Recurring collection schedules are governed centrally under System Automation.',
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-[8px]">
+              <Button
+                secondary
+                onClick={() => {
+                  setHistorySourceFilter(null);
+                  setHistoryDrawerOpen(true);
+                }}
+              >
+                {t('competitors_tab_history', 'Acquisition History')} ({(historyLogs || []).length})
+              </Button>
+              <Link
+                href="/automation"
+                className="inline-flex h-[36px] items-center rounded-[8px] border border-newTableBorder bg-newBgColor px-[12px] text-[12px] font-[600] text-btnPrimaryAccent hover:bg-boxHover"
+              >
+                {t('nav_automation', 'Automation Center')} →
+              </Link>
+            </div>
+          </div>
+
           <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[20px] flex flex-col gap-[16px]">
             <div className="flex flex-wrap items-center justify-between gap-[8px]">
               <div>
@@ -1705,6 +1781,15 @@ export const CompetitorsComponent: FC = () => {
                         {t('competitors_revoke_token', 'Revoke Token')}
                       </Button>
                     )}
+                    <Button
+                      secondary
+                      onClick={() => {
+                        setHistorySourceFilter(src.id);
+                        setHistoryDrawerOpen(true);
+                      }}
+                    >
+                      {t('competitors_source_history_btn', 'Sync History')}
+                    </Button>
                     {canUpdate && (
                       <Button secondary onClick={() => openEditSource(src)}>
                         {t('competitors_edit_source', 'Edit source')}
@@ -1724,21 +1809,55 @@ export const CompetitorsComponent: FC = () => {
         </div>
       )}
 
-      {tab === 'history' && (
+      {tab === 'insights' && (
+        <ResearchInsightsPanel
+          items={visibleItems}
+          preselectedItemIds={Object.keys(selectedPlanItems)}
+          canCreate={canCreate}
+          canUpdate={canUpdate}
+          canDelete={canDelete}
+          onNotify={notify}
+        />
+      )}
+
+      {/* Contextual Acquisition History Drawer (IA V2 §3) */}
+      <DetailDrawer
+        open={historyDrawerOpen}
+        onClose={() => setHistoryDrawerOpen(false)}
+        title={t('competitors_tab_history', 'Acquisition History')}
+        subtitle={
+          historySourceFilter
+            ? (sources || []).find((s) => s.id === historySourceFilter)?.name || historySourceFilter
+            : t('research_history_all_sources', 'All sources & collection runs')
+        }
+      >
         <div className="flex flex-col gap-[10px]">
-          {(historyLogs || []).length === 0 ? (
-            <EmptyState
-              title={t('competitors_history_empty', 'No acquisition or automation runs logged yet')}
-              description={t(
-                'competitors_history_empty_desc',
-                'Source syncs, Chrome Extension clips, and recurring automation rule runs are recorded here.',
-              )}
-            />
-          ) : (
-            (historyLogs || []).map((log) => (
+          {historySourceFilter && (
+            <div className="flex justify-end">
+              <Button secondary onClick={() => setHistorySourceFilter(null)}>
+                {t('research_history_show_all', 'Show all sources')}
+              </Button>
+            </div>
+          )}
+          {(() => {
+            const scopedLogs = historySourceFilter
+              ? (historyLogs || []).filter((l) => l.entityId === historySourceFilter)
+              : historyLogs || [];
+            if (scopedLogs.length === 0) {
+              return (
+                <EmptyState
+                  title={t('competitors_history_empty', 'No acquisition or automation runs logged yet')}
+                  description={t(
+                    'competitors_history_empty_desc',
+                    'Source syncs, Chrome Extension clips, and recurring automation rule runs are recorded here.',
+                  )}
+                />
+              );
+            }
+            return scopedLogs.map((log) => (
               <div
                 key={log.id}
-                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex flex-col gap-[6px]"
+                className="rounded-[12px] border border-newTableBorder bg-newBgColor p-[14px] flex flex-col gap-[6px]"
               >
                 <div className="flex flex-wrap items-center justify-between gap-[8px]">
                   <div className="flex items-center gap-[8px]">
@@ -1752,11 +1871,13 @@ export const CompetitorsComponent: FC = () => {
                               ? 'red'
                               : 'blue'
                       }
-                      label={log.status === 'unknown'
-                        ? t('research_sync_status_unknown', 'Unknown result')
-                        : log.status === 'running'
-                          ? t('processing_label', 'In progress')
-                          : log.status}
+                      label={
+                        log.status === 'unknown'
+                          ? t('research_sync_status_unknown', 'Unknown result')
+                          : log.status === 'running'
+                            ? t('processing_label', 'In progress')
+                            : log.status
+                      }
                     />
                     <span className="text-[11px] font-[600] uppercase text-newTableText">{log.kind}</span>
                     {log.entityName && <span className="text-[13px] font-[600]">{log.entityName}</span>}
@@ -1776,209 +1897,10 @@ export const CompetitorsComponent: FC = () => {
                 {log.summary && <div className="text-[12px] text-textColor">{log.summary}</div>}
                 {log.error && <div className="text-[12px] text-dangerText">{log.error}</div>}
               </div>
-            ))
-          )}
+            ));
+          })()}
         </div>
-      )}
-
-      {tab === 'groups' && (
-        <div className="flex flex-col gap-[16px]">
-          <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-[15px] font-[600]">
-              {t('group_dist_add_target', 'Add Authorized Facebook Group Target')}
-            </h3>
-            <p className="text-[12px] text-newTableText">
-              {t(
-                'group_dist_compliance_note',
-                'Meta deprecated the Facebook Groups API in Graph v19.0. Manage authorized internal/partner Groups here for 1-click compliant caption copy, launch, and sharing audit.',
-              )}
-            </p>
-            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
-              <input
-                value={groupName}
-                onChange={(e) => setGroupName(e.target.value)}
-                placeholder={t('group_dist_name', 'Group Name')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                value={groupUrl}
-                onChange={(e) => setGroupUrl(e.target.value)}
-                placeholder="https://www.facebook.com/groups/..."
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                value={groupCategory}
-                onChange={(e) => setGroupCategory(e.target.value)}
-                placeholder={t('group_dist_category', 'Category (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor"
-              />
-              <input
-                value={groupNotes}
-                onChange={(e) => setGroupNotes(e.target.value)}
-                placeholder={t('group_dist_notes', 'Group posting rules / tone notes (optional)')}
-                className="rounded-[8px] border border-newTableBorder bg-newBgColor px-[10px] py-[8px] text-[13px] text-textColor md:col-span-3"
-              />
-            </div>
-            <div className="flex justify-end">
-              <Button disabled={editingGroup ? !canUpdate : !canCreate}
-                loading={busyId === 'create-group'} onClick={handleCreateGroupTarget}>
-                {editingGroup ? t('save_changes', 'Save changes') : t('group_dist_add_btn', 'Add Group')}
-              </Button>
-              {editingGroup && <Button secondary onClick={resetGroup}>{t('cancel', 'Cancel')}</Button>}
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-[12px] md:grid-cols-2">
-            {(groupTargets || []).map((g) => (
-              <div
-                key={g.id}
-                className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex items-center justify-between gap-[10px]"
-              >
-                <div className="min-w-0">
-                  <div className="font-[600] truncate">{g.name}</div>
-                  <div className="text-[12px] text-newTableText truncate">{g.groupUrl}</div>
-                </div>
-                <a
-                  href={g.groupUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-[12px] font-[600] text-btnPrimaryAccent underline shrink-0"
-                >
-                  {t('open', 'Open')}
-                </a>
-                {canUpdate && <Button secondary onClick={() => editGroup(g)}>{t('edit', 'Edit')}</Button>}
-                {canDelete && <Button danger loading={busyId === `delete-group-${g.id}`}
-                  onClick={() => deleteGroup(g)}>{t('delete', 'Delete')}</Button>}
-              </div>
-            ))}
-          </div>
-
-          <div className="rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[12px]">
-            <h3 className="text-[15px] font-[600]">
-              {t('group_dist_assign_title', 'Assign Approved Post to Facebook Group')}
-            </h3>
-            <p className="text-[12px] text-newTableText">
-              {t(
-                'group_dist_assign_desc',
-                'Only approved posts can enter the community distribution queue. Human-assisted sharing preserves mandatory approval governance.',
-              )}
-            </p>
-            <div className="grid grid-cols-1 gap-[10px] md:grid-cols-3">
-              <select
-                value={assignPostId || approvedPostsData?.items?.[0]?.id || ''}
-                onChange={(e) => setAssignPostId(e.target.value)}
-                className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
-              >
-                {!approvedPostsData?.items?.length && <option value="">{t('group_dist_no_approved_posts', 'No approved posts available yet')}</option>}
-                {(approvedPostsData?.items || []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.integration?.name ? `[${p.integration.name}] ` : ''}
-                    {p.content.slice(0, 70)}
-                  </option>
-                ))}
-              </select>
-              <select
-                value={assignTargetId || groupTargets?.[0]?.id || ''}
-                onChange={(e) => setAssignTargetId(e.target.value)}
-                className="rounded-[10px] border border-newTableBorder bg-newBgColor px-[12px] py-[8px] text-[13px] text-textColor"
-              >
-                {!groupTargets?.length && <option value="">{t('group_dist_no_targets', 'Add a target group above first')}</option>}
-                {(groupTargets || []).map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-              <div className="flex justify-end">
-                <Button
-                  loading={busyId === 'assign-group'}
-                  disabled={!canUpdate || !approvedPostsData?.items?.length || !groupTargets?.length}
-                  onClick={handleAssignPostToGroup}
-                >
-                  {t('group_dist_assign_btn', 'Add to Sharing Queue')}
-                </Button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-[10px]">
-            <h3 className="text-[15px] font-[600]">
-              {t('group_dist_queue_title', 'Group Sharing Queue')}
-            </h3>
-            {(groupQueue || []).length === 0 ? (
-              <EmptyState
-                title={t('group_dist_queue_empty', 'No posts queued for Facebook Groups yet')}
-                description={t(
-                  'group_dist_queue_empty_desc',
-                  'Assign approved or published Page posts to target Groups to generate community captions and track sharing.',
-                )}
-              />
-            ) : (
-              (groupQueue || []).map((entry) => (
-                <div
-                  key={entry.id}
-                  className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex flex-col gap-[8px]"
-                >
-                  <div className="flex items-center justify-between gap-[8px]">
-                    <div className="font-[600]">{entry.target.name}</div>
-                    <StatusPill
-                      status={
-                        entry.status === 'SHARED'
-                          ? 'green'
-                          : entry.status === 'SKIPPED'
-                            ? 'red'
-                            : 'amber'
-                      }
-                      label={entry.status}
-                    />
-                  </div>
-                  <p className="text-[13px] text-newTableText whitespace-pre-line">
-                    {entry.customCaption || entry.post.content}
-                  </p>
-                  <div className="flex flex-wrap gap-[8px]">
-                    <Button
-                      secondary
-                      onClick={() => {
-                        navigator.clipboard?.writeText(
-                          entry.customCaption || entry.post.content,
-                        );
-                        notify('ok', t('group_dist_caption_copied', 'Copied caption to clipboard.'));
-                      }}
-                    >
-                      {t('group_dist_copy_caption', 'Copy Caption')}
-                    </Button>
-                    <a
-                      href={entry.target.groupUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center rounded-[8px] border border-newTableBorder px-[12px] py-[6px] text-[12px] font-[500] text-textColor hover:bg-boxHover"
-                    >
-                      {t('group_dist_open_group', 'Open Group')}
-                    </a>
-                    {entry.status === 'PENDING' && (
-                      <>
-                        <Button
-                          loading={busyId === `dist-${entry.id}`}
-                          onClick={() => handleMarkGroupShared(entry.id, 'SHARED')}
-                        >
-                          {t('group_dist_mark_shared', 'Mark Shared')}
-                        </Button>
-                        <Button
-                          danger
-                          loading={busyId === `dist-${entry.id}`}
-                          onClick={() => handleMarkGroupShared(entry.id, 'SKIPPED')}
-                        >
-                          {t('skip', 'Skip')}
-                        </Button>
-                      </>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      )}
+      </DetailDrawer>
 
       {/* Content Detail Slide-Over Drawer (§11) */}
       <DetailDrawer

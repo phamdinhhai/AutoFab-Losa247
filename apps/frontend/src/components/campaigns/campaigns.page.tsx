@@ -13,6 +13,7 @@ import dayjs from 'dayjs';
 import { CreateEditCampaignModal } from '@postmill-ai/frontend/components/campaigns/index/create-edit-campaign.modal';
 import { CopyCampaignModal } from '@postmill-ai/frontend/components/campaigns/index/copy-campaign.modal';
 import { CampaignCard } from '@postmill-ai/frontend/components/campaigns/index/campaign-card';
+import { StrategyPlanningTabs } from '@postmill-ai/frontend/components/campaigns/strategy-planning-tabs';
 import {
   CampaignFilterBar,
   DEFAULT_CAMPAIGN_FILTERS,
@@ -157,6 +158,7 @@ export const CampaignsPage: FC = () => {
 
   return (
     <div className="flex-1 flex flex-col p-[24px] gap-[24px]">
+      <StrategyPlanningTabs active="campaigns" />
       <div className="flex items-center justify-between gap-[16px]">
         <p className="text-[13px] text-newTableText max-w-[720px]">
           {t(

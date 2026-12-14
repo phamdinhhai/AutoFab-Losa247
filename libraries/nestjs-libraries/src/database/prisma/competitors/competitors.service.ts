@@ -44,12 +44,15 @@ import type {
   CompetitorPlatform,
   CreateAutomationRuleDto,
   CreateCompetitorSourceDto,
+  CreateResearchInsightDto,
   GenerateDraftFromCompetitorDto,
   ManualImportItemDto,
   QueryCompetitorItemsDto,
+  ResearchInsightKind,
   UpdateAutomationRuleDto,
   UpdateCompetitorSourceAuthorizationDto,
   UpdateCompetitorSourceDto,
+  VerifyResearchInsightDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
 
 export type SourceSyncCommand = {
@@ -1455,5 +1458,83 @@ export class CompetitorsService {
       errors,
       summary,
     };
+  }
+
+  // --- Research Insights (evidence-backed observations, AI proposals & human-verified conclusions) ---
+
+  listInsights(orgId: string, kind?: ResearchInsightKind) {
+    return this._repo.listInsights(orgId, kind);
+  }
+
+  async createInsight(
+    orgId: string,
+    dto: CreateResearchInsightDto,
+    userId?: string,
+  ) {
+    const uniqueIds = Array.from(
+      new Set((dto.evidenceItemIds || []).map((id) => id.trim()).filter(Boolean)),
+    );
+    if (uniqueIds.length === 0) {
+      throw new BadRequestException(
+        'At least one verified research evidence item is required to record an insight.',
+      );
+    }
+
+    const foundItems = await this._repo.findItemsByIds(orgId, uniqueIds);
+    if (foundItems.length !== uniqueIds.length) {
+      throw new BadRequestException(
+        'One or more referenced research evidence items were not found in this organization.',
+      );
+    }
+
+    const byId = new Map(foundItems.map((item) => [item.id, item]));
+    const evidenceSnapshot = uniqueIds.map((id) => {
+      const item = byId.get(id)!;
+      return {
+        itemId: item.id,
+        title: item.title || null,
+        authorName: item.authorName || null,
+        canonicalUrl: item.canonicalUrl || null,
+        contentHash: item.contentHash,
+        platform: item.platform,
+        aiOverallScore: item.aiOverallScore ?? null,
+      };
+    });
+
+    const kind = dto.kind === 'AI_PROPOSAL' ? 'AI_PROPOSAL' : 'OBSERVATION';
+
+    return this._repo.createInsight(orgId, {
+      brandId: dto.brandId || null,
+      title: dto.title.trim(),
+      summary: dto.summary.trim(),
+      kind,
+      evidenceItemIds: uniqueIds as unknown as Prisma.InputJsonValue,
+      evidenceSnapshot: evidenceSnapshot as unknown as Prisma.InputJsonValue,
+      createdById: userId || null,
+      aiExecutionId: kind === 'AI_PROPOSAL' ? dto.aiExecutionId || null : null,
+    });
+  }
+
+  async verifyInsight(
+    orgId: string,
+    id: string,
+    dto: VerifyResearchInsightDto,
+    userId: string,
+  ) {
+    const existing = await this._repo.findInsightById(orgId, id);
+    if (!existing) {
+      throw new NotFoundException('Research insight not found');
+    }
+    await this._repo.verifyInsight(orgId, id, userId, dto.verificationNote);
+    return this._repo.findInsightById(orgId, id);
+  }
+
+  async deleteInsight(orgId: string, id: string) {
+    const existing = await this._repo.findInsightById(orgId, id);
+    if (!existing) {
+      throw new NotFoundException('Research insight not found');
+    }
+    await this._repo.deleteInsight(orgId, id);
+    return { deleted: true };
   }
 }

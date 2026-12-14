@@ -15,6 +15,7 @@ import { usePermissions } from '../layout/use-permissions';
 import { useBrandsForCompetitors, useCompetitorItem, useCompetitorItems } from '../competitors/use-competitors';
 import { useCampaigns } from '../campaigns/hooks/campaign.hooks';
 import { PageHeader } from '../ui/page-header';
+import { StrategyPlanningTabs } from '../campaigns/strategy-planning-tabs';
 
 export interface ContentBrief {
   id: string; title: string; objective: string; instructions: string; brandId: string | null;
@@ -201,6 +202,7 @@ export function ContentBriefsComponent() {
     } catch { setError(true); } finally { setBusy(false); }
   });
   return <div className="flex flex-col gap-[16px] p-[20px]">
+    <StrategyPlanningTabs active="briefs" />
     <PageHeader title={t('brief_library', 'Content briefs')} description={t('brief_library_description', 'Keep objectives and saved research together before writing.')} />
     {error && <p role="alert" className="text-dangerText">{t('brief_save_failed', 'Could not save. Your input is preserved. Retry the action.')}</p>}
     {briefId ? <>

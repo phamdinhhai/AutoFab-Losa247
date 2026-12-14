@@ -7,6 +7,8 @@ import { useT } from '@postmill-ai/react/translation/get.transation.service.clie
 import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { deleteDialog } from '@postmill-ai/react/helpers/delete.dialog';
 import { useBrands, type Brand } from '@postmill-ai/frontend/components/settings/brand/use-brands';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 
 export const BrandList = () => {
@@ -14,6 +16,8 @@ export const BrandList = () => {
   const fetch = useFetch();
   const toaster = useToaster();
   const router = useRouter();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const permissions = usePermissions();
   const canEdit = !permissions.isResolved || permissions.hasPermission('brands', 'update');
   const { data: brands, isLoading, mutate: refetchBrands } = useBrands();
@@ -89,12 +93,14 @@ export const BrandList = () => {
           </p>
         </div>
         <div className="flex items-center gap-[8px] shrink-0">
-          <button
-            onClick={() => router.push('/brands/knowledge')}
-            className="border border-newTableBorder rounded-[8px] px-[12px] py-[8px] text-[13px] hover:bg-boxHover"
-          >
-            {t('unassigned_knowledge', 'Unassigned Knowledge')}
-          </button>
+          {!marketingCore && (
+            <button
+              onClick={() => router.push('/brands/knowledge')}
+              className="border border-newTableBorder rounded-[8px] px-[12px] py-[8px] text-[13px] hover:bg-boxHover"
+            >
+              {t('unassigned_knowledge', 'Unassigned Knowledge')}
+            </button>
+          )}
           {canEdit && (
             <button
               onClick={() => setShowCreate(!showCreate)}

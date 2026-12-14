@@ -27,13 +27,17 @@ import {
   CreateAutomationRuleDto,
   CreateClipperKeyDto,
   CreateCompetitorSourceDto,
+  CreateResearchInsightDto,
   GenerateDraftFromCompetitorDto,
   ManualImportItemDto,
   QueryCompetitorItemsDto,
+  RESEARCH_INSIGHT_KINDS,
+  ResearchInsightKind,
   UpdateAutomationRuleDto,
   UpdateCompetitorItemStatusDto,
   UpdateCompetitorSourceAuthorizationDto,
   UpdateCompetitorSourceDto,
+  VerifyResearchInsightDto,
 } from '@postmill-ai/nestjs-libraries/dtos/competitors/competitors.dto';
 
 @ApiTags('Competitors')
@@ -312,5 +316,50 @@ export class CompetitorsController {
     @Param('id') id: string,
   ) {
     return this._competitorsService.runAutomationRule(org.id, id);
+  }
+
+  // --- Research Insights ---
+
+  @Get('/insights')
+  @RequirePermission('posts', 'read')
+  listInsights(
+    @GetOrgFromRequest() org: Organization,
+    @Query('kind') kind?: string,
+  ) {
+    const safeKind =
+      kind && (RESEARCH_INSIGHT_KINDS as readonly string[]).includes(kind)
+        ? (kind as ResearchInsightKind)
+        : undefined;
+    return this._competitorsService.listInsights(org.id, safeKind);
+  }
+
+  @Post('/insights')
+  @RequirePermission('posts', 'create')
+  createInsight(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Body() body: CreateResearchInsightDto,
+  ) {
+    return this._competitorsService.createInsight(org.id, body, user.id);
+  }
+
+  @Post('/insights/:id/verify')
+  @RequirePermission('posts', 'update')
+  verifyInsight(
+    @GetOrgFromRequest() org: Organization,
+    @GetUserFromRequest() user: User,
+    @Param('id') id: string,
+    @Body() body: VerifyResearchInsightDto,
+  ) {
+    return this._competitorsService.verifyInsight(org.id, id, body, user.id);
+  }
+
+  @Delete('/insights/:id')
+  @RequirePermission('posts', 'delete')
+  deleteInsight(
+    @GetOrgFromRequest() org: Organization,
+    @Param('id') id: string,
+  ) {
+    return this._competitorsService.deleteInsight(org.id, id);
   }
 }
