@@ -183,4 +183,77 @@ describe('MetaChannelVerificationService', () => {
     expect(sync.insightsAvailable).toBe(true);
     expect(safeFetch.mock.calls.every(([, init]) => init?.method === 'GET')).toBe(true);
   });
+
+  it('auto-classifies a single never-expiring Business System User token and discovers assigned Pages', async () => {
+    const { service } = createFixture();
+    safeFetch.mockImplementation(async (url: string) => {
+      if (url.includes('/debug_token')) {
+        return Response.json({
+          data: {
+            is_valid: true,
+            type: 'SYSTEM_USER',
+            expires_at: 0,
+            scopes: ['pages_show_list', 'pages_manage_posts', 'pages_read_engagement', 'read_insights'],
+          },
+        });
+      }
+      if (url.includes('/me/accounts')) {
+        return Response.json({
+          data: [{
+            id: 'page-sys-1',
+            name: 'Losa247 Official',
+            category: 'Software',
+            tasks: ['MANAGE', 'CREATE_CONTENT', 'ANALYZE'],
+          }],
+        });
+      }
+      if (url.includes('/me/permissions')) {
+        return Response.json({ data: [] });
+      }
+      return Response.json({ id: 'sys-user-1', name: 'Losa247 System Bot' });
+    });
+
+    const result = await service.verifyTokens('org-1', {
+      accessToken: 'EAAB_SYSTEM_USER_TOKEN_SECRET',
+    });
+
+    expect(result.valid).toBe(true);
+    expect(result.tokenKind).toBe('SYSTEM_USER');
+    expect(result.isNeverExpiring).toBe(true);
+    expect(result.expiresAt).toBeNull();
+    expect(result.pages).toHaveLength(1);
+    expect(result.pages[0]).toMatchObject({ id: 'page-sys-1', canPublish: true, canAnalyze: true });
+    expect(JSON.stringify(result)).not.toContain('EAAB_SYSTEM_USER_TOKEN_SECRET');
+  });
+
+  it('connects a single never-expiring Page accessToken directly without requiring pageId', async () => {
+    const { service, integrationService } = createFixture();
+    safeFetch.mockImplementation(async (url: string) => {
+      if (url.includes('/debug_token')) {
+        return Response.json({
+          data: {
+            is_valid: true,
+            type: 'PAGE',
+            expires_at: 0,
+            scopes: ['pages_manage_posts', 'pages_read_engagement'],
+          },
+        });
+      }
+      return Response.json({
+        id: 'page-direct-1',
+        name: 'Losa247 Direct Page',
+        category: 'Business',
+        tasks: ['CREATE_CONTENT', 'ANALYZE'],
+      });
+    });
+
+    const connected = await service.connectWithManualToken('org-1', 'admin-1', {
+      accessToken: 'EAAB_DIRECT_PAGE_SECRET',
+    });
+
+    expect(connected.integrationId).toBe('int-fb-1');
+    expect(connected.page).toMatchObject({ id: 'page-direct-1', canPublish: true, canAnalyze: true });
+    // Permanent token gets 10-year expiry window instead of 59-day fallback.
+    expect(integrationService.createOrUpdateIntegration.mock.calls[0][10]).toBe(10 * 365 * 24 * 60 * 60);
+  });
 });

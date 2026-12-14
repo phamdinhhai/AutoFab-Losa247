@@ -227,8 +227,38 @@ export class DriveSource {
   }
 
   async verifyProbe(fileId: string, signal: AbortSignal) {
-    const verified = await this.verify({ fileId }, Buffer.byteLength(probeContent), probeMimeTypes, signal);
-    if (verified.checksum !== probeChecksum) throw new DriveSourceError('SOURCE_CHANGED');
+    // Google Drive asynchronously bumps file.version (1 -> 2 -> 3) right after
+    // multipart upload as background indexing completes; retry read-only verify
+    // briefly when version changes mid-read, while still requiring an exact
+    // bracketed version match and exact probe checksum.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let verified: Awaited<ReturnType<DriveSource['verify']>>;
+      try {
+        verified = await this.verify({ fileId }, Buffer.byteLength(probeContent), probeMimeTypes, signal);
+      } catch (error) {
+        if (error instanceof DriveSourceError && error.code === 'SOURCE_CHANGED' && attempt < 2) {
+          await new Promise<void>((resolve, reject) => {
+            if (signal.aborted) {
+              reject(signal.reason);
+              return;
+            }
+            const timer = setTimeout(() => {
+              signal.removeEventListener('abort', onAbort);
+              resolve();
+            }, 400 * (attempt + 1));
+            const onAbort = () => {
+              clearTimeout(timer);
+              reject(signal.reason);
+            };
+            signal.addEventListener('abort', onAbort, { once: true });
+          });
+          continue;
+        }
+        throw error;
+      }
+      if (verified.checksum !== probeChecksum) throw new DriveSourceError('SOURCE_CHANGED');
+      return;
+    }
   }
 
   async removeProbe(fileId: string, rootId: string, signal: AbortSignal) {

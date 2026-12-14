@@ -5,6 +5,10 @@ import { ContentLibraryComponent } from './content-library.component';
 
 const mockFetch = vi.fn();
 
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock('@postmill-ai/helpers/utils/custom.fetch', () => ({
   useFetch: () => mockFetch,
 }));

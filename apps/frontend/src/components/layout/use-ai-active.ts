@@ -18,9 +18,9 @@ import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
  * the user to the AI setup page (`/settings/ai/llm-providers`) instead. See
  * copilot-bridges.tsx and layout.component.tsx.
  */
-export const useAiActive = (): boolean | undefined => {
+function useAiConfigSummary() {
   const fetch = useFetch();
-  const { data, isLoading } = useSWR(
+  return useSWR(
     '/settings/ai/config',
     async (url: string) => {
       const r = await fetch(url);
@@ -34,11 +34,31 @@ export const useAiActive = (): boolean | undefined => {
       fallbackData: undefined,
     }
   );
+}
+
+export const useAiActive = (): boolean | undefined => {
+  const { data, isLoading } = useAiConfigSummary();
   if (isLoading && data === undefined) return undefined;
   return (
     data?.active !== null &&
     data?.active !== undefined &&
     (data?.agentReady === true || data?.studioReady === true)
+  );
+};
+
+/**
+ * Whether the interactive CopilotKit / Mastra agent runtime (`/copilot/chat`)
+ * is active for this organization. In `MARKETING_CORE`, contextual Studio AI
+ * runs through `/content-drafts/ai-*` while `agentReady` is intentionally false
+ * (`DEV_DISABLE_AGENT=true`), so CopilotKit must not mount or fire `/copilot/chat`.
+ */
+export const useAgentActive = (): boolean | undefined => {
+  const { data, isLoading } = useAiConfigSummary();
+  if (isLoading && data === undefined) return undefined;
+  return (
+    data?.active !== null &&
+    data?.active !== undefined &&
+    data?.agentReady === true
   );
 };
 

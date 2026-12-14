@@ -18,7 +18,9 @@ interface DiscoveredPage {
 
 interface TokenVerificationResult {
   valid: boolean;
-  tokenKind: 'USER' | 'PAGE' | 'BOTH';
+  tokenKind: 'USER' | 'PAGE' | 'BOTH' | 'SYSTEM_USER';
+  metaTokenType?: string | null;
+  isNeverExpiring?: boolean;
   identity: { id: string; name: string } | null;
   expiresAt: string | null;
   grantedScopes: string[];
@@ -31,15 +33,21 @@ interface TokenVerificationResult {
 
 interface MetaManualTokenPanelProps {
   onConnected: () => Promise<unknown>;
+  defaultExpanded?: boolean;
 }
 
 const inputClass =
   'w-full rounded-[10px] border border-newTableBorder bg-newBgColorInner px-[12px] py-[8px] text-[13px] text-textColor outline-hidden focus:border-btnPrimary';
 
-export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnected }) => {
+export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({
+  onConnected,
+  defaultExpanded = true,
+}) => {
   const t = useT();
   const fetch = useFetch();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const [accessToken, setAccessToken] = useState('');
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [userAccessToken, setUserAccessToken] = useState('');
   const [pageAccessToken, setPageAccessToken] = useState('');
   const [pageId, setPageId] = useState('');
@@ -48,19 +56,26 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
   const [success, setSuccess] = useState<string | null>(null);
   const [verification, setVerification] = useState<TokenVerificationResult | null>(null);
 
+  const hasAnyToken = Boolean(accessToken.trim() || userAccessToken.trim() || pageAccessToken.trim());
+
+  const buildTokenPayload = (targetPageId?: string) => ({
+    ...(accessToken.trim() && !userAccessToken.trim() && !pageAccessToken.trim()
+      ? { accessToken: accessToken.trim() }
+      : {}),
+    ...(userAccessToken.trim() ? { userAccessToken: userAccessToken.trim() } : {}),
+    ...(pageAccessToken.trim() ? { pageAccessToken: pageAccessToken.trim() } : {}),
+    ...(targetPageId ? { pageId: targetPageId } : {}),
+  });
+
   const handleVerify = async () => {
-    if (!userAccessToken.trim() && !pageAccessToken.trim()) return;
+    if (!hasAnyToken) return;
     setBusy('verify');
     setError(null);
     setSuccess(null);
     try {
       const res = await fetch('/integrations/meta/token/verify', {
         method: 'POST',
-        body: JSON.stringify({
-          ...(userAccessToken.trim() ? { userAccessToken: userAccessToken.trim() } : {}),
-          ...(pageAccessToken.trim() ? { pageAccessToken: pageAccessToken.trim() } : {}),
-          ...(pageId.trim() ? { pageId: pageId.trim() } : {}),
-        }),
+        body: JSON.stringify(buildTokenPayload(pageId.trim() || undefined)),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -80,7 +95,9 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
 
   const handleConnect = async (selectedPageId?: string) => {
     const targetPageId = (selectedPageId || pageId).trim();
-    if (!pageAccessToken.trim() && (!userAccessToken.trim() || !targetPageId)) {
+    const isSinglePageToken = verification?.tokenKind === 'PAGE' || Boolean(pageAccessToken.trim());
+    if (!hasAnyToken) return;
+    if (!isSinglePageToken && !targetPageId) {
       setError(t('meta_token_select_page_required', 'Select a Facebook Page or provide a Page Access Token before connecting.'));
       return;
     }
@@ -90,17 +107,14 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
     try {
       const res = await fetch('/integrations/meta/token/connect', {
         method: 'POST',
-        body: JSON.stringify({
-          ...(targetPageId ? { pageId: targetPageId } : {}),
-          ...(pageAccessToken.trim() ? { pageAccessToken: pageAccessToken.trim() } : {}),
-          ...(userAccessToken.trim() ? { userAccessToken: userAccessToken.trim() } : {}),
-        }),
+        body: JSON.stringify(buildTokenPayload(targetPageId || undefined)),
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
         throw new Error(typeof body?.message === 'string' ? body.message : t('meta_token_connect_failed', 'Could not bind Facebook Page.'));
       }
       // Clear raw tokens from browser memory immediately after encrypted server persistence.
+      setAccessToken('');
       setUserAccessToken('');
       setPageAccessToken('');
       setVerification(null);
@@ -117,23 +131,35 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
     }
   };
 
+  const tokenTypeBadge = (kind: TokenVerificationResult['tokenKind']) => {
+    if (kind === 'SYSTEM_USER') return t('meta_token_kind_system_user', 'System User Token');
+    if (kind === 'PAGE') return t('meta_token_kind_page', 'Page Token');
+    if (kind === 'BOTH') return t('meta_token_kind_both', 'User + Page Token');
+    return t('meta_token_kind_user', 'User Token');
+  };
+
   return (
-    <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[12px] flex flex-col gap-[10px]">
+    <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex flex-col gap-[12px]">
       <div className="flex flex-wrap items-center justify-between gap-[8px]">
         <div>
-          <div className="text-[13px] font-[600] text-textColor">
-            {t('meta_manual_token_title', 'Admin Manual Token Connection (Verified)')}
+          <div className="flex flex-wrap items-center gap-[8px]">
+            <span className="text-[13px] font-[600] text-textColor">
+              {t('meta_manual_token_title', 'Connect via Meta System User / Page Token')}
+            </span>
+            <StatusPill status="green" label={t('meta_recommended_internal', 'Recommended for internal teams')} />
           </div>
-          <div className="text-[11px] text-newTableText">
+          <div className="text-[12px] text-newTableText mt-[2px]">
             {t(
               'meta_manual_token_desc',
-              'Verify a Meta User Access Token or Page Access Token, inspect permissions and expiry, and bind an authorized Facebook Page.',
+              'Paste one System User Token (never expires, no Meta App Review needed for your own Business Pages) or a Page Access Token. Losa247 automatically debugs permissions and discovers Pages.',
             )}
           </div>
         </div>
-        <Button secondary type="button" onClick={() => setExpanded((prev) => !prev)}>
-          {expanded ? t('close', 'Close') : t('meta_manual_token_open', 'Use Admin Token')}
-        </Button>
+        {!defaultExpanded && (
+          <Button secondary type="button" onClick={() => setExpanded((prev) => !prev)}>
+            {expanded ? t('close', 'Close') : t('meta_manual_token_open', 'Use Admin Token')}
+          </Button>
+        )}
       </div>
 
       {success && (
@@ -148,69 +174,114 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
       )}
 
       {expanded && (
-        <div className="flex flex-col gap-[10px] pt-[4px]">
-          <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2">
-            <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
-              {t('meta_user_access_token', 'User Access Token (optional)')}
-              <input
-                type="password"
-                autoComplete="off"
-                value={userAccessToken}
-                onChange={(e) => setUserAccessToken(e.target.value)}
-                placeholder="EAA..."
-                className={inputClass}
-              />
-            </label>
-            <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
-              {t('meta_page_access_token', 'Page Access Token (optional)')}
-              <input
-                type="password"
-                autoComplete="off"
-                value={pageAccessToken}
-                onChange={(e) => setPageAccessToken(e.target.value)}
-                placeholder="EAA..."
-                className={inputClass}
-              />
-            </label>
-          </div>
+        <div className="flex flex-col gap-[10px]">
           <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
-            {t('meta_test_page_id', 'Facebook Page ID (optional — auto-discovered from token)')}
+            {t('meta_single_access_token', 'Meta System User Token or Page Access Token')}
             <input
-              type="text"
+              type="password"
               autoComplete="off"
-              value={pageId}
-              onChange={(e) => setPageId(e.target.value)}
-              placeholder="e.g. 123456789012345"
+              value={accessToken}
+              onChange={(e) => setAccessToken(e.target.value)}
+              placeholder="EAA..."
               className={inputClass}
-              maxLength={128}
             />
           </label>
-          <div className="flex flex-wrap items-center justify-end gap-[8px]">
-            <Button
-              secondary
-              type="button"
-              loading={busy === 'verify'}
-              disabled={busy !== null || (!userAccessToken.trim() && !pageAccessToken.trim())}
-              onClick={() => void handleVerify()}
-            >
-              {t('meta_verify_tokens', 'Verify Token & Permissions')}
-            </Button>
-            <Button
-              type="button"
-              loading={busy === 'connect'}
-              disabled={busy !== null || (!pageAccessToken.trim() && (!userAccessToken.trim() || !pageId.trim()))}
-              onClick={() => void handleConnect()}
-            >
-              {t('meta_bind_page', 'Connect Facebook Page')}
-            </Button>
+
+          <div className="flex flex-wrap items-center justify-between gap-[8px]">
+            <details className="text-[12px] text-newTableText">
+              <summary className="cursor-pointer font-[500] text-btnPrimaryAccent">
+                {t('meta_system_token_guide_title', 'How to get a never-expiring System User Token (4 steps)')}
+              </summary>
+              <ol className="mt-[6px] list-decimal ps-[18px] flex flex-col gap-[3px] text-[11px] leading-relaxed">
+                <li>{t('meta_system_token_step_1', 'Open Meta Business Settings → Users → System Users and create an Admin System User.')}</li>
+                <li>{t('meta_system_token_step_2', 'Assign your Facebook Pages (Full Control / Content + Insights) and your Meta App to that System User.')}</li>
+                <li>{t('meta_system_token_step_3', 'Click Generate Token → select your App → Expiration: Never → grant pages_show_list, pages_read_engagement, pages_manage_posts, read_insights.')}</li>
+                <li>{t('meta_system_token_step_4', 'Paste the token above, click "Verify Token & Discover Pages", then click "Bind Page" on each Page you want to manage.')}</li>
+              </ol>
+            </details>
+
+            <div className="flex flex-wrap items-center gap-[8px]">
+              <Button
+                type="button"
+                loading={busy === 'verify'}
+                disabled={busy !== null || !hasAnyToken}
+                onClick={() => void handleVerify()}
+              >
+                {t('meta_verify_tokens', 'Verify Token & Discover Pages')}
+              </Button>
+              {verification && (verification.tokenKind === 'PAGE' || pageId.trim()) && (
+                <Button
+                  secondary
+                  type="button"
+                  loading={busy === 'connect'}
+                  disabled={busy !== null}
+                  onClick={() => void handleConnect()}
+                >
+                  {t('meta_bind_page', 'Connect Facebook Page')}
+                </Button>
+              )}
+            </div>
           </div>
+
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((prev) => !prev)}
+            className="self-start text-[11px] text-newTableText underline hover:text-textColor"
+          >
+            {showAdvanced
+              ? t('meta_hide_advanced_tokens', 'Hide advanced dual-token / Page ID fields')
+              : t('meta_show_advanced_tokens', 'Advanced: specify Page ID or separate User & Page tokens')}
+          </button>
+
+          {showAdvanced && (
+            <div className="grid grid-cols-1 gap-[10px] rounded-[10px] border border-newTableBorder bg-newBgColor p-[10px] md:grid-cols-3">
+              <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
+                {t('meta_user_access_token', 'User Access Token (optional)')}
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={userAccessToken}
+                  onChange={(e) => setUserAccessToken(e.target.value)}
+                  placeholder="EAA..."
+                  className={inputClass}
+                />
+              </label>
+              <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
+                {t('meta_page_access_token', 'Page Access Token (optional)')}
+                <input
+                  type="password"
+                  autoComplete="off"
+                  value={pageAccessToken}
+                  onChange={(e) => setPageAccessToken(e.target.value)}
+                  placeholder="EAA..."
+                  className={inputClass}
+                />
+              </label>
+              <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
+                {t('meta_test_page_id', 'Facebook Page ID (optional)')}
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={pageId}
+                  onChange={(e) => setPageId(e.target.value)}
+                  placeholder="123456789012345"
+                  className={inputClass}
+                  maxLength={128}
+                />
+              </label>
+            </div>
+          )}
 
           {verification && (
             <div className="rounded-[10px] border border-newTableBorder bg-newBgColor p-[12px] flex flex-col gap-[8px] text-[12px]">
               <div className="flex flex-wrap items-center justify-between gap-[8px]">
-                <span className="font-[600]">
-                  {verification.identity?.name} ({verification.tokenKind})
-                </span>
+                <div className="flex flex-wrap items-center gap-[6px]">
+                  <span className="font-[600]">{verification.identity?.name}</span>
+                  <StatusPill status="blue" label={tokenTypeBadge(verification.tokenKind)} />
+                  {verification.isNeverExpiring && (
+                    <StatusPill status="green" label={t('meta_token_never_expires', 'Never expires')} />
+                  )}
+                </div>
                 <div className="flex flex-wrap gap-[6px]">
                   <StatusPill status="green" label={t('meta_cap_read', 'Read')} />
                   <StatusPill
@@ -223,9 +294,9 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
                   />
                 </div>
               </div>
-              {verification.expiresAt && (
+              {!verification.isNeverExpiring && verification.expiresAt && (
                 <div className="text-newTableText">
-                  {t('meta_token_expires', 'Token expires: {{date}}', { date: verification.expiresAt })}
+                  {t('meta_token_expires', 'Token expires: {{date}}', { date: new Date(verification.expiresAt).toLocaleString() })}
                 </div>
               )}
               {verification.grantedScopes.length > 0 && (
@@ -255,15 +326,15 @@ export const MetaManualTokenPanel: FC<MetaManualTokenPanelProps> = ({ onConnecte
                         </div>
                       </div>
                       <Button
-                        secondary
                         type="button"
+                        loading={busy === 'connect' && pageId === page.id}
                         disabled={busy !== null}
                         onClick={() => {
                           setPageId(page.id);
                           void handleConnect(page.id);
                         }}
                       >
-                        {t('meta_bind_this_page', 'Bind Page')}
+                        {t('meta_bind_this_page', 'Connect this Page')}
                       </Button>
                     </div>
                   ))}

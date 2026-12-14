@@ -1224,6 +1224,7 @@ export const AiContentStudioComponent: FC = () => {
             slotId: imageRework.id, reviewId: imageRework.selectedReviewId,
             reason: captionFeedback.data?.items.find(({ id }) => id === imageRework.selectedReviewId)?.reason,
           } : undefined}
+          onSaveDraft={() => handleSaveDraft()}
           onApply={(text, aiExecutionId) => handleSaveDraft({ text, aiExecutionId })}
           onAttach={(file) => {
             const media = file.path.startsWith('/files/drive-uploads/originals/')
@@ -1253,7 +1254,7 @@ export const AiContentStudioComponent: FC = () => {
 
           <Button
             loading={busyAction === 'generate'}
-            disabled={textDraftMode || !canSaveDraft || draftUnavailable || !selectedResearchItem || aiActive === false || busyAction !== null}
+            disabled={!canSaveDraft || draftUnavailable || !selectedResearchItem || aiActive === false || busyAction !== null}
             onClick={() => handleGenerateFromResearch()}
           >
             {canvasContent.trim()

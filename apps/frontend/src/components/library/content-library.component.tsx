@@ -94,7 +94,7 @@ function formatRelativeDate(
 export const ContentLibraryComponent: FC = () => {
   const t = useT();
   const searchParams = useSearchParams();
-  const rawView = searchParams.get('view');
+  const rawView = searchParams?.get('view') ?? null;
   const productionView: 'human' | 'ai' | 'hybrid' | null =
     rawView === 'human' || rawView === 'ai' || rawView === 'hybrid' ? rawView : null;
   const textDraftsEnabled = isMarketingCoreNavigation(useUser()?.productProfile);

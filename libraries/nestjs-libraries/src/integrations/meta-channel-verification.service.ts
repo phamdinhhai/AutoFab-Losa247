@@ -24,7 +24,9 @@ export interface MetaDiscoveredPage {
 
 export interface MetaTokenVerificationResult {
   valid: boolean;
-  tokenKind: 'USER' | 'PAGE' | 'BOTH';
+  tokenKind: 'USER' | 'PAGE' | 'BOTH' | 'SYSTEM_USER';
+  metaTokenType?: string | null;
+  isNeverExpiring?: boolean;
   identity: { id: string; name: string } | null;
   expiresAt: string | null;
   dataAccessExpiresAt: string | null;
@@ -138,6 +140,7 @@ export class MetaChannelVerificationService {
     return {
       isValid: Boolean(data.is_valid),
       type: typeof data.type === 'string' ? data.type.toUpperCase() : null,
+      isNeverExpiring: data.expires_at === 0,
       expiresAt: unixToIso(data.expires_at),
       expiresAtUnix: typeof data.expires_at === 'number' ? data.expires_at : null,
       dataAccessExpiresAt: unixToIso(data.data_access_expires_at),
@@ -148,23 +151,67 @@ export class MetaChannelVerificationService {
     };
   }
 
+  private async classifySingleToken(orgId: string, token: string, configId?: string) {
+    const debugInfo = await this.inspectDebugToken(orgId, token, configId);
+    if (debugInfo) {
+      if (!debugInfo.isValid) {
+        throw new UnauthorizedException('Meta Access Token is no longer valid.');
+      }
+      if (debugInfo.type === 'PAGE') {
+        return { kind: 'PAGE' as const, debugInfo };
+      }
+      if (debugInfo.type === 'SYSTEM_USER') {
+        return { kind: 'SYSTEM_USER' as const, debugInfo };
+      }
+      return { kind: 'USER' as const, debugInfo };
+    }
+    const probe = await this.graphGet('/me', token, { fields: 'id,name,category' });
+    if (!probe.ok || !probe.body?.id) {
+      throw new UnauthorizedException(sanitizeGraphError(probe.body, 'Invalid Meta Access Token.'));
+    }
+    if (typeof probe.body.category === 'string' && probe.body.category.length > 0) {
+      return { kind: 'PAGE' as const, debugInfo: null };
+    }
+    return { kind: 'USER' as const, debugInfo: null };
+  }
+
   async verifyTokens(
     orgId: string,
     input: {
+      accessToken?: string;
       userAccessToken?: string;
       pageAccessToken?: string;
       pageId?: string;
       configId?: string;
     },
   ): Promise<MetaTokenVerificationResult> {
-    const userToken = input.userAccessToken?.trim() || '';
-    const pageToken = input.pageAccessToken?.trim() || '';
+    const unifiedToken = input.accessToken?.trim() || '';
+    let userToken = input.userAccessToken?.trim() || '';
+    let pageToken = input.pageAccessToken?.trim() || '';
     const pageId = input.pageId?.trim() || '';
-    if (!userToken && !pageToken) {
-      throw new BadRequestException('Provide a Meta User Access Token or Page Access Token to verify.');
+    if (!unifiedToken && !userToken && !pageToken) {
+      throw new BadRequestException('Provide a Meta System User Token, User Access Token, or Page Access Token to verify.');
     }
     if (pageId && !SAFE_ID.test(pageId)) {
       throw new BadRequestException('Invalid Facebook Page ID format.');
+    }
+
+    let detectedSystemUser = false;
+    let detectedMetaType: string | null = null;
+    let isNeverExpiring = false;
+    let precheckedDebug: Awaited<ReturnType<MetaChannelVerificationService['inspectDebugToken']>> = null;
+
+    if (unifiedToken && !userToken && !pageToken) {
+      const classified = await this.classifySingleToken(orgId, unifiedToken, input.configId);
+      precheckedDebug = classified.debugInfo;
+      detectedMetaType = classified.debugInfo?.type ?? classified.kind;
+      if (classified.debugInfo?.isNeverExpiring) isNeverExpiring = true;
+      if (classified.kind === 'PAGE') {
+        pageToken = unifiedToken;
+      } else {
+        userToken = unifiedToken;
+        if (classified.kind === 'SYSTEM_USER') detectedSystemUser = true;
+      }
     }
 
     const warnings: string[] = [];
@@ -181,7 +228,7 @@ export class MetaChannelVerificationService {
         this.graphGet('/me', userToken, { fields: 'id,name' }),
         this.graphGet('/me/permissions', userToken),
         this.graphGet('/me/accounts', userToken, { fields: 'id,name,category,tasks,picture{url}', limit: '50' }),
-        this.inspectDebugToken(orgId, userToken, input.configId),
+        precheckedDebug ? Promise.resolve(precheckedDebug) : this.inspectDebugToken(orgId, userToken, input.configId),
       ]);
       if (!meRes.ok) {
         throw new UnauthorizedException(sanitizeGraphError(meRes.body, 'Invalid Meta User Access Token.'));
@@ -192,6 +239,9 @@ export class MetaChannelVerificationService {
         if (!debugInfo.isValid) {
           throw new UnauthorizedException('Meta User Access Token is no longer valid.');
         }
+        if (debugInfo.type === 'SYSTEM_USER') detectedSystemUser = true;
+        detectedMetaType = debugInfo.type ?? detectedMetaType;
+        if (debugInfo.isNeverExpiring) isNeverExpiring = true;
         expiresAt = debugInfo.expiresAt;
         dataAccessExpiresAt = debugInfo.dataAccessExpiresAt;
         for (const s of debugInfo.scopes) grantedScopes.add(s);
@@ -220,7 +270,7 @@ export class MetaChannelVerificationService {
       const targetPath = pageId ? `/${encodeURIComponent(pageId)}` : '/me';
       const [pageRes, debugInfo] = await Promise.all([
         this.graphGet(targetPath, pageToken, { fields: 'id,name,category,tasks,picture{url}' }),
-        this.inspectDebugToken(orgId, pageToken, input.configId),
+        precheckedDebug && !userToken ? Promise.resolve(precheckedDebug) : this.inspectDebugToken(orgId, pageToken, input.configId),
       ]);
       if (!pageRes.ok || !pageRes.body?.id) {
         throw new UnauthorizedException(sanitizeGraphError(pageRes.body, 'Invalid Meta Page Access Token.'));
@@ -232,6 +282,8 @@ export class MetaChannelVerificationService {
         if (!debugInfo.isValid) {
           throw new UnauthorizedException('Meta Page Access Token is no longer valid.');
         }
+        detectedMetaType = debugInfo.type ?? detectedMetaType;
+        if (debugInfo.isNeverExpiring) isNeverExpiring = true;
         expiresAt = debugInfo.expiresAt ?? expiresAt;
         dataAccessExpiresAt = debugInfo.dataAccessExpiresAt ?? dataAccessExpiresAt;
         for (const s of debugInfo.scopes) grantedScopes.add(s);
@@ -264,7 +316,9 @@ export class MetaChannelVerificationService {
 
     return {
       valid: anyValid,
-      tokenKind: userToken && pageToken ? 'BOTH' : userToken ? 'USER' : 'PAGE',
+      tokenKind: userToken && pageToken ? 'BOTH' : detectedSystemUser ? 'SYSTEM_USER' : userToken ? 'USER' : 'PAGE',
+      metaTokenType: detectedMetaType,
+      isNeverExpiring,
       identity,
       expiresAt,
       dataAccessExpiresAt,
@@ -286,19 +340,30 @@ export class MetaChannelVerificationService {
     actorId: string,
     input: {
       pageId?: string;
+      accessToken?: string;
       pageAccessToken?: string;
       userAccessToken?: string;
       configId?: string;
     },
   ) {
-    const userToken = input.userAccessToken?.trim() || '';
-    const directPageToken = input.pageAccessToken?.trim() || '';
+    const unifiedToken = input.accessToken?.trim() || '';
+    let userToken = input.userAccessToken?.trim() || '';
+    let directPageToken = input.pageAccessToken?.trim() || '';
     const requestedPageId = input.pageId?.trim() || '';
-    if (!userToken && !directPageToken) {
-      throw new BadRequestException('Provide a Meta Page Access Token or a User Access Token with a Page ID.');
+    if (!unifiedToken && !userToken && !directPageToken) {
+      throw new BadRequestException('Provide a Meta System User Token, Page Access Token, or User Access Token.');
     }
     if (requestedPageId && !SAFE_ID.test(requestedPageId)) {
       throw new BadRequestException('Invalid Facebook Page ID format.');
+    }
+
+    if (unifiedToken && !userToken && !directPageToken) {
+      const classified = await this.classifySingleToken(orgId, unifiedToken, input.configId);
+      if (classified.kind === 'PAGE') {
+        directPageToken = unifiedToken;
+      } else {
+        userToken = unifiedToken;
+      }
     }
 
     let resolvedPageToken = directPageToken;
@@ -351,9 +416,12 @@ export class MetaChannelVerificationService {
     if (debugInfo && !debugInfo.isValid) {
       throw new UnauthorizedException('Resolved Facebook Page Access Token is not valid.');
     }
-    const expiresInSeconds = debugInfo?.expiresAtUnix && debugInfo.expiresAtUnix > Math.floor(Date.now() / 1000)
-      ? debugInfo.expiresAtUnix - Math.floor(Date.now() / 1000)
-      : 59 * 24 * 60 * 60;
+    const isNeverExpiring = debugInfo?.isNeverExpiring === true;
+    const expiresInSeconds = isNeverExpiring
+      ? 10 * 365 * 24 * 60 * 60
+      : debugInfo?.expiresAtUnix && debugInfo.expiresAtUnix > Math.floor(Date.now() / 1000)
+        ? debugInfo.expiresAtUnix - Math.floor(Date.now() / 1000)
+        : 59 * 24 * 60 * 60;
 
     const grantedScopes = debugInfo?.scopes ?? [];
     const canPublish = resolvedPage.canPublish || grantedScopes.includes('pages_manage_posts');
@@ -365,7 +433,9 @@ export class MetaChannelVerificationService {
       type: 'text' as const,
       value: JSON.stringify({
         connectionMethod: 'MANUAL_TOKEN',
-        tokenKind: directPageToken ? 'PAGE' : 'USER_DERIVED_PAGE',
+        tokenKind: directPageToken ? 'PAGE' : debugInfo?.type === 'SYSTEM_USER' ? 'SYSTEM_USER_DERIVED_PAGE' : 'USER_DERIVED_PAGE',
+        metaTokenType: debugInfo?.type ?? null,
+        isNeverExpiring,
         connectedBy: actorId,
         lastVerifiedAt: new Date().toISOString(),
         expiresAt: debugInfo?.expiresAt ?? null,

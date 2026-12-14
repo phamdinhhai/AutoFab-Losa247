@@ -78,6 +78,8 @@ export function DriveConnectionCard() {
   const connected = !!connection.data?.accountEmail;
   const healthMessage = connection.data?.healthCode === 'DRIVE_DISCONNECTED'
     ? t('drive_disconnected_notice', 'Google Drive is disconnected. Existing Drive file references remain protected until you reconnect.')
+    : connection.data?.healthCode === 'DRIVE_ROOT_RECHECK_REQUIRED'
+    ? t('drive_root_recheck_required', 'Google Drive was reconnected. Click "Check folder access" to verify workspace permissions.')
     : connection.data?.rootAccess === 'READ_ONLY'
     ? t('drive_folder_read_only', 'This folder is read-only. Restore write access and check again.')
     : connection.data?.healthCode === 'DRIVE_ROOT_NOT_PRIVATE'
@@ -120,7 +122,18 @@ export function DriveConnectionCard() {
         }
         window.location.assign(url);
       } else {
-        await connection.mutate(await response.json(), { revalidate: false });
+        let nextData: DriveConnection = await response.json();
+        if (
+          (action === 'root/prepare' || action === 'root/select') &&
+          nextData?.rootAccess === 'WRITABLE' &&
+          !nextData?.managedFoldersReady
+        ) {
+          const initRes = await fetch(connectionPath + '/folders/initialize', { method: 'POST' }).catch(() => null);
+          if (initRes?.ok) {
+            nextData = await initRes.json().catch(() => nextData);
+          }
+        }
+        await connection.mutate(nextData, { revalidate: false });
         if (action === 'root/select') setCustomRootId('');
       }
     } catch {
@@ -225,7 +238,22 @@ export function DriveConnectionCard() {
 
   return (
     <section className="flex flex-col gap-3 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
-      <h3 className="font-semibold">Google Drive</h3>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">Google Drive</h3>
+        {connection.data?.configured && (
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <span className={`rounded-full px-2 py-0.5 border ${connected ? 'border-positive/40 bg-positive/10 text-positive' : 'border-newTableBorder text-newTableText'}`}>
+              1. {t('drive_step_oauth', 'Account')}
+            </span>
+            <span className={`rounded-full px-2 py-0.5 border ${connection.data.rootAccess === 'WRITABLE' ? 'border-positive/40 bg-positive/10 text-positive' : 'border-newTableBorder text-newTableText'}`}>
+              2. {t('drive_step_root', 'Workspace folder')}
+            </span>
+            <span className={`rounded-full px-2 py-0.5 border ${connection.data.managedFoldersReady && connection.data.managedUploadReady ? 'border-positive/40 bg-positive/10 text-positive' : 'border-newTableBorder text-newTableText'}`}>
+              3. {t('drive_step_managed', 'Managed folders & Picker')}
+            </span>
+          </div>
+        )}
+      </div>
       {connection.isLoading && <p role="status">{t('loading', 'Loading…')}</p>}
       {(error || connection.error) && <p role="alert" className="text-dangerText">{t('drive_connection_error', 'Could not complete the Google Drive request.')}</p>}
       {connection.data && !connection.data.configured && (

@@ -6,7 +6,7 @@ import { deleteDialog } from '@postmill-ai/react/helpers/delete.dialog';
 import clsx from 'clsx';
 import Image from 'next/image';
 import SafeImage from '@postmill-ai/react/helpers/safe.image';
-import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
+import { useAgentActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { PickPlatformCopilotBridge } from '@postmill-ai/frontend/components/launches/copilot-bridges';
 import { useStateCallback } from '@postmill-ai/react/helpers/use.state.callback';
 import { timer } from '@postmill-ai/helpers/utils/timer';
@@ -152,8 +152,8 @@ export const PickPlatforms: FC<{
     [selectedIntegrations, integrations, setSelectedAccounts, onChange]
   );
   // CopilotKit readable/action registration lives in a bridge mounted only
-  // when an AI provider is configured (the provider isn't mounted otherwise).
-  const aiActive = useAiActive();
+  // when the agent runtime is active (the provider isn't mounted otherwise).
+  const agentActive = useAgentActive();
   if (hide) {
     return null;
   }
@@ -161,7 +161,7 @@ export const PickPlatforms: FC<{
     <div
       className={clsx('flex select-none', props.singleSelect && 'gap-[10px]')}
     >
-      {aiActive && (
+      {agentActive && (
         <PickPlatformCopilotBridge
           isMain={isMain}
           integrations={integrations}

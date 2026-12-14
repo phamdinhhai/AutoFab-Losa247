@@ -19,6 +19,9 @@ interface Models {
   imageModel: string | null;
   suggestedTextModel: string;
   suggestedImageModel: string;
+  budgetConfigured?: boolean;
+  dailyCapUsd?: number | null;
+  monthlyCapUsd?: number | null;
 }
 
 interface Execution {
@@ -40,6 +43,7 @@ export interface CoreAiPanelProps {
   dirty: boolean;
   captionRework?: { slotId: string; reviewId: string; reason?: string | null };
   imageRework?: { slotId: string; reviewId: string; reason?: string | null };
+  onSaveDraft?: () => Promise<boolean>;
   onApply: (text: string, executionId: string) => Promise<boolean>;
   onAttach: (file: { id: string; name: string; path: string; mime?: string; kind: 'image' }) => void;
 }
@@ -56,7 +60,7 @@ function useStudioModels(allowed: boolean) {
   });
 }
 
-export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionRework, imageRework, onApply, onAttach }: CoreAiPanelProps) {
+export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionRework, imageRework, onSaveDraft, onApply, onAttach }: CoreAiPanelProps) {
   const t = useT();
   const fetch = useFetch();
   const permissions = usePermissions();
@@ -116,7 +120,15 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionR
       const value = await response.json().catch(() => null);
       if (!response.ok) {
         if (response.status >= 400 && response.status < 500) pending.current = null;
-        setMessage(value?.code === 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE' ? imageStorageUnavailable : failure);
+        if (value?.code === 'AI_IMAGE_DRIVE_STORAGE_UNAVAILABLE') {
+          setMessage(imageStorageUnavailable);
+        } else if (value?.code === 'AI_BUDGET_REQUIRED') {
+          setMessage(t('studio_ai_budget_required', 'Set a daily or monthly AI budget cap in Settings before running paid AI requests.'));
+        } else if (value?.code === 'AI_BUDGET_EXCEEDED') {
+          setMessage(t('studio_ai_budget_exceeded', 'Organization AI budget cap reached. Increase the cap in Settings to continue.'));
+        } else {
+          setMessage(failure);
+        }
         return;
       }
       if (!value?.id || typeof value.status !== 'string') throw new Error();
@@ -202,6 +214,14 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionR
     {models && <p className="text-sm text-newTableText">{models.enabled && models.credentialConfigured
       ? [models.textModel, models.imageModel].filter(Boolean).join(' · ') || t('studio_ai_models_required', 'Select verified text and image models.')
       : t('studio_ai_not_configured', 'AI is unavailable for this workspace. Configure it in Settings or continue manually.')}</p>}
+    {models?.enabled && models.credentialConfigured && models.budgetConfigured === false && (
+      <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-textColor">
+        <span>{t('studio_ai_budget_required', 'Set a daily or monthly AI budget cap in Settings before running paid AI requests.')}</span>
+        <Link href="/integrations-hub" className="font-semibold underline">
+          {t('studio_ai_set_budget_now', 'Set AI Budget →')}
+        </Link>
+      </div>
+    )}
     {canConfigure && models && <details>
       <summary className="cursor-pointer text-sm">{t('studio_ai_model_settings', 'Task models')}</summary>
       <div className="mt-3 grid gap-3 md:grid-cols-2">
@@ -213,7 +233,34 @@ export function CoreAiPanel({ draft, content, brandId, disabled, dirty, captionR
     <div className="grid gap-4 md:grid-cols-2">
       <div className="flex flex-col gap-3">
         <Textarea disableForm name="studio-ai-instructions" label={t('studio_ai_text_instruction', 'Text instructions')} aria-label={t('studio_ai_text_instruction', 'Text instructions')} maxLength={4096} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-        {(!draft || dirty) && <p className="text-sm text-newTableText">{t('studio_ai_save_first', 'Save the current draft before requesting contextual text suggestions.')}</p>}
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { key: 'hook', label: t('studio_preset_hook', 'Improve hook'), prompt: t('studio_preset_hook_prompt', 'Rewrite the opening hook to immediately grab Facebook readers in the first 2 lines.') },
+            { key: 'professional', label: t('studio_preset_tone', 'Professional tone'), prompt: t('studio_preset_tone_prompt', 'Refine the tone to be clear, trustworthy, and aligned with our brand voice.') },
+            { key: 'shorten', label: t('studio_preset_shorten', 'Shorten'), prompt: t('studio_preset_shorten_prompt', 'Make the post tighter, punchier, and easier to scan on mobile.') },
+            { key: 'cta', label: t('studio_preset_cta', 'Stronger CTA'), prompt: t('studio_preset_cta_prompt', 'Add a clear, engaging call-to-action at the end to drive comments or inbox messages.') },
+          ].map((preset) => (
+            <button
+              key={preset.key}
+              type="button"
+              disabled={disabled || busy}
+              onClick={() => setInstructions(preset.prompt)}
+              className="rounded-full border border-newTableBorder bg-newBgColor px-2.5 py-1 text-xs text-newTableText hover:border-btnPrimary hover:text-textColor disabled:opacity-50"
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+        {(!draft || dirty) && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm text-newTableText">{t('studio_ai_save_first', 'Save the current draft before requesting contextual text suggestions.')}</p>
+            {onSaveDraft && (
+              <Button secondary disabled={disabled || busy} onClick={() => void onSaveDraft()}>
+                {t('studio_ai_save_draft_now', 'Save draft now')}
+              </Button>
+            )}
+          </div>
+        )}
         <div className="flex flex-wrap gap-2">
           <Button disabled={disabled || !draft || dirty || uncertain || !instructions.trim()} loading={busy} onClick={() => generateText('AI_DRAFT')}>{t('studio_ai_suggest_text', 'Suggest text')}</Button>
           <Button secondary disabled={disabled || !draft || dirty || uncertain || !instructions.trim()} loading={busy} onClick={() => generateText('AI_REFINE')}>{t('studio_ai_suggest_refinement', 'Suggest a revision')}</Button>

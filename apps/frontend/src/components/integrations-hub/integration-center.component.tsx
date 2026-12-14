@@ -85,6 +85,7 @@ export const IntegrationCenterComponent: FC = () => {
   const [platformSearch, setPlatformSearch] = useState('');
   const [selectedPlatform, setSelectedPlatform] = useState<'facebook' | 'instagram' | 'drive' | 'ai' | 'clipper'>('facebook');
   const [selectedIntent, setSelectedIntent] = useState<'publish' | 'research' | 'analytics'>('publish');
+  const [metaAuthMode, setMetaAuthMode] = useState<'token' | 'oauth'>('token');
 
   const channels = useMemo(
     () => integrationsData || [],
@@ -381,36 +382,89 @@ export const IntegrationCenterComponent: FC = () => {
                   </button>
                 ))}
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-[10px]">
-                {selectedIntent === 'publish' && canManageChannels && (
+              {selectedIntent === 'publish' && canManageChannels && selectedPlatform === 'facebook' && (
+                <div className="flex flex-col gap-[12px]">
+                  <div className="flex flex-wrap gap-[8px]">
+                    <button
+                      type="button"
+                      onClick={() => setMetaAuthMode('token')}
+                      className={`rounded-full border px-[14px] py-[6px] text-[12px] font-[600] transition-colors ${
+                        metaAuthMode === 'token'
+                          ? 'border-btnPrimary bg-btnPrimary text-white'
+                          : 'border-newTableBorder bg-newBgColorInner text-textColor hover:bg-boxHover/60'
+                      }`}
+                    >
+                      {t('meta_method_system_token', 'System User / Page Token (Recommended)')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMetaAuthMode('oauth')}
+                      className={`rounded-full border px-[14px] py-[6px] text-[12px] font-[600] transition-colors ${
+                        metaAuthMode === 'oauth'
+                          ? 'border-btnPrimary bg-btnPrimary text-white'
+                          : 'border-newTableBorder bg-newBgColorInner text-textColor hover:bg-boxHover/60'
+                      }`}
+                    >
+                      {t('meta_method_oauth', 'Facebook OAuth Login')}
+                    </button>
+                  </div>
+
+                  {metaAuthMode === 'token' ? (
+                    <MetaManualTokenPanel defaultExpanded onConnected={() => mutateIntegrations()} />
+                  ) : (
+                    <div className="rounded-[12px] border border-newTableBorder bg-newBgColorInner p-[14px] flex flex-wrap items-center justify-between gap-[10px]">
+                      <div className="max-w-[560px]">
+                        <div className="text-[13px] font-[600] text-textColor">
+                          {t('meta_oauth_card_title', 'Interactive Facebook OAuth Login')}
+                        </div>
+                        <p className="text-[12px] text-newTableText mt-[2px]">
+                          {t(
+                            'meta_oauth_card_desc',
+                            'Supports Classic Facebook Login (leave Config ID blank) or Facebook Login for Business (with Config ID configured in Channel Settings).',
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-[10px]">
+                        <Link href="/settings/channels" className="text-[12px] font-[600] underline">
+                          {t('integ_configure_facebook_app', 'Configure Facebook App (App ID and Secret)')}
+                        </Link>
+                        <Button onClick={addChannel}>
+                          {t('integ_continue_oauth', 'Continue OAuth Connection')}
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {selectedIntent === 'publish' && canManageChannels && selectedPlatform === 'instagram' && (
+                <div className="flex flex-wrap items-center justify-end gap-[10px]">
                   <Link href="/settings/channels" className="text-[13px] font-[600] underline">
                     {t('integ_configure_facebook_app', 'Configure Facebook App (App ID and Secret)')}
                   </Link>
-                )}
-                {selectedIntent === 'publish' && canManageChannels && (
                   <Button onClick={addChannel}>
                     {t('integ_continue_oauth', 'Continue OAuth Connection')}
                   </Button>
-                )}
-                {selectedIntent === 'research' && (
+                </div>
+              )}
+              {selectedIntent === 'research' && (
+                <div className="flex flex-wrap items-center justify-end gap-[10px]">
                   <Link
                     href="/competitors?tab=sources"
                     className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
                   >
                     {t('integ_open_sources_setup', 'Open Competitor Sources →')}
                   </Link>
-                )}
-                {selectedIntent === 'analytics' && (
+                </div>
+              )}
+              {selectedIntent === 'analytics' && (
+                <div className="flex flex-wrap items-center justify-end gap-[10px]">
                   <Link
                     href="/analytics"
                     className="inline-flex h-[38px] items-center rounded-full bg-btnPrimary px-[18px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover"
                   >
                     {t('integ_open_analytics', 'Open Performance Analytics →')}
                   </Link>
-                )}
-              </div>
-              {selectedPlatform === 'facebook' && canManageChannels && (
-                <MetaManualTokenPanel onConnected={() => mutateIntegrations()} />
+                </div>
               )}
             </>
           ) : selectedPlatform === 'drive' ? (

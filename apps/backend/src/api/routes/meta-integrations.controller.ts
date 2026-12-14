@@ -22,6 +22,11 @@ class MetaVerifyTokensDto {
   @IsOptional()
   @IsString()
   @MaxLength(4096)
+  accessToken?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
   userAccessToken?: string;
 
   @IsOptional()
@@ -45,6 +50,11 @@ class MetaConnectTokenDto {
   @IsString()
   @MaxLength(128)
   pageId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  accessToken?: string;
 
   @IsOptional()
   @IsString()

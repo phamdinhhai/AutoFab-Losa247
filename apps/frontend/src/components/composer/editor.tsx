@@ -37,7 +37,7 @@ import { MultiFileComponent } from '@postmill-ai/frontend/components/files/file.
 import { UpDownArrow } from '@postmill-ai/frontend/components/launches/up.down.arrow';
 import { deleteDialog } from '@postmill-ai/react/helpers/delete.dialog';
 import { useExistingData } from '@postmill-ai/frontend/components/launches/helpers/use.existing.data';
-import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
+import { useAgentActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 import { EditorCopilotBridge } from '@postmill-ai/frontend/components/launches/copilot-bridges';
 import { GhostCompletion } from '@postmill-ai/frontend/components/composer/ghost-completion/ghost-completion.extension';
 import { useGhostCompletion } from '@postmill-ai/frontend/components/composer/ghost-completion/use-ghost-completion';
@@ -225,9 +225,9 @@ export const EditorWrapper: FC<{
     [internal, items, current, setInternalValue, setGlobalValue]
   );
 
-  // CopilotKit context is only mounted when an AI provider is configured; the
+  // CopilotKit context is only mounted when the agent runtime is active; the
   // readable/action registration lives in a bridge rendered only when active.
-  const aiActive = useAiActive();
+  const agentActive = useAgentActive();
 
   const changeValue = useCallback(
     (index: number) => (value: string) => {
@@ -362,7 +362,7 @@ export const EditorWrapper: FC<{
             'bg-newSettings rounded-[12px]'
         )}
       >
-      {aiActive && <EditorCopilotBridge items={items} setValue={setValue} />}
+      {agentActive && <EditorCopilotBridge items={items} setValue={setValue} />}
       {isCreateSet && current !== 'global' && (
         <>
           <div className="text-center absolute w-full h-full left-0 top-0 items-center justify-center flex z-101 flex-col gap-[16px]">

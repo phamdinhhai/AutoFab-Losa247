@@ -19,6 +19,7 @@ vi.mock('@postmill-ai/react/helpers/variable.context', () => ({
 }));
 vi.mock('@postmill-ai/frontend/components/layout/use-ai-active', () => ({
   useAiActive: () => aiActive,
+  useAgentActive: () => aiActive,
 }));
 
 import { CopilotProvider } from './copilot.provider';

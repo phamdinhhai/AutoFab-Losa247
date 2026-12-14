@@ -4,7 +4,7 @@ import { FC, ReactNode } from 'react';
 import { CopilotKit } from '@copilotkit/react-core';
 import { csrfHeader } from '@postmill-ai/helpers/utils/csrf.header';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
-import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
+import { useAgentActive } from '@postmill-ai/frontend/components/layout/use-ai-active';
 
 /**
  * Mounts the CopilotKit runtime provider ONLY when the org has an active AI
@@ -27,9 +27,9 @@ import { useAiActive } from '@postmill-ai/frontend/components/layout/use-ai-acti
  */
 export const CopilotProvider: FC<{ children: ReactNode }> = ({ children }) => {
   const { backendUrl } = useVariables();
-  const aiActive = useAiActive();
+  const agentActive = useAgentActive();
 
-  if (!aiActive) {
+  if (!agentActive) {
     return <>{children}</>;
   }
 

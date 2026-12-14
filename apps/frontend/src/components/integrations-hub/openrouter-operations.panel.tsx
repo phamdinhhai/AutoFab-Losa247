@@ -58,6 +58,9 @@ export const OpenRouterOperationsPanel: FC<OpenRouterOperationsPanelProps> = ({
   const fetch = useFetch();
   const [selectedText, setSelectedText] = useState('');
   const [selectedImage, setSelectedImage] = useState('');
+  const [dailyCapInput, setDailyCapInput] = useState('');
+  const [monthlyCapInput, setMonthlyCapInput] = useState('');
+  const [savingBudget, setSavingBudget] = useState(false);
   const [saving, setSaving] = useState(false);
   const [reconcilingId, setReconcilingId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ error: boolean; text: string } | null>(null);
@@ -82,6 +85,44 @@ export const OpenRouterOperationsPanel: FC<OpenRouterOperationsPanelProps> = ({
 
   const effectiveText = selectedText || models.data?.textModel || models.data?.suggestedTextModel || '';
   const effectiveImage = selectedImage || models.data?.imageModel || models.data?.suggestedImageModel || '';
+  const effectiveDailyCap = dailyCapInput !== '' ? dailyCapInput : models.data?.dailyCapUsd != null ? String(models.data.dailyCapUsd) : '5';
+  const effectiveMonthlyCap = monthlyCapInput !== '' ? monthlyCapInput : models.data?.monthlyCapUsd != null ? String(models.data.monthlyCapUsd) : '50';
+
+  const handleSaveBudget = async () => {
+    const dailyCap = effectiveDailyCap.trim() ? Number(effectiveDailyCap) : null;
+    const monthlyCap = effectiveMonthlyCap.trim() ? Number(effectiveMonthlyCap) : null;
+    if (
+      (dailyCap !== null && (!Number.isFinite(dailyCap) || dailyCap <= 0)) ||
+      (monthlyCap !== null && (!Number.isFinite(monthlyCap) || monthlyCap <= 0)) ||
+      (dailyCap === null && monthlyCap === null)
+    ) {
+      setFeedback({
+        error: true,
+        text: t('openrouter_budget_invalid', 'Enter a positive daily or monthly USD budget cap.'),
+      });
+      return;
+    }
+    setSavingBudget(true);
+    setFeedback(null);
+    try {
+      const res = await fetch('/settings/ai/budget', {
+        method: 'PUT',
+        body: JSON.stringify({ dailyCap, monthlyCap, alertThresholdPct: 0.8 }),
+      });
+      if (!res.ok) {
+        throw new Error(t('ai_org_budget_save_failed', 'Failed to save organization budget'));
+      }
+      await models.mutate();
+      setFeedback({ error: false, text: t('ai_org_budget_saved', 'Organization budget saved') });
+    } catch (err) {
+      setFeedback({
+        error: true,
+        text: err instanceof Error ? err.message : t('ai_org_budget_save_failed', 'Failed to save organization budget'),
+      });
+    } finally {
+      setSavingBudget(false);
+    }
+  };
 
   const handleSaveModels = async () => {
     if (!effectiveText || !effectiveImage) return;
@@ -169,6 +210,48 @@ export const OpenRouterOperationsPanel: FC<OpenRouterOperationsPanelProps> = ({
           />
         )}
       </div>
+
+      {canUpdateConfig && models.data?.credentialConfigured && (
+        <div className="rounded-[10px] border border-newTableBorder bg-newBgColorInner p-[12px] flex flex-col gap-[8px]">
+          <div className="flex flex-wrap items-center justify-between gap-[6px]">
+            <div className="text-[12px] font-[600] text-textColor">
+              {t('openrouter_budget_step_title', 'Step 2: Organization AI Budget Cap (Required for paid AI calls)')}
+            </div>
+            {!models.data.budgetConfigured && (
+              <span className="text-[11px] text-amber-600 dark:text-amber-400">
+                {t('openrouter_budget_unlock_hint', 'Save a daily/monthly limit to unlock AI suggestions and image generation.')}
+              </span>
+            )}
+          </div>
+          <div className="grid grid-cols-1 gap-[8px] sm:grid-cols-3 items-end">
+            <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
+              {t('openrouter_daily_cap_usd', 'Daily cap (USD)')}
+              <input
+                type="number"
+                min="0.5"
+                step="0.5"
+                value={effectiveDailyCap}
+                onChange={(e) => setDailyCapInput(e.target.value)}
+                className={selectClass}
+              />
+            </label>
+            <label className="flex flex-col gap-[4px] text-[12px] font-[500]">
+              {t('openrouter_monthly_cap_usd', 'Monthly cap (USD)')}
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={effectiveMonthlyCap}
+                onChange={(e) => setMonthlyCapInput(e.target.value)}
+                className={selectClass}
+              />
+            </label>
+            <Button secondary type="button" loading={savingBudget} onClick={() => void handleSaveBudget()}>
+              {t('openrouter_save_budget', 'Save AI Budget')}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {canUpdateConfig && models.data?.credentialConfigured && (
         <div className="grid grid-cols-1 gap-[10px] md:grid-cols-2">
