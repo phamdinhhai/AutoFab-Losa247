@@ -4,6 +4,8 @@ import { FC } from 'react';
 import dayjs from 'dayjs';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { getTimezone } from '@postmill-ai/frontend/components/layout/set.timezone';
 import { StreakComponent } from '@postmill-ai/frontend/components/layout/streak.component';
 import { Button } from '@postmill-ai/react/form/button';
@@ -26,6 +28,10 @@ export const DashboardHeader: FC<DashboardHeaderProps> = ({
   const router = useRouter();
   const user = useUser();
   const t = useT();
+  const permissions = usePermissions();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
+  const canCreatePost = !permissions.isResolved || permissions.hasPermission('posts', 'create');
+  const canCreateCampaign = !permissions.isResolved || permissions.hasPermission('campaigns', 'create');
 
   const firstName =
     user?.profile?.name?.trim().split(/\s+/)[0] ||
@@ -61,24 +67,29 @@ export const DashboardHeader: FC<DashboardHeaderProps> = ({
             {t('daily_brief', 'Daily Brief')}
           </Button>
         )}
-        <Button
-          onClick={() => router.push('/posts/post')}
-          className="px-[12px]"
-          aria-label={t('new_post_aria', 'New post')}
-        >
-          + {t('new_post', 'New Post')}
-        </Button>
-        <Button
-          secondary
-          onClick={() => router.push('/campaigns?new=1')}
-          className="px-[12px]"
-          aria-label={t('new_campaign_aria', 'New campaign')}
-        >
-          + {t('new_campaign', 'New Campaign')}
-        </Button>
-        {/* Two ways to make a design, so the button is a menu rather than a
+        {canCreatePost && (
+          <Button
+            onClick={() => router.push(marketingCore ? '/studio' : '/posts/post')}
+            className="px-[12px]"
+            aria-label={t('new_post_aria', 'New post')}
+          >
+            + {t('new_post', 'New Post')}
+          </Button>
+        )}
+        {canCreateCampaign && (
+          <Button
+            secondary
+            onClick={() => router.push('/campaigns?new=1')}
+            className="px-[12px]"
+            aria-label={t('new_campaign_aria', 'New campaign')}
+          >
+            + {t('new_campaign', 'New Campaign')}
+          </Button>
+        )}
+        {!marketingCore && (
+        /* Two ways to make a design, so the button is a menu rather than a
             guess at which one you wanted. Same secondary-button look as its
-            neighbours — KebabMenu supplies the menu behaviour. */}
+            neighbours — KebabMenu supplies the menu behaviour. */
         <KebabMenu
           ariaLabel={t('new_design_aria', 'New design')}
           align="left"
@@ -103,6 +114,7 @@ export const DashboardHeader: FC<DashboardHeaderProps> = ({
             },
           ]}
         />
+        )}
         <CustomizePopover sections={sections} />
       </div>
     </div>

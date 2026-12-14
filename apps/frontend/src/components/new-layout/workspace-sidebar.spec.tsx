@@ -48,4 +48,34 @@ describe('WorkspaceSidebar', () => {
     fireEvent.click(screen.getByLabelText('Collapse sidebar'));
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
+
+  it('renders the 4 canonical Marketing Core navigation groups with 9 destinations', () => {
+    vi.stubEnv('NEXT_PUBLIC_PRODUCT_PROFILE', 'MARKETING_CORE');
+    try {
+      render(<WorkspaceSidebar collapsed={false} onToggleCollapse={vi.fn()} />);
+
+      expect(screen.getByText('Workbench')).toBeDefined();
+      expect(screen.getByText('Strategy')).toBeDefined();
+      expect(screen.getByText('Execution')).toBeDefined();
+      expect(screen.getByText('Management')).toBeDefined();
+
+      const navLinks = screen.getByRole('navigation').querySelectorAll('a');
+      expect(Array.from(navLinks).map((a) => a.getAttribute('href'))).toEqual([
+        '/dashboard',
+        '/competitors',
+        '/brands',
+        '/campaigns',
+        '/library',
+        '/approvals',
+        '/posts',
+        '/analytics',
+        '/settings',
+      ]);
+      // /studio highlights its parent Execution -> Content Production (/library)
+      const libraryLink = screen.getByTitle('Content Library');
+      expect(libraryLink.className).toContain('bg-boxFocused');
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
 });

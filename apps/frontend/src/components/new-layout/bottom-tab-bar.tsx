@@ -4,7 +4,7 @@ import { FC, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
-import { useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
+import { isMarketingCoreNavigation, useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -16,6 +16,7 @@ import { MenuItemRow } from './menu-item-row';
 // primary items are rendered alphabetically (Analytics, Campaigns, Media). Everything
 // else — including Schedule — goes into the "More" sheet.
 const PRIMARY_PATHS = ['/dashboard', '/analytics', '/campaigns', '/media'];
+const MARKETING_CORE_PRIMARY_PATHS = ['/dashboard', '/campaigns', '/library', '/approvals'];
 
 const MoreIcon = (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -67,7 +68,10 @@ export const BottomTabBar: FC = () => {
   };
 
   const all = [...firstMenu, ...secondMenu].filter(visible).map(resolve);
-  const primary = (PRIMARY_PATHS.map((p) => all.find((i) => i.path === p)).filter(
+  const activePrimaryPaths = isMarketingCoreNavigation(user?.productProfile)
+    ? MARKETING_CORE_PRIMARY_PATHS
+    : PRIMARY_PATHS;
+  const primary = (activePrimaryPaths.map((p) => all.find((i) => i.path === p)).filter(
     Boolean
   ) as any[]).sort((a, b) => a.name.localeCompare(b.name));
   const homePrimaryIndex = primary.findIndex((i) => i.path === '/dashboard');

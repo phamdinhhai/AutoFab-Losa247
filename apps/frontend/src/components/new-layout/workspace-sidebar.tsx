@@ -1,10 +1,10 @@
 'use client';
 
-import { FC } from 'react';
+import { FC, ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import clsx from 'clsx';
-import { useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
+import { isMarketingCoreNavigation, useMenuItem } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
@@ -14,17 +14,26 @@ import { Wordmark } from './wordmark';
 interface WorkspaceSidebarProps {
   collapsed: boolean;
   onToggleCollapse: () => void;
+  createAction?: ReactNode;
 }
 
 export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
   collapsed,
   onToggleCollapse,
+  createAction,
 }) => {
   const pathname = usePathname();
   const user = useUser();
   const permissions = usePermissions();
   const t = useT();
-  const { groups = [] } = useMenuItem();
+  const { groups = [] } = useMenuItem(user?.productProfile);
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
+  const canCreateAny =
+    !permissions.isResolved ||
+    permissions.hasPermission('posts', 'create') ||
+    permissions.hasPermission('campaigns', 'create') ||
+    permissions.hasPermission('media', 'create') ||
+    permissions.hasPermission('channels', 'manage');
 
   const roleBadge = permissions.isSuperAdmin
     ? t('role_super_admin', 'Super Admin')
@@ -94,19 +103,23 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
         </div>
       )}
 
-      {(user as any)?.orgId && (
+      {canCreateAny && (createAction || ((user as any)?.orgId && !marketingCore)) && (
         <div className={clsx('px-[12px] pt-[12px] pb-[4px]', collapsed && 'flex justify-center')}>
-          <Link
-            href="/studio"
-            title={t('workspace_quick_create', 'Create new')}
-            className={clsx(
-              'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-btnPrimary text-white font-[600] text-[13px] shadow-xs hover:bg-btnPrimaryHover transition-colors',
-              collapsed ? 'h-[42px] w-[42px]' : 'h-[44px] w-full px-[16px] justify-start',
-            )}
-          >
-            <span className="text-[18px] leading-none font-[500]">+</span>
-            {!collapsed && <span>{t('workspace_quick_create', 'Create new')}</span>}
-          </Link>
+          {createAction ? (
+            createAction
+          ) : (
+            <Link
+              href="/studio"
+              title={t('workspace_quick_create', 'Create new')}
+              className={clsx(
+                'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-btnPrimary text-white font-[600] text-[13px] shadow-xs hover:bg-btnPrimaryHover transition-colors',
+                collapsed ? 'h-[42px] w-[42px]' : 'h-[44px] w-full px-[16px] justify-start',
+              )}
+            >
+              <span className="text-[18px] leading-none font-[500]">+</span>
+              {!collapsed && <span>{t('workspace_quick_create', 'Create new')}</span>}
+            </Link>
+          )}
         </div>
       )}
 

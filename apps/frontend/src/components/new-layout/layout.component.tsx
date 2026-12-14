@@ -79,9 +79,58 @@ const retiredSettings = [
 ];
 
 function marketingCoreRouteFallback(path: string) {
-  if (path === '/posts/post') return '/studio';
+  if (path === '/posts/post' || path.startsWith('/posts/post/')) return '/studio';
   if (path === '/media' || path.startsWith('/media/')) return '/files';
   if (retiredSettings.some((route) => path === route || path.startsWith(route + '/'))) return '/settings';
+  return null;
+}
+
+function marketingCoreBreadcrumb(
+  path: string,
+  t: ReturnType<typeof useT>,
+): { parentHref: string; parentLabel: string; currentLabel: string } | null {
+  if (path === '/my-work' || path.startsWith('/my-work/')) {
+    return {
+      parentHref: '/dashboard',
+      parentLabel: t('home', 'Home'),
+      currentLabel: t('my_work_title', 'My Work'),
+    };
+  }
+  if (path === '/briefs' || path.startsWith('/briefs/')) {
+    return {
+      parentHref: '/campaigns',
+      parentLabel: t('campaigns', 'Campaigns'),
+      currentLabel: t('brief_library', 'Content briefs'),
+    };
+  }
+  if (path === '/studio' || path.startsWith('/studio/')) {
+    return {
+      parentHref: '/library',
+      parentLabel: t('nav_content_library', 'Content Library'),
+      currentLabel: t('nav_ai_studio', 'AI Content Studio'),
+    };
+  }
+  if (path === '/files' || path.startsWith('/files/')) {
+    return {
+      parentHref: '/library',
+      parentLabel: t('nav_content_library', 'Content Library'),
+      currentLabel: t('files', 'Media Library'),
+    };
+  }
+  if (path === '/integrations-hub' || path.startsWith('/integrations-hub/')) {
+    return {
+      parentHref: '/settings',
+      parentLabel: t('settings', 'Settings'),
+      currentLabel: t('nav_integrations', 'Integration Center'),
+    };
+  }
+  if (path === '/automation' || path.startsWith('/automation/')) {
+    return {
+      parentHref: '/settings',
+      parentLabel: t('settings', 'Settings'),
+      currentLabel: t('nav_automation', 'Automation Center'),
+    };
+  }
   return null;
 }
 
@@ -170,6 +219,47 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
           keywords: item.keywords,
         })),
       ),
+      ...(marketingCoreNavigation ? [
+        ...(canCreatePost ? [
+          {
+            id: 'nav-my-work',
+            label: t('my_work_title', 'My Work'),
+            section: t('nav_group_workbench', 'Workbench'),
+            href: '/my-work',
+            keywords: 'my work assigned tasks slots viec cua toi',
+          },
+          {
+            id: 'nav-briefs',
+            label: t('brief_library', 'Content briefs'),
+            section: t('nav_group_strategy', 'Strategy'),
+            href: '/briefs',
+            keywords: 'briefs strategy research ke hoach',
+          },
+          {
+            id: 'nav-files',
+            label: t('files', 'Media Library'),
+            section: t('nav_group_execution', 'Execution'),
+            href: '/files',
+            keywords: 'files media drive images videos thu vien media',
+          },
+        ] : []),
+        ...((!permissions.isResolved || permissions.hasPermission('settings', 'read')) ? [
+          {
+            id: 'nav-integrations-hub',
+            label: t('nav_integrations', 'Integration Center'),
+            section: t('nav_group_management', 'Management'),
+            href: '/integrations-hub',
+            keywords: 'integrations facebook drive openrouter clipper ket noi',
+          },
+          {
+            id: 'nav-automation',
+            label: t('nav_automation', 'Automation Center'),
+            section: t('nav_group_management', 'Management'),
+            href: '/automation',
+            keywords: 'automation rules schedule tu dong hoa',
+          },
+        ] : []),
+      ] : []),
       ...(canCreatePost ? [{
         id: 'quick-new-post',
         label: t('new_post', 'New Post'),
@@ -185,7 +275,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
         keywords: 'ai writer generate content',
       }] : []),
     ],
-    [canCreatePost, marketingCoreNavigation, navGroups, t],
+    [canCreatePost, marketingCoreNavigation, navGroups, permissions, t],
   );
   const canCompleteSetup =
     permissions.isSuperAdmin || permissions.isOwner || permissions.isAdmin;
@@ -274,6 +364,11 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                     <WorkspaceSidebar
                       collapsed={sidebarCollapsed}
                       onToggleCollapse={toggleSidebar}
+                      createAction={
+                        marketingCoreNavigation ? (
+                          <CreateMenu variant="sidebar" collapsed={sidebarCollapsed} />
+                        ) : undefined
+                      }
                     />
                     <div className="flex-1 min-w-0 flex flex-col blurMe">
                       <header className="sticky top-0 z-40 flex h-[60px] items-center justify-between gap-[12px] border-b border-newTableBorder bg-newBgColorInner/95 px-[16px] lg:px-[24px] backdrop-blur-xs">
@@ -335,7 +430,7 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                               <AttachToFeedbackIcon />
                             </div>
                           </div>
-                          <CreateMenu />
+                          {!marketingCoreNavigation && <CreateMenu />}
                           <div className="flex items-center justify-center w-[34px] h-[34px]">
                             <NotificationComponent />
                           </div>
@@ -345,6 +440,27 @@ export const LayoutComponent = ({ children }: { children: ReactNode }) => {
                         </div>
                       </header>
                       <main className="flex-1 min-w-0">
+                        {marketingCoreNavigation && !routeFallback && (() => {
+                          const crumb = marketingCoreBreadcrumb(pathname, t);
+                          if (!crumb) return null;
+                          return (
+                            <nav
+                              aria-label={t('breadcrumb', 'Breadcrumb')}
+                              className="flex items-center gap-[6px] border-b border-newTableBorder/60 bg-newBgColor px-[16px] lg:px-[24px] py-[8px] text-[12px] text-newTableText"
+                            >
+                              <Link
+                                href={crumb.parentHref}
+                                className="font-[500] text-btnPrimaryAccent hover:underline"
+                              >
+                                {crumb.parentLabel}
+                              </Link>
+                              <span aria-hidden="true">/</span>
+                              <span className="font-[600] text-textColor truncate">
+                                {crumb.currentLabel}
+                              </span>
+                            </nav>
+                          );
+                        })()}
                         {routeFallback ? (
                           <div data-testid="profile-route-unavailable" className="m-4 rounded-xl border border-newTableBorder bg-newBgColorInner p-4">
                             <h1 className="text-lg font-semibold">{t('profile_route_unavailable', 'This feature is unavailable in this workspace')}</h1>
@@ -458,6 +574,30 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
         </svg>
         {t('new_post', 'New Post')}
       </a>}
+      {marketingCoreNavigation && canCreate('posts') && <Link
+        href="/briefs"
+        role="menuitem"
+        onClick={onSelect}
+        className={createMenuRow}
+      >
+        <svg
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+          <polyline points="14 2 14 8 20 8" />
+          <line x1="16" y1="13" x2="8" y2="13" />
+          <line x1="16" y1="17" x2="8" y2="17" />
+        </svg>
+        {t('brief_new', 'New brief')}
+      </Link>}
       {marketingCoreNavigation && canCreate('media') && <Link
         href="/files"
         role="menuitem"
@@ -599,7 +739,10 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
   );
 };
 
-const CreateMenu = () => {
+const CreateMenu: React.FC<{ variant?: 'header' | 'sidebar'; collapsed?: boolean }> = ({
+  variant = 'header',
+  collapsed = false,
+}) => {
   const t = useT();
   const permissions = usePermissions();
   const [open, setOpen] = useState(false);
@@ -627,8 +770,10 @@ const CreateMenu = () => {
     }
   }, [open]);
 
+  const isSidebar = variant === 'sidebar';
+
   return (
-    <div className="relative" ref={ref}>
+    <div className={clsx('relative', isSidebar && !collapsed && 'w-full')} ref={ref}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
@@ -636,39 +781,56 @@ const CreateMenu = () => {
         aria-haspopup={true}
         aria-label={t('create_new', 'Create new')}
         title={t('create_new', 'Create new')}
-        className="flex items-center gap-[5px] h-[34px] px-[10px] rounded-[8px] bg-btnPrimary text-white hover:bg-btnPrimaryHover transition-colors text-[12px] font-[600]"
+        className={
+          isSidebar
+            ? clsx(
+                'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-btnPrimary text-white font-[600] text-[13px] shadow-xs hover:bg-btnPrimaryHover transition-colors',
+                collapsed ? 'h-[42px] w-[42px]' : 'h-[44px] w-full px-[16px] justify-between',
+              )
+            : 'flex items-center gap-[5px] h-[34px] px-[10px] rounded-[8px] bg-btnPrimary text-white hover:bg-btnPrimaryHover transition-colors text-[12px] font-[600]'
+        }
       >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="12" y1="5" x2="12" y2="19" />
-          <line x1="5" y1="12" x2="19" y2="12" />
-        </svg>
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+        <span className="inline-flex items-center gap-[8px]">
+          <svg
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <line x1="12" y1="5" x2="12" y2="19" />
+            <line x1="5" y1="12" x2="19" y2="12" />
+          </svg>
+          {isSidebar && !collapsed && (
+            <span>{t('workspace_quick_create', 'Create new')}</span>
+          )}
+        </span>
+        {(!isSidebar || !collapsed) && (
+          <svg
+            width="12"
+            height="12"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        )}
       </button>
       {open && (
         <div
-          className="absolute right-0 top-[40px] w-[210px] bg-newBgColorInner border border-newTableBorder rounded-[8px] shadow-lg z-300 py-[4px]"
+          className={clsx(
+            'absolute w-[224px] bg-newBgColorInner border border-newTableBorder rounded-[10px] shadow-lg z-300 py-[4px]',
+            isSidebar ? 'left-0 top-[48px]' : 'right-0 top-[40px]',
+          )}
           role="menu"
         >
           <CreateMenuItems

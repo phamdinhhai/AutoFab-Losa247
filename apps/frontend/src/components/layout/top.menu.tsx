@@ -19,7 +19,7 @@ export interface MenuItemInterface {
 }
 
 export interface WorkspaceNavGroup {
-  key: 'workspace' | 'research' | 'operations' | 'performance' | 'system';
+  key: 'workspace' | 'workbench' | 'strategy' | 'execution' | 'management' | 'research' | 'operations' | 'performance' | 'system';
   label: string;
   items: MenuItemInterface[];
 }
@@ -28,8 +28,15 @@ export const isMarketingCoreNavigation = (profile?: RuntimeProductProfile) =>
   (profile ?? process.env.NEXT_PUBLIC_PRODUCT_PROFILE) === 'MARKETING_CORE';
 
 const marketingWorkspacePaths = [
-  '/dashboard', '/brands', '/competitors', '/campaigns', '/library',
-  '/approvals', '/posts', '/analytics', '/integrations-hub', '/settings',
+  '/dashboard',
+  '/competitors',
+  '/brands',
+  '/campaigns',
+  '/library',
+  '/approvals',
+  '/posts',
+  '/analytics',
+  '/settings',
 ];
 
 export const useMenuItem = (profile?: RuntimeProductProfile) => {
@@ -314,11 +321,28 @@ export const useMenuItem = (profile?: RuntimeProductProfile) => {
       .map((p) => byPath(p))
       .filter((i): i is MenuItemInterface => Boolean(i && visibleCheck(i)));
 
-  const groups: WorkspaceNavGroup[] = (marketingCoreNavigation ? [{
-    key: 'workspace' as const,
-    label: t('nav_group_workspace', 'Workspace'),
-    items: pick(marketingWorkspacePaths),
-  }] : [
+  const groups: WorkspaceNavGroup[] = (marketingCoreNavigation ? [
+    {
+      key: 'workbench' as const,
+      label: t('nav_group_workbench', 'Workbench'),
+      items: pick(['/dashboard']),
+    },
+    {
+      key: 'strategy' as const,
+      label: t('nav_group_strategy', 'Strategy'),
+      items: pick(['/competitors', '/brands', '/campaigns']),
+    },
+    {
+      key: 'execution' as const,
+      label: t('nav_group_execution', 'Execution'),
+      items: pick(['/library', '/approvals', '/posts']),
+    },
+    {
+      key: 'management' as const,
+      label: t('nav_group_management', 'Management'),
+      items: pick(['/analytics', '/settings']),
+    },
+  ] : [
     {
       key: 'workspace',
       label: t('nav_group_workspace', 'Workspace'),

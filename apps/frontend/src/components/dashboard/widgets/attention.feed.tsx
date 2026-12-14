@@ -7,6 +7,8 @@ import { useToaster } from '@postmill-ai/react/toaster/toaster';
 import { EmptyState, TabSkeleton } from '@postmill-ai/frontend/components/analytics/kit/states';
 import { Button } from '@postmill-ai/react/form/button';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import {
   ANALYTICS_USAGE_HREF,
   MEDIA_QUEUE_HREF,
@@ -40,7 +42,14 @@ const severityIconBg: Record<string, string> = {
  * Returns `null` when there is genuinely nowhere to go, so the caller can omit
  * the button rather than push `'#'` and appear broken.
  */
-const kindLink = (item: AttentionItemDto): string | null => {
+const kindLink = (item: AttentionItemDto, marketingCore = false): string | null => {
+  if (marketingCore) {
+    if (item.kind === 'budget') return '/integrations-hub';
+    if (item.kind === 'failed-media-jobs' || item.kind === 'unread-comments') return null;
+    if (item.kind === 'schedule-gaps') return '/studio';
+    if (item.kind === 'pending-approvals') return '/approvals';
+    if (item.kind === 'channel-health') return '/integrations-hub';
+  }
   // Two kinds override the backend link. The backend now emits these same
   // destinations, but `/dashboard/attention` is Redis-cached, so payloads
   // pointing at `/billing` (no usage UI), `/settings?tab=ai` (no budget UI) and
@@ -51,19 +60,25 @@ const kindLink = (item: AttentionItemDto): string | null => {
   // Otherwise the backend usually knows something more specific than the kind
   // does — a particular campaign, a dated composer slot. This used to be
   // discarded for five of the eight kinds.
-  if (item.link) return canonicalPath(item.link);
+  if (item.link) {
+    const resolved = canonicalPath(item.link);
+    if (marketingCore && (resolved === '/posts/post' || resolved.startsWith('/posts/post?'))) {
+      return '/studio';
+    }
+    return resolved;
+  }
 
   switch (item.kind) {
     case 'failed-posts':
       return '/posts';
     case 'channel-health':
-      return '/settings/channels';
+      return marketingCore ? '/integrations-hub' : '/settings/channels';
     case 'pending-approvals':
-      return '/campaigns';
+      return marketingCore ? '/approvals' : '/campaigns';
     case 'unread-comments':
       return '/replies';
     case 'schedule-gaps':
-      return '/posts/post';
+      return marketingCore ? '/studio' : '/posts/post';
     case 'anomalies':
       return '/analytics?tab=insights';
     default:
@@ -90,16 +105,17 @@ const ChevronIcon: FC<{ open: boolean }> = ({ open }) => (
 
 const AttentionRow: FC<{
   item: AttentionItemDto;
+  marketingCore?: boolean;
   onRetry?: (postId: string) => Promise<void>;
   onDismiss?: (anomalyId: string) => Promise<void>;
-}> = ({ item, onRetry, onDismiss }) => {
+}> = ({ item, marketingCore = false, onRetry, onDismiss }) => {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [working, setWorking] = useState(false);
   const toaster = useToaster();
   const t = useT();
 
-  const href = kindLink(item);
+  const href = kindLink(item, marketingCore);
 
   const payloadPosts = item.action?.payload?.posts as
     | Array<{ id: string; channelName?: string; content?: string; error?: string }>
@@ -288,12 +304,20 @@ const AllClear: FC = () => {
 
 export const AttentionFeed: FC = () => {
   const { data, isLoading, retryPost, dismissAnomaly } = useAttention();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
 
   if (isLoading) {
     return <TabSkeleton variant="list" />;
   }
 
-  const items = data?.items ?? [];
+  const rawItems = data?.items ?? [];
+  const items = marketingCore
+    ? rawItems.filter(
+        (item) =>
+          item.kind !== 'unread-comments' && item.kind !== 'failed-media-jobs',
+      )
+    : rawItems;
 
   if (items.length === 0) {
     return <AllClear />;
@@ -310,6 +334,7 @@ export const AttentionFeed: FC = () => {
         <AttentionRow
           key={item.id}
           item={item}
+          marketingCore={marketingCore}
           onRetry={item.kind === 'failed-posts' ? retryPost : undefined}
           onDismiss={item.kind === 'anomalies' ? dismissAnomaly : undefined}
         />

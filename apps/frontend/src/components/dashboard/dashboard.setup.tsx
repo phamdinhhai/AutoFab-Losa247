@@ -7,6 +7,8 @@ import { useIntegrationList } from '@postmill-ai/frontend/components/launches/he
 import { useDashboardSummary } from './hooks/useDashboardSummary';
 import { SectionCard } from './kit/section-card';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 
 const DISMISS_KEY = 'onboarding_dismissed';
 const DISMISS_EVENT = 'onboarding-dismiss-change';
@@ -43,6 +45,8 @@ export const DashboardSetup: FC = () => {
   const router = useRouter();
   const { data: integrations } = useIntegrationList();
   const { data: summary } = useDashboardSummary();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const t = useT();
   const dismissedRaw = useSyncExternalStore(
     subscribeDismissed,
@@ -52,45 +56,79 @@ export const DashboardSetup: FC = () => {
   const dismissed = parseDismissed(dismissedRaw);
 
   const SETUP_STEPS = useMemo(
-    () => [
-      {
-        key: 'ai',
-        label: t('setup_step_ai_label', 'Connect an AI (LLM) Provider'),
-        hint: 'OpenAI, Anthropic, DeepSeek',
-        href: '/settings/ai/llm-providers',
-      },
-      {
-        key: 'media',
-        label: t('setup_step_media_label', 'Connect an AI Media Provider'),
-        hint: 'OpenAI, Replicate, Luma',
-        href: '/settings/content/ai-media',
-      },
-      {
-        key: 'storage',
-        label: t('setup_step_storage_label', 'Connect a Storage Provider'),
-        hint: 'AWS S3, Cloudflare R2, Backblaze B2',
-        href: '/settings/storage/providers',
-      },
-      {
-        key: 'channel',
-        label: t('setup_step_channel_label', 'Connect a Social Channel'),
-        hint: 'Instagram, TikTok, YouTube',
-        href: '/settings/channels',
-      },
-      {
-        key: 'post',
-        label: t('setup_step_post_label', 'Create your First Post'),
-        hint: t('setup_step_post_hint', 'Craft, review, publish'),
-        href: '/posts',
-      },
-      {
-        key: 'team',
-        label: t('setup_step_team_label', 'Invite a Team Member'),
-        hint: t('setup_step_team_hint', 'Colleague, Contractor, Client'),
-        href: '/settings/team',
-      },
-    ],
-    [t]
+    () =>
+      marketingCore
+        ? [
+            {
+              key: 'storage',
+              label: t('setup_step_storage_label', 'Connect a Storage Provider'),
+              hint: 'Google Drive & Picker',
+              href: '/integrations-hub',
+            },
+            {
+              key: 'channel',
+              label: t('setup_step_channel_label', 'Connect a Social Channel'),
+              hint: 'Facebook Page',
+              href: '/integrations-hub',
+            },
+            {
+              key: 'ai',
+              label: t('setup_step_ai_label', 'Connect an AI (LLM) Provider'),
+              hint: 'OpenRouter BYOK',
+              href: '/integrations-hub',
+            },
+            {
+              key: 'post',
+              label: t('setup_step_post_label', 'Create your First Post'),
+              hint: t('setup_step_post_hint', 'Craft, review, publish'),
+              href: '/studio',
+            },
+            {
+              key: 'team',
+              label: t('setup_step_team_label', 'Invite a Team Member'),
+              hint: t('setup_step_team_hint', 'Colleague, Contractor, Client'),
+              href: '/settings/team',
+            },
+          ]
+        : [
+            {
+              key: 'ai',
+              label: t('setup_step_ai_label', 'Connect an AI (LLM) Provider'),
+              hint: 'OpenAI, Anthropic, DeepSeek',
+              href: '/settings/ai/llm-providers',
+            },
+            {
+              key: 'media',
+              label: t('setup_step_media_label', 'Connect an AI Media Provider'),
+              hint: 'OpenAI, Replicate, Luma',
+              href: '/settings/content/ai-media',
+            },
+            {
+              key: 'storage',
+              label: t('setup_step_storage_label', 'Connect a Storage Provider'),
+              hint: 'AWS S3, Cloudflare R2, Backblaze B2',
+              href: '/settings/storage/providers',
+            },
+            {
+              key: 'channel',
+              label: t('setup_step_channel_label', 'Connect a Social Channel'),
+              hint: 'Instagram, TikTok, YouTube',
+              href: '/settings/channels',
+            },
+            {
+              key: 'post',
+              label: t('setup_step_post_label', 'Create your First Post'),
+              hint: t('setup_step_post_hint', 'Craft, review, publish'),
+              href: '/posts',
+            },
+            {
+              key: 'team',
+              label: t('setup_step_team_label', 'Invite a Team Member'),
+              hint: t('setup_step_team_hint', 'Colleague, Contractor, Client'),
+              href: '/settings/team',
+            },
+          ],
+    [marketingCore, t]
   );
 
   const steps: Record<string, boolean> = useMemo(() => ({

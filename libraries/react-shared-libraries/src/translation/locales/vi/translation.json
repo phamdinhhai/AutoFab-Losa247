@@ -7270,5 +7270,10 @@
   "x": "X",
   "you_can_close_this_window": "Bạn có thể đóng cửa sổ này và thử lại.",
   "save_draft": "Lưu bản nháp",
-  "nav_integrations_hub": "Trung tâm Tích hợp"
+  "nav_integrations_hub": "Trung tâm Tích hợp",
+  "nav_group_workbench": "Bàn làm việc",
+  "nav_group_strategy": "Chiến lược",
+  "nav_group_execution": "Sản xuất & Phân phối",
+  "nav_group_management": "Quản trị",
+  "breadcrumb": "Đường dẫn"
 }

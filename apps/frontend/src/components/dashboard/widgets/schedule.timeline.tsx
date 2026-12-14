@@ -7,6 +7,8 @@ import { useSchedule } from '../hooks/useSchedule';
 import { EmptyState, TabSkeleton } from '@postmill-ai/frontend/components/analytics/kit/states';
 import { ChannelAvatar } from '@postmill-ai/frontend/components/analytics/kit/channel-avatar';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 
 interface UpcomingPost {
   id: string;
@@ -22,11 +24,17 @@ interface ScheduleTimelineProps {
 
 const ComposerFillButton: FC<{ date: string }> = ({ date }) => {
   const router = useRouter();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const t = useT();
   return (
     <button
       type="button"
-      onClick={() => router.push(`/posts/post?date=${date}T10:00:00`)}
+      onClick={() =>
+        router.push(
+          marketingCore ? `/studio?draft=new` : `/posts/post?date=${date}T10:00:00`,
+        )
+      }
       className="mt-[8px] inline-flex items-center justify-center min-h-[40px] px-[12px] py-[8px] text-[12px] font-medium rounded-[6px] bg-btnPrimary text-white hover:bg-btnPrimary/90 transition-colors"
     >
       {t('fill_button', 'Fill')}

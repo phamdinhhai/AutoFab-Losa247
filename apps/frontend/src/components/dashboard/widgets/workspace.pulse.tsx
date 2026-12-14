@@ -5,6 +5,8 @@ import Link from 'next/link';
 import useSWR from 'swr';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { WorkspaceKpiCard } from '@postmill-ai/frontend/components/ui/kpi-card';
 
@@ -20,6 +22,8 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
   const fetch = useFetch();
   const t = useT();
   const permissions = usePermissions();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
 
   const canReadPosts =
     !permissions.isResolved || permissions.hasPermission('posts', 'read');
@@ -43,7 +47,14 @@ export const WorkspacePulse: FC<WorkspacePulseProps> = ({
   } = useSWR<{
     items?: Array<{ id: string }>;
     policy?: { requirePostApproval: boolean };
-  }>(canReadPosts ? '/posts/approvals?status=pending' : null, fetchJson);
+  }>(
+    canReadPosts
+      ? marketingCore
+        ? '/content-drafts/reviews?status=PENDING&page=0'
+        : '/posts/approvals?status=pending'
+      : null,
+    fetchJson,
+  );
 
   const {
     data: competitorItems,
