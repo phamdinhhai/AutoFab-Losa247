@@ -12,7 +12,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import type { Request } from 'express';
-import { ApiTags } from '@nestjs/swagger';
+import { ApiExcludeEndpoint, ApiTags } from '@nestjs/swagger';
 import { Organization, User } from '@prisma/client';
 import { GetOrgFromRequest } from '@postmill-ai/nestjs-libraries/user/org.from.request';
 import { GetUserFromRequest } from '@postmill-ai/nestjs-libraries/user/user.from.request';
@@ -321,6 +321,7 @@ export class CompetitorsController {
   // --- Research Insights ---
 
   @Get('/insights')
+  @ApiExcludeEndpoint()
   @RequirePermission('posts', 'read')
   listInsights(
     @GetOrgFromRequest() org: Organization,
@@ -334,6 +335,7 @@ export class CompetitorsController {
   }
 
   @Post('/insights')
+  @ApiExcludeEndpoint()
   @RequirePermission('posts', 'create')
   createInsight(
     @GetOrgFromRequest() org: Organization,
@@ -344,6 +346,7 @@ export class CompetitorsController {
   }
 
   @Post('/insights/:id/verify')
+  @ApiExcludeEndpoint()
   @RequirePermission('posts', 'update')
   verifyInsight(
     @GetOrgFromRequest() org: Organization,
@@ -355,6 +358,7 @@ export class CompetitorsController {
   }
 
   @Delete('/insights/:id')
+  @ApiExcludeEndpoint()
   @RequirePermission('posts', 'delete')
   deleteInsight(
     @GetOrgFromRequest() org: Organization,

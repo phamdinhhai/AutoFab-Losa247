@@ -1,5 +1,5 @@
 'use client';
 
-export const ChromeExtensionComponent = () => {
+export const ChromeExtensionComponent = (): null => {
   return null;
 };
