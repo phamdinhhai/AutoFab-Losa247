@@ -7,6 +7,7 @@ import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
 import { useVariables } from '@postmill-ai/react/helpers/variable.context';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { useDashboardSummary } from '@postmill-ai/frontend/components/dashboard/hooks/useDashboardSummary';
 import {
   SETTINGS_SECTION_ORDER,
@@ -69,6 +70,7 @@ export const SettingsIndexComponent: React.FC = () => {
   const t = useT();
   const user = useUser();
   const permissions = usePermissions();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const { isGeneral, billingEnabled } = useVariables();
   // One request for the whole page, and it's already warm from /dashboard.
   const { data: summary } = useDashboardSummary();
@@ -178,6 +180,79 @@ export const SettingsIndexComponent: React.FC = () => {
           />
         </div>
       </div>
+
+      {marketingCore && !searchQuery.trim() && (
+        <section className="flex flex-col gap-[12px]">
+          <h2 className="text-[11px] font-[600] uppercase tracking-[0.14em] text-newTableText">
+            {t('system_pillars_heading', 'System Operations & Integrations')}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-[10px]">
+            <Link
+              href="/integrations-hub"
+              className="group flex flex-col gap-[6px] rounded-[16px] border border-btnPrimary/30 bg-boxFocused/30 p-[18px] hover:border-btnPrimary/60 transition-all"
+            >
+              <span className="text-[14px] font-[600] text-textColor">
+                {t('nav_integrations', 'Integration Center')} →
+              </span>
+              <span className="text-[12px] leading-[1.5] text-newTableText">
+                {t(
+                  'system_pillar_integrations_desc',
+                  'Canonical home for Facebook Pages, Google Drive & Picker, OpenRouter AI models, and Chrome Clipper keys.',
+                )}
+              </span>
+            </Link>
+            {(!permissions.isResolved || permissions.hasPermission('autopost', 'read')) && (
+              <Link
+                href="/automation"
+                className="group flex flex-col gap-[6px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px] hover:border-btnPrimary/50 hover:bg-boxHover/40 transition-all"
+              >
+                <span className="text-[14px] font-[600] text-textColor">
+                  {t('nav_automation', 'Automation Center')} →
+                </span>
+                <span className="text-[12px] leading-[1.5] text-newTableText">
+                  {t(
+                    'system_pillar_automation_desc',
+                    'Manage recurring competitor source sync schedules and automated draft rules in one canonical place.',
+                  )}
+                </span>
+              </Link>
+            )}
+            <div className="flex flex-col gap-[8px] rounded-[16px] border border-newTableBorder bg-newBgColorInner p-[18px]">
+              <span className="text-[14px] font-[600] text-textColor">
+                {t('system_pillar_operations', 'Operations, Usage & Audit')}
+              </span>
+              <span className="text-[12px] leading-[1.5] text-newTableText">
+                {t(
+                  'system_pillar_operations_desc',
+                  'Inspect storage custody, AI execution receipts, organization backups, and audit logs.',
+                )}
+              </span>
+              <div className="flex flex-wrap gap-[8px] pt-[2px] text-[12px] font-[600]">
+                {permissions.hasPermission('ai-config', 'read') && (
+                  <Link href="/library?view=ai" className="text-btnPrimaryAccent hover:underline">
+                    {t('system_ops_ai_receipts', 'AI Receipts')}
+                  </Link>
+                )}
+                {permissions.hasPermission('storage-config', 'manage') && (
+                  <>
+                    <Link href="/settings/storage/usage" className="text-btnPrimaryAccent hover:underline">
+                      {t('system_ops_storage_usage', 'Storage Usage')}
+                    </Link>
+                    <Link href="/settings/storage/audit" className="text-btnPrimaryAccent hover:underline">
+                      {t('system_ops_audit_log', 'Audit Log')}
+                    </Link>
+                  </>
+                )}
+                {permissions.role === 'owner' && (
+                  <Link href="/settings/data" className="text-btnPrimaryAccent hover:underline">
+                    {t('data_export', 'Organization export')}
+                  </Link>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
 
       {items.length === 0 && (
         <div className="rounded-[16px] border border-dashed border-newTableBorder bg-newBgColorInner p-[24px] text-[13px] text-newTableText">

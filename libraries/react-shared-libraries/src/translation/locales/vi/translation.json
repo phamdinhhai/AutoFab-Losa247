@@ -7358,5 +7358,15 @@
   "distribution_reconcile_failed": "Không thể đối soát biên lai xuất bản.",
   "group_dist_name_url_required": "Vui lòng nhập tên Group và đường link.",
   "group_dist_target_saved": "Đã lưu Facebook Group mục tiêu.",
-  "group_dist_target_deleted": "Đã xóa Facebook Group mục tiêu."
+  "group_dist_target_deleted": "Đã xóa Facebook Group mục tiêu.",
+  "system_pillars_heading": "Vận hành Hệ thống & Tích hợp",
+  "system_pillar_integrations_desc": "Nơi duy nhất để kết nối và kiểm tra Facebook Page, Google Drive & Picker, OpenRouter AI và khóa Chrome Clipper.",
+  "system_pillar_automation_desc": "Quản lý tập trung lịch đồng bộ nguồn đối thủ và các quy tắc tự động sinh bản nháp.",
+  "system_pillar_operations": "Vận hành, Lưu trữ & Nhật ký Kiểm toán",
+  "system_pillar_operations_desc": "Theo dõi dung lượng lưu trữ, biên lai chạy AI, bản sao lưu tổ chức và nhật ký kiểm toán.",
+  "system_ops_ai_receipts": "Biên lai AI",
+  "system_ops_storage_usage": "Dung lượng lưu trữ",
+  "system_ops_audit_log": "Nhật ký kiểm toán",
+  "analytics_published_packages_title": "Gói bài Facebook đã xuất bản & Bài học hiệu suất",
+  "analytics_published_packages_desc": "Chỉ số đồng bộ từ Meta phân tách rõ dữ liệu chưa có (—) với giá trị bằng 0. Biến bài hiệu quả thành Brief nội dung mới."
 }

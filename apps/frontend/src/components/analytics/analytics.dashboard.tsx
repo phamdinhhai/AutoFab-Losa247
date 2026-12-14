@@ -28,6 +28,9 @@ import { UsageTab } from './views/usage.tab';
 import { PostAnalyticsDrawer } from './post-analytics.drawer';
 import { useT } from '@postmill-ai/react/translation/get.transation.service.client';
 import { OverflowTabs } from '@postmill-ai/frontend/components/ui/overflow-tabs';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
+import { useDraftReviews } from '@postmill-ai/frontend/components/studio/draft-review-panel';
 
 function getDefaultFrom(): string {
   return dayjs().subtract(30, 'day').format('YYYY-MM-DD');
@@ -65,8 +68,20 @@ const useAnalyticsCampaigns = () => {
 
 export const AnalyticsDashboard: FC = () => {
   const t = useT();
+  const user = useUser();
+  const marketingCore = isMarketingCoreNavigation(user?.productProfile);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { data: publishedDraftReviews } = useDraftReviews(null, 0, 'APPROVED', marketingCore, 'PACKAGE');
+  const publishedPackages = useMemo(
+    () =>
+      (publishedDraftReviews?.items || []).filter(
+        (r) =>
+          r.receipt &&
+          (r.receipt.status === 'PROVIDER_VERIFIED' || r.receipt.status === 'MANUAL_REPORTED'),
+      ),
+    [publishedDraftReviews],
+  );
 
   const from = searchParams.get('from') || getDefaultFrom();
   const to = searchParams.get('to') || getDefaultTo();
@@ -338,9 +353,10 @@ export const AnalyticsDashboard: FC = () => {
   // Inline on desktop; on mobile the first three stay inline and the rest fold
   // into the ⋮ menu (OverflowTabs). Without it "Watchlist" and "Usage" were
   // clipped off the right edge with the scrollbar suppressed — unreachable.
-  const tabItems = (
-    ['overview', 'channels', 'posts', 'insights', 'shortlinks', 'watchlist', 'usage'] as const
-  ).map((key) => ({ key, label: tabLabels[key] }));
+  const tabKeys = marketingCore
+    ? (['overview', 'channels', 'posts', 'insights', 'watchlist'] as const)
+    : (['overview', 'channels', 'posts', 'insights', 'shortlinks', 'watchlist', 'usage'] as const);
+  const tabItems = tabKeys.map((key) => ({ key, label: tabLabels[key] }));
 
   return (
     <ErrorBoundary>
@@ -361,7 +377,7 @@ export const AnalyticsDashboard: FC = () => {
             onCampaignsChange={handleCampaignsChange}
             exportSlot={
               <div className="flex items-center gap-[8px]">
-                <ShareButton />
+                {!marketingCore && <ShareButton />}
                 <ExportButton
                   from={from}
                   to={to}
@@ -406,6 +422,65 @@ export const AnalyticsDashboard: FC = () => {
             className="mb-[16px]"
           />
 
+          {marketingCore && (tab === 'posts' || tab === 'insights') && publishedPackages.length > 0 && (
+            <section className="mb-[16px] rounded-[14px] border border-newTableBorder bg-newBgColorInner p-[16px] flex flex-col gap-[10px]">
+              <div className="flex flex-wrap items-center justify-between gap-[8px]">
+                <div>
+                  <h3 className="text-[14px] font-[600] text-textColor">
+                    {t('analytics_published_packages_title', 'Published Facebook Packages & Performance Learning')}
+                  </h3>
+                  <p className="text-[12px] text-newTableText">
+                    {t(
+                      'analytics_published_packages_desc',
+                      'Synced Meta metrics distinguish unavailable fields (—) from actual zero (0). Turn winning posts into grounded Content Briefs.',
+                    )}
+                  </p>
+                </div>
+                <Link href="/briefs" className="text-[12px] font-[600] text-btnPrimaryAccent hover:underline">
+                  {t('brief_library', 'Content briefs')} →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-[8px] md:grid-cols-2">
+                {publishedPackages.slice(0, 6).map((rev) => {
+                  const m = rev.receipt?.metrics;
+                  const fmt = (v: number | null | undefined) =>
+                    typeof v === 'number' && Number.isFinite(v) ? v.toLocaleString() : '—';
+                  return (
+                    <div
+                      key={rev.id}
+                      className="rounded-[10px] border border-newTableBorder bg-newBgColor p-[12px] flex flex-col gap-[6px]"
+                    >
+                      <p className="text-[13px] text-textColor line-clamp-2">{rev.content}</p>
+                      <div className="flex flex-wrap gap-[10px] text-[11px] text-newTableText">
+                        <span>{t('intel_metric_likes', 'Likes')}: <strong>{fmt(m?.likes)}</strong></span>
+                        <span>{t('intel_metric_comments', 'Comments')}: <strong>{fmt(m?.comments)}</strong></span>
+                        <span>{t('intel_metric_shares', 'Shares')}: <strong>{fmt(m?.shares)}</strong></span>
+                      </div>
+                      <div className="flex items-center justify-between pt-[2px]">
+                        {rev.receipt?.url ? (
+                          <a
+                            href={rev.receipt.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[11px] text-newTableText hover:text-textColor underline"
+                          >
+                            {t('open', 'Open')} ↗
+                          </a>
+                        ) : <span />}
+                        <Link
+                          href={`/approvals?reviewId=${encodeURIComponent(rev.id)}`}
+                          className="text-[12px] font-[600] text-btnPrimaryAccent hover:underline"
+                        >
+                          {t('learning_brief_open_btn', 'Create Performance Learning Brief')} →
+                        </Link>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           {showEmptyBlock && (
             <div className="flex flex-col items-center justify-center py-[48px] px-[24px] mb-[16px] bg-newBgColorInner border border-newTableBorder rounded-[12px]">
               <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-newTableText mb-[16px]">
@@ -420,7 +495,7 @@ export const AnalyticsDashboard: FC = () => {
                 {t('analytics_empty_desc', 'Analytics appears after your first scheduled collection (requires connected channels and background jobs configured).')}
               </div>
               <Link
-                href="/settings/channels"
+                href={marketingCore ? '/integrations-hub' : '/settings/channels'}
                 className="inline-flex items-center gap-[8px] px-[16px] py-[8px] bg-btnPrimary text-white text-[13px] font-[500] rounded-[8px] hover:opacity-90 transition-opacity"
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
