@@ -270,6 +270,12 @@ export class ContentDraftsController {
     return this.drafts.myWork(org.id, user.id);
   }
 
+  @Get('/production-overview')
+  @RequirePermission('posts', 'read')
+  productionOverview(@GetOrgFromRequest() org: Organization) {
+    return this.drafts.productionOverview(org.id);
+  }
+
   @Get('/ai-models')
   @RequirePermission('ai-config', 'read')
   studioAiModels(@GetOrgFromRequest() org: Organization) {

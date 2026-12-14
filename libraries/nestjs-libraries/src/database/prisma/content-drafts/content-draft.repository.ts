@@ -324,6 +324,28 @@ export class ContentDraftRepository {
     return { assignedSlots, needsRevision, pendingReviews };
   }
 
+  async listProductionOverview(organizationId: string) {
+    return this.prisma.campaignItem.findMany({
+      where: {
+        organizationId,
+        entityType: 'FACEBOOK_PLAN',
+        campaign: { organizationId, deletedAt: null, archived: false },
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+      take: 60,
+      include: {
+        campaign: { select: { id: true, name: true } },
+        componentSlots: {
+          where: { archivedAt: null },
+          orderBy: [{ position: 'asc' }],
+          include: {
+            selectedReview: { select: { id: true, status: true, reason: true } },
+          },
+        },
+      },
+    });
+  }
+
   findReview(organizationId: string, draftId: string, id: string) {
     return this.prisma.contentDraftReview.findFirst({
       where: { organizationId, draftId, id, draft: { organizationId } },

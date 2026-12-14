@@ -2,7 +2,9 @@
 
 import { FC, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { isMarketingCoreNavigation } from '../layout/top.menu';
+import { ProductionViewsPanel } from './production-views.panel';
 import useSWR from 'swr';
 import { expandPostsList } from '@postmill-ai/helpers/utils/posts.list.minify';
 import { useFetch } from '@postmill-ai/helpers/utils/custom.fetch';
@@ -91,6 +93,10 @@ function formatRelativeDate(
 
 export const ContentLibraryComponent: FC = () => {
   const t = useT();
+  const searchParams = useSearchParams();
+  const rawView = searchParams.get('view');
+  const productionView: 'human' | 'ai' | 'hybrid' | null =
+    rawView === 'human' || rawView === 'ai' || rawView === 'hybrid' ? rawView : null;
   const textDraftsEnabled = isMarketingCoreNavigation(useUser()?.productProfile);
   const fetch = useFetch();
   const decision = useDecisionModal();
@@ -363,13 +369,46 @@ export const ContentLibraryComponent: FC = () => {
     </div>
   ) : undefined;
 
-  return (
-    <LibraryWorkspaceShell
-      segments={[
+  const segments = textDraftsEnabled
+    ? [
+        { key: 'content', label: t('library_seg_content', 'Content'), href: '/library', active: productionView === null },
+        { key: 'human', label: t('production_tab_human', 'Human Production'), href: '/library?view=human', active: productionView === 'human' },
+        { key: 'ai', label: t('production_tab_ai', 'AI Production'), href: '/library?view=ai', active: productionView === 'ai' },
+        { key: 'hybrid', label: t('production_tab_hybrid', 'Hybrid Production'), href: '/library?view=hybrid', active: productionView === 'hybrid' },
+        { key: 'media', label: t('library_seg_media', 'Media'), href: '/files', active: false },
+      ]
+    : [
         { key: 'content', label: t('library_seg_content', 'Content'), href: '/library', active: true },
         { key: 'media', label: t('library_seg_media', 'Media'), href: '/files', active: false },
         { key: 'research', label: t('library_seg_research', 'Research'), href: '/competitors', active: false },
-      ]}
+      ];
+
+  if (textDraftsEnabled && productionView) {
+    return (
+      <LibraryWorkspaceShell
+        segments={segments}
+        title={t('nav_content_library', 'Content Library')}
+        description={t(
+          'library_description',
+          'Browse drafts, approval items, scheduled posts, and published content in one workspace.',
+        )}
+        primaryAction={
+          <Link
+            href="/studio"
+            className="inline-flex h-[40px] items-center rounded-full bg-btnPrimary px-[20px] text-[13px] font-[600] text-white hover:bg-btnPrimaryHover transition-colors"
+          >
+            + {t('library_create_content', 'Create Content')}
+          </Link>
+        }
+      >
+        <ProductionViewsPanel mode={productionView} />
+      </LibraryWorkspaceShell>
+    );
+  }
+
+  return (
+    <LibraryWorkspaceShell
+      segments={segments}
       title={t('nav_content_library', 'Content Library')}
       description={t(
         'library_description',

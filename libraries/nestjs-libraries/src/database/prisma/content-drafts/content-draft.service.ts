@@ -291,6 +291,44 @@ export class ContentDraftService {
     };
   }
 
+  async productionOverview(organizationId: string) {
+    const items = await this.repository.listProductionOverview(organizationId);
+    const mapped = items.map((item) => {
+      const slots = item.componentSlots.map((slot) => ({
+        slotId: slot.id,
+        role: slot.role,
+        assignment: slot.assignment,
+        assigneeUserId: slot.assigneeUserId,
+        required: slot.required,
+        dueAt: slot.dueAt ? slot.dueAt.toISOString() : null,
+        reviewStatus: slot.selectedReview?.status ?? null,
+        reviewReason: slot.selectedReview?.reason ?? null,
+      }));
+      const hasHuman = slots.some((s) => s.assignment === 'HUMAN');
+      const hasAi = slots.some((s) => s.assignment === 'AI');
+      const mode: 'HUMAN' | 'AI' | 'HYBRID' =
+        hasHuman && hasAi ? 'HYBRID' : hasAi ? 'AI' : 'HUMAN';
+      return {
+        plannedItemId: item.id,
+        plannedTitle: item.plannedTitle || item.id,
+        campaignId: item.campaignId,
+        campaignName: item.campaign.name,
+        draftId: item.plannedDraftId,
+        mode,
+        slots,
+        updatedAt: item.updatedAt.toISOString(),
+      };
+    });
+    return {
+      items: mapped,
+      counts: {
+        human: mapped.filter((i) => i.mode === 'HUMAN').length,
+        ai: mapped.filter((i) => i.mode === 'AI').length,
+        hybrid: mapped.filter((i) => i.mode === 'HYBRID').length,
+      },
+    };
+  }
+
   async readReviewForOrganization(organizationId: string, reviewId: string) {
     const review = await this.repository.findReviewById(organizationId, reviewId);
     if (!review) throw new NotFoundException({ code: 'DRAFT_REVIEW_NOT_FOUND' });
