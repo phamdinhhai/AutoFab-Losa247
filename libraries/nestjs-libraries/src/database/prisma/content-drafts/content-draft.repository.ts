@@ -331,7 +331,7 @@ export class ContentDraftRepository {
         entityType: 'FACEBOOK_PLAN',
         campaign: { organizationId, deletedAt: null, archived: false },
       },
-      orderBy: [{ updatedAt: 'desc' }],
+      orderBy: [{ createdAt: 'desc' }],
       take: 60,
       include: {
         campaign: { select: { id: true, name: true } },

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable, Optional } from '@nestjs/common';
 import { CompetitorExecutionLog, CompetitorSource, Prisma } from '@prisma/client';
-import { PrismaRepository, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
+import { PrismaRepository, PrismaService, PrismaTransaction } from '@postmill-ai/nestjs-libraries/database/prisma/prisma.service';
 import type {
   CompetitorItemStatus,
   QueryCompetitorItemsDto,
@@ -664,6 +664,12 @@ export class CompetitorsRepository {
 
   // --- Research Insights ---
 
+  private get insightModel() {
+    return this._insight
+      ? this._insight.model.researchInsight
+      : (this._source.model as unknown as PrismaService).researchInsight;
+  }
+
   findItemsByIds(orgId: string, ids: string[]) {
     return this._item.model.competitorContentItem.findMany({
       where: {
@@ -683,8 +689,7 @@ export class CompetitorsRepository {
   }
 
   listInsights(orgId: string, kind?: string) {
-    const model = (this._insight ?? this._source).model.researchInsight;
-    return model.findMany({
+    return this.insightModel.findMany({
       where: {
         organizationId: orgId,
         ...(kind ? { kind } : {}),
@@ -695,8 +700,7 @@ export class CompetitorsRepository {
   }
 
   findInsightById(orgId: string, id: string) {
-    const model = (this._insight ?? this._source).model.researchInsight;
-    return model.findFirst({
+    return this.insightModel.findFirst({
       where: { id, organizationId: orgId },
     });
   }
@@ -705,8 +709,7 @@ export class CompetitorsRepository {
     orgId: string,
     data: Omit<Prisma.ResearchInsightUncheckedCreateInput, 'organizationId'>,
   ) {
-    const model = (this._insight ?? this._source).model.researchInsight;
-    return model.create({
+    return this.insightModel.create({
       data: { ...data, organizationId: orgId },
     });
   }
@@ -717,8 +720,7 @@ export class CompetitorsRepository {
     verifiedById: string,
     verificationNote?: string,
   ) {
-    const model = (this._insight ?? this._source).model.researchInsight;
-    return model.updateMany({
+    return this.insightModel.updateMany({
       where: { id, organizationId: orgId },
       data: {
         kind: 'HUMAN_VERIFIED',
@@ -730,8 +732,7 @@ export class CompetitorsRepository {
   }
 
   deleteInsight(orgId: string, id: string) {
-    const model = (this._insight ?? this._source).model.researchInsight;
-    return model.deleteMany({
+    return this.insightModel.deleteMany({
       where: { id, organizationId: orgId },
     });
   }

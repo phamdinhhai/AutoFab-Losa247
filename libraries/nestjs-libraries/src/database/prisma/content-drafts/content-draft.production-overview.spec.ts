@@ -11,7 +11,7 @@ describe('ContentDraftService.productionOverview (IA V2 W3)', () => {
           campaignId: 'camp-1',
           plannedTitle: 'Human Shoot Reel',
           plannedDraftId: 'draft-1',
-          updatedAt: now,
+          createdAt: now,
           campaign: { id: 'camp-1', name: 'Tet Campaign' },
           componentSlots: [
             { id: 's1', role: 'TEXT', assignment: 'HUMAN', assigneeUserId: 'u1', required: true, dueAt: now, selectedReview: null },
@@ -23,7 +23,7 @@ describe('ContentDraftService.productionOverview (IA V2 W3)', () => {
           campaignId: 'camp-1',
           plannedTitle: 'AI Promo Visual',
           plannedDraftId: 'draft-2',
-          updatedAt: now,
+          createdAt: now,
           campaign: { id: 'camp-1', name: 'Tet Campaign' },
           componentSlots: [
             { id: 's3', role: 'TEXT', assignment: 'AI', assigneeUserId: null, required: true, dueAt: now, selectedReview: { id: 'r1', status: 'PENDING', reason: null } },
@@ -35,7 +35,7 @@ describe('ContentDraftService.productionOverview (IA V2 W3)', () => {
           campaignId: 'camp-1',
           plannedTitle: 'Hybrid Launch Post',
           plannedDraftId: 'draft-3',
-          updatedAt: now,
+          createdAt: now,
           campaign: { id: 'camp-1', name: 'Tet Campaign' },
           componentSlots: [
             { id: 's5', role: 'TEXT', assignment: 'AI', assigneeUserId: null, required: true, dueAt: now, selectedReview: { id: 'r2', status: 'APPROVED', reason: null } },

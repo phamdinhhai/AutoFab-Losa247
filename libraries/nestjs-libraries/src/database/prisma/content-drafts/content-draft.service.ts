@@ -316,7 +316,7 @@ export class ContentDraftService {
         draftId: item.plannedDraftId,
         mode,
         slots,
-        updatedAt: item.updatedAt.toISOString(),
+        updatedAt: item.createdAt.toISOString(),
       };
     });
     return {
