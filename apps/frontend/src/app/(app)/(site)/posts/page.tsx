@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic';
-import { LaunchesComponent } from '@postmill-ai/frontend/components/launches/launches.component';
+import { DistributionWorkspace } from '@postmill-ai/frontend/components/launches/distribution-workspace';
 import { Metadata } from 'next';
 export const metadata: Metadata = {
-  title: `Losa247 Posts`,
+  title: `Losa247 Calendar & Distribution`,
   description: '',
 };
 export default async function Index() {
-  return <LaunchesComponent />;
+  return <DistributionWorkspace />;
 }
