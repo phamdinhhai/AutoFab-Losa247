@@ -100,7 +100,7 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
             href="/studio"
             title={t('workspace_quick_create', 'Create new')}
             className={clsx(
-              'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-boxFocused text-textItemFocused font-[600] text-[13px] shadow-xs hover:bg-btnPrimary hover:text-white transition-colors',
+              'inline-flex items-center justify-center gap-[8px] rounded-[16px] bg-btnPrimary text-white font-[600] text-[13px] shadow-xs hover:bg-btnPrimaryHover transition-colors',
               collapsed ? 'h-[42px] w-[42px]' : 'h-[44px] w-full px-[16px] justify-start',
             )}
           >
@@ -123,9 +123,20 @@ export const WorkspaceSidebar: FC<WorkspaceSidebarProps> = ({
                 const isLifetime = item.path === '/billing' && (user as any)?.isLifetime;
                 const href = isLifetime ? '/billing/lifetime' : item.path;
                 const label = isLifetime ? t('lifetime', 'Lifetime') : item.name;
+                const allPaths = new Set(groups.flatMap((g) => g.items.map((i) => i.path)));
+                const parentActive =
+                  (href === '/dashboard' && pathname.startsWith('/my-work')) ||
+                  (href === '/campaigns' && pathname.startsWith('/briefs')) ||
+                  (href === '/library' &&
+                    ((pathname.startsWith('/studio') && !allPaths.has('/studio')) ||
+                      (pathname.startsWith('/files') && !allPaths.has('/files')))) ||
+                  (href === '/settings' &&
+                    ((pathname.startsWith('/automation') && !allPaths.has('/automation')) ||
+                      (pathname.startsWith('/integrations-hub') && !allPaths.has('/integrations-hub'))));
                 const isActive =
                   pathname === href ||
-                  (href !== '/dashboard' && pathname.startsWith(`${href}/`));
+                  (href !== '/dashboard' && pathname.startsWith(`${href}/`)) ||
+                  parentActive;
 
                 return (
                   <Link

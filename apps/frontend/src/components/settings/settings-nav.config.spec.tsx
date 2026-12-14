@@ -198,7 +198,7 @@ describe('visibleSettingsNav', () => {
     });
     const keys = visibleSettingsNav(mcCtx, t).map((i) => i.key);
     expect(keys).toEqual(
-      expect.arrayContaining(['channels', 'ai', 'storage', 'team', 'data', 'campaigns', 'developers']),
+      expect.arrayContaining(['channels', 'ai', 'storage', 'team', 'data', 'campaigns']),
     );
     for (const hidden of [
       'template-store',
@@ -211,6 +211,7 @@ describe('visibleSettingsNav', () => {
       'subscription',
       'webhooks',
       'approved-apps',
+      'developers',
     ]) {
       expect(keys).not.toContain(hidden);
     }

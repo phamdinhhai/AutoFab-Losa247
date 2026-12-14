@@ -28,6 +28,8 @@ import { useT } from '@postmill-ai/react/translation/get.transation.service.clie
 import { useAttention } from './hooks/useAttention';
 import { useMediaJobs } from './hooks/useMediaJobs';
 import { usePermissions } from '@postmill-ai/frontend/components/layout/use-permissions';
+import { useUser } from '@postmill-ai/frontend/components/layout/user.context';
+import { isMarketingCoreNavigation } from '@postmill-ai/frontend/components/layout/top.menu';
 import { ANALYTICS_USAGE_HREF, MEDIA_QUEUE_HREF } from './destinations';
 
 export { greetingForUser };
@@ -44,8 +46,11 @@ export const DashboardComponent = () => {
   // permissions resolve, then stop if the user lacks media:read — otherwise a
   // restricted user's dashboard fires (and SWR retries) a 403 on every mount.
   const permissions = usePermissions();
+  const user = useUser();
+  const isMarketingCore = isMarketingCoreNavigation(user?.productProfile);
   const canReadMedia =
-    !permissions.isResolved || permissions.hasPermission('media', 'read');
+    !isMarketingCore &&
+    (!permissions.isResolved || permissions.hasPermission('media', 'read'));
   const { data: mediaJobs } = useMediaJobs(canReadMedia);
 
   const DASHBOARD_SECTIONS: DashboardSectionMeta[] = useMemo(
@@ -227,40 +232,46 @@ export const DashboardComponent = () => {
           </SectionCard>
         </div>
 
-        <div className="lg:col-span-6 order-5 lg:order-6">
-          <SectionCard
-            id="inbox"
-            title={t('inbox', 'Inbox')}
-            badge={summary?.commentUnreadCount}
-            viewAllHref="/replies"
-            permission={['comments', 'read']}
-          >
-            <InboxWidget />
-          </SectionCard>
-        </div>
+        {!isMarketingCore && (
+          <div className="lg:col-span-6 order-5 lg:order-6">
+            <SectionCard
+              id="inbox"
+              title={t('inbox', 'Inbox')}
+              badge={summary?.commentUnreadCount}
+              viewAllHref="/replies"
+              permission={['comments', 'read']}
+            >
+              <InboxWidget />
+            </SectionCard>
+          </div>
+        )}
 
-        <div className="lg:col-span-6 order-7 lg:order-7">
-          <SectionCard
-            id="media"
-            title={t('media_queue', 'Media queue')}
-            badge={mediaJobs?.counts?.failed7d}
-            viewAllHref={MEDIA_QUEUE_HREF}
-            permission={['media', 'read']}
-          >
-            <MediaQueueWidget />
-          </SectionCard>
-        </div>
+        {!isMarketingCore && (
+          <div className="lg:col-span-6 order-7 lg:order-7">
+            <SectionCard
+              id="media"
+              title={t('media_queue', 'Media queue')}
+              badge={mediaJobs?.counts?.failed7d}
+              viewAllHref={MEDIA_QUEUE_HREF}
+              permission={['media', 'read']}
+            >
+              <MediaQueueWidget />
+            </SectionCard>
+          </div>
+        )}
 
-        <div className="lg:col-span-6 order-8 lg:order-7">
-          <SectionCard
-            id="usage"
-            title={t('usage_budget', 'Usage & budget')}
-            viewAllHref={ANALYTICS_USAGE_HREF}
-            permission={['billing', 'read']}
-          >
-            <UsageWidget />
-          </SectionCard>
-        </div>
+        {!isMarketingCore && (
+          <div className="lg:col-span-6 order-8 lg:order-7">
+            <SectionCard
+              id="usage"
+              title={t('usage_budget', 'Usage & budget')}
+              viewAllHref={ANALYTICS_USAGE_HREF}
+              permission={['billing', 'read']}
+            >
+              <UsageWidget />
+            </SectionCard>
+          </div>
+        )}
 
         <div className="lg:col-span-12 order-9 lg:order-8">
           <SectionCard

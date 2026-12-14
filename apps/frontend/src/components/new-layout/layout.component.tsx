@@ -542,32 +542,58 @@ const CreateMenuItems: React.FC<{ onSelect?: () => void; showChannel: boolean }>
         {t('new_design', 'New Design')}
       </a>}
       {showChannel && (
-        <button
-          type="button"
-          role="menuitem"
-          onClick={() => {
-            onSelect?.();
-            openChannel();
-          }}
-          className={createMenuRow}
-        >
-          <svg
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
+        marketingCoreNavigation ? (
+          <Link
+            href="/integrations-hub"
+            role="menuitem"
+            onClick={onSelect}
+            className={createMenuRow}
           >
-            <circle cx="12" cy="12" r="10" />
-            <line x1="12" y1="8" x2="12" y2="16" />
-            <line x1="8" y1="12" x2="16" y2="12" />
-          </svg>
-          {t('new_channel', 'New Channel')}
-        </button>
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            {t('new_channel', 'New Channel')}
+          </Link>
+        ) : (
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              onSelect?.();
+              openChannel();
+            }}
+            className={createMenuRow}
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="16" />
+              <line x1="8" y1="12" x2="16" y2="12" />
+            </svg>
+            {t('new_channel', 'New Channel')}
+          </button>
+        )
       )}
     </>
   );

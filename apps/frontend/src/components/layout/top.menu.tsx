@@ -29,7 +29,7 @@ export const isMarketingCoreNavigation = (profile?: RuntimeProductProfile) =>
 
 const marketingWorkspacePaths = [
   '/dashboard', '/brands', '/competitors', '/campaigns', '/library',
-  '/approvals', '/posts', '/analytics', '/settings',
+  '/approvals', '/posts', '/analytics', '/integrations-hub', '/settings',
 ];
 
 export const useMenuItem = (profile?: RuntimeProductProfile) => {

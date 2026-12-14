@@ -38,7 +38,6 @@ export const MARKETING_CORE_SETTINGS_KEYS = new Set([
   'team',
   'data',
   'campaigns',
-  'developers',
 ]);
 
 /**
