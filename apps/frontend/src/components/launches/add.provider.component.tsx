@@ -285,10 +285,7 @@ const ExtensionNotFound: FC = () => {
           type="button"
           className="flex-1"
           onClick={() => {
-            window.open(
-              'https://chromewebstore.google.com/detail/postmill/cidhffagahknaeodkplfbcpfeielnkjl?hl=en',
-              '_blank'
-            );
+            window.location.href = '/integrations-hub';
             modals.closeCurrent();
           }}
         >

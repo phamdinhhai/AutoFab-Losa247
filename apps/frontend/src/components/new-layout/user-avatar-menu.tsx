@@ -147,15 +147,6 @@ export const UserAvatarMenu = () => {
             </a>
           )}
           <LanguageMenuRow onOpen={() => setOpen(false)} />
-          <a
-            href="https://docs.postmill.ai"
-            target="_blank"
-            rel="noopener noreferrer"
-            role="menuitem"
-            className="block px-[14px] py-[8px] text-[13px] text-textColor hover:bg-boxHover"
-          >
-            {t('documentation', 'Documentation')}
-          </a>
           <button
             type="button"
             onClick={logout}

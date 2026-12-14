@@ -326,29 +326,16 @@ export function RegisterAfter({
                   placeholder={t('label_company', 'Company')}
                 />
               </div>
-              <div className={clsx('text-[12px]')}>
+              <div className={clsx('text-[12px] text-newTableText')}>
                 {t(
                   'by_registering_you_agree_to_our',
                   'By registering you agree to our'
                 )}
                 &nbsp;
-                <a
-                  href={`https://postmill.ai/terms`}
-                  className="underline hover:font-bold"
-                  rel="nofollow"
-                >
-                  {t('terms_of_service', 'Terms of Service')}
-                </a>
+                <span>{t('terms_of_service', 'Terms of Service')}</span>
                 &nbsp;
                 {t('and', 'and')}&nbsp;
-                <a
-                  href={`https://postmill.ai/privacy`}
-                  rel="nofollow"
-                  className="underline hover:font-bold"
-                >
-                  {t('privacy_policy', 'Privacy Policy')}
-                </a>
-                &nbsp;
+                <span>{t('privacy_policy', 'Privacy Policy')}</span>
               </div>
               <div className="text-center mt-6">
                 <div className="w-full flex">

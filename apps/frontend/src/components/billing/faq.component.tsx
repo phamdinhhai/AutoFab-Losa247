@@ -30,7 +30,7 @@ const useFaqList = () => {
       ),
       description: t(
         'faq_postmill_is_proudly_open_source',
-        `Losa247 is proudly open-source! We believe in an ethical and transparent culture, meaning that Losa247 will live forever. You can check out the entire code or use it for personal projects. To view the open-source repository, <a href="https://github.com/postmill-ai/postmill-app" target="_blank" style="text-decoration: underline;">click here</a>.`
+        `Losa247 is proudly open-source! We believe in an ethical and transparent culture, meaning that Losa247 will live forever. You can check out the entire code or use it for personal projects. To view the open-source repository, <a href="https://github.com/phamdinhhai/AutoFab-Losa247" target="_blank" style="text-decoration: underline;">click here</a>.`
       ),
     },
     {
