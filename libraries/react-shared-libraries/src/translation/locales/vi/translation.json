@@ -6454,7 +6454,7 @@
   "brand_video_selected": "Đã chọn {{slot}}",
   "brand_voice": "Thương hiệu",
   "brand_voice_description_v2": "Hướng dẫn AI cách viết cho bạn — giống như hướng dẫn một thành viên mới. AI sẽ tuân theo mỗi khi tạo bài viết.",
-  "brief_context": "Bối cảnh brief",
+  "brief_context": "Ngữ cảnh brief",
   "brief_empty": "Chưa có brief nào được lưu.",
   "brief_evidence": "Dẫn chứng nghiên cứu (tối đa 20)",
   "brief_from_research": "Tạo brief từ dẫn chứng",
